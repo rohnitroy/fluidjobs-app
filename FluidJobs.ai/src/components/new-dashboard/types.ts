@@ -230,4 +230,6 @@ export interface PipelineCandidate extends Candidate {
   aging: number;
   interviewer: string | null;
   interviewNote: string | null;
+  // Recruiter assignment — populated from job_candidate_assignments
+  assignedRecruiters?: { recruiterId: number; recruiterName: string }[];
 }

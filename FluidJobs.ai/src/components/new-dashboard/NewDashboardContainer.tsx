@@ -116,6 +116,11 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   });
 
   const [jobStages, setJobStages] = useState<any[]>([]);
+  // Team assignments for job — used to display assigned member on pipeline cards
+  const [jobTeamAssignments, setJobTeamAssignments] = useState<Record<string, string[]>>({});
+  const [jobPrimaryRecruiterId, setJobPrimaryRecruiterId] = useState<number | null>(null);
+  // Recruiter assignments per candidate: { [candidateId]: [{recruiterId, recruiterName}] }
+  const [candidateAssignments, setCandidateAssignments] = useState<Record<string, { recruiterId: number; recruiterName: string }[]>>({});
 
   // Fetch job details
   useEffect(() => {
@@ -182,7 +187,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     return currentStage;
   }, []);
 
-  // Memoized pipeline candidates
+  // Memoized pipeline candidates — merge recruiter assignments in
   const pipelineCandidates = useMemo(() => {
     return candidates.map(candidate => ({
       ...candidate,
@@ -193,6 +198,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       interviewer: Math.random() > 0.5 ? 'Mark Chen' : null,
       interviewNote: null,
       hiringManager: getRandomHiringManager(),
+      assignedRecruiters: candidateAssignments[String(candidate.id)] || [],
       hmReview: mapStageToBoard(candidate.currentStage) === InterviewStage.HM_REVIEW ? {
         reviewStatus: Math.random() > 0.7 ? ('Reviewed' as const) : ('Pending Review' as const),
         hmDecision: Math.random() > 0.7 ? (Math.random() > 0.8 ? ('Reject' as const) : Math.random() > 0.5 ? ('Approve' as const) : ('On Hold' as const)) : undefined,
@@ -201,7 +207,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
         reviewedOn: Math.random() > 0.7 ? new Date().toLocaleString() : undefined
       } : undefined
     }));
-  }, [candidates, mapStageToBoard, getRandomHiringManager]);
+  }, [candidates, mapStageToBoard, getRandomHiringManager, candidateAssignments]);
 
   // Memoized fetch functions
   const fetchUsers = useCallback(async () => {
@@ -225,13 +231,37 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     }
   }, []);
 
+  const fetchAssignments = useCallback(async () => {
+    if (!effectiveJobId) return;
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+      const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidate-assignments/${effectiveJobId}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.assignments)) {
+          // Group by candidate_id
+          const map: Record<string, { recruiterId: number; recruiterName: string }[]> = {};
+          data.assignments.forEach((a: any) => {
+            const key = String(a.candidate_id);
+            if (!map[key]) map[key] = [];
+            map[key].push({ recruiterId: a.recruiter_id, recruiterName: a.recruiter_name });
+          });
+          setCandidateAssignments(map);
+        }
+      }
+    } catch (e) {
+      console.error('Error fetching candidate assignments:', e);
+    }
+  }, [effectiveJobId]);
+
   const fetchCandidates = useCallback(async () => {
     try {
       setLoading(true);
       clearErrors();
 
       const result = await CandidateService.getCandidates(1, 1000);
-
 
       if (result.candidates && result.candidates.length > 0) {
         setCandidates(result.candidates);
@@ -257,7 +287,8 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   useEffect(() => {
     fetchUsers();
     fetchCandidates();
-  }, [fetchUsers, fetchCandidates]);
+    fetchAssignments();
+  }, [fetchUsers, fetchCandidates, fetchAssignments]);
 
   const handleViewProfile = useCallback((candidateId: string) => {
     const candidate = candidates.find(c => c.id === candidateId);
@@ -466,7 +497,17 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'hiring-pipeline':
         return (
           <ErrorBoundary>
-            <PipelineBoard onViewProfile={handleViewProfile} candidates={pipelineCandidates} users={users} stages={jobStages} isReadOnly={isPipelineReadOnly} />
+            <PipelineBoard
+              onViewProfile={handleViewProfile}
+              candidates={pipelineCandidates}
+              users={users}
+              stages={jobStages}
+              isReadOnly={isPipelineReadOnly}
+              teamAssignments={jobTeamAssignments}
+              primaryRecruiterId={jobPrimaryRecruiterId}
+              jobId={effectiveJobId}
+              onAssignmentChange={fetchAssignments}
+            />
           </ErrorBoundary>
         );
       case 'candidate-tracker':

@@ -9,6 +9,30 @@ const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
+// MinIO for fresh presigned image URLs
+let minioClient, MINIO_BUCKET;
+try {
+  const storage = require('../config/storage');
+  minioClient = storage.minioClient;
+  MINIO_BUCKET = storage.MINIO_BUCKET;
+} catch(e) {
+  console.warn('[jobsEnhanced] MinIO not configured, images will use stored URLs');
+}
+
+async function getFreshImageUrl(storedUrl) {
+  if (!storedUrl) return null;
+  // If it's already a presigned URL (contains X-Amz- params), extract the object path and regenerate
+  try {
+    const u = new URL(storedUrl);
+    if (u.searchParams.has('X-Amz-Signature') && minioClient && MINIO_BUCKET) {
+      // Object name is the pathname minus leading slash
+      const objectName = decodeURIComponent(u.pathname.slice(1)).replace(new RegExp('^' + MINIO_BUCKET + '/'), '');
+      return await minioClient.presignedGetObject(MINIO_BUCKET, objectName, 24 * 60 * 60);
+    }
+  } catch(e) { /* fall through */ }
+  return storedUrl;
+}
+
 // Create uploads directory if it doesn't exist
 const uploadsDir = path.join(__dirname, '../uploads/job-descriptions');
 if (!fs.existsSync(uploadsDir)) {
@@ -517,8 +541,8 @@ router.get('/list', authenticateToken, async (req, res) => {
 
     const result = await pool.query(query, params);
 
-    // Map to expected format
-    const jobs = result.rows.map(job => ({
+    // Map to expected format + refresh image URLs
+    const jobs = await Promise.all(result.rows.map(async job => ({
       job_id: job.id,
       job_title: job.title,
       company: job.company || 'FluidJobs.ai',
@@ -533,7 +557,7 @@ router.get('/list', authenticateToken, async (req, res) => {
       show_salary_to_candidate: job.show_salary_to_candidate,
       skills: job.skills || [],
       job_description: job.description,
-      selected_image: job.selected_image,
+      selected_image: await getFreshImageUrl(job.selected_image),
       jd_attachment_name: job.jd_attachment_name,
       registration_opening_date: job.registration_opening_date,
       registration_closing_date: job.registration_closing_date,
@@ -542,7 +566,7 @@ router.get('/list', authenticateToken, async (req, res) => {
       created_at: job.created_at,
       account_name: job.account_name,
       created_by_user_name: job.created_by_user_name
-    }));
+    })));
 
     res.json({ success: true, jobs });
   } catch (error) {

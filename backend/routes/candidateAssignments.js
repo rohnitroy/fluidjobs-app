@@ -9,7 +9,7 @@ pool.query(`
   CREATE TABLE IF NOT EXISTS job_candidate_assignments (
     id SERIAL PRIMARY KEY,
     job_id INTEGER NOT NULL,
-    candidate_id INTEGER NOT NULL,
+    candidate_id TEXT NOT NULL,
     assigned_recruiter_id INTEGER NOT NULL,
     assigned_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     notes TEXT,
@@ -18,6 +18,21 @@ pool.query(`
   CREATE INDEX IF NOT EXISTS idx_jca_job_id ON job_candidate_assignments(job_id);
   CREATE INDEX IF NOT EXISTS idx_jca_recruiter ON job_candidate_assignments(assigned_recruiter_id);
 `).catch(err => console.error('[candidateAssignments] Table creation error:', err));
+
+// ─── Migration: Alter candidate_id to TEXT if still INTEGER ──────────────────
+pool.query(`
+  DO $$
+  BEGIN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_name = 'job_candidate_assignments'
+        AND column_name = 'candidate_id'
+        AND data_type = 'integer'
+    ) THEN
+      ALTER TABLE job_candidate_assignments ALTER COLUMN candidate_id TYPE TEXT USING candidate_id::TEXT;
+    END IF;
+  END$$;
+`).catch(err => console.error('[candidateAssignments] Migration error:', err));
 
 // ─── GET all assignments for a job ──────────────────────────────────────────
 // GET /api/candidate-assignments/:jobId

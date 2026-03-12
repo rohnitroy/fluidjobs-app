@@ -290,12 +290,28 @@ router.post('/', authenticateToken, async (req, res) => {
       RETURNING application_id, applied_at
     `, [jobId, userId, coverLetter, resumePath]);
 
+    // Auto-init pipeline stage so candidate appears in the hiring board
+    const initHistory = JSON.stringify([{
+      fromStage: 'Applied',
+      toStage: 'Applied',
+      timestamp: new Date().toISOString(),
+      changedBy: 'System',
+      reason: 'Application submitted'
+    }]);
+    await pool.query(
+      `INSERT INTO candidate_pipeline_stages (job_id, candidate_id, current_stage, stage_history, updated_at)
+       VALUES ($1, $2, 'Applied', $3::jsonb, NOW())
+       ON CONFLICT (job_id, candidate_id) DO NOTHING`,
+      [jobId, userId, initHistory]
+    );
+
     res.json({
       success: true,
       message: 'Application submitted successfully',
       applicationId: result.rows[0].application_id,
       appliedAt: result.rows[0].applied_at
     });
+
   } catch (error) {
     console.error('Error submitting application:', error);
     res.status(500).json({ success: false, error: error.message });
