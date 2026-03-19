@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 const JobCounts: React.FC = () => {
   const [counts, setCounts] = useState({
     total_jobs: 0,

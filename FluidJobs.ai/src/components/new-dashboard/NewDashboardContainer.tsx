@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, memo, createContext, useContext } from 'react';
-import { useNavigate, useLocation, useParams, useBlocker } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Users, Kanban, TrendingUp, Settings, AlertTriangle, UserCircle, ChevronDown, Check } from 'lucide-react';
+import { useNavigate, useParams, useBlocker } from 'react-router-dom';
+import { ArrowLeft, BarChart3, Users, Kanban, TrendingUp, Settings, UserCircle, ChevronDown, Check } from 'lucide-react';
 
 import AnalyticsWidget from './AnalyticsWidget';
 import PipelineBoard from './PipelineBoard';
@@ -66,22 +66,10 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   }, []);
   const originalRole = originalUser?.role?.toLowerCase() || 'recruiter';
 
-  // viewRole overrides the effective role for context-aware testing
-  const [viewRole, setViewRole] = useState<string>(originalRole);
-  const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
-
-  const availableRoles = [
-    { id: 'superadmin', label: 'Super Admin' },
-    { id: 'admin', label: 'Admin' },
-    { id: 'interviewer', label: 'Interviewer' },
-    { id: 'recruiter', label: 'Recruiter' },
-    { id: 'hr', label: 'HR' }
-  ];
-
   // Restrict views based on effective role
   const isLimitedView = false; // Removed interviewer restriction - they can see all tabs
-  const isJobSettingsReadOnly = viewRole === 'interviewer' || viewRole === 'sales'; // Only Job Settings is read-only for Interviewer and Sales
-  const isPipelineReadOnly = viewRole === 'sales'; // Only Sales has read-only pipeline
+  const isJobSettingsReadOnly = originalRole === 'interviewer' || originalRole === 'sales';
+  const isPipelineReadOnly = originalRole === 'sales';
 
   const navigate = useNavigate();
 
@@ -119,41 +107,51 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   // Team assignments for job — used to display assigned member on pipeline cards
   const [jobTeamAssignments, setJobTeamAssignments] = useState<Record<string, string[]>>({});
   const [jobPrimaryRecruiterId, setJobPrimaryRecruiterId] = useState<number | null>(null);
+  // IDs of recruiters assigned to this job (from assigned_recruiters column)
+  const [jobAssignedRecruiterIds, setJobAssignedRecruiterIds] = useState<number[]>([]);
   // Recruiter assignments per candidate: { [candidateId]: [{recruiterId, recruiterName}] }
   const [candidateAssignments, setCandidateAssignments] = useState<Record<string, { recruiterId: number; recruiterName: string }[]>>({});
 
-  // Fetch job details
-  useEffect(() => {
-    const fetchJobDetails = async () => {
-      if (!effectiveJobId) return;
-      try {
-        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token');
-        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${effectiveJobId}`, {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setJobInfo(prev => ({
-            ...prev,
-            title: data.title || prev.title,
-            status: data.status || prev.status,
-            domain: data.job_domain || data.industry || prev.domain,
-            workType: data.mode_of_job || data.location || prev.workType,
-            schedule: data.job_type || data.employmentType || prev.schedule,
-            icon: (data.title || 'JO').substring(0, 2).toUpperCase()
-          }));
+  // Fetch job details — exposed as callback so JobSettings can trigger a refresh after saving stages
+  const fetchJobDetails = useCallback(async () => {
+    if (!effectiveJobId) return;
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token');
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${effectiveJobId}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setJobInfo(prev => ({
+          ...prev,
+          title: data.title || prev.title,
+          status: data.status || prev.status,
+          domain: data.job_domain || data.industry || prev.domain,
+          workType: data.mode_of_job || data.location || prev.workType,
+          schedule: data.job_type || data.employmentType || prev.schedule,
+          icon: (data.title || 'JO').substring(0, 2).toUpperCase()
+        }));
 
-          if (data.stages || data.interview_stages) {
-            setJobStages(data.stages || data.interview_stages);
-          }
+        if (data.stages || data.interview_stages) {
+          setJobStages(data.stages || data.interview_stages);
         }
-      } catch (error) {
-        console.error('Error fetching job details:', error);
+        // Store assigned recruiter IDs so PipelineBoard can filter the dropdown
+        if (Array.isArray(data.assigned_recruiters)) {
+          setJobAssignedRecruiterIds(data.assigned_recruiters.map(Number));
+        }
+        // Load team assignments for pipeline card display
+        if (data.team_assignments && typeof data.team_assignments === 'object') {
+          setJobTeamAssignments(data.team_assignments);
+        }
       }
-    };
-
-    fetchJobDetails();
+    } catch (error) {
+      console.error('Error fetching job details:', error);
+    }
   }, [effectiveJobId]);
+
+  useEffect(() => {
+    fetchJobDetails();
+  }, [fetchJobDetails]);
 
   const menuItems = useMemo(() => {
     // All roles can see all tabs now (Interviewer and Sales in read-only mode)
@@ -173,41 +171,50 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     }
   }, [isLimitedView, activeView]);
 
-  // Memoized helper functions
-  const getRandomHiringManager = useCallback(() => {
-    if (users.length === 0) return 'Not Assigned';
-    const hiringManagers = users.filter(user =>
-      user.role === 'admin' || user.role === 'superadmin' || user.role === 'hr'
-    );
-    if (hiringManagers.length === 0) return users[0]?.full_name || 'Not Assigned';
-    return hiringManagers[Math.floor(Math.random() * hiringManagers.length)]?.full_name || 'Not Assigned';
-  }, [users]);
-
   const mapStageToBoard = useCallback((currentStage: string): string => {
     return currentStage;
   }, []);
 
-  // Memoized pipeline candidates — merge recruiter assignments in
+  // Compute real aging in days from appliedDate
+  const computeAging = useCallback((appliedDate: string | Date | undefined): number => {
+    if (!appliedDate) return 0;
+    const applied = new Date(appliedDate);
+    if (Number.isNaN(applied.getTime())) return 0;
+    return Math.max(0, Math.floor((Date.now() - applied.getTime()) / (1000 * 60 * 60 * 24)));
+  }, []);
+
+  // Memoized pipeline candidates — assignedRecruiters come directly from the backend (by-job endpoint)
+  // candidateAssignments map is used as an override after a fresh assign action
   const pipelineCandidates = useMemo(() => {
-    return candidates.map(candidate => ({
-      ...candidate,
-      stage: mapStageToBoard(candidate.currentStage),
-      status: candidate.isOnHold ? CandidateStatus.ON_HOLD : CandidateStatus.ACTIVE,
-      aging: Math.floor(Math.random() * 20) + 1,
-      assignmentScore: Math.random() > 0.5 ? Math.floor(Math.random() * 40) + 60 : undefined,
-      interviewer: Math.random() > 0.5 ? 'Mark Chen' : null,
-      interviewNote: null,
-      hiringManager: getRandomHiringManager(),
-      assignedRecruiters: candidateAssignments[String(candidate.id)] || [],
-      hmReview: mapStageToBoard(candidate.currentStage) === InterviewStage.HM_REVIEW ? {
-        reviewStatus: Math.random() > 0.7 ? ('Reviewed' as const) : ('Pending Review' as const),
-        hmDecision: Math.random() > 0.7 ? (Math.random() > 0.8 ? ('Reject' as const) : Math.random() > 0.5 ? ('Approve' as const) : ('On Hold' as const)) : undefined,
-        hmFeedback: Math.random() > 0.7 ? 'Strong technical background with relevant experience. Good cultural fit.' : undefined,
-        reviewedBy: Math.random() > 0.7 ? getRandomHiringManager() : undefined,
-        reviewedOn: Math.random() > 0.7 ? new Date().toLocaleString() : undefined
-      } : undefined
-    }));
-  }, [candidates, mapStageToBoard, getRandomHiringManager, candidateAssignments]);
+    return candidates.map(candidate => {
+      // Derive hmReview from stageHistory if not already set
+      const stageHistory: any[] = (candidate as any).stageHistory || [];
+      const hmEntry = stageHistory.find((e: any) => e.type === 'hm_decision');
+      const derivedHmReview = hmEntry
+        ? {
+            reviewStatus: 'Reviewed' as const,
+            hmDecision: hmEntry.hmDecision as 'Approve' | 'Reject' | 'On Hold',
+            hmFeedback: hmEntry.hmNotes || hmEntry.reason || '',
+            reviewedBy: hmEntry.changedBy || 'Hiring Manager',
+            reviewedOn: hmEntry.timestamp ? new Date(hmEntry.timestamp).toLocaleString() : '',
+          }
+        : candidate.hmReview;
+
+      return {
+        ...candidate,
+        stage: mapStageToBoard(candidate.currentStage),
+        status: candidate.isOnHold ? CandidateStatus.ON_HOLD : CandidateStatus.ACTIVE,
+        aging: computeAging(candidate.appliedDate),
+        assignmentScore: candidate.assignmentScore ?? undefined,
+        interviewer: null,
+        interviewNote: null,
+        hiringManager: candidate.hiringManager || 'Not Assigned',
+        // Prefer live candidateAssignments map (updated after assign action), fall back to what came from DB
+        assignedRecruiters: candidateAssignments[String(candidate.id)] ?? (candidate as any).assignedRecruiters ?? [],
+        hmReview: derivedHmReview,
+      };
+    });
+  }, [candidates, mapStageToBoard, computeAging, candidateAssignments]);
 
   // Memoized fetch functions
   const fetchUsers = useCallback(async () => {
@@ -222,8 +229,10 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
 
       if (response.ok) {
         const data = await response.json();
-        if (data.users && data.users.length > 0) {
-          setUsers(data.users);
+        // /api/admin/users returns a plain array directly
+        const userList = Array.isArray(data) ? data : (data.users || []);
+        if (userList.length > 0) {
+          setUsers(userList);
         }
       }
     } catch (error) {
@@ -261,28 +270,41 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       setLoading(true);
       clearErrors();
 
-      const result = await CandidateService.getCandidates(1, 1000);
-
-      if (result.candidates && result.candidates.length > 0) {
-        setCandidates(result.candidates);
+      // Fetch job-specific candidates if we have a jobId; fallback to global list
+      if (effectiveJobId) {
+        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+        const res = await fetch(
+          `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/job-applications/by-job/${effectiveJobId}`,
+          { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.candidates)) {
+            console.log('fetchCandidates SUCCESS, got candidates:', data.candidates);
+            setCandidates(data.candidates);
+          } else {
+            setCandidates([]);
+          }
+        } else {
+          setCandidates([]);
+        }
       } else {
-        setCandidates([]);
+        const result = await CandidateService.getCandidates(1, 1000);
+        setCandidates(result.candidates && result.candidates.length > 0 ? result.candidates : []);
       }
     } catch (error) {
       console.error('Error fetching candidates:', error);
-
       addError({
         message: 'Failed to load candidates',
         details: 'Unable to fetch candidate data from the server. Please check your connection and try again.',
         retryable: true,
         onRetry: fetchCandidates
       });
-
       setCandidates([]);
     } finally {
       setLoading(false);
     }
-  }, [addError, clearErrors]);
+  }, [effectiveJobId, addError, clearErrors]);
 
   useEffect(() => {
     fetchUsers();
@@ -322,10 +344,11 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     try {
       const targetStage = newStage as InterviewStage;
 
+      const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
       const result = await CandidateService.updateCandidateStage({
         candidateId,
         newStage: targetStage,
-        userId: 'current-user-id',
+        userId: String(currentUser.id || currentUser.adminId || 'unknown'),
         reason: 'Stage progression via dashboard profile view'
       });
 
@@ -414,7 +437,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     }
   };
 
-  const initiateNavigation = initiateManualNavigation; // Alias for backward compatibility if needed, or just use one.
 
   const handleMenuClick = useCallback((viewId: string) => {
     // Standard navigation - useBlocker will catch this automatically if dirty
@@ -491,7 +513,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'executive-summary':
         return (
           <ErrorBoundary>
-            <AnalyticsWidget />
+            <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
           </ErrorBoundary>
         );
       case 'hiring-pipeline':
@@ -507,6 +529,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               primaryRecruiterId={jobPrimaryRecruiterId}
               jobId={effectiveJobId}
               onAssignmentChange={fetchAssignments}
+              jobAssignedRecruiterIds={jobAssignedRecruiterIds}
             />
           </ErrorBoundary>
         );
@@ -525,25 +548,27 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               onStageUpdate={handleStageUpdate}
               onCandidateUpdate={handleCandidateUpdate}
               onDirtyChange={handleDirtyChange}
+              jobId={effectiveJobId}
+              jobStages={jobStages}
             />
           </ErrorBoundary>
         ) : null;
       case 'interview-analytics':
         return (
           <ErrorBoundary>
-            <StageAnalytics />
+            <StageAnalytics jobId={effectiveJobId} />
           </ErrorBoundary>
         );
       case 'job-settings':
         return (
           <ErrorBoundary>
-            <JobSettings onDirtyChange={handleDirtyChange} isReadOnly={isJobSettingsReadOnly} />
+            <JobSettings onDirtyChange={handleDirtyChange} onSaveSuccess={fetchJobDetails} isReadOnly={isJobSettingsReadOnly} />
           </ErrorBoundary>
         );
       default:
         return (
           <ErrorBoundary>
-            <AnalyticsWidget />
+            <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
           </ErrorBoundary>
         );
     }
@@ -562,10 +587,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     }
   }, [activeView]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sidebarWidth = useMemo(() =>
-    isSidebarExpanded ? 'ml-64' : 'ml-20',
-    [isSidebarExpanded]
-  );
 
   const showModal = blocker.state === 'blocked' || showNavigationWarning;
 
@@ -642,46 +663,10 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
                   </div>
                 </div>
               </div>
-
-              {/* View As Hat Toggle */}
-              {(originalRole === 'superadmin' || originalRole === 'admin') && (
-                <div className="relative ml-8 z-[50]">
-                  <button
-                    onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
-                    className="flex items-center space-x-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium text-gray-700"
-                  >
-                    <UserCircle className="w-4 h-4 text-gray-500" />
-                    <span>View As: <span className="text-blue-600 capitalize">{viewRole}</span></span>
-                    <ChevronDown className="w-4 h-4 text-gray-400" />
-                  </button>
-
-                  {isRoleDropdownOpen && (
-                    <div className="absolute top-full mt-1 right-0 w-48 bg-white border border-gray-200 rounded-lg shadow-xl overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Simulate Role View
-                      </div>
-                      <div className="py-1">
-                        {availableRoles.map(role => (
-                          <button
-                            key={role.id}
-                            onClick={() => {
-                              setViewRole(role.id);
-                              setIsRoleDropdownOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between px-4 py-2 text-sm text-left hover:bg-gray-50 ${viewRole === role.id ? 'text-blue-600 bg-blue-50/50 font-medium' : 'text-gray-700'}`}
-                          >
-                            <span>{role.label}</span>
-                            {viewRole === role.id && <Check className="w-4 h-4" />}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           </div>
         </div>
+
 
         {activeView !== 'profile' && (
           <div className="bg-white border-b border-gray-200 flex-shrink-0 flex flex-row justify-between items-center px-6 h-14">

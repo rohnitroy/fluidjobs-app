@@ -2,7 +2,10 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
 const { logAudit } = require('../middleware/auditLogger');
-// const { authenticateToken } = require('./auth');
+const { authenticateToken } = require('../middleware/auth');
+
+// Apply auth to all candidate routes
+router.use(authenticateToken);
 
 // Get all candidates
 router.get('/', async (req, res) => {
@@ -21,7 +24,7 @@ router.get('/', async (req, res) => {
         c.current_company,
         c.notice_period,
         c.current_ctc,
-        c.location,
+        COALESCE(c.location, c.city) as location,
         c.currently_employed,
         c.previous_company,
         c.expected_ctc,
@@ -164,7 +167,14 @@ router.get('/:id', async (req, res) => {
     const { id } = req.params;
 
     const result = await pool.query(
-      'SELECT * FROM public.candidates WHERE candidate_id = $1',
+      `SELECT c.*,
+        COALESCE(c.resume_link, ja.resume_path) as resume_link,
+        COALESCE(c.location, c.city) as location
+       FROM public.candidates c
+       LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+       WHERE c.candidate_id = $1
+       ORDER BY ja.applied_at DESC
+       LIMIT 1`,
       [id]
     );
 
@@ -219,6 +229,7 @@ router.put('/:id', async (req, res) => {
       current_company: data.currentCompany || data.current_company,
       notice_period: data.noticePeriod || data.notice_period,
       location: data.location,
+      city: data.location, // keep city in sync with location
       resume_link: data.resumeUrl || data.resume_link,
       currently_employed: data.currentlyEmployed || data.currently_employed,
       previous_company: data.lastWorkingDay || data.previous_company, // Mapping lastWorkingDay to previous_company

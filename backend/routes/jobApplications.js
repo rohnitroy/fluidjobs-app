@@ -25,6 +25,80 @@ const cvUpload = multer({
   }
 });
 
+// ── CHECK REJECTED CANDIDATE (public, no auth) ────────────────────────────────
+// Called from careers page before form submission to warn about rejection cooldown
+router.post('/check-rejected', async (req, res) => {
+  try {
+    const { jobId, email, phone, fullName } = req.body;
+    if (!jobId || (!email && !phone)) {
+      return res.json({ success: true, isRejected: false });
+    }
+
+    // Find candidate by email or phone
+    const candidateResult = await pool.query(
+      `SELECT candidate_id, full_name, email, phone_number
+       FROM candidates
+       WHERE LOWER(email) = LOWER($1) OR phone_number = $2
+       LIMIT 1`,
+      [email || '', phone || '']
+    );
+
+    if (candidateResult.rows.length === 0) {
+      return res.json({ success: true, isRejected: false });
+    }
+
+    const candidate = candidateResult.rows[0];
+
+    // Check if this candidate is in Rejected stage for this specific job
+    const pipelineResult = await pool.query(
+      `SELECT current_stage, stage_history, updated_at
+       FROM candidate_pipeline_stages
+       WHERE job_id = $1 AND candidate_id = $2`,
+      [parseInt(jobId), candidate.candidate_id]
+    );
+
+    if (pipelineResult.rows.length === 0) {
+      return res.json({ success: true, isRejected: false });
+    }
+
+    const { current_stage, stage_history, updated_at } = pipelineResult.rows[0];
+
+    if (current_stage !== 'Rejected') {
+      return res.json({ success: true, isRejected: false });
+    }
+
+    // Find the rejection timestamp from stage_history
+    const history = Array.isArray(stage_history) ? stage_history : [];
+    const rejectionEntry = [...history].reverse().find((e) => e.toStage === 'Rejected');
+    const rejectedAt = rejectionEntry?.timestamp || updated_at;
+    const rejectedDate = new Date(rejectedAt);
+    const now = new Date();
+    const diffDays = Math.floor((now.getTime() - rejectedDate.getTime()) / (1000 * 60 * 60 * 24));
+    const cooldownDays = 180;
+    const remainingDays = cooldownDays - diffDays;
+
+    if (remainingDays <= 0) {
+      // Cooldown expired — allow re-application
+      return res.json({ success: true, isRejected: false });
+    }
+
+    return res.json({
+      success: true,
+      isRejected: true,
+      candidateName: candidate.full_name,
+      email: candidate.email,
+      phone: candidate.phone_number,
+      rejectedAt: rejectedDate.toISOString(),
+      remainingDays,
+      message: `This candidate (${candidate.full_name}) was previously rejected for this job and is in a ${cooldownDays}-day cooldown period. ${remainingDays} day(s) remaining.`
+    });
+
+  } catch (error) {
+    console.error('[check-rejected] Error:', error.message);
+    return res.json({ success: true, isRejected: false }); // Fail open — don't block application
+  }
+});
+
 // ── PUBLIC APPLY (no auth) ─────────────────────────────────────────────────────
 // Called from the careers page application form
 router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
@@ -38,8 +112,40 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       expectedCTC, currentCity, workMode, jobProfile
     } = req.body;
 
-    if (!jobId || !fullName || !email || !phone) {
-      return res.status(400).json({ success: false, message: 'Job ID, name, email and phone are required.' });
+    if (!fullName || !email || !phone) {
+      return res.status(400).json({ success: false, message: 'Name, email and phone are required.' });
+    }
+
+    // General application (no specific job) — store candidate only, no job_applications record
+    if (!jobId) {
+      let candidateId;
+      const existing = await pool.query(
+        `SELECT candidate_id FROM candidates WHERE LOWER(email) = LOWER($1)`,
+        [email]
+      );
+      if (existing.rows.length > 0) {
+        candidateId = existing.rows[0].candidate_id;
+        // Update with latest info
+        await pool.query(
+          `UPDATE candidates SET full_name=$1, phone_number=$2, updated_at=CURRENT_TIMESTAMP WHERE candidate_id=$3`,
+          [fullName, phone, candidateId]
+        );
+      } else {
+        const newId = `FLC${Date.now()}`;
+        const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
+        await pool.query(
+          `INSERT INTO candidates (candidate_id, full_name, email, phone_number, gender, marital_status,
+            city, work_mode, work_status, experience_years, expected_ctc, joining_date, created_at, updated_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'Active',$9,$10,$11,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+          [newId, fullName, email.toLowerCase(), phone, gender||null, maritalStatus||null,
+           currentCity||null, workMode||null, experience ? parseFloat(experience) : null,
+           expectedCTCNum, joiningDate||null]
+        );
+        candidateId = newId;
+      }
+      const resumePath = req.file ? `/uploads/applications/${req.file.filename}` : null;
+      console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
+      return res.json({ success: true, message: 'Application submitted successfully! We will review your profile and get in touch.', candidateId });
     }
 
     // 1. Verify the job exists and is published
@@ -77,9 +183,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           candidate_id, full_name, email, phone_number, gender, marital_status,
           current_company, notice_period, current_ctc,
           last_company, previous_ctc, city, work_mode, work_status,
-          experience_years, expected_ctc, created_at, updated_at
+          experience_years, expected_ctc, joining_date, created_at, updated_at
         ) VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'Active',$14,$15,
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'Active',$14,$15,$16,
           CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )`,
         [
@@ -91,7 +197,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           lastCompany || null, previousCTCNum,
           currentCity || null, workMode || null,
           experience ? parseFloat(experience) : null,
-          expectedCTCNum
+          expectedCTCNum,
+          joiningDate || null
         ]
       );
       candidateId = newId;
@@ -110,14 +217,30 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     const resumePath = req.file ? `/uploads/applications/${req.file.filename}` : null;
 
     // 5. Create the job application record
+    // user_id is nullable (public applicants have no user account) — pass NULL
     const appResult = await pool.query(
       `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
-       VALUES ($1, $2, $2, 'submitted', $3, CURRENT_TIMESTAMP)
+       VALUES ($1, $2, NULL, 'submitted', $3, CURRENT_TIMESTAMP)
        RETURNING application_id`,
       [parseInt(jobId), candidateId, resumePath]
     );
 
     console.log(`✅ Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] → app#${appResult.rows[0].application_id}`);
+
+    // 6. Create the initial pipeline stage entry so the candidate appears in 'Applied' column
+    const initHistory = JSON.stringify([{
+      fromStage: 'Applied',
+      toStage: 'Applied',
+      timestamp: new Date().toISOString(),
+      changedBy: 'Applicant',
+      reason: 'Application submitted via careers page'
+    }]);
+    await pool.query(
+      `INSERT INTO candidate_pipeline_stages (job_id, candidate_id, current_stage, stage_history, updated_at)
+       VALUES ($1, $2, 'Applied', $3::jsonb, CURRENT_TIMESTAMP)
+       ON CONFLICT (job_id, candidate_id) DO NOTHING`,
+      [parseInt(jobId), candidateId, initHistory]
+    ).catch(err => console.warn('[public-apply] Pipeline stage insert skipped:', err.message));
 
     return res.json({
       success: true,
@@ -180,14 +303,14 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
     const params = [];
 
     if (isSuperAdmin) {
-      // SuperAdmin: get ALL unique candidates (deduplicated using DISTINCT ON most recent application)
+      // SuperAdmin: get all candidates who have actually applied (INNER JOIN ensures only real applicants)
       query = `
         SELECT DISTINCT ON (c.candidate_id)
           c.candidate_id as id,
           ja.job_id,
-          COALESCE(ja.status, 'Active') as stage,
-          COALESCE(ja.applied_at, c.created_at) as date,
-          CASE WHEN ja.application_id IS NOT NULL THEN 'Applied' ELSE 'Imported/Manual' END as source,
+          COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
+          ja.applied_at as date,
+          'Career Page' as source,
           c.candidate_id as candidate_id,
           c.full_name as name,
           c.email,
@@ -195,28 +318,29 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
           COALESCE(j.title, 'General Pool') as job_title,
           j.account_id,
           COALESCE(a.account_name, 'N/A') as account_name,
-          CASE WHEN ja.application_id IS NOT NULL THEN 'Applied' ELSE 'Manual' END as type,
+          'Applied' as type,
           COALESCE(c.experience_years, 0) as experience_years,
           c.current_company,
           c.notice_period,
           c.expected_ctc::text as expected_ctc,
           c.current_ctc::text as current_ctc
         FROM candidates c
-        LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+        INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
         LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
         LEFT JOIN accounts a ON j.account_id = a.account_id
-        ORDER BY c.candidate_id, COALESCE(ja.applied_at, c.created_at) DESC
+        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
+        ORDER BY c.candidate_id, ja.applied_at DESC
       `;
     } else {
-      // Regular admin: filter by account
+      // Regular admin: filter by account, only real applicants
       const userId = req.user.id || req.user.adminId;
       query = `
         SELECT
           c.candidate_id as id,
           ja.job_id,
-          COALESCE(ja.status, 'Active') as stage,
-          COALESCE(ja.applied_at, c.created_at) as date,
-          CASE WHEN ja.application_id IS NOT NULL THEN 'Applied' ELSE 'Imported/Manual' END as source,
+          COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
+          ja.applied_at as date,
+          'Career Page' as source,
           c.candidate_id as candidate_id,
           c.full_name as name,
           c.email,
@@ -224,18 +348,19 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
           COALESCE(j.title, 'General Pool') as job_title,
           j.account_id,
           COALESCE(a.account_name, 'N/A') as account_name,
-          CASE WHEN ja.application_id IS NOT NULL THEN 'Applied' ELSE 'Manual' END as type,
+          'Applied' as type,
           COALESCE(c.experience_years, 0) as experience_years,
           c.current_company,
           c.notice_period,
           c.expected_ctc::text as expected_ctc,
           c.current_ctc::text as current_ctc
         FROM candidates c
-        LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+        INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
         LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
         LEFT JOIN accounts a ON j.account_id = a.account_id
-        WHERE (j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1) OR j.account_id IS NULL)
-        ORDER BY date DESC
+        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
+        WHERE j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1)
+        ORDER BY ja.applied_at DESC
       `;
       params.push(userId);
     }
@@ -248,6 +373,139 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
+
+// ── GET /by-job/:jobId — Job-specific candidates for the Hiring Pipeline ──────
+// Returns candidates who applied to a specific job, with their current pipeline stage
+router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
+  try {
+    const { jobId } = req.params;
+    const userId = req.user.id;
+    const userRole = req.user.role || '';
+    const isSuperAdmin = userRole.toLowerCase() === 'superadmin';
+
+    // Verify access: SuperAdmin always allowed; other roles must belong to the job's account
+    if (!isSuperAdmin) {
+      const roleLC = userRole.toLowerCase();
+      // Recruiters, HR, Interviewers, Sales, Admin — check account membership OR assigned to this job
+      const access = await pool.query(
+        `SELECT 1 FROM jobs_enhanced j
+         WHERE j.id = $1
+         AND (
+           j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $2)
+           OR EXISTS (
+             SELECT 1 FROM job_candidate_assignments jca
+             WHERE jca.job_id = $1 AND jca.assigned_recruiter_id = $2
+           )
+         )
+         LIMIT 1`,
+        [parseInt(jobId), userId]
+      );
+      if (access.rows.length === 0) {
+        return res.status(403).json({ success: false, message: 'Access denied to this job.' });
+      }
+    }
+
+    const result = await pool.query(
+      `SELECT
+          c.candidate_id,
+          c.full_name,
+          c.email,
+          c.phone_number,
+          c.experience_years,
+          c.current_company,
+          c.notice_period,
+          c.expected_ctc::text as expected_ctc,
+          c.current_ctc::text as current_ctc,
+          c.city as location,
+          c.gender,
+          c.marital_status,
+          c.created_at,
+          c.updated_at,
+          ja.job_id,
+          ja.application_id,
+          ja.applied_at,
+          ja.resume_path,
+          COALESCE(cps.current_stage, 'Applied') as current_stage,
+          COALESCE(cps.stage_history, '[]'::jsonb) as stage_history,
+          'active' as pipeline_status,
+          -- Recruiter assignment for this candidate on this job
+          jca.assigned_recruiter_id,
+          u.name as assigned_recruiter_name
+       FROM job_applications ja
+       JOIN candidates c ON c.candidate_id = ja.candidate_id
+       LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = ja.candidate_id
+       LEFT JOIN job_candidate_assignments jca ON jca.job_id = ja.job_id AND jca.candidate_id = ja.candidate_id
+       LEFT JOIN users u ON u.id = jca.assigned_recruiter_id
+       WHERE ja.job_id = $1
+       ORDER BY ja.applied_at DESC`,
+      [parseInt(jobId)]
+    );
+
+    // Map DB rows to the format expected by the frontend Candidate type
+    const candidates = result.rows.map(row => ({
+      id: row.candidate_id,
+      candidate_id: row.candidate_id,
+      jobId: String(row.job_id),
+      job_id: row.job_id,
+      name: row.full_name || 'Unknown',
+      full_name: row.full_name,
+      email: row.email || '',
+      phone: row.phone_number || '',
+      phone_number: row.phone_number,
+      currentStage: row.current_stage || 'Applied',
+      current_stage: row.current_stage || 'Applied',
+      stage: row.current_stage || 'Applied',
+      status: row.pipeline_status === 'on_hold' ? 'On Hold' : 'Active',
+      appliedDate: row.applied_at,
+      applied_at: row.applied_at,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      experience: row.experience_years ? `${row.experience_years} Years` : '0 Years',
+      experience_years: row.experience_years,
+      location: row.location || '',
+      city: row.location,
+      currentCompany: row.current_company || '',
+      current_company: row.current_company,
+      noticePeriod: row.notice_period || '',
+      gender: row.gender || '',
+      maritalStatus: row.marital_status || '',
+      resumeUrl: row.resume_path || null,
+      resume_path: row.resume_path,
+      hiringManagerId: '',
+      hiringManager: 'Not Assigned',
+      jobTitle: '',
+      department: '',
+      source: 'Applied',
+      lastUpdateDate: row.updated_at,
+      createdBy: 'system',
+      updatedBy: 'system',
+      version: 1,
+      isOnHold: row.pipeline_status === 'on_hold',
+      cvStatusRecruiter: 'Pending',
+      cvStatusHM: 'Pending',
+      interviews: { l1: {}, l2: {}, l3: {}, l4: {}, hr: {}, management: {} },
+      ctc: {
+        current: parseFloat(row.current_ctc) || 0,
+        expected: parseFloat(row.expected_ctc) || 0,
+        currency: 'INR'
+      },
+      noticePeriodText: row.notice_period || '',
+      // Stage history from candidate_pipeline_stages (stacked feedback)
+      stageHistory: Array.isArray(row.stage_history) ? row.stage_history : [],
+      // Recruiter assignment — persisted in job_candidate_assignments
+      assignedRecruiters: row.assigned_recruiter_id
+        ? [{ recruiterId: row.assigned_recruiter_id, recruiterName: row.assigned_recruiter_name || 'Recruiter' }]
+        : [],
+      comments: []
+    }));
+
+    res.json({ success: true, candidates, total: candidates.length });
+  } catch (error) {
+    console.error('[jobApplications] GET /by-job/:jobId error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 
 // Apply for a job
 router.post('/', authenticateToken, async (req, res) => {

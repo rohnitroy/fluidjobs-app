@@ -44,7 +44,7 @@ interface JobOpeningsViewNewProps {
 
 const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = false, searchQuery: externalSearchQuery, showFilters: externalShowFilters, jobTab = 'all', onJobTabChange }) => {
   const navigate = useNavigate();
-  const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
+  const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
   const userRole = currentUser.role || 'User';
   const isInterviewer = userRole.toLowerCase() === 'interviewer';
   
@@ -203,18 +203,8 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
           account_name: job.account_name,
           created_by_user_name: job.created_by_user_name
         }));
-        // Sort by created_at DESC and take latest 5
-        const latestJobs = formattedJobs
-          .sort((a, b) => {
-            const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
-            const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
-            return dateB - dateA;
-          })
-          .slice(0, 5);
-
-        console.log('Latest 5 jobs:', latestJobs);
-        setJobs(latestJobs);
-        setVisibleJobs(latestJobs.length);
+        setJobs(formattedJobs);
+        setVisibleJobs(formattedJobs.length);
       }
     } catch (error) {
       console.error('Error fetching jobs:', error);
@@ -478,7 +468,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
     if (!min || !max) return 'Not Specified';
     const minNum = typeof min === 'string' ? parseFloat(min) : min;
     const maxNum = typeof max === 'string' ? parseFloat(max) : max;
-    return `₹${(minNum / 100000).toFixed(1)} LPA to ₹${(maxNum / 100000).toFixed(1)} LPA`;
+    return `INR ${minNum.toLocaleString('en-IN')} - INR ${maxNum.toLocaleString('en-IN')}`;
   };
 
   if (dashboardLoading) {

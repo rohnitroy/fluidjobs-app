@@ -1,43 +1,88 @@
 import React, { useEffect, useState } from 'react';
 import CandidateTracker from '../new-dashboard/CandidateTracker';
 import CandidateProfile from '../new-dashboard/CandidateProfile';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Candidate } from '../new-dashboard/types';
 import { CandidateService } from '../../services/candidateService';
 
+const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+const getToken = () =>
+    sessionStorage.getItem('fluidjobs_token') ||
+    localStorage.getItem('superadmin_token') ||
+    localStorage.getItem('token') || '';
+
 const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin = false }) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { candidateId } = useParams<{ candidateId: string }>();
     const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+    const [activeJobId, setActiveJobId] = useState<string | undefined>(undefined);
     const [loading, setLoading] = useState(false);
+
+    // Derive the base candidates path from the current URL
+    const basePath = location.pathname.includes('/candidates/')
+        ? location.pathname.substring(0, location.pathname.lastIndexOf('/candidates/') + '/candidates'.length)
+        : location.pathname.replace(/\/$/, '');
 
     useEffect(() => {
         const fetchCandidate = async () => {
-            if (candidateId) {
-                setLoading(true);
-                try {
-                    const candidate = await CandidateService.getCandidateById(candidateId);
-                    setSelectedCandidate(candidate);
-                } catch (err) {
-                    console.error('Error fetching candidate:', err);
-                } finally {
-                    setLoading(false);
-                }
-            } else {
+            if (!candidateId) {
                 setSelectedCandidate(null);
+                setActiveJobId(undefined);
+                return;
+            }
+
+            setLoading(true);
+            try {
+                // 1. Fetch basic candidate data
+                const candidate = await CandidateService.getCandidateById(candidateId);
+                if (!candidate) {
+                    setSelectedCandidate(null);
+                    return;
+                }
+
+                // 2. Fetch pipeline stages for this candidate across all jobs
+                const res = await fetch(
+                    `${API_URL}/api/pipeline-stages/by-candidate/${candidateId}`,
+                    { headers: { Authorization: `Bearer ${getToken()}` } }
+                );
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.success && data.stages && data.stages.length > 0) {
+                        // Use the most recently updated pipeline stage
+                        const latestStage = data.stages[0];
+                        // Merge stageHistory and currentStage into the candidate object
+                        const enriched: Candidate = {
+                            ...candidate,
+                            jobId: String(latestStage.job_id),
+                            currentStage: latestStage.current_stage || candidate.currentStage,
+                            stageHistory: latestStage.stage_history || [],
+                        } as any;
+                        setSelectedCandidate(enriched);
+                        setActiveJobId(String(latestStage.job_id));
+                    } else {
+                        setSelectedCandidate(candidate);
+                    }
+                } else {
+                    setSelectedCandidate(candidate);
+                }
+            } catch (err) {
+                console.error('Error fetching candidate:', err);
+                setSelectedCandidate(null);
+            } finally {
+                setLoading(false);
             }
         };
+
         fetchCandidate();
     }, [candidateId]);
 
     useEffect(() => {
         const handleOpenCandidateProfile = (event: CustomEvent) => {
-            const { candidateId, candidateName } = event.detail;
-            console.log('CandidatesWrapper received event:', { candidateId, candidateName });
-
-            // Navigate to the profile URL using relative path
-            if (candidateId) {
-                navigate(`candidates/${candidateId}`);
+            const { candidateId: evtCandidateId } = event.detail;
+            if (evtCandidateId) {
+                navigate(`${basePath}/${evtCandidateId}`);
             }
         };
 
@@ -45,18 +90,19 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
         return () => {
             window.removeEventListener('openCandidateProfile', handleOpenCandidateProfile as EventListener);
         };
-    }, [navigate, isSuperAdmin]);
+    }, [navigate, basePath]);
 
     const handleAddCandidate = () => {
-        navigate('create-candidate');
+        const dashboardRoot = basePath.substring(0, basePath.lastIndexOf('/candidates'));
+        navigate(`${dashboardRoot}/create-candidate`);
     };
 
     const handleViewProfile = (id: string) => {
-        navigate(`candidates/${id}`);
+        navigate(`${basePath}/${id}`);
     };
 
     const handleBack = () => {
-        navigate(`candidates`);
+        navigate(basePath);
     };
 
     if (candidateId) {
@@ -87,9 +133,10 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
                 <CandidateProfile
                     candidate={selectedCandidate}
                     onBack={handleBack}
-                    onStageUpdate={async () => { /* Implement if needed */ }}
+                    onStageUpdate={async () => { }}
                     onCandidateUpdate={(updated) => setSelectedCandidate(updated)}
                     onDirtyChange={() => { }}
+                    jobId={activeJobId}
                 />
             </div>
         );

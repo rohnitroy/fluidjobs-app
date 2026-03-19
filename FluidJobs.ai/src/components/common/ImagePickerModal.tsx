@@ -20,9 +20,11 @@ interface ImagePickerModalProps {
     onClose: () => void;
     onSelect: (imageUrl: string, imageId: number) => void;
     currentImageId?: number;
+    accountId?: number | string;
+    excludeJobId?: number | string;
 }
 
-const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, onSelect, currentImageId }) => {
+const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, onSelect, currentImageId, accountId, excludeJobId }) => {
     const { user } = useAuth();
     const [activeTab, setActiveTab] = useState<'internal' | 'upload'>('internal');
     const [images, setImages] = useState<JobImage[]>([]);
@@ -45,9 +47,10 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, on
         setLoading(true);
         setError('');
         try {
-            const res = await axios.get<{ success: boolean; images?: any[]; error?: string }>(`${process.env.REACT_APP_BACKEND_URL}/api/job-images/list`, {
-                params: { search: searchQuery, category }
-            });
+            const params: Record<string, any> = { search: searchQuery, category };
+            if (accountId) params.account_id = accountId;
+            if (excludeJobId) params.exclude_job_id = excludeJobId;
+            const res = await axios.get<{ success: boolean; images?: any[]; error?: string }>(`${process.env.REACT_APP_BACKEND_URL}/api/job-images/list`, { params });
             if (res.data.success && res.data.images) {
                 setImages(res.data.images);
             } else {
@@ -95,7 +98,7 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, on
         if (isOpen && activeTab === 'internal') {
             fetchInternalImages();
         }
-    }, [isOpen, activeTab, category]);
+    }, [isOpen, activeTab, category, accountId, excludeJobId]);
 
     // Debounced search for internal images
     useEffect(() => {
@@ -192,7 +195,7 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, on
                       ${disableSelect ? 'opacity-50 cursor-not-allowed grayscale-[30%]' : 'hover:shadow-lg hover:-translate-y-1'}
                     `}
                                     >
-                                        <img src={img.secure_url} alt={img.category} className="w-full h-full object-cover" />
+                                        <img src={img.secure_url} alt={img.category} loading="lazy" className="w-full h-full object-cover" />
 
                                         {/* Hover Overlay */}
                                         {!disableSelect && !isSelected && (

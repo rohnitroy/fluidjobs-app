@@ -5,6 +5,7 @@ import CandidateRegistrationPage from './pages/auth/CandidateRegistrationPage';
 import AcceptInvite from './pages/auth/AcceptInvite';
 import ComingSoon from './components/ComingSoonPage';
 import AuthCallback from './pages/AuthCallback';
+import AccessRestricted from './pages/AccessRestricted';
 import SuperAdminDashboard from './pages/super-admin/SuperAdminDashboard';
 import SuperAdminDefaultView from './pages/super-admin/SuperAdminDefaultView';
 import SuperAdminApprovals from './pages/super-admin/approvals/SuperAdminApprovals';
@@ -32,6 +33,7 @@ import JobDetails from './pages/public-careers/JobDetails';
 import JobListingsMobile from './pages/public-careers/mobile/JobListingsMobile';
 import JobDetailsMobile from './pages/public-careers/mobile/JobDetailsMobile';
 import { useDeviceType } from './hooks/useDeviceType';
+import AIMentor from './components/new-dashboard/AIMentor';
 import './App.css';
 
 // Wrapper component to handle navigation logic that was previously in AppContent
@@ -62,7 +64,8 @@ const LoginPageWrapper = () => {
   };
 
   const handleNavigateToDashboard = () => {
-    navigate('/candidate-dashboard');
+    // Candidate dashboard is disabled — redirect unknown users to access-restricted
+    navigate('/access-restricted');
   };
 
   const handleNavigateToAdminDashboard = () => {
@@ -118,14 +121,21 @@ const router = createBrowserRouter(
       <Route path="/candidate-registration" element={<CandidateRegistrationPage />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
 
-      {/* Public Dashboard Routes (temporarily) */}
-      <Route path="/candidate-dashboard" element={<CandidateDashboard />} />
+      {/* Access Restricted — shown to users without an account on the platform */}
+      <Route path="/access-restricted" element={<AccessRestricted />} />
 
-      {/* Admin Routes */}
-      {/* Super Admin Routes */}
+      {/* Public Dashboard Routes (temporarily) */}
+      <Route path="/candidate-dashboard" element={<AccessRestricted />} />
+
+      {/* All authenticated internal dashboard routes — require login */}
+      <Route element={<PrivateRoute />}>
+
+      {/* Super Admin Routes — only superadmin role */}
+      <Route element={<RoleRoute allowedRoles={['SuperAdmin', 'superadmin']} />}>
       <Route path="/superadmin-dashboard" element={<SuperAdminDashboard />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<SuperAdminDefaultView />} />
+        <Route path="ai-mentor" element={<AIMentor />} />
 
         {/* Approvals - Nested Routes */}
         <Route path="approvals" element={<Navigate to="pending" replace />} />
@@ -164,12 +174,10 @@ const router = createBrowserRouter(
         <Route path="profile" element={<SuperAdminDefaultView />} />
         <Route path="*" element={<SuperAdminDefaultView />} />
       </Route>
+      </Route>{/* end RoleRoute SuperAdmin */}
 
-      {/* Legacy Redirects */}
-      <Route path="/super-admin" element={<Navigate to="/superadmin-dashboard" replace />} />
-      <Route path="/superadmin/dashboard" element={<Navigate to="/superadmin-dashboard" replace />} />
-
-      {/* Admin Dashboard Routes - Shared by all internal roles */}
+      {/* Admin Dashboard Routes — Admin role only */}
+      <Route element={<RoleRoute allowedRoles={['Admin']} />}>
       <Route path="/admin-dashboard" element={<AdminDashboard />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<AdminOverview />} />
@@ -204,9 +212,12 @@ const router = createBrowserRouter(
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
+        <Route path="ai-mentor" element={<AIMentor />} />
       </Route>
+      </Route>{/* end RoleRoute Admin */}
 
-      {/* Role-specific URL aliases - All use the same AdminDashboard component */}
+      {/* Interviewer dashboard — Interviewer role only */}
+      <Route element={<RoleRoute allowedRoles={['Interviewer']} />}>
       <Route path="/interviewer-dashboard" element={<AdminDashboard />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<AdminOverview />} />
@@ -221,7 +232,6 @@ const router = createBrowserRouter(
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="recruiters" element={<RecruitersDashboard />} />
         <Route path="approvals" element={<AdminApprovals />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
@@ -230,8 +240,12 @@ const router = createBrowserRouter(
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
+        <Route path="ai-mentor" element={<AIMentor />} />
       </Route>
+      </Route>{/* end RoleRoute Interviewer */}
 
+      {/* Recruiter dashboard — Recruiter role only */}
+      <Route element={<RoleRoute allowedRoles={['Recruiter']} />}>
       <Route path="/recruiter-dashboard" element={<AdminDashboard />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<AdminOverview />} />
@@ -246,7 +260,6 @@ const router = createBrowserRouter(
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="recruiters" element={<RecruitersDashboard />} />
         <Route path="approvals" element={<AdminApprovals />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
@@ -255,8 +268,12 @@ const router = createBrowserRouter(
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
+        <Route path="ai-mentor" element={<AIMentor />} />
       </Route>
+      </Route>{/* end RoleRoute Recruiter */}
 
+      {/* Sales dashboard — Sales role only */}
+      <Route element={<RoleRoute allowedRoles={['Sales']} />}>
       <Route path="/sales-dashboard" element={<AdminDashboard />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<AdminOverview />} />
@@ -271,7 +288,6 @@ const router = createBrowserRouter(
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="recruiters" element={<RecruitersDashboard />} />
         <Route path="approvals" element={<AdminApprovals />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
@@ -280,8 +296,12 @@ const router = createBrowserRouter(
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
+        <Route path="ai-mentor" element={<AIMentor />} />
       </Route>
+      </Route>{/* end RoleRoute Sales */}
 
+      {/* HR dashboard — HR role only */}
+      <Route element={<RoleRoute allowedRoles={['HR']} />}>
       <Route path="/hr-dashboard" element={<AdminDashboard />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<AdminOverview />} />
@@ -296,7 +316,6 @@ const router = createBrowserRouter(
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="recruiters" element={<RecruitersDashboard />} />
         <Route path="approvals" element={<AdminApprovals />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
@@ -305,16 +324,17 @@ const router = createBrowserRouter(
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
+        <Route path="ai-mentor" element={<AIMentor />} />
       </Route>
+      </Route>{/* end RoleRoute HR */}
 
+      </Route>{/* end PrivateRoute */}
+
+      {/* Legacy Redirects */}
+      <Route path="/super-admin" element={<Navigate to="/superadmin-dashboard" replace />} />
+      <Route path="/superadmin/dashboard" element={<Navigate to="/superadmin-dashboard" replace />} />
       <Route path="/company-dashboard" element={<Navigate to="/admin-dashboard" replace />} />
 
-      {/* Protected Routes */}
-      <Route element={<PrivateRoute />}>
-        <Route element={<RoleRoute allowedRoles={["Admin", "HR", "Sales"]} />}>
-          {/* Additional protected routes can go here */}
-        </Route>
-      </Route>
     </>
   )
 );

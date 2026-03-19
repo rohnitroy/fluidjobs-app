@@ -1,513 +1,378 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
-  Inbox,
-  Clock,
-  UserCheck,
-  UserX,
-  Star,
-  UserMinus,
-  ArrowRight,
-  CheckCircle,
-  Calendar,
-  Settings,
-  MessageCircle,
-  UserPlus,
-  XCircle
+  Inbox, Clock, UserCheck, UserX, Star, UserMinus,
+  ArrowRight, CheckCircle, Calendar, MessageCircle,
+  ChevronDown, TrendingUp, AlertCircle
 } from 'lucide-react';
 import { Candidate, InterviewStage, CandidateStatus } from './types';
 import { useDashboardHeader } from './NewDashboardContainer';
 
+const API = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
+const getToken = () =>
+  sessionStorage.getItem('fluidjobs_token') ||
+  localStorage.getItem('superadmin_token') ||
+  localStorage.getItem('token') || '';
+
+// ── KPI Card ──────────────────────────────────────────────────────────────────
 interface KPICardProps {
   label: string;
   value: string | number;
-  trend?: string;
-  trendUp?: boolean;
   icon: React.ComponentType<any>;
-  color: string;
+  colorClass: string;
+  bgClass: string;
 }
 
-const KPICard: React.FC<KPICardProps> = ({ label, value, trend, trendUp, icon: Icon, color }) => (
-  <div className="bg-white p-6 rounded-2xl border border-gray-200">
-    <div className="flex justify-between items-start mb-4">
-      <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl bg-${color}-50 text-${color}-600`}>
-        <Icon className="w-6 h-6" />
-      </div>
-      {trend && (
-        <span className={`text-xs font-medium px-2 py-1 rounded-full ${trendUp ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
-          <span className={`inline-block mr-1 ${trendUp ? '↗' : '↘'}`}></span>
-          {trend}
-        </span>
-      )}
+const KPICard: React.FC<KPICardProps> = ({ label, value, icon: Icon, colorClass, bgClass }) => (
+  <div className="bg-white p-5 rounded-xl border border-gray-100 flex items-start gap-4 hover:shadow-sm transition-shadow">
+    <div className={`${bgClass} ${colorClass} p-2.5 rounded-lg flex-shrink-0`}>
+      <Icon className="w-4 h-4" strokeWidth={1.5} />
     </div>
-    <h3 className="text-sm font-medium text-gray-600 mb-1">{label}</h3>
-    <p className="text-4xl font-semibold text-gray-900">{value}</p>
+    <div>
+      <p className="text-2xl font-bold text-gray-900 leading-tight">{value}</p>
+      <p className="text-xs text-gray-400 mt-0.5 font-medium">{label}</p>
+    </div>
   </div>
 );
 
-const FunnelStep: React.FC<{ label: string; count: number; total: number; color: string }> = ({ label, count, total, color }) => {
-  const width = total > 0 ? (count / total) * 100 : 0;
+// ── Funnel Bar ────────────────────────────────────────────────────────────────
+const FunnelBar: React.FC<{ label: string; count: number; total: number }> = ({ label, count, total }) => {
+  const pct = total > 0 ? Math.max((count / total) * 100, 1) : 0;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex justify-between text-sm font-medium text-gray-600 px-1">
-        <span className="truncate max-w-[80px]" title={label}>{label}</span>
-        <span>{count}</span>
-      </div>
-      <div className="h-10 bg-gray-100 rounded-lg overflow-hidden relative">
+    <div className="flex items-center gap-3">
+      <span className="text-xs text-gray-500 font-medium w-28 flex-shrink-0 truncate" title={label}>{label}</span>
+      <div className="flex-1 h-6 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
         <div
-          className={`h-full bg-blue-600 transition-all duration-700 ease-out flex items-center justify-end pr-2`}
-          style={{ width: `${Math.max(width, 2)}%` }}
+          className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-lg flex items-center justify-end pr-2 transition-all duration-700"
+          style={{ width: `${pct}%` }}
         >
-          {width > 20 && <span className="text-xs font-medium text-white">{Math.round(width)}%</span>}
+          {pct > 12 && <span className="text-white text-[10px] font-semibold">{count}</span>}
         </div>
       </div>
+      {pct <= 12 && <span className="text-xs font-semibold text-gray-600 w-6 text-right">{count}</span>}
     </div>
-
   );
 };
 
-interface DashboardProps {
-  jobId?: string;
+// ── Activity Item ─────────────────────────────────────────────────────────────
+interface ActivityItem {
+  id: string;
+  changedBy: string;
+  candidateName: string;
+  fromStage: string;
+  toStage: string;
+  movedAt: string;
+  reason?: string;
+  timeAgo: string;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ jobId }) => {
+function timeAgo(isoStr: string): string {
+  const diff = Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
+interface DashboardProps {
+  jobId?: string;
+  stages?: any[];
+  candidates?: Candidate[];
+}
+
+const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] }) => {
   const { setHeaderActions } = useDashboardHeader();
   const [timeFilter, setTimeFilter] = useState('this_month');
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Helper functions from ManageCandidates
-  const getPositionFromEmail = (email: string | null | undefined) => {
-    const positions = ['Software Engineer', 'Senior Software Engineer', 'Frontend Developer', 'Backend Developer', 'Full Stack Developer', 'Data Scientist', 'DevOps Engineer'];
-    if (!email) return positions[0];
-    return positions[email.length % positions.length];
-  };
+  const filterOptions = [
+    { label: 'Today', value: 'today' },
+    { label: 'This Week', value: 'this_week' },
+    { label: 'This Month', value: 'this_month' },
+    { label: 'Last Month', value: 'last_month' },
+  ];
+  const activeLabel = filterOptions.find(o => o.value === timeFilter)?.label || 'This Month';
 
-  const getRandomStage = () => {
-    const stages = [
-      InterviewStage.SCREENING,
-      InterviewStage.CV_SHORTLISTED,
-      InterviewStage.L1_TECHNICAL,
-      InterviewStage.L2_TECHNICAL,
-      InterviewStage.L3_TECHNICAL,
-      InterviewStage.HR_ROUND,
-      InterviewStage.SELECTED,
-      InterviewStage.JOINED,
-      InterviewStage.REJECTED
-    ];
-    return stages[Math.floor(Math.random() * stages.length)];
-  };
-
-  // Fetch candidates from database
-  const fetchCandidates = async () => {
-    try {
-      setLoading(true);
-
-      const url = jobId
-        ? `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/job-applications/admin/list?jobId=${jobId}`
-        : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidates?page=1&limit=1000`;
-
-      const response = await fetch(url, {
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token') || localStorage.getItem('superadmin_token')}`
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const candList = data.applications || (data.data && data.data.candidates) || [];
-        if (candList.length > 0) {
-          const formattedCandidates = candList.map((candidate: any) => ({
-            id: candidate.candidate_id || candidate.id,
-            jobId: candidate.job_id || jobId || 'default-job-id',
-            name: candidate.full_name,
-            email: candidate.email,
-            phone: candidate.phone_number || '',
-            jobTitle: getPositionFromEmail(candidate.email),
-            department: 'Engineering',
-            source: 'Database',
-            currentStage: getRandomStage(),
-            status: CandidateStatus.ACTIVE, // Use enum value
-            hiringManagerId: 'default-hm-id', // Add required field
-            appliedDate: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-GB'),
-            lastUpdateDate: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toLocaleDateString('en-GB'),
-            experience: `${parseFloat(candidate.experience_years) || 0} Years`,
-            location: candidate.location || 'Not specified',
-            // Add required audit fields
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            createdBy: 'system',
-            updatedBy: 'system',
-            version: 1,
-            stageHistory: [],
-            cvStatusRecruiter: Math.random() > 0.3 ? 'Shortlisted' as const : 'Pending' as const,
-            cvStatusHM: Math.random() > 0.4 ? 'Shortlisted' as const : 'Pending' as const,
-            interviews: {
-              l1: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-              l2: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-              l3: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-              l4: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-              hr: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-              management: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-            },
-            ctc: {
-              current: parseFloat(candidate.current_ctc) || 0,
-              expected: parseFloat(candidate.expected_ctc) || 0,
-              currency: 'INR'
-            },
-            noticePeriod: candidate.notice_period || 'Not specified',
-            comments: [],
-            resumeUrl: candidate.resume_link || '',
-            // Additional fields
-            applicationDate: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-GB'),
-            gender: candidate.gender || 'Male',
-            position: getPositionFromEmail(candidate.email),
-            experienceYears: parseFloat(candidate.experience_years) || 0,
-            currentlyEmployed: candidate.currently_employed || 'No',
-            currentCompany: candidate.current_company || 'Not specified',
-            currentSalary: candidate.current_ctc ? `₹${parseFloat(candidate.current_ctc).toLocaleString('en-IN')}` : 'Not specified',
-            expectedSalary: candidate.expected_ctc ? `₹${parseFloat(candidate.expected_ctc).toLocaleString('en-IN')}` : 'Not specified',
-            maritalStatus: candidate.marital_status || 'Not specified',
-            resumeScore: candidate.resume_score || Math.floor(Math.random() * 40) + 60,
-            skills: ['React', 'JavaScript', 'Node.js', 'Python'].slice(0, Math.floor(Math.random() * 4) + 1),
-            isRestricted: Math.random() > 0.9, // 10% chance of being restricted
-            candidateJobStatuses: []
-          }));
-          setCandidates(formattedCandidates);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching candidates:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Close dropdown on outside click
   useEffect(() => {
-    fetchCandidates();
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // Fetch recent pipeline activity from stage_history
+  const fetchActivity = useCallback(async () => {
+    if (!jobId) return;
+    try {
+      setActivityLoading(true);
+      const res = await fetch(`${API}/api/pipeline-stages/activity/${jobId}?limit=30`, {
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success && Array.isArray(data.activity)) {
+        const items: ActivityItem[] = data.activity.map((r: any, i: number) => ({
+          id: `${r.candidate_id}-${r.moved_at}-${i}`,
+          changedBy: r.changed_by || 'System',
+          candidateName: r.candidate_name || r.candidate_id,
+          fromStage: r.from_stage || '',
+          toStage: r.to_stage || '',
+          movedAt: r.moved_at || new Date().toISOString(),
+          reason: r.reason || '',
+          timeAgo: timeAgo(r.moved_at || new Date().toISOString()),
+        }));
+        setActivity(items);
+      }
+    } catch (err) {
+      console.error('Activity fetch error:', err);
+    } finally {
+      setActivityLoading(false);
+    }
+  }, [jobId]);
+
+  useEffect(() => { fetchActivity(); }, [fetchActivity]);
+
+  // Auto-refresh activity every 30s
   useEffect(() => {
-    setHeaderActions(
-      <div className="flex items-center gap-2">
-        <div className="flex bg-white rounded-lg border border-gray-200 p-1">
-          {['Today', 'This Week', 'This Month', 'Last Month'].map((t) => (
-            <button
-              key={t}
-              onClick={() => setTimeFilter(t.toLowerCase().replace(' ', '_'))}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${timeFilter === t.toLowerCase().replace(' ', '_')
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-600 hover:bg-gray-50'
-                }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-        <input
-          type="date"
-          className="px-3 py-1 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all cursor-pointer"
-          onChange={(e) => {
-            if (e.target.value) {
-              setTimeFilter('custom');
-              // Handle custom date selection here
-            }
-          }}
-          title="Select custom date"
-        />
+    const interval = setInterval(fetchActivity, 30000);
+    return () => clearInterval(interval);
+  }, [fetchActivity]);
+
+  // Header: date filter dropdown
+  useEffect(() => {
+    const DateFilter = () => (
+      <div ref={dropdownRef} className="relative">
+        <button
+          onClick={() => setDropdownOpen(p => !p)}
+          className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold bg-white border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 transition-all"
+        >
+          <Calendar className="w-3.5 h-3.5 text-gray-400" strokeWidth={1.5} />
+          {activeLabel}
+          <ChevronDown className={`w-3 h-3 text-gray-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {dropdownOpen && (
+          <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-50">
+            {filterOptions.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => { setTimeFilter(opt.value); setDropdownOpen(false); }}
+                className={`w-full text-left px-4 py-2 text-xs font-medium transition-colors ${timeFilter === opt.value ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'}`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
+    setHeaderActions(<DateFilter />);
     return () => setHeaderActions(null);
-  }, [timeFilter, setHeaderActions]);
+  }, [timeFilter, dropdownOpen, activeLabel, setHeaderActions]);
 
-  // Filter candidates based on time filter
+  // Filter candidates by time period
   const filteredCandidates = useMemo(() => {
     if (!candidates.length) return [];
-
     const now = new Date();
-    const filterDate = new Date();
-
+    const cutoff = new Date();
     switch (timeFilter) {
-      case 'today':
-        filterDate.setHours(0, 0, 0, 0);
-        break;
-      case 'this_week':
-        // Get start of current week (Sunday)
-        const dayOfWeek = now.getDay();
-        filterDate.setDate(now.getDate() - dayOfWeek);
-        filterDate.setHours(0, 0, 0, 0);
-        break;
-      case 'this_month':
-        // Get start of current month
-        filterDate.setDate(1);
-        filterDate.setHours(0, 0, 0, 0);
-        break;
-      case 'last_month':
-        // Get start of last month
-        filterDate.setMonth(now.getMonth() - 1);
-        filterDate.setDate(1);
-        filterDate.setHours(0, 0, 0, 0);
-        break;
-      case 'custom':
-        // For custom, show all candidates (date picker will handle filtering)
-        return candidates;
-      default:
-        return candidates; // Show all for unknown filters
+      case 'today': cutoff.setHours(0, 0, 0, 0); break;
+      case 'this_week': cutoff.setDate(now.getDate() - now.getDay()); cutoff.setHours(0, 0, 0, 0); break;
+      case 'this_month': cutoff.setDate(1); cutoff.setHours(0, 0, 0, 0); break;
+      case 'last_month': {
+        cutoff.setMonth(now.getMonth() - 1); cutoff.setDate(1); cutoff.setHours(0, 0, 0, 0);
+        const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+        return candidates.filter(c => {
+          const d = new Date(c.appliedDate);
+          return d >= cutoff && d <= endOfLastMonth;
+        });
+      }
+      default: return candidates;
     }
-
-    return candidates.filter(candidate => {
-      const appliedDate = new Date(candidate.appliedDate.split('/').reverse().join('-'));
-      return appliedDate >= filterDate;
-    });
+    return candidates.filter(c => new Date(c.appliedDate) >= cutoff);
   }, [candidates, timeFilter]);
 
-  // Calculate real statistics from filtered candidates
+  // KPI stats from real candidate data
   const stats = useMemo(() => {
     const total = filteredCandidates.length;
-    const byStage = filteredCandidates.reduce((acc, candidate) => {
-      acc[candidate.currentStage] = (acc[candidate.currentStage] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const byStage: Record<string, number> = {};
+    filteredCandidates.forEach(c => {
+      const s = c.currentStage || 'Applied';
+      byStage[s] = (byStage[s] || 0) + 1;
+    });
 
-    const active = filteredCandidates.filter(c =>
-      !([InterviewStage.REJECTED, InterviewStage.JOINED] as string[]).includes(c.currentStage)
-    ).length;
+    const terminalStages = [InterviewStage.REJECTED, InterviewStage.DROPPED, InterviewStage.NO_SHOW];
+    const active = filteredCandidates.filter(c => !terminalStages.includes(c.currentStage as InterviewStage) && c.currentStage !== InterviewStage.JOINED).length;
+    const shortlisted = (byStage[InterviewStage.CV_SHORTLIST] || 0) + (byStage[InterviewStage.CV_SHORTLISTED] || 0);
+    const rejected = terminalStages.reduce((s, st) => s + (byStage[st] || 0), 0);
+    const selected = (byStage[InterviewStage.SELECTED] || 0) + (byStage[InterviewStage.JOINED] || 0);
+    const onHold = byStage[InterviewStage.ON_HOLD] || 0;
 
-    const shortlisted = byStage[InterviewStage.CV_SHORTLISTED] || 0;
-    const rejected = byStage[InterviewStage.REJECTED] || 0;
-    const selected = byStage[InterviewStage.JOINED] || 0;
-    const offerDropoffs = byStage[InterviewStage.ON_HOLD] || 0;
-
-    return {
-      total,
-      active,
-      shortlisted,
-      rejected,
-      selected,
-      offerDropoffs,
-      byStage
-    };
+    return { total, active, shortlisted, rejected, selected, onHold, byStage };
   }, [filteredCandidates]);
 
-  // Calculate funnel stages from real data
+  // Funnel stages
   const funnelStages = useMemo(() => {
-    const stages = [
-      { label: 'Profiles', count: stats.total },
-      { label: 'CV Shortlist', count: stats.byStage[InterviewStage.CV_SHORTLISTED] || 0 },
-      { label: 'Screening', count: stats.byStage[InterviewStage.SCREENING] || 0 },
-      { label: 'L1 Tech', count: stats.byStage[InterviewStage.L1_TECHNICAL] || 0 },
-      { label: 'L2 Tech', count: stats.byStage[InterviewStage.L2_TECHNICAL] || 0 },
-      { label: 'L3 Tech', count: stats.byStage[InterviewStage.L3_TECHNICAL] || 0 },
-      { label: 'L4 Tech', count: stats.byStage[InterviewStage.L4_TECHNICAL] || 0 },
-      { label: 'HR Round', count: stats.byStage[InterviewStage.HR_ROUND] || 0 },
-      { label: 'Management', count: stats.byStage[InterviewStage.MANAGEMENT_ROUND] || 0 },
-      { label: 'Selected', count: stats.byStage[InterviewStage.JOINED] || 0 },
+    const order = [
+      { label: 'Total Applied', key: 'total' },
+      { label: 'Screening', key: InterviewStage.SCREENING },
+      { label: 'CV Shortlist', key: InterviewStage.CV_SHORTLIST },
+      { label: 'HM Review', key: InterviewStage.HM_REVIEW },
+      { label: 'L1 Technical', key: InterviewStage.L1_TECHNICAL },
+      { label: 'L2 Technical', key: InterviewStage.L2_TECHNICAL },
+      { label: 'HR Round', key: InterviewStage.HR_ROUND },
+      { label: 'Management', key: InterviewStage.MANAGEMENT_ROUND },
+      { label: 'Selected', key: InterviewStage.SELECTED },
     ];
-    return stages;
-  }, [stats]);
 
-  // Generate recent activities from real candidate data
-  const recentActivities = useMemo(() => {
-    if (!filteredCandidates.length) return [];
+    // If job has custom stages, use those instead of defaults
+    if (stages && stages.length > 0) {
+      const custom = [
+        { label: 'Total Applied', key: 'total' },
+        ...stages.map((s: any) => ({ label: s.name || s, key: s.name || s })),
+        { label: 'Selected', key: InterviewStage.SELECTED },
+      ];
+      return custom.map(s => ({
+        label: s.label,
+        count: s.key === 'total' ? stats.total : (stats.byStage[s.key] || 0),
+      }));
+    }
 
-    // Create realistic activities based on candidate data
-    const activities = filteredCandidates
-      .slice(0, 8)
-      .map((candidate, index) => {
-        const activityTypes = [
-          {
-            action: `moved candidate to ${candidate.currentStage}`,
-            type: 'pipeline_change',
-            icon: ArrowRight,
-            color: 'text-blue-600'
-          },
-          {
-            action: `approved candidate for next round`,
-            type: 'approval',
-            icon: CheckCircle,
-            color: 'text-green-600'
-          },
-          {
-            action: `scheduled interview with`,
-            type: 'scheduling',
-            icon: Calendar,
-            color: 'text-purple-600'
-          },
-          {
-            action: `submitted feedback for`,
-            type: 'feedback',
-            icon: MessageCircle,
-            color: 'text-indigo-600'
-          }
-        ];
+    return order.map(s => ({
+      label: s.label,
+      count: s.key === 'total' ? stats.total : (stats.byStage[s.key] || 0),
+    }));
+  }, [stats, stages]);
 
-        const activity = activityTypes[index % activityTypes.length];
-        const users = ['Sarah Parker', 'Mark Chen', 'Alex Thompson', 'David Blake', 'Alice Wong'];
-        const roles = ['Recruiter', 'Hiring Manager', 'HR', 'SuperAdmin', 'Interviewer'];
+  const conversionRate = stats.total > 0
+    ? ((stats.selected / stats.total) * 100).toFixed(1)
+    : '0.0';
 
-        return {
-          id: index + 1,
-          user: users[index % users.length],
-          role: roles[index % roles.length],
-          action: activity.action,
-          candidate: candidate.name,
-          timestamp: `${Math.floor(Math.random() * 60) + 1} minutes ago`,
-          type: activity.type,
-          icon: activity.icon,
-          color: activity.color
-        };
-      });
-
-    return activities;
-  }, [filteredCandidates]);
-
-  const totalReceived = funnelStages[0]?.count || 0;
-  const conversionRate = totalReceived > 0 ? ((stats.selected / totalReceived) * 100).toFixed(2) : '0.00';
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  // Filter activity by time period
+  const filteredActivity = useMemo(() => {
+    if (!activity.length) return [];
+    const now = Date.now();
+    const cutoffMs: Record<string, number> = {
+      today: 86400000,
+      this_week: 7 * 86400000,
+      this_month: 30 * 86400000,
+      last_month: 60 * 86400000,
+    };
+    const ms = cutoffMs[timeFilter] || Infinity;
+    return activity.filter(a => now - new Date(a.movedAt).getTime() <= ms);
+  }, [activity, timeFilter]);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 pb-12">
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <KPICard
-          label="Total Profiles"
-          value={stats.total.toLocaleString()}
-          trend={timeFilter === 'today' ? '5%' : timeFilter === 'this_week' ? '12%' : timeFilter === 'this_month' ? '18%' : '15%'}
-          trendUp
-          icon={Inbox}
-          color="blue"
-        />
-        <KPICard
-          label="Active Candidates"
-          value={stats.active.toLocaleString()}
-          trend={timeFilter === 'today' ? '2%' : timeFilter === 'this_week' ? '5%' : timeFilter === 'this_month' ? '8%' : '6%'}
-          trendUp
-          icon={Clock}
-          color="yellow"
-        />
-        <KPICard
-          label="Shortlisted"
-          value={stats.shortlisted.toLocaleString()}
-          trend={timeFilter === 'today' ? '1%' : timeFilter === 'this_week' ? '3%' : timeFilter === 'this_month' ? '6%' : '4%'}
-          trendUp={stats.shortlisted > 0}
-          icon={UserCheck}
-          color="blue"
-        />
-        <KPICard
-          label="Rejected"
-          value={stats.rejected.toLocaleString()}
-          trend={timeFilter === 'today' ? '3%' : timeFilter === 'this_week' ? '8%' : timeFilter === 'this_month' ? '12%' : '10%'}
-          trendUp
-          icon={UserX}
-          color="red"
-        />
-        <KPICard
-          label="Selected"
-          value={stats.selected.toLocaleString()}
-          trend={timeFilter === 'today' ? '0%' : timeFilter === 'this_week' ? '2%' : timeFilter === 'this_month' ? '4%' : '3%'}
-          trendUp
-          icon={Star}
-          color="green"
-        />
-        <KPICard
-          label="Offer Drop-offs"
-          value={stats.offerDropoffs.toLocaleString()}
-          trend={timeFilter === 'today' ? '0%' : timeFilter === 'this_week' ? '1%' : timeFilter === 'this_month' ? '2%' : '1%'}
-          trendUp={false}
-          icon={UserMinus}
-          color="gray"
-        />
+    <div className="space-y-6 pb-12">
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <KPICard label="Total Profiles" value={stats.total} icon={Inbox} colorClass="text-blue-600" bgClass="bg-blue-50" />
+        <KPICard label="Active" value={stats.active} icon={Clock} colorClass="text-amber-600" bgClass="bg-amber-50" />
+        <KPICard label="Shortlisted" value={stats.shortlisted} icon={UserCheck} colorClass="text-indigo-600" bgClass="bg-indigo-50" />
+        <KPICard label="Rejected" value={stats.rejected} icon={UserX} colorClass="text-red-500" bgClass="bg-red-50" />
+        <KPICard label="Selected" value={stats.selected} icon={Star} colorClass="text-emerald-600" bgClass="bg-emerald-50" />
+        <KPICard label="On Hold" value={stats.onHold} icon={UserMinus} colorClass="text-slate-500" bgClass="bg-slate-100" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Funnel Visualization */}
-        <div className="lg:col-span-2 bg-white p-6 lg:p-8 rounded-2xl border border-gray-200">
-          <div className="flex items-center justify-between mb-8">
-            <h3 className="text-xl font-semibold text-gray-900">Recruitment Funnel</h3>
-            <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-              Conversion rate: {conversionRate}%
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        {/* Recruitment Funnel */}
+        <div className="lg:col-span-2 bg-white rounded-xl border border-gray-100 p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-sm font-semibold text-gray-800">Recruitment Funnel</h3>
+            <span className="text-xs font-semibold text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-full">
+              {conversionRate}% conversion
             </span>
           </div>
           <div className="space-y-3">
-            {funnelStages.map((stage, idx) => (
-              <FunnelStep
-                key={idx}
-                label={stage.label}
-                count={stage.count}
-                total={totalReceived}
-                color="blue"
-              />
+            {funnelStages.map((s, i) => (
+              <FunnelBar key={i} label={s.label} count={s.count} total={stats.total} />
             ))}
           </div>
-
-          {/* Data Source Indicator */}
-          <div className="mt-6 pt-4 border-t border-gray-100">
-            <div className="flex items-center justify-between text-xs text-gray-500">
-              <span>Data filtered by: {timeFilter.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
-              <span>Total candidates: {stats.total}</span>
-            </div>
+          <div className="mt-5 pt-4 border-t border-gray-50 flex items-center justify-between text-[11px] text-gray-400 font-medium">
+            <span className="flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+              {activeLabel}
+            </span>
+            <span>{stats.total} total candidates</span>
           </div>
         </div>
 
-        {/* Activity Feed */}
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 flex flex-col">
-          <div className="mb-6">
-            <h3 className="text-xl font-semibold text-gray-900">Recent Activity</h3>
-            <p className="text-xs text-gray-500 mt-1">Based on {timeFilter.replace('_', ' ')} data</p>
+        {/* Recent Activity */}
+        <div className="bg-white rounded-xl border border-gray-100 p-6 flex flex-col">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-sm font-semibold text-gray-800">Recent Activity</h3>
+            <button
+              onClick={fetchActivity}
+              className="text-[10px] text-gray-400 hover:text-blue-500 transition-colors font-medium"
+              title="Refresh"
+            >
+              Refresh
+            </button>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200">
-            {recentActivities.length > 0 ? recentActivities.map((activity) => {
-              const IconComponent = activity.icon;
-              return (
-                <div key={activity.id} className="flex items-start gap-3 p-2.5 hover:bg-gray-50 rounded-lg transition-colors">
-                  <div className={`w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 ${activity.color}`}>
-                    <IconComponent className="w-3 h-3" />
+          <div className="flex-1 space-y-2 overflow-y-auto max-h-80 pr-1">
+            {activityLoading ? (
+              <div className="flex items-center justify-center py-10">
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-200 border-t-blue-500" />
+              </div>
+            ) : filteredActivity.length > 0 ? (
+              filteredActivity.map(item => (
+                <div key={item.id} className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-gray-50 transition-colors group">
+                  <div className="w-7 h-7 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <ArrowRight className="w-3.5 h-3.5 text-blue-500" strokeWidth={2} />
                   </div>
-
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-medium text-gray-900 truncate">{activity.user}</span>
-                      <span className="px-1.5 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-full flex-shrink-0">
-                        {activity.role}
-                      </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-gray-800 truncate">{item.changedBy}</span>
+                      <span className="text-[10px] text-gray-400 whitespace-nowrap flex-shrink-0">{item.timeAgo}</span>
                     </div>
-
-                    <p className="text-sm text-gray-600 leading-snug break-words">
-                      {activity.action}
-                      {activity.candidate && (
-                        <span className="font-medium text-gray-900"> {activity.candidate}</span>
+                    <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                      moved{' '}
+                      <span className="font-medium text-gray-700">{item.candidateName}</span>
+                      {item.fromStage && item.toStage && (
+                        <>
+                          {' '}from{' '}
+                          <span className="text-gray-600">{item.fromStage}</span>
+                          {' '}→{' '}
+                          <span className="font-semibold text-blue-600">{item.toStage}</span>
+                        </>
                       )}
                     </p>
-
-                    <span className="text-xs text-gray-400 mt-1 block">{activity.timestamp}</span>
+                    {item.reason && (
+                      <p className="text-[10px] text-gray-400 mt-0.5 italic truncate">"{item.reason}"</p>
+                    )}
                   </div>
                 </div>
-              );
-            }) : (
-              <div className="flex items-center justify-center py-8 text-gray-500">
-                <div className="text-center">
-                  <MessageCircle className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No recent activity for selected time period</p>
+              ))
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center mb-3">
+                  <Clock className="w-5 h-5 text-gray-300" strokeWidth={1} />
                 </div>
+                <p className="text-xs font-medium text-gray-500">No activity yet</p>
+                <p className="text-[11px] text-gray-400 mt-1">
+                  {jobId ? 'Stage moves will appear here in real time' : 'Open a job to see activity'}
+                </p>
               </div>
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-gray-100 flex-shrink-0">
-            <div className="flex items-center justify-between text-xs text-gray-500">
-              <span>Last updated: Just now</span>
-              <span>{filteredCandidates.length} candidates in view</span>
-            </div>
+          <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between text-[10px] text-gray-400 font-medium flex-shrink-0">
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live · refreshes every 30s
+            </span>
+            <span>{filteredActivity.length} events</span>
           </div>
         </div>
+
       </div>
     </div>
   );

@@ -16,11 +16,27 @@ import { DateFilterDropdown } from '../../components/DateFilterDropdown';
 import NewDashboardContainer from '../../components/new-dashboard/NewDashboardContainer';
 import AnalyticsWidget from '../../components/new-dashboard/AnalyticsWidget';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 const SuperAdminDefaultView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const admin = JSON.parse(localStorage.getItem('superadmin') || '{}');
+
+  // Attach superadmin_token to every axios request automatically
+  useEffect(() => {
+    const interceptorId = axios.interceptors.request.use((config) => {
+      const token = localStorage.getItem('superadmin_token');
+      if (token && config.headers) {
+        config.headers['Authorization'] = `Bearer ${token}`;
+      }
+      return config;
+    });
+    return () => {
+      axios.interceptors.request.eject(interceptorId);
+    };
+  }, []);
 
   // Helper function for safe DOM traversal
   const safeClosest = (element: HTMLElement | null, selector: string): HTMLElement | null => {
@@ -32,11 +48,7 @@ const SuperAdminDefaultView: React.FC = () => {
     }
   };
 
-  // DEBUG: Verify this component is loading
-  console.log('🟢 SuperAdminDashboard LOADED - Version 2026-01-17 FINAL FIX');
-  console.log('🟢 Fixed: Accounts & Users in scrollable containers');
-  console.log('🟢 Fixed: All page headings are now fixed (flex-shrink-0)');
-  console.log('🟢 Fixed: Content areas use overflow-hidden + h-full overflow-auto');
+
 
   const [stats, setStats] = useState({ pending_approvals: 0, total_pending_approvals: 0, active_jobs: 0, active_candidates: 0, jobs_change: 0, candidates_change: 0 });
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
@@ -47,7 +59,7 @@ const SuperAdminDefaultView: React.FC = () => {
     if (parts.length === 2) {
       const min = parseInt(parts[0]).toLocaleString('en-IN');
       const max = parseInt(parts[1]).toLocaleString('en-IN');
-      return `₹${min} - ₹${max}`;
+      return `INR ${min} - INR ${max}`;
     }
     return salaryRange;
   };
@@ -249,8 +261,8 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchJobs = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/list`, {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || `${API_BASE}`}/api/jobs-enhanced/list`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       if (response.ok) {
@@ -266,8 +278,8 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchActiveJobs = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/active`, {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || `${API_BASE}`}/api/jobs-enhanced/active`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       if (response.ok) {
@@ -290,7 +302,7 @@ const SuperAdminDefaultView: React.FC = () => {
     try {
       setSendingInvite(true);
 
-      const inviteResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidates/send-invite`, {
+      const inviteResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || `${API_BASE}`}/api/candidates/send-invite`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -335,7 +347,7 @@ const SuperAdminDefaultView: React.FC = () => {
     }
 
     try {
-      const response = await axios.get<{ permissions: any[] }>(`http://localhost:8000/api/superadmin/roles/${role}/permissions`);
+      const response = await axios.get<{ permissions: any[] }>(`${API_BASE}/api/superadmin/roles/${role}/permissions`);
       if (response.data && response.data.permissions) {
         setAvailablePermissions(response.data.permissions);
         // Set default permissions based on role defaults
@@ -365,7 +377,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
     setCheckingEmail(true);
     try {
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/admin/check-email`, {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || `${API_BASE}`}/api/admin/check-email`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json'
@@ -380,7 +392,6 @@ const SuperAdminDefaultView: React.FC = () => {
       }
       
       const data = await response.json();
-      console.log('Email check response:', data);
 
       if (data.exists) {
         setEmailError('This email is already registered.');
@@ -461,14 +472,11 @@ const SuperAdminDefaultView: React.FC = () => {
 
   useEffect(() => {
     if (activeTab === 'approvals') {
-      console.log('🔍 Approvals tab active, current approvalTab:', approvalTab);
       // Always fetch all data to support the "All" filter
       fetchPendingApprovals();
       if (approvalTab === 'approved') {
-        console.log('📋 Fetching approved jobs...');
         fetchApprovedJobs();
       } else if (approvalTab === 'declined') {
-        console.log('📋 Fetching rejected jobs...');
         fetchRejectedJobs();
       }
       // Fetch all data when "All" filter might be used
@@ -481,8 +489,8 @@ const SuperAdminDefaultView: React.FC = () => {
       const loadAuditLogs = async () => {
         try {
           const [logsRes, settingsRes] = await Promise.all([
-            axios.get<{ logs: any[] }>(`http://localhost:8000/api/superadmin/audit-logs?page=${auditPage}`),
-            axios.get<{ retention_days: number; auto_purge_enabled: boolean }>('http://localhost:8000/api/superadmin/audit-settings')
+            axios.get<{ logs: any[] }>(`${API_BASE}/api/superadmin/audit-logs?page=${auditPage}`),
+            axios.get<{ retention_days: number; auto_purge_enabled: boolean }>(`${API_BASE}/api/superadmin/audit-settings`)
           ]);
           setAuditLogs(logsRes.data.logs);
           setAuditSettings(settingsRes.data);
@@ -496,7 +504,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchStats = async () => {
     try {
-      let url = 'http://localhost:8000/api/superadmin/stats';
+      let url = `${API_BASE}/api/superadmin/stats`;
       if (dashboardDateRange.start && dashboardDateRange.end) {
         url += `?startDate=${dashboardDateRange.start}&endDate=${dashboardDateRange.end}`;
       }
@@ -509,7 +517,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchPendingApprovals = async () => {
     try {
-      let url = 'http://localhost:8000/api/superadmin/pending-approvals';
+      let url = `${API_BASE}/api/superadmin/pending-approvals`;
       if (approvalsDateRange.start && approvalsDateRange.end) {
         url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
       }
@@ -522,7 +530,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchApprovedJobs = async () => {
     try {
-      let url = 'http://localhost:8000/api/superadmin/approved-jobs';
+      let url = `${API_BASE}/api/superadmin/approved-jobs`;
       if (approvalsDateRange.start && approvalsDateRange.end) {
         url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
       }
@@ -541,13 +549,11 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchRejectedJobs = async () => {
     try {
-      console.log('🔄 Fetching rejected jobs from API...');
-      let url = 'http://localhost:8000/api/superadmin/rejected-jobs';
+      let url = `${API_BASE}/api/superadmin/rejected-jobs`;
       if (approvalsDateRange.start && approvalsDateRange.end) {
         url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
       }
       const response = await axios.get<any[]>(url);
-      console.log('✅ Rejected jobs response:', response.data);
       // Sort by approved_at (rejection date) descending - latest first
       const sortedJobs = response.data.sort((a, b) => {
         const dateA = new Date(a.approved_at).getTime();
@@ -562,18 +568,12 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchAllApprovals = async () => {
     try {
-      console.log('🔄 Fetching all approvals from API...');
       const [pendingRes, approvedRes, rejectedRes] = await Promise.all([
-        axios.get<any[]>('http://localhost:8000/api/superadmin/pending-approvals'),
-        axios.get<any[]>('http://localhost:8000/api/superadmin/approved-jobs'),
-        axios.get<any[]>('http://localhost:8000/api/superadmin/rejected-jobs')
+        axios.get<any[]>(`${API_BASE}/api/superadmin/pending-approvals`),
+        axios.get<any[]>(`${API_BASE}/api/superadmin/approved-jobs`),
+        axios.get<any[]>(`${API_BASE}/api/superadmin/rejected-jobs`)
       ]);
 
-      console.log('✅ All approvals responses:', {
-        pending: pendingRes.data.length,
-        approved: approvedRes.data.length,
-        rejected: rejectedRes.data.length
-      });
 
       const pending = pendingRes.data.map(job => ({ ...job, status: 'pending', priority: 1 }));
       const approved = approvedRes.data.map(job => ({ ...job, status: 'approved', priority: 2 }));
@@ -591,7 +591,6 @@ const SuperAdminDefaultView: React.FC = () => {
         return dateB - dateA;
       });
 
-      console.log('✅ All approvals sorted:', sorted.length, 'total jobs');
       setAllApprovals(sorted);
     } catch (error) {
       console.error('❌ Error fetching all approvals:', error);
@@ -600,7 +599,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchUsers = async () => {
     try {
-      const response = await axios.get<any[]>(`http://localhost:8000/api/superadmin/users?search=${searchQuery}`);
+      const response = await axios.get<any[]>(`${API_BASE}/api/superadmin/users?search=${searchQuery}`);
       setUsers(response.data);
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -613,7 +612,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchPolicies = async () => {
     try {
-      const response = await axios.get<{ [key: string]: { name: string, uploadedAt: string } | null }>('http://localhost:8000/api/superadmin/policies');
+      const response = await axios.get<{ [key: string]: { name: string, uploadedAt: string } | null }>(`${API_BASE}/api/superadmin/policies`);
       setPolicies(response.data);
     } catch (error) {
       console.error('Error fetching policies:', error);
@@ -622,7 +621,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const fetchAccounts = async () => {
     try {
-      const response = await axios.get<any[]>('http://localhost:8000/api/superadmin/accounts');
+      const response = await axios.get<any[]>(`${API_BASE}/api/superadmin/accounts`);
       setAccounts(response.data);
     } catch (error) {
       console.error('Error fetching accounts:', error);
@@ -642,7 +641,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const handleUpdateUser = async () => {
     try {
-      await axios.put(`http://localhost:8000/api/superadmin/users/${selectedUser.id}`, selectedUser);
+      await axios.put(`${API_BASE}/api/superadmin/users/${selectedUser.id}`, selectedUser);
       setShowEditModal(false);
       fetchUsers();
     } catch (error) {
@@ -653,9 +652,9 @@ const SuperAdminDefaultView: React.FC = () => {
   const handleApprove = async (id: number, approvalType: string = 'job') => {
     try {
       if (approvalType === 'candidate_restriction') {
-        await axios.post(`http://localhost:8000/api/superadmin/approve-candidate-restriction/${id}`);
+        await axios.post(`${API_BASE}/api/superadmin/approve-candidate-restriction/${id}`);
       } else {
-        await axios.post(`http://localhost:8000/api/superadmin/approve-job/${id}`);
+        await axios.post(`${API_BASE}/api/superadmin/approve-job/${id}`);
       }
 
       fetchPendingApprovals();
@@ -672,7 +671,7 @@ const SuperAdminDefaultView: React.FC = () => {
     if (approvalType === 'candidate_restriction') {
       // Direct rejection for candidate restrictions without reason modal
       try {
-        const response = await axios.post(`http://localhost:8000/api/superadmin/reject-candidate-restriction/${id}`);
+        const response = await axios.post(`${API_BASE}/api/superadmin/reject-candidate-restriction/${id}`);
 
         if (response.status === 200) {
           fetchPendingApprovals();
@@ -703,7 +702,7 @@ const SuperAdminDefaultView: React.FC = () => {
       setSubmittingRejection(true);
 
       if (jobToReject.approval_type === 'candidate_restriction') {
-        const response = await axios.post(`http://localhost:8000/api/superadmin/reject-candidate-restriction/${jobToReject.id}`, {
+        const response = await axios.post(`${API_BASE}/api/superadmin/reject-candidate-restriction/${jobToReject.id}`, {
           reason: rejectionReason
         });
 
@@ -718,7 +717,7 @@ const SuperAdminDefaultView: React.FC = () => {
           setRejectionReason('');
         }
       } else {
-        const response = await axios.post(`http://localhost:8000/api/superadmin/reject-job/${jobToReject.id}`, {
+        const response = await axios.post(`${API_BASE}/api/superadmin/reject-job/${jobToReject.id}`, {
           reason: rejectionReason
         });
 
@@ -795,7 +794,7 @@ const SuperAdminDefaultView: React.FC = () => {
       formData.append('policy', file);
       formData.append('type', policyType);
 
-      await axios.post('http://localhost:8000/api/superadmin/upload-policy', formData, {
+      await axios.post(`${API_BASE}/api/superadmin/upload-policy`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
@@ -861,8 +860,7 @@ const SuperAdminDefaultView: React.FC = () => {
     setCreatingUser(true);
     try {
       const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
-      console.log('🔑 Using token:', token ? 'Token found' : 'No token');
-      const response = await axios.post('http://localhost:8000/api/admin/users', {
+      const response = await axios.post(`${API_BASE}/api/admin/users`, {
         name: newUser.name,
         email: newUser.email,
         phone: newUser.phone,
@@ -926,7 +924,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const confirmDeleteAccount = async () => {
     try {
-      await axios.delete(`http://localhost:8000/api/superadmin/accounts/${accountToDelete.id}`);
+      await axios.delete(`${API_BASE}/api/superadmin/accounts/${accountToDelete.id}`);
       setShowDeleteAccountModal(false);
       setAccountToDelete(null);
       fetchAccounts();
@@ -950,7 +948,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const handleUpdateAccount = async () => {
     try {
-      await axios.put(`http://localhost:8000/api/superadmin/accounts/${selectedAccount.id}`, {
+      await axios.put(`${API_BASE}/api/superadmin/accounts/${selectedAccount.id}`, {
         name: selectedAccount.name,
         status: selectedAccount.status,
         locations: selectedAccount.locations && selectedAccount.locations.length > 0 ? selectedAccount.locations[0] : null,
@@ -981,7 +979,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const handleDeleteUser = async (user: any) => {
     try {
-      const response = await axios.get<{ hasAccounts: boolean, accounts: any[] }>(`http://localhost:8000/api/superadmin/users/${user.id}/accounts`);
+      const response = await axios.get<{ hasAccounts: boolean, accounts: any[] }>(`${API_BASE}/api/superadmin/users/${user.id}/accounts`);
       if (response.data.hasAccounts) {
         setUserToDelete(user);
         setUserAccounts(response.data.accounts);
@@ -1004,15 +1002,15 @@ const SuperAdminDefaultView: React.FC = () => {
     setDeletingUser(true);
     try {
       if (transferTargetUserId) {
-        await axios.post(`http://localhost:8000/api/superadmin/users/${userToDelete.id}/transfer-accounts`, {
+        await axios.post(`${API_BASE}/api/superadmin/users/${userToDelete.id}/transfer-accounts`, {
           targetUserId: parseInt(transferTargetUserId)
         });
       } else {
-        await axios.post(`http://localhost:8000/api/superadmin/users/${userToDelete.id}/transfer-accounts`, {
+        await axios.post(`${API_BASE}/api/superadmin/users/${userToDelete.id}/transfer-accounts`, {
           targetUserId: admin.id
         });
       }
-      await axios.delete(`http://localhost:8000/api/superadmin/users/${userToDelete.id}`);
+      await axios.delete(`${API_BASE}/api/superadmin/users/${userToDelete.id}`);
       setShowDeleteUserModal(false);
       setUserToDelete(null);
       setUserAccounts([]);
@@ -1487,7 +1485,7 @@ const SuperAdminDefaultView: React.FC = () => {
                       <button
                         onClick={async () => {
                           try {
-                            const response = await axios.get<{ logs: any[] }>('http://localhost:8000/api/superadmin/audit-logs/export');
+                            const response = await axios.get<{ logs: any[] }>(`${API_BASE}/api/superadmin/audit-logs/export`);
                             const csv = response.data.logs.map((log: any) =>
                               `${log.created_at},${log.user_name},${log.action_type},${log.action_description}`
                             ).join('\n');
@@ -1720,7 +1718,7 @@ const SuperAdminDefaultView: React.FC = () => {
                                   email: string;
                                   profile_picture: string | null;
                                 };
-                              }>('http://localhost:8000/api/superadmin/profile', {
+                              }>(`${API_BASE}/api/superadmin/profile`, {
                                 id: admin.id,
                                 name: profileData.name,
                                 email: profileData.email,
@@ -2160,11 +2158,7 @@ const SuperAdminDefaultView: React.FC = () => {
                             }
                             setCreatingAccount(true);
                             try {
-                              console.log('Creating account with data:', {
-                                ...newAccount,
-                                locations: newAccount.locations.length > 0 ? newAccount.locations[0] : null
-                              });
-                              await axios.post('http://localhost:8000/api/superadmin/accounts', {
+                              await axios.post(`${API_BASE}/api/superadmin/accounts`, {
                                 ...newAccount,
                                 locations: newAccount.locations.length > 0 ? newAccount.locations[0] : null
                               });
@@ -2564,7 +2558,7 @@ const SuperAdminDefaultView: React.FC = () => {
                     <button
                       onClick={async () => {
                         try {
-                          await axios.delete(`http://localhost:8000/api/superadmin/users/${userToDeleteSimple.id}`);
+                          await axios.delete(`${API_BASE}/api/superadmin/users/${userToDeleteSimple.id}`);
                           setShowDeleteUserConfirmModal(false);
                           setUserToDeleteSimple(null);
                           fetchUsers();
@@ -2856,7 +2850,7 @@ const SuperAdminDefaultView: React.FC = () => {
                         }
                         setCreatingAccount(true);
                         try {
-                          await axios.post('http://localhost:8000/api/superadmin/accounts', {
+                          await axios.post(`${API_BASE}/api/superadmin/accounts`, {
                             ...newAccount,
                             locations: newAccount.locations.length > 0 ? newAccount.locations[0] : null
                           });
@@ -2993,10 +2987,10 @@ const SuperAdminDefaultView: React.FC = () => {
                       onClick={async () => {
                         setIsPurging(true);
                         try {
-                          const response = await axios.delete<{ message: string; deleted: number }>(`http://localhost:8000/api/superadmin/audit-logs/purge?days=${auditSettings.retention_days}`);
+                          const response = await axios.delete<{ message: string; deleted: number }>(`${API_BASE}/api/superadmin/audit-logs/purge?days=${auditSettings.retention_days}`);
 
                           // Refresh the logs after purging
-                          const logsRes = await axios.get<{ logs: any[] }>(`http://localhost:8000/api/superadmin/audit-logs?page=${auditPage}`);
+                          const logsRes = await axios.get<{ logs: any[] }>(`${API_BASE}/api/superadmin/audit-logs?page=${auditPage}`);
                           setAuditLogs(logsRes.data.logs);
 
                           setShowPurgeConfirmModal(false);

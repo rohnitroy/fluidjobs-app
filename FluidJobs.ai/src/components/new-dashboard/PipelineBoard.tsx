@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿﻿﻿﻿﻿﻿import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search,
   MoreHorizontal,
@@ -14,7 +14,6 @@ import {
   XCircle,
   Clock,
   Calendar,
-  Briefcase,
   Check,
   X,
   CheckSquare,
@@ -54,7 +53,7 @@ import { usePipelineOptimizations } from './usePipelineOptimizations';
 import OptimizedCandidateRow from './OptimizedCandidateRow';
 import { StageJumpModal, FeedbackReviewModal } from './StageJumpModals';
 import { HMReviewModal } from './HMReviewModal';
-import { CandidateCardSkipBadge, CandidateCardActions } from './CandidateCardComponents';
+import { CandidateCardActions } from './CandidateCardComponents';
 
 // Production pipeline stages - unified with InterviewStage enum
 const BOARD_STAGES = [
@@ -123,6 +122,7 @@ interface PipelineBoardProps {
   primaryRecruiterId?: number | null;
   jobId?: string; // Numeric job ID (string form) for assignment API calls
   onAssignmentChange?: () => void; // Triggers re-fetch of assignments in parent
+  jobAssignedRecruiterIds?: number[]; // IDs of recruiters assigned to this job
 }
 
 const PipelineBoard: React.FC<PipelineBoardProps> = ({ 
@@ -134,7 +134,8 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   teamAssignments = {}, 
   primaryRecruiterId = null, 
   jobId, 
-  onAssignmentChange 
+  onAssignmentChange,
+  jobAssignedRecruiterIds = []
 }) => {
   const { setHeaderActions } = useDashboardHeader();
   const currentUserData = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
@@ -149,7 +150,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   // Get authenticated user
   const { user: authUser } = useAuth();
 
-  // Normalize legacy stage names → canonical InterviewStage enum values
+  // Normalize legacy stage names â†’ canonical InterviewStage enum values
   const STAGE_ALIAS: Record<string, string> = {
     'Technical Assessment': InterviewStage.ASSIGNMENT,
     'Assignment Result': InterviewStage.ASSIGNMENT,
@@ -281,6 +282,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [selectedCandidateForHMReview, setSelectedCandidateForHMReview] = useState<PipelineCandidate | null>(null);
   const [selectedCandidateForFeedback, setSelectedCandidateForFeedback] = useState<PipelineCandidate | null>(null);
   const [hmDecision, setHmDecision] = useState<'Approve' | 'Reject' | 'On Hold'>('Approve');
+  const [isHMSubmitting, setIsHMSubmitting] = useState(false);
   const [hmFeedback, setHmFeedback] = useState('');
 
   // Stage jump modal states
@@ -289,6 +291,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [jumpDirection, setJumpDirection] = useState<'forward' | 'backward'>('forward');
   const [targetJumpStage, setTargetJumpStage] = useState<string | null>(null);
   const [jumpFeedback, setJumpFeedback] = useState('');
+  const [jumpAssignmentScore, setJumpAssignmentScore] = useState('');
 
   // Feedback review modal states
   // Feedback review modal states
@@ -302,12 +305,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [daysSinceRejection, setDaysSinceRejection] = useState<number>(0);
 
 
-  // Multi-Interviewer Picker state
-  const [showInterviewerPicker, setShowInterviewerPicker] = useState(false);
-  const [interviewerPickerStage, setInterviewerPickerStage] = useState<string | null>(null);
-  const [interviewerPickerCandidate, setInterviewerPickerCandidate] = useState<PipelineCandidate | null>(null);
-  const [selectedInterviewerUserId, setSelectedInterviewerUserId] = useState<string | null>(null);
-  const [pickerDirection, setPickerDirection] = useState<'forward' | 'backward'>('forward');
+  // Multi-Interviewer Picker state — now inline inside StageJumpModal
+  const [stageAssignees, setStageAssignees] = useState<{ id: string; name: string; role?: string }[]>([]);
+  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>([]);
 
   // Recruiter Assignment Modal state
   const [showAssignModal, setShowAssignModal] = useState(false);
@@ -368,17 +368,123 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   };
 
   // Get all recruiter users on this job (for assign modal dropdown)
+  // If jobAssignedRecruiterIds is populated, only show those recruiters.
+  // Falls back to all recruiter-role users if no specific assignment list exists.
   const getJobRecruiters = (): { id: number; name: string }[] => {
+    if (jobAssignedRecruiterIds.length > 0) {
+      return users
+        .filter(u => jobAssignedRecruiterIds.includes(Number(u.id)))
+        .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown' }));
+    }
     return users
       .filter(u => ['Recruiter', 'Admin', 'SuperAdmin', 'HR'].includes(u.role))
       .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown' }));
   };
+
+  // Handle status action (Reject / Drop / Hold) â€” opens reason modal
+  const handleStatusAction = (candidate: PipelineCandidate, action: 'Reject' | 'Drop' | 'Hold') => {
+    setActionCandidate(candidate);
+    setActionType(action);
+    setActionReason('');
+  };
+
+  // Confirm the action â€” move candidate to the target stage
+  const handleConfirmAction = async () => {
+    if (!actionCandidate || !actionType) return;
+    const stageMap: Record<string, string> = {
+      Reject: InterviewStage.REJECTED,
+      Drop: InterviewStage.DROPPED,
+      Hold: InterviewStage.ON_HOLD
+    };
+    const targetStage = stageMap[actionType];
+    setActionLoading(true);
+    try {
+      const result = await CandidateService.updateJobCandidateStage(
+        jobId || '',
+        actionCandidate.id,
+        targetStage,
+        actionReason || `${actionType}ed via pipeline board`
+      );
+      if (result.success) {
+        setCandidates(prev => prev.map(c =>
+          c.id === actionCandidate.id ? { ...c, stage: targetStage } : c
+        ));
+      } else if (result.error) {
+        alert(result.error);
+      }
+    } catch (e) {
+      console.error('Action failed:', e);
+    } finally {
+      setActionLoading(false);
+      setActionCandidate(null);
+      setActionType(null);
+      setActionReason('');
+    }
+  };
+
+  // Map stage names to responsibility slugs used in JobSettings
+  const STAGE_TO_RESPONSIBILITY: Record<string, string[]> = {
+    'CV Shortlist': ['cv_shortlist_reviewer', 'cv_shortlist'],
+    'HM Review': ['hiring_manager', 'hm_review'],
+    'Assignment': ['assignment_reviewer', 'assignment'],
+    'L1 Technical': ['l1_technical_interviewer', 'l1_technical'],
+    'L2 Technical': ['l2_technical_interviewer', 'l2_technical'],
+    'L3 Technical': ['l3_technical_interviewer', 'l3_technical'],
+    'L4 Technical': ['l4_technical_interviewer', 'l4_technical'],
+    'HR Round': ['hr_round'],
+    'Management Round': ['management_round', 'final_decision_maker'],
+    'Screening': ['screening'],
+    'Selected': ['final_decision_maker'],
+  };
+
+  // Helper to get all assignees for a stage from teamAssignments
+  const getStageAssignees = useCallback((stage: string) => {
+    const list: any[] = [];
+    // Build slug for this stage (for custom stages not in the map above)
+    const stageSlug = stage.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const knownSlugs = STAGE_TO_RESPONSIBILITY[stage] || [stageSlug, `${stageSlug}_interviewer`];
+
+    Object.entries(teamAssignments || {}).forEach(([userId, responsibilities]) => {
+      const user = users.find(u => String(u.id) === userId);
+      if (!user) return;
+      const hasStage = (responsibilities as string[]).some(r =>
+        knownSlugs.includes(r) || r === stageSlug
+      );
+      if (hasStage) {
+        list.push({
+          id: userId,
+          name: user.name || user.full_name || 'Assigned Member',
+          role: user.role
+        });
+      }
+    });
+    return list;
+  }, [teamAssignments, users]);
+
+  // Helper to get a single primary owner for a stage (for card display)
+  const getStageOwner = useCallback((stage: string) => {
+    const assignees = getStageAssignees(stage);
+    if (assignees.length > 0) {
+      return {
+        name: assignees[0].name,
+        role: assignees[0].role,
+        label: assignees.length > 1 ? `One of ${assignees.length} Interviewers` : 'Interviewer'
+      };
+    }
+    return null;
+  }, [getStageAssignees]);
 
 
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('');
   const [openStageMenu, setOpenStageMenu] = useState<string | null>(null);
+
+  // Action modal state (Reject / Drop / Hold with reason)
+  const [actionCandidate, setActionCandidate] = useState<PipelineCandidate | null>(null);
+  const [actionType, setActionType] = useState<'Reject' | 'Drop' | 'Hold' | null>(null);
+  const [actionReason, setActionReason] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
 
   // Audit Intelligence Mode states
   const [selectedCandidateTimeline, setSelectedCandidateTimeline] = useState<PipelineCandidate | null>(null);
@@ -807,27 +913,22 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     if (candidate.stageHistory && candidate.stageHistory.length > 0) {
       return candidate.stageHistory.map((entry: any) => ({
         stage: entry.toStage || entry.stage,
-        movedBy: entry.movedBy || entry.changedBy || getRandomUser(),
+        movedBy: entry.movedBy || entry.changedBy || 'System',
         timestamp: entry.timestamp || entry.changedAt || new Date().toISOString(),
         feedback: (entry.reason || entry.feedback || '').trim() || undefined,
         hasFeedback: !!(entry.reason || entry.feedback),
-        score: entry.score || (
-          ((entry.toStage || entry.stage || '').includes('Technical') ||
-            (entry.toStage || entry.stage || '') === InterviewStage.ASSIGNMENT_RESULT)
-            ? Math.floor(Math.random() * 30) + 70
-            : null
-        ),
+        score: entry.score || entry.assignmentScore || null,
         duration: entry.duration || null
       }));
     }
 
-    // Fallback: generate mock history (no real data available)
+    // Fallback: generate placeholder history (no real data available)
     const currentStageIndex = activeStages.indexOf(candidate.stage);
     const history = [];
 
     for (let i = 0; i <= currentStageIndex; i++) {
       const stage = activeStages[i];
-      const daysAgo = (currentStageIndex - i) * 3 + Math.floor(Math.random() * 3);
+      const daysAgo = (currentStageIndex - i) * 3;
       const date = new Date();
       date.setDate(date.getDate() - daysAgo);
 
@@ -835,14 +936,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
       history.push({
         stage,
-        movedBy: getRandomUser(),
+        movedBy: 'System',
         timestamp: date.toISOString(),
         feedback: stageFeedback.exists ? stageFeedback.feedback : undefined,
         hasFeedback: stageFeedback.exists && !stageFeedback.isEmpty,
-        score: stage.includes('Technical') || stage === InterviewStage.ASSIGNMENT_RESULT
-          ? Math.floor(Math.random() * 30) + 70
-          : null,
-        duration: i < currentStageIndex ? Math.floor(Math.random() * 5) + 1 : candidate.aging
+        score: null,
+        duration: i < currentStageIndex ? 3 : candidate.aging
       });
     }
 
@@ -1044,21 +1143,19 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       }
     }
 
-    // If moving forward to a stage with 2+ interviewers, show picker first
-    if (direction === 'forward' && resolvedTarget) {
-      const assignees = getStageAssignees(resolvedTarget);
-      if (assignees.length >= 2) {
-        setInterviewerPickerCandidate(candidate);
-        setInterviewerPickerStage(resolvedTarget);
-        setPickerDirection(direction);
-        setSelectedInterviewerUserId(null);
-        setShowInterviewerPicker(true);
-        return; // Don't open StageJumpModal yet — wait for picker selection
+    // Block forward move from HM Review without an Approve decision
+    if (direction === 'forward' && candidate.stage === InterviewStage.HM_REVIEW) {
+      if (!canMoveToNextStage(candidate)) {
+        alert('This candidate requires HM approval before moving to the next stage. Please submit a review first.');
+        return;
       }
     }
 
-
-    setSelectedCandidatesForJump([candidate]);
+    // Compute assignees for the target stage (shown inline in StageJumpModal)
+    const assignees = resolvedTarget ? getStageAssignees(resolvedTarget) : [];
+    setStageAssignees(assignees);
+    setSelectedAssigneeIds([]);
+    setJumpAssignmentScore('');    setSelectedCandidatesForJump([candidate]);
     setJumpDirection(direction);
     setTargetJumpStage(targetStage || null);
     setJumpFeedback('');
@@ -1099,36 +1196,60 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }
       }
 
-      // Determine skip info from first candidate
-      const currentIndex = activeStages.indexOf(selectedCandidatesForJump[0].stage);
-      const targetIndex = activeStages.indexOf(targetJumpStage);
-      const skippedStages: string[] = [];
+      const finalReason = feedbackToUse;
 
-      if (jumpDirection === 'forward' && targetIndex > currentIndex + 1) {
-        for (let i = currentIndex + 1; i < targetIndex; i++) {
-          skippedStages.push(activeStages[i]);
-        }
-      }
+      // Resolve assignment score and assignee names for storage
+      const isAssignmentScoreMove = targetJumpStage === 'Assignment' ||
+        (targetJumpStage === 'L1 Technical' && selectedCandidatesForJump[0]?.stage === 'Assignment');
+      const scoreToStore = isAssignmentScoreMove && jumpAssignmentScore.trim()
+        ? Number(jumpAssignmentScore)
+        : undefined;
+      const assigneeNames = selectedAssigneeIds.length > 0
+        ? selectedAssigneeIds.map(id => stageAssignees.find(a => a.id === id)?.name).filter(Boolean) as string[]
+        : undefined;
 
-      const skipInfo = skippedStages.length > 0 ? ` [Skipped: ${skippedStages.join(', ')}]` : '';
-      const finalReason = `${feedbackToUse}${skipInfo ? ' ' + skipInfo : ''}`;
-
-      const candidateIds = selectedCandidatesForJump.map(c => c.id);
-
-      const result = await CandidateService.bulkUpdateCandidateStages(
-        candidateIds,
-        targetJumpStage,
-        finalReason
+      // Use direct pipeline-stages update (bypasses complex validation chain)
+      const results = await Promise.all(
+        selectedCandidatesForJump.map(c =>
+          CandidateService.updateJobCandidateStage(jobId || c.jobId || '', c.id, targetJumpStage, finalReason, scoreToStore, assigneeNames)
+        )
       );
 
-      if (result.success) {
-        const successfulIds = result.results.filter(r => r.success).map(r => r.candidateId);
+      // Check for permission errors — if any 403, show the error message
+      const permissionError = results.find(r => !r.success && r.error);
+      if (permissionError) {
+        alert(permissionError.error);
+        return;
+      }
 
+      const successfulIds = selectedCandidatesForJump
+        .filter((_, i) => results[i].success)
+        .map(c => c.id);
+
+      if (successfulIds.length > 0) {
         setCandidates(prev => prev.map(c =>
-          successfulIds.includes(c.id) ? { ...c, stage: targetJumpStage } : c
+          successfulIds.includes(c.id) ? {
+            ...c,
+            stage: targetJumpStage,
+            // Append to local stageHistory for immediate card update
+            stageHistory: [
+              ...(c.stageHistory || []),
+              {
+                id: `move_${Date.now()}`,
+                candidateId: c.id,
+                fromStage: c.stage,
+                toStage: targetJumpStage,
+                timestamp: new Date(),
+                userId: String(currentUser?.id || ''),
+                userName: currentUser?.name || 'Admin',
+                reason: finalReason,
+                ...(scoreToStore !== undefined && { assignmentScore: scoreToStore }),
+                ...(assigneeNames && { assignees: assigneeNames }),
+              } as any,
+            ],
+          } : c
         ));
 
-        // Clear selection for those successfully moved
         const newSelection = new Set(selectedCandidates);
         successfulIds.forEach(id => newSelection.delete(id));
         setSelectedCandidates(newSelection);
@@ -1250,26 +1371,79 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     setShowHMFeedbackModal(true);
   };
 
-  const handleHMReviewSubmit = (decision: 'Approve' | 'Reject' | 'On Hold', feedback: string) => {
-    if (selectedCandidateForHMReview) {
-      const reviewedBy = getRandomUser(['admin', 'superadmin', 'hr']);
+  const handleHMReviewSubmit = async (decision: 'Approve' | 'Reject' | 'On Hold', feedback: string) => {
+    if (!selectedCandidateForHMReview) return;
+    const candidate = selectedCandidateForHMReview;
+    const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+    const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token');
+    const reviewerName = currentUser?.name || currentUser?.full_name || 'Hiring Manager';
+
+    setIsHMSubmitting(true);
+    try {
+      // 1. Persist HM decision to backend (stored in stage_history as hm_decision entry)
+      await fetch(`${BACKEND_URL}/api/pipeline-stages/hm-decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          jobId: candidate.jobId || jobId,
+          candidateId: candidate.id,
+          decision,
+          notes: feedback,
+          reviewedBy: reviewerName,
+        }),
+      });
+
+      // 2. If Reject — also move stage to Rejected via the normal update endpoint
+      if (decision === 'Reject') {
+        await fetch(`${BACKEND_URL}/api/pipeline-stages/update`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            jobId: candidate.jobId || jobId,
+            candidateId: candidate.id,
+            newStage: InterviewStage.REJECTED,
+            reason: feedback || 'Rejected by Hiring Manager',
+            updatedBy: reviewerName,
+          }),
+        });
+      }
+
+      // 3. Update local state
       setCandidates(prev => prev.map(c =>
-        c.id === selectedCandidateForHMReview.id ? {
+        c.id === candidate.id ? {
           ...c,
           hmReview: {
             reviewStatus: 'Reviewed',
             hmDecision: decision,
             hmFeedback: feedback,
-            reviewedBy: reviewedBy,
-            reviewedOn: new Date().toLocaleString()
+            reviewedBy: reviewerName,
+            reviewedOn: new Date().toLocaleString(),
           },
-          // If rejected, move to terminal state
           stage: decision === 'Reject' ? InterviewStage.REJECTED : c.stage,
-          // If on hold, set status flag
           status: decision === 'On Hold' ? CandidateStatus.ON_HOLD : c.status,
-          lastUpdateDate: new Date().toISOString().split('T')[0]
+          lastUpdateDate: new Date().toISOString().split('T')[0],
+          // Append hm_decision entry to local stageHistory so canMoveToNextStage reads it
+          stageHistory: [
+            ...(c.stageHistory || []),
+            {
+              id: `hm_${Date.now()}`,
+              candidateId: c.id,
+              fromStage: 'HM Review',
+              toStage: 'HM Review',
+              timestamp: new Date(),
+              userId: String(currentUser?.id || ''),
+              userName: reviewerName,
+              reason: feedback,
+              hmDecision: decision,
+              type: 'hm_decision',
+            } as any,
+          ],
         } : c
       ));
+    } catch (err) {
+      console.error('[HMReview] Failed to persist decision:', err);
+    } finally {
+      setIsHMSubmitting(false);
       setShowHMReviewModal(false);
       setSelectedCandidateForHMReview(null);
       setHmDecision('Approve');
@@ -1336,12 +1510,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         {isPending ? (
           <>
             <FileText className="w-3 h-3" />
-            Review Candidate â†’
+            Review Candidate Ã¢â€ â€™
           </>
         ) : (
           <>
             <MessageSquare className="w-3 h-3" />
-            View HM Feedback â†’
+            View HM Feedback Ã¢â€ â€™
           </>
         )}
       </button>
@@ -1350,9 +1524,19 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
   // Check if candidate can move to next stage using production validation
   const canMoveToNextStage = (candidate: PipelineCandidate): boolean => {
-    const user = { id: 'current-user', name: 'Current User', role: 'admin' } as any; // This should come from auth context
-    const targetStage = getNextStage(candidate.stage);
+    // HM Review gate: candidate cannot leave HM Review without an Approve decision
+    if (candidate.stage === InterviewStage.HM_REVIEW) {
+      // Check local hmReview field first (set after modal submit)
+      if (candidate.hmReview?.hmDecision === 'Approve') return true;
+      // Also check stageHistory for a persisted hm_decision entry
+      const hmEntry = (candidate.stageHistory || []).find(
+        (e: any) => e.type === 'hm_decision' && e.hmDecision === 'Approve'
+      );
+      return !!hmEntry;
+    }
 
+    const user = { id: 'current-user', name: 'Current User', role: 'admin' } as any;
+    const targetStage = getNextStage(candidate.stage);
     const validationResult = ValidationService.validateStageTransition(candidate, targetStage, user);
     return validationResult.valid;
   };
@@ -1400,7 +1584,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
             </span>
             {getBulkActionInfo().reason && (
               <span className="text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
-                âš ï¸ {getBulkActionInfo().reason}
+                Ã¢Å¡Â Ã¯Â¸Â {getBulkActionInfo().reason}
               </span>
             )}
           </div>
@@ -1607,10 +1791,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       </h4>
                                     </button>
                                     <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
                                     </div>
                                   </div>
                                 </div>
@@ -1618,19 +1798,18 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <CandidateCardActions
                                     candidate={candidate}
                                     onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
+                                      // stageHistory is loaded from DB via /by-job endpoint
+                                      const history = (candidate as any).stageHistory || [];
                                       setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
                                       setSelectedFeedbackStage(getPreviousStage(stage));
                                       setShowFeedbackReviewModal(true);
                                     }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
                                   />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
                                 </div>
                               </div>
 
@@ -1656,7 +1835,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </span>
                               </div>
 
-                              {/* Recruiter Assignment Tag — clickable, shows assigned recruiter(s) or amber prompt */}
+                              {/* Recruiter Assignment Tag â€” clickable, shows assigned recruiter(s) or amber prompt */}
                               {(() => {
                                 const assigned = getAssignedRecruiters(candidate);
                                 return (
@@ -1675,7 +1854,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
                                           <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                           <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                          <span className="ml-auto text-amber-500 text-[10px]">Click to assign →</span>
+                                          <span className="ml-auto text-amber-500 text-[10px]">Click to assign â†’</span>
                                         </div>
                                       ) : (
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
@@ -1688,9 +1867,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                           </div>
                                           <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
                                           <span className="font-medium text-green-700 truncate">
-                                            {assigned.map(r => r.recruiterName.split(' ')[0]).join(' · ')}
+                                            {assigned.map(r => r.recruiterName.split(' ')[0]).join(' Â· ')}
                                           </span>
-                                          <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">✎</span>
+                                          <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">âœŽ</span>
                                         </div>
                                       )}
                                     </button>
@@ -1748,10 +1927,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       </h4>
                                     </button>
                                     <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
                                     </div>
                                   </div>
                                 </div>
@@ -1759,19 +1934,18 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <CandidateCardActions
                                     candidate={candidate}
                                     onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
+                                      // stageHistory is loaded from DB via /by-job endpoint
+                                      const history = (candidate as any).stageHistory || [];
                                       setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
                                       setSelectedFeedbackStage(getPreviousStage(stage));
                                       setShowFeedbackReviewModal(true);
                                     }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
                                   />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
                                 </div>
                               </div>
 
@@ -1797,18 +1971,18 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </span>
                               </div>
 
-                              {/* Hiring Manager with compact label */}
-                              {candidate.hiringManager && (
+                              {/* Stage Assignee */}
+                              {(() => { const owner = getStageOwner(stage); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
-                                    <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center ring-2 ring-white">
-                                      <LucideUser className="w-2 h-2 text-purple-600" />
+                                    <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                      <LucideUser className="w-2 h-2 text-indigo-600" />
                                     </div>
-                                    <span className="text-gray-600" title="Hiring Manager">HM:</span>
-                                    <span className="font-medium text-gray-700">{candidate.hiringManager}</span>
+                                    <span className="text-gray-500 truncate">{owner.label}:</span>
+                                    <span className="font-medium text-indigo-700 truncate">{owner.name}</span>
                                   </div>
                                 </div>
-                              )}
+                              ) : null; })()}
 
                               {/* Increased spacing + Check status action */}
 
@@ -1859,10 +2033,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       </h4>
                                     </button>
                                     <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
                                     </div>
                                   </div>
                                 </div>
@@ -1870,19 +2040,18 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <CandidateCardActions
                                     candidate={candidate}
                                     onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
+                                      // stageHistory is loaded from DB via /by-job endpoint
+                                      const history = (candidate as any).stageHistory || [];
                                       setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
                                       setSelectedFeedbackStage(getPreviousStage(stage));
                                       setShowFeedbackReviewModal(true);
                                     }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
                                   />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
                                 </div>
                               </div>
 
@@ -1895,12 +2064,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 )}
                                 {hasValidDecision && review?.hmDecision === 'Approve' && (
                                   <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
-                                    Reviewed â€“ Approved
+                                    Reviewed &mdash; Approved
                                   </span>
                                 )}
                                 {hasValidDecision && review?.hmDecision === 'Reject' && (
                                   <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
-                                    Reviewed â€“ Rejected
+                                    Reviewed &mdash; Rejected
                                   </span>
                                 )}
                                 {hasValidDecision && review?.hmDecision === 'On Hold' && (
@@ -1922,18 +2091,18 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               </div>
 
-                              {/* Assigned Hiring Manager (consistent format) */}
-                              {candidate.hiringManager && (
+                              {/* Stage Assignee */}
+                              {(() => { const owner = getStageOwner(stage); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
-                                    <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center ring-2 ring-white">
-                                      <LucideUser className="w-2 h-2 text-purple-600" />
+                                    <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                      <LucideUser className="w-2 h-2 text-indigo-600" />
                                     </div>
-                                    <span className="text-gray-600">HM:</span>
-                                    <span className="font-medium text-gray-700">{candidate.hiringManager}</span>
+                                    <span className="text-gray-500 truncate">{owner.label}:</span>
+                                    <span className="font-medium text-indigo-700 truncate">{owner.name}</span>
                                   </div>
                                 </div>
-                              )}
+                              ) : null; })()}
 
                               {/* Feedback Preview - ONLY for non-pending states with valid decision and feedback */}
                               {!isPending && hasValidDecision && hasFeedback && (
@@ -1975,24 +2144,21 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                         }
 
                         if (stage === 'Assignment') {
-                          // Generate assignment status and due date
-                          const assignmentStatuses = ['Assigned', 'In Progress', 'Submitted'];
-                          const assignmentStatus = assignmentStatuses[Math.floor(Math.random() * assignmentStatuses.length)];
-                          const dueDate = new Date();
-                          dueDate.setDate(dueDate.getDate() + Math.floor(Math.random() * 7) + 1);
-                          const dueDateString = dueDate.toLocaleDateString('en-GB');
+                          // Read assignment score from stageHistory (persisted from modal input)
+                          const assignmentEntry = (candidate.stageHistory || []).find(
+                            (e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined && e.assignmentScore !== null
+                          ) as any;
+                          const assignmentScore = assignmentEntry?.assignmentScore ?? null;
+                          const assignees = assignmentEntry?.assignees ?? null;
 
                           return (
                             <div
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${assignmentStatus === 'Submitted'
-                                  ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : assignmentStatus === 'In Progress'
-                                    ? 'hover:border-orange-300 hover:shadow-[0_4px_20px_-4px_rgba(249,115,22,0.3)]'
-                                    : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
-                                }`
+                                : assignmentScore !== null
+                                  ? 'border-gray-100 hover:-translate-y-0.5 hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
+                                  : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
                                 }`}
                             >
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
@@ -2014,10 +2180,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       </h4>
                                     </button>
                                     <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
                                     </div>
                                   </div>
                                 </div>
@@ -2025,54 +2187,62 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <CandidateCardActions
                                     candidate={candidate}
                                     onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
+                                      // stageHistory is loaded from DB via /by-job endpoint
+                                      const history = (candidate as any).stageHistory || [];
                                       setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
                                       setSelectedFeedbackStage(getPreviousStage(stage));
                                       setShowFeedbackReviewModal(true);
                                     }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
                                   />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
                                 </div>
                               </div>
 
-                              {/* Assignment Status Badge - emphasize progress */}
+                              {/* Assignment Score — from real stageHistory */}
                               <div className="mb-3">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${assignmentStatus === 'Assigned' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                                  assignmentStatus === 'In Progress' ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                    'bg-green-50 text-green-700 border-green-200'
-                                  }`}>
-                                  {assignmentStatus === 'Assigned' && <FileText className="w-3.5 h-3.5 text-blue-500" />}
-                                  {assignmentStatus === 'In Progress' && <Clock className="w-3.5 h-3.5 text-orange-500" />}
-                                  {assignmentStatus === 'Submitted' && <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />}
-                                  {assignmentStatus}
-                                </span>
-                              </div>
-
-                              {/* Assignment Due Date */}
-                              <div className="mb-3">
-                                <p className="text-xs text-gray-500">
-                                  Due: <span className="font-medium text-gray-700">{dueDateString}</span>
-                                </p>
-                              </div>
-
-                              {/* Assigned Hiring Manager */}
-                              {candidate.hiringManager && (
-                                <div className="mb-4">
-                                  <div className="flex items-center gap-2 text-xs">
-                                    <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center ring-2 ring-white">
-                                      <LucideUser className="w-2 h-2 text-purple-600" />
+                                {assignmentScore !== null ? (
+                                  <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <span className="text-xs font-medium text-gray-600">Assignment Score</span>
+                                      <span className={`text-base font-bold ${Number(assignmentScore) >= 85 ? 'text-green-600' : Number(assignmentScore) >= 70 ? 'text-blue-600' : 'text-orange-600'}`}>
+                                        {assignmentScore}%
+                                      </span>
                                     </div>
-                                    <span className="text-gray-600">HM:</span>
-                                    <span className="font-medium text-gray-700">{candidate.hiringManager}</span>
+                                    <div className="w-full bg-gray-200 rounded-full h-1.5">
+                                      <div className={`h-1.5 rounded-full ${Number(assignmentScore) >= 85 ? 'bg-green-500' : Number(assignmentScore) >= 70 ? 'bg-blue-500' : 'bg-orange-500'}`}
+                                        style={{ width: `${assignmentScore}%` }} />
+                                    </div>
                                   </div>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-blue-50 text-blue-700 border-blue-200">
+                                    <FileText className="w-3.5 h-3.5" /> Pending Score
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Assigned interviewers from stageHistory */}
+                              {assignees && assignees.length > 0 && (
+                                <div className="mb-3 text-xs text-gray-500">
+                                  Assigned to: <span className="font-medium text-indigo-700">{assignees.join(', ')}</span>
                                 </div>
                               )}
+
+                              {/* Stage Assignee */}
+                              {(() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-4">
+                                  <div className="flex items-center gap-2 text-xs">
+                                    <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                      <LucideUser className="w-2 h-2 text-indigo-600" />
+                                    </div>
+                                    <span className="text-gray-500 truncate">{owner.label}:</span>
+                                    <span className="font-medium text-indigo-700 truncate">{owner.name}</span>
+                                  </div>
+                                </div>
+                              ) : null; })()}
 
                               {/* Action area */}
 
@@ -2084,23 +2254,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                         }
 
                         if (stage === 'Assignment Result') {
-                          // Generate assignment score and status
-                          const score = Math.floor(Math.random() * 40) + 60; // 60-100%
-                          const isPassed = score >= 70;
-                          const status = isPassed ? 'Passed' : 'Needs Review';
+                          // Read real assignment score from stageHistory
+                          const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
+                          const score = assignmentEntry?.assignmentScore ?? null;
+                          const isPassed = score !== null ? Number(score) >= 70 : null;
 
                           return (
                             <div
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${isPassed
+                                : `border-gray-100 hover:-translate-y-0.5 ${isPassed === true
                                   ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : 'hover:border-orange-300 hover:shadow-[0_4px_20px_-4px_rgba(249,115,22,0.3)]'
+                                  : isPassed === false
+                                    ? 'hover:border-orange-300 hover:shadow-[0_4px_20px_-4px_rgba(249,115,22,0.3)]'
+                                    : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
                                 }`
-                                }`}
+                              }`}
                             >
-                              {/* Top row: checkbox + candidate name + skip badge + action buttons */}
+                              {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
                                   <input
@@ -2118,879 +2290,86 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                         {candidate.name}
                                       </h4>
                                     </button>
-                                    <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
-                                    </div>
+                                    <div className="mt-1"></div>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <CandidateCardActions
                                     candidate={candidate}
                                     onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
+                                      const history = (candidate as any).stageHistory || [];
                                       setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
                                       setSelectedFeedbackStage(getPreviousStage(stage));
                                       setShowFeedbackReviewModal(true);
                                     }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
                                   />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
                                 </div>
                               </div>
 
                               {/* Assignment Score - PRIMARY VISUAL ELEMENT */}
-                              <div className="mb-4 p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                <div className="flex items-center justify-between mb-2">
-                                  <span className="text-xs font-medium text-gray-600">Assignment Score</span>
-                                  <span className={`text-lg font-bold ${score >= 85 ? 'text-green-600' :
-                                    score >= 70 ? 'text-blue-600' :
-                                      score >= 60 ? 'text-orange-600' :
-                                        'text-red-600'
-                                    }`}>
-                                    {score}%
-                                  </span>
-                                </div>
-                                {/* Progress Bar */}
-                                <div className="w-full bg-gray-200 rounded-full h-2">
-                                  <div
-                                    className={`h-2 rounded-full transition-all ${score >= 85 ? 'bg-green-500' :
-                                      score >= 70 ? 'bg-blue-500' :
-                                        score >= 60 ? 'bg-orange-500' :
-                                          'bg-red-500'
-                                      }`}
-                                    style={{ width: `${score}%` }}
-                                  ></div>
-                                </div>
-                              </div>
-
-                              {/* Status Badge */}
-                              <div className="mb-3">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${isPassed
-                                  ? 'bg-green-50 text-green-700 border-green-200'
-                                  : 'bg-orange-50 text-orange-700 border-orange-200'
-                                  }`}>
-                                  {isPassed ? (
-                                    <>
-                                      <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
-                                      Passed
-                                    </>
-                                  ) : (
-                                    <>
-                                      <AlertCircle className="w-3.5 h-3.5 text-orange-500" />
-                                      Needs Review
-                                    </>
-                                  )}
-                                </span>
-                              </div>
-
-                              {/* Assigned Hiring Manager */}
-                              {candidate.hiringManager && (
-                                <div className="mb-4">
-                                  <div className="flex items-center gap-2 text-xs">
-                                    <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center ring-2 ring-white">
-                                      <LucideUser className="w-2 h-2 text-purple-600" />
-                                    </div>
-                                    <span className="text-gray-600">HM:</span>
-                                    <span className="font-medium text-gray-700">{candidate.hiringManager}</span>
+                              {score !== null ? (
+                                <div className="mb-4 p-4 bg-gray-50 rounded-lg border border-gray-100">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-medium text-gray-600">Assignment Score</span>
+                                    <span className={`text-lg font-bold ${Number(score) >= 85 ? 'text-green-600' : Number(score) >= 70 ? 'text-blue-600' : Number(score) >= 60 ? 'text-orange-600' : 'text-red-600'}`}>
+                                      {score}%
+                                    </span>
                                   </div>
+                                  <div className="w-full bg-gray-200 rounded-full h-2">
+                                    <div
+                                      className={`h-2 rounded-full transition-all ${Number(score) >= 85 ? 'bg-green-500' : Number(score) >= 70 ? 'bg-blue-500' : Number(score) >= 60 ? 'bg-orange-500' : 'bg-red-500'}`}
+                                      style={{ width: `${score}%` }}
+                                    ></div>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                                  <span className="text-xs text-gray-400">Score not recorded</span>
                                 </div>
                               )}
 
-                              {/* Action area */}
+                              {/* Status Badge */}
+                              {isPassed !== null && (
+                                <div className="mb-3">
+                                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${isPassed ? 'bg-green-50 text-green-700 border-green-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                    {isPassed ? (
+                                      <><CheckSquare className="w-3.5 h-3.5 text-emerald-500" />Passed</>
+                                    ) : (
+                                      <><AlertCircle className="w-3.5 h-3.5 text-orange-500" />Needs Review</>
+                                    )}
+                                  </span>
+                                </div>
+                              )}
 
+                              {/* Stage Assignee */}
+                              {(() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-4">
+                                  <div className="flex items-center gap-2 text-xs">
+                                    <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                      <LucideUser className="w-2 h-2 text-indigo-600" />
+                                    </div>
+                                    <span className="text-gray-500 truncate">{owner.label}:</span>
+                                    <span className="font-medium text-indigo-700 truncate">{owner.name}</span>
+                                  </div>
+                                </div>
+                              ) : null; })()}
 
-                              {/* Subtle gray divider at bottom for visual consistency */}
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
                             </div>
                           );
                         }
 
                         if (stage === 'L1 Technical') {
-                          // Generate interview status and details
-                          const interviewStatuses = ['Scheduled', 'Completed'];
-                          const interviewStatus = interviewStatuses[Math.floor(Math.random() * interviewStatuses.length)];
-                          const interviewAging = Math.floor(Math.random() * 10) + 1; // 1-10 days
-                          const interviewers = [getRandomUser(['admin', 'superadmin', 'hr'])];
-                          const interviewer = interviewers[0];
-                          const assignmentScore = Math.random() > 0.3 ? Math.floor(Math.random() * 40) + 60 : null; // Sometimes show previous score
-
-                          return (
-                            <div
-                              key={candidate.id}
-                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
-                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${interviewStatus === 'Completed'
-                                  ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
-                                }`
-                                }`}
-                            >
-                              {/* Top row: checkbox + candidate name + skip badge + action buttons */}
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex items-start gap-3 flex-1">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedCandidates.has(candidate.id)}
-                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
-                                  <div className="flex-1">
-                                    <button
-                                      onClick={() => onViewProfile(candidate.id)}
-                                      className="text-left group w-full"
-                                    >
-                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
-                                        {candidate.name}
-                                      </h4>
-                                    </button>
-                                    <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <CandidateCardActions
-                                    candidate={candidate}
-                                    onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
-                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
-                                      setSelectedFeedbackStage(getPreviousStage(stage));
-                                      setShowFeedbackReviewModal(true);
-                                    }}
-                                  />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Interview Status Badge */}
-                              <div className="mb-3">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${interviewStatus === 'Scheduled'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : 'bg-green-50 text-green-700 border-green-200'
-                                  }`}>
-                                  {interviewStatus === 'Scheduled' ? (
-                                    <>
-                                      <Calendar className="w-3.5 h-3.5 text-blue-500" />
-                                      Scheduled
-                                    </>
-                                  ) : (
-                                    <>
-                                      <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
-                                      Completed
-                                    </>
-                                  )}
-                                </span>
-                              </div>
-
-                              {/* Interview Aging Badge */}
-                              <div className="flex items-center justify-between mb-3">
-                                <p className="text-xs text-gray-500">
-                                  {interviewStatus === 'Scheduled' ? 'Interview in:' : 'Completed:'}
-                                </p>
-                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${interviewAging <= 3 ? 'bg-green-50 text-green-700 border-green-200' :
-                                  interviewAging <= 7 ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                    'bg-red-50 text-red-700 border-red-200'
-                                  }`}>
-                                  {interviewAging}d
-                                </div>
-                              </div>
-
-                              {/* Assigned Interviewer */}
-                              <div className="mb-3">
-                                <div className="flex items-center gap-2 text-xs">
-                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
-                                    <LucideUser className="w-2 h-2 text-indigo-600" />
-                                  </div>
-                                  <span className="text-gray-600">Interviewer:</span>
-                                  <span className="font-medium text-gray-700">{interviewer}</span>
-                                </div>
-                              </div>
-
-                              {/* Optional Assignment Score (small, secondary) */}
-                              {assignmentScore && (
-                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-500">Assignment:</span>
-                                    <span className={`text-xs font-medium ${assignmentScore >= 70 ? 'text-green-600' : 'text-orange-600'
-                                      }`}>
-                                      {assignmentScore}%
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Action area */}
-
-
-                              {/* Subtle gray divider at bottom for visual consistency */}
-                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
-                            </div>
-                          );
-                        }
-
-                        if (stage === 'L2 Technical') {
-                          // Generate interview status and details
-                          const interviewStatuses = ['Scheduled', 'Completed'];
-                          const interviewStatus = interviewStatuses[Math.floor(Math.random() * interviewStatuses.length)];
-                          const interviewAging = Math.floor(Math.random() * 10) + 1; // 1-10 days
-                          const interviewers = [getRandomUser(['admin', 'superadmin', 'hr'])];
-                          const interviewer = interviewers[0];
-                          const l1Score = Math.random() > 0.2 ? Math.floor(Math.random() * 30) + 70 : null; // Usually show L1 score
-
-                          return (
-                            <div
-                              key={candidate.id}
-                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
-                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${interviewStatus === 'Completed'
-                                  ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
-                                }`
-                                }`}
-                            >
-                              {/* Top row: checkbox + candidate name + skip badge + action buttons */}
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex items-start gap-3 flex-1">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedCandidates.has(candidate.id)}
-                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
-                                  <div className="flex-1">
-                                    <button
-                                      onClick={() => onViewProfile(candidate.id)}
-                                      className="text-left group w-full"
-                                    >
-                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
-                                        {candidate.name}
-                                      </h4>
-                                    </button>
-                                    <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <CandidateCardActions
-                                    candidate={candidate}
-                                    onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
-                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
-                                      setSelectedFeedbackStage(getPreviousStage(stage));
-                                      setShowFeedbackReviewModal(true);
-                                    }}
-                                  />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Interview Status Badge */}
-                              <div className="mb-3">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${interviewStatus === 'Scheduled'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : 'bg-green-50 text-green-700 border-green-200'
-                                  }`}>
-                                  {interviewStatus === 'Scheduled' ? (
-                                    <>
-                                      <Calendar className="w-3.5 h-3.5 text-blue-500" />
-                                      Scheduled
-                                    </>
-                                  ) : (
-                                    <>
-                                      <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
-                                      Completed
-                                    </>
-                                  )}
-                                </span>
-                              </div>
-
-                              {/* Interview Aging Badge */}
-                              <div className="flex items-center justify-between mb-3">
-                                <p className="text-xs text-gray-500">
-                                  {interviewStatus === 'Scheduled' ? 'Interview in:' : 'Completed:'}
-                                </p>
-                                <div className={`px-2 py-1 rounded-full text-xs font-medium ${interviewAging <= 3 ? 'bg-green-50 text-green-700 border border-green-200' :
-                                  interviewAging <= 7 ? 'bg-orange-50 text-orange-700 border border-orange-200' :
-                                    'bg-red-50 text-red-700 border border-red-200'
-                                  }`}>
-                                  {interviewAging}d
-                                </div>
-                              </div>
-
-                              {/* Assigned Interviewer */}
-                              <div className="mb-3">
-                                <div className="flex items-center gap-2 text-xs">
-                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
-                                    <LucideUser className="w-2 h-2 text-indigo-600" />
-                                  </div>
-                                  <span className="text-gray-600">Interviewer:</span>
-                                  <span className="font-medium text-gray-700">{interviewer}</span>
-                                </div>
-                              </div>
-
-                              {/* Optional Previous Round Score (L1) */}
-                              {l1Score && (
-                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-500">L1 Score:</span>
-                                    <span className={`text-xs font-medium ${l1Score >= 80 ? 'text-green-600' : 'text-blue-600'
-                                      }`}>
-                                      {l1Score}%
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Action area */}
-
-
-                              {/* Subtle gray divider at bottom for visual consistency */}
-                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
-                            </div>
-                          );
-                        }
-
-                        if (stage === 'L3 Technical') {
-                          // Generate interview status and details
-                          const interviewStatuses = ['Scheduled', 'Completed'];
-                          const interviewStatus = interviewStatuses[Math.floor(Math.random() * interviewStatuses.length)];
-                          const interviewAging = Math.floor(Math.random() * 10) + 1; // 1-10 days
-                          const interviewers = [getRandomUser(['admin', 'superadmin', 'hr'])];
-                          const interviewer = interviewers[0];
-
-                          // Combined technical confidence from L1 + L2 scores
-                          const l1Score = Math.random() > 0.2 ? Math.floor(Math.random() * 30) + 70 : null;
-                          const l2Score = Math.random() > 0.2 ? Math.floor(Math.random() * 30) + 70 : null;
-                          const combinedConfidence = (l1Score && l2Score) ? Math.round((l1Score + l2Score) / 2) : null;
-
-                          return (
-                            <div
-                              key={candidate.id}
-                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
-                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${interviewStatus === 'Completed'
-                                  ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
-                                }`
-                                }`}
-                            >
-                              {/* Top row: checkbox + candidate name + skip badge + action buttons */}
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex items-start gap-3 flex-1">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedCandidates.has(candidate.id)}
-                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
-                                  <div className="flex-1">
-                                    <button
-                                      onClick={() => onViewProfile(candidate.id)}
-                                      className="text-left group w-full"
-                                    >
-                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
-                                        {candidate.name}
-                                      </h4>
-                                    </button>
-                                    <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <CandidateCardActions
-                                    candidate={candidate}
-                                    onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
-                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
-                                      setSelectedFeedbackStage(getPreviousStage(stage));
-                                      setShowFeedbackReviewModal(true);
-                                    }}
-                                  />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Interview Status Badge */}
-                              <div className="mb-3">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${interviewStatus === 'Scheduled'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : 'bg-green-50 text-green-700 border-green-200'
-                                  }`}>
-                                  {interviewStatus === 'Scheduled' ? (
-                                    <>
-                                      <Calendar className="w-3.5 h-3.5 text-blue-500" />
-                                      Scheduled
-                                    </>
-                                  ) : (
-                                    <>
-                                      <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
-                                      Completed
-                                    </>
-                                  )}
-                                </span>
-                              </div>
-
-                              {/* Interview Aging Badge */}
-                              <div className="flex items-center justify-between mb-3">
-                                <p className="text-xs text-gray-500">
-                                  {interviewStatus === 'Scheduled' ? 'Interview in:' : 'Completed:'}
-                                </p>
-                                <div className={`px-2 py-1 rounded-full text-xs font-medium ${interviewAging <= 3 ? 'bg-green-50 text-green-700 border border-green-200' :
-                                  interviewAging <= 7 ? 'bg-orange-50 text-orange-700 border border-orange-200' :
-                                    'bg-red-50 text-red-700 border border-red-200'
-                                  }`}>
-                                  {interviewAging}d
-                                </div>
-                              </div>
-
-                              {/* Assigned Interviewer */}
-                              <div className="mb-3">
-                                <div className="flex items-center gap-2 text-xs">
-                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
-                                    <LucideUser className="w-2 h-2 text-indigo-600" />
-                                  </div>
-                                  <span className="text-gray-600">Interviewer:</span>
-                                  <span className="font-medium text-gray-700">{interviewer}</span>
-                                </div>
-                              </div>
-
-                              {/* Optional Combined Technical Confidence Indicator */}
-                              {combinedConfidence && (
-                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-500">Technical Confidence:</span>
-                                    <span className={`text-xs font-medium ${combinedConfidence >= 80 ? 'text-green-600' :
-                                      combinedConfidence >= 70 ? 'text-blue-600' : 'text-orange-600'
-                                      }`}>
-                                      {combinedConfidence}%
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Action area */}
-
-
-                              {/* Subtle gray divider at bottom for visual consistency */}
-                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
-                            </div>
-                          );
-                        }
-
-                        if (stage === 'L4 Technical') {
-                          // Generate interview completion status and details
-                          const completionStatuses = ['Completed', 'In Progress', 'Scheduled'];
-                          const completionStatus = completionStatuses[Math.floor(Math.random() * completionStatuses.length)];
-                          const assignmentScore = Math.random() > 0.3 ? Math.floor(Math.random() * 40) + 60 : null; // Sometimes show assignment score
-
-                          return (
-                            <div
-                              key={candidate.id}
-                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
-                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${completionStatus === 'Completed'
-                                  ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : completionStatus === 'In Progress'
-                                    ? 'hover:border-orange-300 hover:shadow-[0_4px_20px_-4px_rgba(249,115,22,0.3)]'
-                                    : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
-                                }`
-                                }`}
-                            >
-                              {/* Top row: checkbox + candidate name + skip badge + action buttons */}
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex items-start gap-3 flex-1">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedCandidates.has(candidate.id)}
-                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
-                                  <div className="flex-1">
-                                    <button
-                                      onClick={() => onViewProfile(candidate.id)}
-                                      className="text-left group w-full"
-                                    >
-                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
-                                        {candidate.name}
-                                      </h4>
-                                    </button>
-                                    <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <CandidateCardActions
-                                    candidate={candidate}
-                                    onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
-                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
-                                      setSelectedFeedbackStage(getPreviousStage(stage));
-                                      setShowFeedbackReviewModal(true);
-                                    }}
-                                  />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Interview Completion Status Badge */}
-                              <div className="mb-3">
-                                <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${completionStatus === 'Completed'
-                                  ? 'bg-green-50 text-green-700 border-green-200'
-                                  : completionStatus === 'In Progress'
-                                    ? 'bg-orange-50 text-orange-700 border-orange-200'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200'
-                                  }`}>
-                                  {completionStatus === 'Completed' && <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />}
-                                  {completionStatus === 'In Progress' && <Clock className="w-3.5 h-3.5 text-orange-500" />}
-                                  {completionStatus === 'Scheduled' && <Calendar className="w-3.5 h-3.5 text-blue-500" />}
-                                  {completionStatus}
-                                </span>
-                              </div>
-
-                              {/* Assignment Score (if relevant) */}
-                              {assignmentScore && (
-                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-500">Assignment Score:</span>
-                                    <span className={`text-xs font-medium ${assignmentScore >= 80 ? 'text-green-600' :
-                                      assignmentScore >= 70 ? 'text-blue-600' : 'text-orange-600'
-                                      }`}>
-                                      {assignmentScore}%
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Hiring Manager */}
-                              {candidate.hiringManager && (
-                                <div className="mb-3">
-                                  <div className="flex items-center gap-2 text-xs">
-                                    <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center ring-2 ring-white">
-                                      <LucideUser className="w-2 h-2 text-purple-600" />
-                                    </div>
-                                    <span className="text-gray-600">HM:</span>
-                                    <span className="font-medium text-gray-700">{candidate.hiringManager}</span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* HR Round Readiness Indicator */}
-                              {completionStatus === 'Completed' && (
-                                <div className="mb-3 p-2 bg-blue-50 rounded border border-blue-200">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                                    <span className="text-xs font-medium text-blue-700">Ready for HR Round</span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Action area */}
-
-
-                              {/* Subtle gray divider at bottom for visual consistency */}
-                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
-                            </div>
-                          );
-                        }
-
-                        if (stage === 'HR Round') {
-                          // Generate HR interview status and details
-                          const hrStatuses = ['Scheduled', 'Completed', 'In Progress'];
-                          const hrStatus = hrStatuses[Math.floor(Math.random() * hrStatuses.length)];
-                          const hrAging = Math.floor(Math.random() * 8) + 1; // 1-8 days
-                          const hrPersonnel = [getRandomUser(['hr', 'admin', 'superadmin']) + ' (HR)'];
-                          const assignedHR = hrPersonnel[0];
-
-                          return (
-                            <div
-                              key={candidate.id}
-                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
-                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${hrStatus === 'Completed'
-                                  ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : hrStatus === 'In Progress'
-                                    ? 'hover:border-orange-300 hover:shadow-[0_4px_20px_-4px_rgba(249,115,22,0.3)]'
-                                    : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
-                                }`
-                                }`}
-                            >
-                              {/* Top row: checkbox + candidate name + skip badge + action buttons */}
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex items-start gap-3 flex-1">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedCandidates.has(candidate.id)}
-                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
-                                  <div className="flex-1">
-                                    <button
-                                      onClick={() => onViewProfile(candidate.id)}
-                                      className="text-left group w-full"
-                                    >
-                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
-                                        {candidate.name}
-                                      </h4>
-                                    </button>
-                                    <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <CandidateCardActions
-                                    candidate={candidate}
-                                    onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
-                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
-                                      setSelectedFeedbackStage(getPreviousStage(stage));
-                                      setShowFeedbackReviewModal(true);
-                                    }}
-                                  />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* HR Interview Status Badge */}
-                              <div className="mb-3">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${hrStatus === 'Completed'
-                                  ? 'bg-green-50 text-green-700 border-green-200'
-                                  : hrStatus === 'In Progress'
-                                    ? 'bg-orange-50 text-orange-700 border-orange-200'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200'
-                                  }`}>
-                                  {hrStatus === 'Completed' && <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />}
-                                  {hrStatus === 'In Progress' && <Clock className="w-3.5 h-3.5 text-orange-500" />}
-                                  {hrStatus === 'Scheduled' && <Calendar className="w-3.5 h-3.5 text-blue-500" />}
-                                  HR {hrStatus}
-                                </span>
-                              </div>
-
-                              {/* HR Aging Badge */}
-                              <div className="flex items-center justify-between mb-3">
-                                <p className="text-xs text-gray-500">
-                                  {hrStatus === 'Scheduled' ? 'Interview in:' :
-                                    hrStatus === 'In Progress' ? 'Started:' : 'Completed:'}
-                                </p>
-                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${hrAging <= 2 ? 'bg-green-50 text-green-700 border-green-200' :
-                                  hrAging <= 5 ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                    'bg-red-50 text-red-700 border-red-200'
-                                  }`}>
-                                  {hrAging}d
-                                </div>
-                              </div>
-
-                              {/* Assigned HR / HM */}
-                              <div className="mb-3">
-                                <div className="flex items-center gap-2 text-xs">
-                                  <div className="w-4 h-4 rounded-full bg-amber-100 flex items-center justify-center">
-                                    <LucideUser className="w-2 h-2 text-amber-600" />
-                                  </div>
-                                  <span className="text-gray-600">Assigned:</span>
-                                  <span className="font-medium text-gray-700">{assignedHR}</span>
-                                </div>
-                              </div>
-
-                              {/* Management Decision Readiness */}
-                              {hrStatus === 'Completed' && (
-                                <div className="mb-3 p-2 bg-amber-50 rounded border border-amber-200">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
-                                    <span className="text-xs font-medium text-amber-700">Ready for Management</span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Action area */}
-
-
-                              {/* Subtle gray divider at bottom for visual consistency */}
-                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
-                            </div>
-                          );
-                        }
-
-                        if (stage === 'Management Round') {
-                          // Generate management interview status and details
-                          const mgmtStatuses = ['Scheduled', 'Completed', 'Pending Decision'];
-                          const mgmtStatus = mgmtStatuses[Math.floor(Math.random() * mgmtStatuses.length)];
-                          const mgmtAging = Math.floor(Math.random() * 5) + 1; // 1-5 days (faster at exec level)
-
-                          return (
-                            <div
-                              key={candidate.id}
-                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
-                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : `border-gray-100 hover:-translate-y-0.5 ${mgmtStatus === 'Completed'
-                                  ? 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : mgmtStatus === 'Pending Decision'
-                                    ? 'hover:border-purple-300 hover:shadow-[0_4px_20px_-4px_rgba(168,85,247,0.3)]'
-                                    : 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
-                                }`
-                                }`}
-                            >
-                              {/* Top row: checkbox + candidate name + skip badge + action buttons */}
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex items-start gap-3 flex-1">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedCandidates.has(candidate.id)}
-                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
-                                  <div className="flex-1">
-                                    <button
-                                      onClick={() => onViewProfile(candidate.id)}
-                                      className="text-left group w-full"
-                                    >
-                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
-                                        {candidate.name}
-                                      </h4>
-                                    </button>
-                                    <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <CandidateCardActions
-                                    candidate={candidate}
-                                    onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
-                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
-                                      setSelectedFeedbackStage(getPreviousStage(stage));
-                                      setShowFeedbackReviewModal(true);
-                                    }}
-                                  />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Management Interview Status Badge */}
-                              <div className="mb-3">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${mgmtStatus === 'Completed'
-                                  ? 'bg-green-50 text-green-700 border-green-200'
-                                  : mgmtStatus === 'Pending Decision'
-                                    ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200'
-                                  }`}>
-                                  {mgmtStatus === 'Completed' && <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />}
-                                  {mgmtStatus === 'Pending Decision' && <Clock className="w-3.5 h-3.5 text-orange-500" />}
-                                  {mgmtStatus === 'Scheduled' && <Calendar className="w-3.5 h-3.5 text-blue-500" />}
-                                  {mgmtStatus}
-                                </span>
-                              </div>
-
-                              {/* Management Aging Badge */}
-                              <div className="flex items-center justify-between mb-4">
-                                <p className="text-xs text-gray-500">
-                                  {mgmtStatus === 'Scheduled' ? 'Interview in:' :
-                                    mgmtStatus === 'Pending Decision' ? 'Decision pending:' : 'Completed:'}
-                                </p>
-                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${mgmtAging <= 1 ? 'bg-green-50 text-green-700 border-green-200' :
-                                  mgmtAging <= 3 ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                    'bg-red-50 text-red-700 border-red-200'
-                                  }`}>
-                                  {mgmtAging}d
-                                </div>
-                              </div>
-
-                              {/* Decision Readiness Indicator */}
-                              {mgmtStatus === 'Completed' && (
-                                <div className="mb-3 p-3 bg-emerald-50 rounded-lg border border-emerald-200">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                                    <span className="text-xs font-medium text-emerald-700">Ready for Final Decision</span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {mgmtStatus === 'Pending Decision' && (
-                                <div className="mb-3 p-3 bg-purple-50 rounded-lg border border-purple-200">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></div>
-                                    <span className="text-xs font-medium text-purple-700">Awaiting Management Decision</span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Action area */}
-
-
-                              {/* Subtle gray divider at bottom for visual consistency */}
-                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
-                            </div>
-                          );
-                        }
-
-                        if (stage === 'Selected') {
-                          // Generate offer details
-                          const offerAging = Math.floor(Math.random() * 10) + 1; // 1-10 days since offer
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
+                          const assignmentScore = assignmentEntry?.assignmentScore ?? null;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
 
                           return (
                             <div
@@ -3019,10 +2398,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       </h4>
                                     </button>
                                     <div className="mt-1">
-                                      <CandidateCardSkipBadge
-                                        candidate={candidate}
-                                        skippedStages={checkSkippedStages(candidate).skippedStages}
-                                      />
                                     </div>
                                   </div>
                                 </div>
@@ -3030,49 +2405,56 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <CandidateCardActions
                                     candidate={candidate}
                                     onViewFeedback={async (candidate, stage) => {
-                                      const history = await CandidateService.getStageHistory(candidate.id);
+                                      // stageHistory is loaded from DB via /by-job endpoint
+                                      const history = (candidate as any).stageHistory || [];
                                       setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
                                       setSelectedFeedbackStage(getPreviousStage(stage));
                                       setShowFeedbackReviewModal(true);
                                     }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
                                   />
-                                  <button
-                                    onClick={() => onViewProfile(candidate.id)}
-                                    className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                    title="View candidate details"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
                                 </div>
                               </div>
 
-                              {/* Offer Status Badge */}
-                              <div className="mb-3">
-                                <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                  ðŸ“‹ Offer Extended
-                                </span>
-                              </div>
-
-                              {/* Aging Since Offer */}
+                              {/* Applied date + aging */}
                               <div className="flex items-center justify-between mb-3">
-                                <p className="text-xs text-gray-500">Offer sent:</p>
-                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${offerAging <= 3 ? 'bg-green-50 text-green-700 border-green-200' :
-                                  offerAging <= 7 ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                    'bg-red-50 text-red-700 border-red-200'
-                                  }`}>
-                                  {offerAging}d ago
+                                <p className="text-[11px] text-gray-500">Applied: {new Date(candidate.appliedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${candidate.aging <= 3 ? 'bg-gray-50 text-gray-600 border-gray-200' : candidate.aging <= 7 ? 'bg-yellow-50 text-yellow-700 border-yellow-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                  {candidate.aging}d
                                 </div>
                               </div>
 
-                              {/* Hiring Manager */}
-                              {candidate.hiringManager && (
-                                <div className="mb-4">
-                                  <div className="flex items-center gap-2 text-xs">
-                                    <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center ring-2 ring-white">
-                                      <LucideUser className="w-2 h-2 text-purple-600" />
-                                    </div>
-                                    <span className="text-gray-600">HM:</span>
-                                    <span className="font-medium text-gray-700">{candidate.hiringManager}</span>
+                              {/* Assigned Interviewer from stageHistory */}
+                              {stageAssigneeNames && stageAssigneeNames.length > 0 ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-600">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
+                                </div>
+                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-500">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{owner.name}</span>
+                                </div>
+                              ) : null; })()}
+
+                              {/* Assignment score (carry-forward from Assignment stage) */}
+                              {assignmentScore !== null && (
+                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-gray-500">Assignment:</span>
+                                    <span className={`text-xs font-medium ${Number(assignmentScore) >= 70 ? 'text-green-600' : 'text-orange-600'}`}>
+                                      {assignmentScore}%
+                                    </span>
                                   </div>
                                 </div>
                               )}
@@ -3086,11 +2468,591 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                           );
                         }
 
+                        if (stage === 'L2 Technical') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
+                          const assignmentScore = assignmentEntry?.assignmentScore ?? null;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
+                          const l1Entry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'L1 Technical') as any;
+                          const l1Score = l1Entry?.score ?? null;
+
+                          return (
+                            <div
+                              key={candidate.id}
+                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
+                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
+                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                              }`}
+                            >
+                              {/* Top row: checkbox + candidate name + action buttons */}
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex items-start gap-3 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedCandidates.has(candidate.id)}
+                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
+                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
+                                  />
+                                  <div className="flex-1">
+                                    <button
+                                      onClick={() => onViewProfile(candidate.id)}
+                                      className="text-left group w-full"
+                                    >
+                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
+                                        {candidate.name}
+                                      </h4>
+                                    </button>
+                                    <div className="mt-1"></div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <CandidateCardActions
+                                    candidate={candidate}
+                                    onViewFeedback={async (candidate, stage) => {
+                                      const history = (candidate as any).stageHistory || [];
+                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
+                                      setSelectedFeedbackStage(getPreviousStage(stage));
+                                      setShowFeedbackReviewModal(true);
+                                    }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Applied date + aging */}
+                              <div className="flex items-center justify-between mb-3">
+                                <p className="text-[11px] text-gray-500">Applied: {new Date(candidate.appliedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${candidate.aging <= 3 ? 'bg-gray-50 text-gray-600 border-gray-200' : candidate.aging <= 7 ? 'bg-yellow-50 text-yellow-700 border-yellow-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                  {candidate.aging}d
+                                </div>
+                              </div>
+
+                              {/* Assigned Interviewer from stageHistory */}
+                              {stageAssigneeNames && stageAssigneeNames.length > 0 ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-600">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
+                                </div>
+                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-500">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{owner.name}</span>
+                                </div>
+                              ) : null; })()}
+
+                              {/* Assignment score carry-forward */}
+                              {assignmentScore !== null && (
+                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-gray-500">Assignment:</span>
+                                    <span className={`text-xs font-medium ${Number(assignmentScore) >= 70 ? 'text-green-600' : 'text-orange-600'}`}>
+                                      {assignmentScore}%
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* L1 score carry-forward */}
+                              {l1Score !== null && (
+                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-gray-500">L1 Score:</span>
+                                    <span className={`text-xs font-medium ${Number(l1Score) >= 80 ? 'text-green-600' : 'text-blue-600'}`}>
+                                      {l1Score}%
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+
+                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
+                            </div>
+                          );
+                        }
+
+                        if (stage === 'L3 Technical') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
+                          const assignmentScore = assignmentEntry?.assignmentScore ?? null;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
+                          const l1Entry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'L1 Technical') as any;
+                          const l2Entry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'L2 Technical') as any;
+                          const l1Score = l1Entry?.score ?? null;
+                          const l2Score = l2Entry?.score ?? null;
+                          const combinedConfidence = (l1Score !== null && l2Score !== null) ? Math.round((Number(l1Score) + Number(l2Score)) / 2) : null;
+
+                          return (
+                            <div
+                              key={candidate.id}
+                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
+                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
+                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                              }`}
+                            >
+                              {/* Top row: checkbox + candidate name + action buttons */}
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex items-start gap-3 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedCandidates.has(candidate.id)}
+                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
+                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
+                                  />
+                                  <div className="flex-1">
+                                    <button
+                                      onClick={() => onViewProfile(candidate.id)}
+                                      className="text-left group w-full"
+                                    >
+                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
+                                        {candidate.name}
+                                      </h4>
+                                    </button>
+                                    <div className="mt-1"></div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <CandidateCardActions
+                                    candidate={candidate}
+                                    onViewFeedback={async (candidate, stage) => {
+                                      const history = (candidate as any).stageHistory || [];
+                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
+                                      setSelectedFeedbackStage(getPreviousStage(stage));
+                                      setShowFeedbackReviewModal(true);
+                                    }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Applied date + aging */}
+                              <div className="flex items-center justify-between mb-3">
+                                <p className="text-[11px] text-gray-500">Applied: {new Date(candidate.appliedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${candidate.aging <= 3 ? 'bg-gray-50 text-gray-600 border-gray-200' : candidate.aging <= 7 ? 'bg-yellow-50 text-yellow-700 border-yellow-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                  {candidate.aging}d
+                                </div>
+                              </div>
+
+                              {/* Assigned Interviewer from stageHistory */}
+                              {stageAssigneeNames && stageAssigneeNames.length > 0 ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-600">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
+                                </div>
+                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-500">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{owner.name}</span>
+                                </div>
+                              ) : null; })()}
+
+                              {/* Assignment score carry-forward */}
+                              {assignmentScore !== null && (
+                                <div className="mb-2 p-2 bg-gray-50 rounded border border-gray-100">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-gray-500">Assignment:</span>
+                                    <span className={`text-xs font-medium ${Number(assignmentScore) >= 70 ? 'text-green-600' : 'text-orange-600'}`}>{assignmentScore}%</span>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Combined technical confidence from L1+L2 */}
+                              {combinedConfidence !== null && (
+                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-gray-500">Tech Confidence:</span>
+                                    <span className={`text-xs font-medium ${combinedConfidence >= 80 ? 'text-green-600' : combinedConfidence >= 70 ? 'text-blue-600' : 'text-orange-600'}`}>
+                                      {combinedConfidence}%
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+
+                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
+                            </div>
+                          );
+                        }
+
+                        if (stage === 'L4 Technical') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
+                          const assignmentScore = assignmentEntry?.assignmentScore ?? null;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
+
+                          return (
+                            <div
+                              key={candidate.id}
+                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
+                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
+                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                              }`}
+                            >
+                              {/* Top row: checkbox + candidate name + action buttons */}
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex items-start gap-3 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedCandidates.has(candidate.id)}
+                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
+                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
+                                  />
+                                  <div className="flex-1">
+                                    <button
+                                      onClick={() => onViewProfile(candidate.id)}
+                                      className="text-left group w-full"
+                                    >
+                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
+                                        {candidate.name}
+                                      </h4>
+                                    </button>
+                                    <div className="mt-1"></div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <CandidateCardActions
+                                    candidate={candidate}
+                                    onViewFeedback={async (candidate, stage) => {
+                                      const history = (candidate as any).stageHistory || [];
+                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
+                                      setSelectedFeedbackStage(getPreviousStage(stage));
+                                      setShowFeedbackReviewModal(true);
+                                    }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Applied date + aging */}
+                              <div className="flex items-center justify-between mb-3">
+                                <p className="text-[11px] text-gray-500">Applied: {new Date(candidate.appliedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${candidate.aging <= 3 ? 'bg-gray-50 text-gray-600 border-gray-200' : candidate.aging <= 7 ? 'bg-yellow-50 text-yellow-700 border-yellow-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                  {candidate.aging}d
+                                </div>
+                              </div>
+
+                              {/* Assigned Interviewer from stageHistory */}
+                              {stageAssigneeNames && stageAssigneeNames.length > 0 ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-600">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
+                                </div>
+                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-500">{owner.label}:</span>
+                                  <span className="font-medium text-indigo-700">{owner.name}</span>
+                                </div>
+                              ) : null; })()}
+
+                              {/* Assignment score carry-forward */}
+                              {assignmentScore !== null && (
+                                <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-100">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-gray-500">Assignment:</span>
+                                    <span className={`text-xs font-medium ${Number(assignmentScore) >= 70 ? 'text-green-600' : 'text-orange-600'}`}>{assignmentScore}%</span>
+                                  </div>
+                                </div>
+                              )}
+
+                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
+                            </div>
+                          );
+                        }
+
+                        if (stage === 'HR Round') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
+
+                          return (
+                            <div
+                              key={candidate.id}
+                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
+                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
+                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-[0_4px_20px_-4px_rgba(245,158,11,0.3)]'
+                              }`}
+                            >
+                              {/* Top row: checkbox + candidate name + action buttons */}
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex items-start gap-3 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedCandidates.has(candidate.id)}
+                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
+                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
+                                  />
+                                  <div className="flex-1">
+                                    <button
+                                      onClick={() => onViewProfile(candidate.id)}
+                                      className="text-left group w-full"
+                                    >
+                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
+                                        {candidate.name}
+                                      </h4>
+                                    </button>
+                                    <div className="mt-1"></div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <CandidateCardActions
+                                    candidate={candidate}
+                                    onViewFeedback={async (candidate, stage) => {
+                                      const history = (candidate as any).stageHistory || [];
+                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
+                                      setSelectedFeedbackStage(getPreviousStage(stage));
+                                      setShowFeedbackReviewModal(true);
+                                    }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Applied date + aging */}
+                              <div className="flex items-center justify-between mb-3">
+                                <p className="text-[11px] text-gray-500">Applied: {new Date(candidate.appliedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${candidate.aging <= 3 ? 'bg-gray-50 text-gray-600 border-gray-200' : candidate.aging <= 7 ? 'bg-yellow-50 text-yellow-700 border-yellow-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                  {candidate.aging}d
+                                </div>
+                              </div>
+
+                              {/* Assigned HR from stageHistory or team assignments */}
+                              {stageAssigneeNames && stageAssigneeNames.length > 0 ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-amber-100 flex items-center justify-center">
+                                    <LucideUser className="w-2 h-2 text-amber-600" />
+                                  </div>
+                                  <span className="text-gray-600">Assigned:</span>
+                                  <span className="font-medium text-amber-700">{stageAssigneeNames.join(', ')}</span>
+                                </div>
+                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-amber-100 flex items-center justify-center">
+                                    <LucideUser className="w-2 h-2 text-amber-600" />
+                                  </div>
+                                  <span className="text-gray-600">Assigned:</span>
+                                  <span className="font-medium text-amber-700">{owner.name}</span>
+                                </div>
+                              ) : null; })()}
+
+                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
+                            </div>
+                          );
+                        }
+
+                        if (stage === 'Management Round') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
+
+                          return (
+                            <div
+                              key={candidate.id}
+                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
+                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
+                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-[0_4px_20px_-4px_rgba(168,85,247,0.3)]'
+                              }`}
+                            >
+                              {/* Top row: checkbox + candidate name + action buttons */}
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex items-start gap-3 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedCandidates.has(candidate.id)}
+                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
+                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
+                                  />
+                                  <div className="flex-1">
+                                    <button
+                                      onClick={() => onViewProfile(candidate.id)}
+                                      className="text-left group w-full"
+                                    >
+                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
+                                        {candidate.name}
+                                      </h4>
+                                    </button>
+                                    <div className="mt-1"></div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <CandidateCardActions
+                                    candidate={candidate}
+                                    onViewFeedback={async (candidate, stage) => {
+                                      const history = (candidate as any).stageHistory || [];
+                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
+                                      setSelectedFeedbackStage(getPreviousStage(stage));
+                                      setShowFeedbackReviewModal(true);
+                                    }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Applied date + aging */}
+                              <div className="flex items-center justify-between mb-3">
+                                <p className="text-[11px] text-gray-500">Applied: {new Date(candidate.appliedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                                <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${candidate.aging <= 3 ? 'bg-gray-50 text-gray-600 border-gray-200' : candidate.aging <= 7 ? 'bg-yellow-50 text-yellow-700 border-yellow-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                  {candidate.aging}d
+                                </div>
+                              </div>
+
+                              {/* Assigned from stageHistory or team assignments */}
+                              {stageAssigneeNames && stageAssigneeNames.length > 0 ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center">
+                                    <LucideUser className="w-2 h-2 text-purple-600" />
+                                  </div>
+                                  <span className="text-gray-600">Assigned:</span>
+                                  <span className="font-medium text-purple-700">{stageAssigneeNames.join(', ')}</span>
+                                </div>
+                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center">
+                                    <LucideUser className="w-2 h-2 text-purple-600" />
+                                  </div>
+                                  <span className="text-gray-600">{owner.label}:</span>
+                                  <span className="font-medium text-purple-700">{owner.name}</span>
+                                </div>
+                              ) : null; })()}
+
+                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
+                            </div>
+                          );
+                        }
+
+                        if (stage === 'Selected') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const movedAt = stageEntry?.timestamp ? new Date(stageEntry.timestamp) : null;
+                          const offerAgingDays = movedAt ? Math.floor((Date.now() - movedAt.getTime()) / 86400000) : null;
+
+                          return (
+                            <div
+                              key={candidate.id}
+                              className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
+                                ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
+                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                              }`}
+                            >
+                              {/* Top row: checkbox + candidate name + action buttons */}
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex items-start gap-3 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedCandidates.has(candidate.id)}
+                                    onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
+                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
+                                  />
+                                  <div className="flex-1">
+                                    <button
+                                      onClick={() => onViewProfile(candidate.id)}
+                                      className="text-left group w-full"
+                                    >
+                                      <h4 className="text-sm font-semibold text-gray-900 group-hover:text-blue-600 group-hover:underline transition-colors cursor-pointer">
+                                        {candidate.name}
+                                      </h4>
+                                    </button>
+                                    <div className="mt-1"></div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <CandidateCardActions
+                                    candidate={candidate}
+                                    onViewFeedback={async (candidate, stage) => {
+                                      const history = (candidate as any).stageHistory || [];
+                                      setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
+                                      setSelectedFeedbackStage(getPreviousStage(stage));
+                                      setShowFeedbackReviewModal(true);
+                                    }}
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Offer Status Badge */}
+                              <div className="mb-3">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                                  Offer Extended
+                                </span>
+                              </div>
+
+                              {/* Aging Since Offer */}
+                              <div className="flex items-center justify-between mb-3">
+                                <p className="text-xs text-gray-500">Offer sent:</p>
+                                {offerAgingDays !== null ? (
+                                  <div className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${offerAgingDays <= 3 ? 'bg-green-50 text-green-700 border-green-200' : offerAgingDays <= 7 ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-red-50 text-red-700 border-red-200'}`}>
+                                    {offerAgingDays}d ago
+                                  </div>
+                                ) : (
+                                  <span className="text-[10px] text-gray-400">—</span>
+                                )}
+                              </div>
+
+                              {/* Stage Assignee */}
+                              {(() => { const owner = getStageOwner(stage); return owner ? (
+                                <div className="mb-4">
+                                  <div className="flex items-center gap-2 text-xs">
+                                    <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                      <LucideUser className="w-2 h-2 text-indigo-600" />
+                                    </div>
+                                    <span className="text-gray-500 truncate">{owner.label}:</span>
+                                    <span className="font-medium text-indigo-700 truncate">{owner.name}</span>
+                                  </div>
+                                </div>
+                              ) : null; })()}
+
+                              <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
+                            </div>
+                          );
+                        }
+
                         if (stage === 'Joined') {
-                          // Generate joined date
-                          const joinedDate = new Date();
-                          joinedDate.setDate(joinedDate.getDate() - Math.floor(Math.random() * 30)); // Joined within last 30 days
-                          const joinedDateString = joinedDate.toLocaleDateString('en-GB');
+                          // Read real joined date from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const joinedDateString = stageEntry?.timestamp
+                            ? new Date(stageEntry.timestamp).toLocaleDateString('en-GB')
+                            : new Date(candidate.appliedDate).toLocaleDateString('en-GB');
 
                           return (
                             <div
@@ -3118,8 +3080,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                               {/* Joined Status Badge */}
                               <div className="mb-3">
-                                <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
-                                  ðŸŽ‰ Joined
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
+                                  <CheckSquare className="w-3 h-3" />
+                                  Joined
                                 </span>
                               </div>
 
@@ -3141,7 +3104,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </button>
                               </div>
 
-                              {/* Subtle green divider at bottom for celebratory touch */}
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-green-200"></div>
                             </div>
                           );
@@ -3183,19 +3145,18 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 <CandidateCardActions
                                   candidate={candidate}
                                   onViewFeedback={async (candidate, stage) => {
-                                    const history = await CandidateService.getStageHistory(candidate.id);
+                                    // stageHistory is loaded from DB via /by-job endpoint
+                                      const history = (candidate as any).stageHistory || [];
                                     setSelectedFeedbackCandidate({ ...candidate, stageHistory: history });
                                     setSelectedFeedbackStage(getPreviousStage(stage));
                                     setShowFeedbackReviewModal(true);
                                   }}
-                                />
-                                <button
-                                  onClick={() => onViewProfile(candidate.id)}
-                                  className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all group"
-                                  title="View candidate details"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </button>
+                                    onStatusAction={handleStatusAction}
+                                    onMoveStage={(c) => {
+                                      setSelectedCandidatesForJump([c]);
+                                      setShowStageJumpModal(true);
+                                    }}
+                                  />
                                 <div className={`px-2 py-0.5 rounded text-xs font-medium ${candidate.aging > 15 ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
                                   {candidate.aging}d
                                 </div>
@@ -3242,25 +3203,47 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               </div>
                             )}
 
-                            {/* Hiring Manager Information */}
-                            {candidate.hiringManager && candidate.hiringManager !== 'Not Assigned' ? (
-                              <div className="mb-3">
-                                <div className="flex items-center gap-2 text-xs text-gray-600">
-                                  <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center ring-2 ring-white">
-                                    <Briefcase className="w-2 h-2 text-purple-600" />
-                                  </div>
-                                  <span className="font-medium text-gray-700">{candidate.hiringManager}</span>
-                                  <span className="text-xs text-gray-500">HM</span>
+                            {/* Recruiter Assignment Tag — same as Applied card, shown on all stages */}
+                            {(() => {
+                              const assigned = getAssignedRecruiters(candidate);
+                              return (
+                                <div className="mb-3">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setAssignModalCandidate(candidate);
+                                      setAssignDropdownRecruiterId('');
+                                      setShowAssignModal(true);
+                                    }}
+                                    className="w-full text-left"
+                                    title="Click to assign / change recruiter"
+                                  >
+                                    {assigned.length === 0 ? (
+                                      <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
+                                        <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                                        <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
+                                        <span className="ml-auto text-amber-500 text-[10px]">Click to assign →</span>
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
+                                        <div className="flex -space-x-1 flex-shrink-0">
+                                          {assigned.slice(0, 2).map((r) => (
+                                            <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                              {r.recruiterName.charAt(0).toUpperCase()}
+                                            </div>
+                                          ))}
+                                        </div>
+                                        <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                        <span className="font-medium text-green-700 truncate">
+                                          {assigned.map(r => r.recruiterName.split(' ')[0]).join(' · ')}
+                                        </span>
+                                        <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">✎</span>
+                                      </div>
+                                    )}
+                                  </button>
                                 </div>
-                              </div>
-                            ) : (
-                              <div className="mb-3">
-                                <div className="flex items-center gap-2 text-xs">
-                                  <AlertCircle className="w-3 h-3 text-amber-500" />
-                                  <span className="text-amber-600 font-medium">No Recruiter assigned</span>
-                                </div>
-                              </div>
-                            )}
+                              );
+                            })()}
 
                             {/* Check Status Button or HM Review Action */}
                             {getHMReviewActionButton(candidate)}
@@ -3644,6 +3627,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           setSelectedCandidateForHMReview(null);
         }}
         onSubmit={handleHMReviewSubmit}
+        isSubmitting={isHMSubmitting}
       />
 
       {/* HM Feedback View Modal - READ-ONLY */}
@@ -3656,17 +3640,11 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
             <div className="p-6 space-y-6">
               {/* Candidate Information */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                <div className="flex items-center gap-3 mb-3">
-                  <img
-                    src={`https://i.pravatar.cc/150?u=${selectedCandidateForFeedback.id}`}
-                    className="w-10 h-10 rounded-full border border-gray-200"
-                  />
-                  <div>
-                    <h4 className="font-semibold text-gray-900">{selectedCandidateForFeedback.name}</h4>
-                    <p className="text-sm text-gray-600">{selectedCandidateForFeedback.jobTitle || 'AI Lead'}</p>
-                  </div>
-                </div>
+              <div className="bg-gray-50 rounded-lg px-4 py-3">
+                <p className="text-sm font-semibold text-gray-900">{selectedCandidateForFeedback.name}</p>
+                {selectedCandidateForFeedback.jobTitle && (
+                  <p className="text-xs text-gray-500 mt-0.5">{selectedCandidateForFeedback.jobTitle}</p>
+                )}
               </div>
 
               {/* Review Status */}
@@ -3680,12 +3658,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   )}
                   {selectedCandidateForFeedback.hmReview?.hmDecision === 'Reject' && (
                     <span className="inline-flex px-3 py-1.5 rounded-lg text-sm font-semibold bg-red-100 text-red-800 border border-red-200">
-                      âŒ Rejected
+                      Rejected
                     </span>
                   )}
                   {selectedCandidateForFeedback.hmReview?.hmDecision === 'On Hold' && (
                     <span className="inline-flex px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-100 text-blue-800 border border-blue-200">
-                      â¸ï¸ On Hold
+                      On Hold
                     </span>
                   )}
                 </div>
@@ -3758,7 +3736,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                     <p className="text-sm text-gray-600">{selectedCandidateTimeline.jobTitle || 'AI Lead'}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-xs text-gray-500">Applied: {selectedCandidateTimeline.appliedDate}</span>
-                      <span className="text-xs text-gray-400">â€¢</span>
+                      <span className="text-xs text-gray-400">Ã¢â‚¬Â¢</span>
                       <span className={`text-xs font-medium ${selectedCandidateTimeline.aging > 14 ? 'text-red-600' :
                         selectedCandidateTimeline.aging > 7 ? 'text-orange-600' :
                           'text-gray-600'
@@ -4010,13 +3988,27 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
               : getAvailableBackwardStages(selectedCandidatesForJump[0])
             : []
         }
+        assignmentScore={jumpAssignmentScore}
+        onAssignmentScoreChange={setJumpAssignmentScore}
+        stageAssignees={targetJumpStage ? getStageAssignees(targetJumpStage) : stageAssignees}
+        selectedAssigneeIds={selectedAssigneeIds}
+        onAssigneeToggle={(id) => setSelectedAssigneeIds(prev =>
+          prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+        )}
         onClose={() => {
           setShowStageJumpModal(false);
           setSelectedCandidatesForJump([]);
           setTargetJumpStage(null);
           setJumpFeedback('');
+          setJumpAssignmentScore('');
+          setSelectedAssigneeIds([]);
         }}
-        onTargetStageChange={setTargetJumpStage}
+        onTargetStageChange={(stage) => {
+          setTargetJumpStage(stage);
+          // Update assignees when stage changes
+          setStageAssignees(getStageAssignees(stage));
+          setSelectedAssigneeIds([]);
+        }}
         onFeedbackChange={setJumpFeedback}
         onExecute={executeStageJump}
       />
@@ -4039,117 +4031,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }}
       />
 
-      {/* ==================== INTERVIEWER PICKER MODAL ==================== */}
-      {showInterviewerPicker && interviewerPickerCandidate && interviewerPickerStage && (() => {
-        const assignees = getStageAssignees(interviewerPickerStage);
-        const stageName = interviewerPickerStage;
-        return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4 animate-in zoom-in-95 duration-200">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900">Select Interviewer</h3>
-                  <p className="text-sm text-gray-500 mt-0.5">
-                    Multiple interviewers are assigned to <span className="font-medium text-blue-600">{stageName}</span>
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowInterviewerPicker(false);
-                    setInterviewerPickerCandidate(null);
-                    setInterviewerPickerStage(null);
-                    setSelectedInterviewerUserId(null);
-                  }}
-                  className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Candidate info */}
-              <div className="bg-blue-50 rounded-lg px-4 py-2.5 mb-5 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                  {(interviewerPickerCandidate.name || 'C').charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-blue-900">{interviewerPickerCandidate.name || 'Candidate'}</p>
-                  <p className="text-xs text-blue-600">moving → {stageName}</p>
-                </div>
-              </div>
-
-              {/* Assignee list */}
-              <div className="space-y-2 mb-6">
-                {assignees.map(assignee => (
-                  <button
-                    key={assignee.id}
-                    onClick={() => setSelectedInterviewerUserId(assignee.id)}
-                    className={`w-full text-left px-4 py-3 rounded-xl border-2 transition-all flex items-center gap-3 ${selectedInterviewerUserId === assignee.id
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-blue-300 bg-white'
-                      }`}
-                  >
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${selectedInterviewerUserId === assignee.id ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
-                      }`}>
-                      {assignee.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{assignee.name}</p>
-                      <p className="text-xs text-gray-500 capitalize">{assignee.role}</p>
-                    </div>
-                    {selectedInterviewerUserId === assignee.id && (
-                      <svg className="w-5 h-5 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowInterviewerPicker(false);
-                    setInterviewerPickerCandidate(null);
-                    setInterviewerPickerStage(null);
-                    setSelectedInterviewerUserId(null);
-                  }}
-                  className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  disabled={!selectedInterviewerUserId}
-                  onClick={() => {
-                    if (!selectedInterviewerUserId) return;
-                    // Close picker, proceed with stage jump modal
-                    setShowInterviewerPicker(false);
-                    setSelectedCandidatesForJump([interviewerPickerCandidate]);
-                    setJumpDirection(pickerDirection);
-                    setTargetJumpStage(interviewerPickerStage);
-                    setJumpFeedback('');
-                    setJumpAssignmentScore('');
-                    // Store chosen interviewer in feedback prefix (will be visible in pipeline)
-                    const chosen = assignees.find(a => a.id === selectedInterviewerUserId);
-                    if (chosen) setJumpFeedback(`Assigned to: ${chosen.name} (${chosen.role})\n`);
-                    setShowStageJumpModal(true);
-                    setInterviewerPickerCandidate(null);
-                    setInterviewerPickerStage(null);
-                  }}
-                  className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  Confirm & Continue
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* ─── Recruiter Assign Modal ────────────────────────────────────────────── */}
+{/* â”€â”€â”€ Recruiter Assign Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {showAssignModal && assignModalCandidate && (() => {
         const isAdminOrSuper = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(currentUser?.role || '');
         const isRecruiter = ['Recruiter', 'recruiter'].includes(currentUser?.role || '');
@@ -4238,7 +4120,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 </div>
               )}
 
-              {/* All candidates visible to all roles — visibility note */}
+              {/* All candidates visible to all roles â€” visibility note */}
               <p className="text-xs text-gray-400 mb-4 flex items-center gap-1">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-300"></span>
                 All team members can see every candidate in the pipeline
@@ -4283,7 +4165,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                       onChange={e => setAssignDropdownRecruiterId(e.target.value)}
                       className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="">— Choose a recruiter —</option>
+                      <option value="">â€” Choose a recruiter â€”</option>
                       {jobRecruiters.map(r => (
                         <option key={r.id} value={String(r.id)}>{r.name}</option>
                       ))}
@@ -4316,6 +4198,81 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         );
       })()}
 
+      {/* â”€â”€ Action Reason Modal (Reject / Drop / Hold) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {actionCandidate && actionType && (() => {
+        const config = {
+          Reject: {
+            title: 'Reject Candidate',
+            label: 'Rejection Reason',
+            placeholder: 'Enter reason for rejectionâ€¦',
+            btnClass: 'bg-red-600 hover:bg-red-700 text-white',
+            headerClass: 'bg-red-50 border-red-100',
+            titleClass: 'text-red-700',
+            borderClass: 'border-red-200',
+            focusClass: 'focus:ring-red-400 focus:border-red-400',
+          },
+          Drop: {
+            title: 'Drop Candidate',
+            label: 'Drop Reason',
+            placeholder: 'Enter reason for droppingâ€¦',
+            btnClass: 'bg-gray-700 hover:bg-gray-800 text-white',
+            headerClass: 'bg-gray-50 border-gray-100',
+            titleClass: 'text-gray-800',
+            borderClass: 'border-gray-200',
+            focusClass: 'focus:ring-gray-400 focus:border-gray-400',
+          },
+          Hold: {
+            title: 'Put on Hold',
+            label: 'Hold Reason',
+            placeholder: 'Enter reason for putting on holdâ€¦',
+            btnClass: 'bg-amber-500 hover:bg-amber-600 text-white',
+            headerClass: 'bg-amber-50 border-amber-100',
+            titleClass: 'text-amber-700',
+            borderClass: 'border-amber-200',
+            focusClass: 'focus:ring-amber-400 focus:border-amber-400',
+          },
+        }[actionType];
+
+        return (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+              {/* Header */}
+              <div className={`px-6 py-4 border-b ${config.headerClass}`}>
+                <h2 className={`text-base font-bold ${config.titleClass}`}>{config.title}</h2>
+                <p className="text-sm text-gray-500 mt-0.5">{actionCandidate.name}</p>
+              </div>
+              {/* Body */}
+              <div className="px-6 py-5">
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{config.label}</label>
+                <textarea
+                  value={actionReason}
+                  onChange={e => setActionReason(e.target.value)}
+                  placeholder={config.placeholder}
+                  rows={3}
+                  className={`w-full border ${config.borderClass} rounded-xl px-3 py-2.5 text-sm text-gray-900 resize-none focus:outline-none focus:ring-2 ${config.focusClass} transition-all`}
+                  autoFocus
+                />
+              </div>
+              {/* Footer */}
+              <div className="px-6 pb-5 flex gap-2">
+                <button
+                  onClick={() => { setActionCandidate(null); setActionType(null); setActionReason(''); }}
+                  className="flex-1 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirmAction}
+                  disabled={actionLoading}
+                  className={`flex-1 py-2.5 font-semibold rounded-xl transition-colors text-sm disabled:opacity-50 ${config.btnClass}`}
+                >
+                  {actionLoading ? 'Processingâ€¦' : `Confirm ${actionType}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );

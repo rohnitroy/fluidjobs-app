@@ -10,6 +10,7 @@ interface Job {
   jobMode: string
   location: string
   ctc: string
+  showCtc: boolean
   image?: string
 }
 
@@ -49,6 +50,7 @@ const JobGrid: React.FC = () => {
                   ? job.locations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).join(', ')
                   : 'Remote',
               ctc,
+              showCtc: job.showSalaryToCandidate === true || job.show_salary_to_candidate === true,
               image: job.selectedImage || job.selected_image || DEFAULT_JOB_IMAGE
             }
           })

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useProfileCompletionContext } from '../contexts/ProfileCompletionContext';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 export interface ProfileCompletionItem {
   id: string;
   label: string;

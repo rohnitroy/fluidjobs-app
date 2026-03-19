@@ -80,11 +80,16 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     // Always include role so candidateService.ts never crashes on user.role.toString()
                     const adminData = { ...data.admin, role: data.admin?.role || 'superadmin' };
                     localStorage.setItem('superadmin', JSON.stringify(adminData));
-                    navigate('/superadmin/dashboard');
+                    navigate('/superadmin-dashboard');
                     return;
+                } else if (superadminResponse.status !== 401) {
+                    // 500 or other server error — log so it's visible in console
+                    superadminResponse.json().catch(() => null).then(d => 
+                        console.warn('[SuperAdmin login] Server error:', d?.error)
+                    );
                 }
             } catch (superadminError) {
-                console.log('Not a superadmin, trying other logins...');
+                console.log('SuperAdmin login network error, trying other logins...');
             }
 
             // Force admin login for specific emails
@@ -179,10 +184,8 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                 console.log('❌ Admin login network error:', adminError);
             }
 
-            // If not admin, try candidate login
-            await login(email, password);
-            // Force navigation to candidate dashboard after successful login
-            navigate('/candidate-dashboard');
+            // No login succeeded — show error rather than silently redirecting
+            throw new Error('Invalid email or password. Please check your credentials and try again.');
         } catch (err: any) {
             setError(err.message || 'Login failed');
         } finally {

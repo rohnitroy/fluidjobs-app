@@ -3,7 +3,7 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 const pool = require('../config/database');
 const router = express.Router();
 
-const genAI = new GoogleGenerativeAI('AIzaSyB8_Q2YkYl5ASlnHC2ltTgmfYL_31Bj3Mo');
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 // Review resume against job description
 router.post('/review/:candidateId', async (req, res) => {
@@ -52,7 +52,7 @@ router.post('/review/:candidateId', async (req, res) => {
     Focus on skills match, experience relevance, and overall fit.
     `;
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const result = await model.generateContent(prompt);
     const response = await result.response;
     const text = response.text();

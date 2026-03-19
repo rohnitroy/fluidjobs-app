@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Search, Download, Trash2, Settings } from 'lucide-react';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 interface AuditLog {
   id: number;
   user_name: string;
@@ -36,7 +38,7 @@ const AuditLogsView: React.FC = () => {
 
   const fetchLogs = async () => {
     try {
-      const response = await axios.get<{logs: AuditLog[]}>(`http://localhost:8000/api/superadmin/audit-logs?search=${searchQuery}`);
+      const response = await axios.get<{logs: AuditLog[]}>(`${API_BASE}/api/superadmin/audit-logs?search=${searchQuery}`);
       setLogs(response.data.logs);
     } catch (error) {
       console.error('Error fetching logs:', error);
@@ -45,7 +47,7 @@ const AuditLogsView: React.FC = () => {
 
   const fetchSettings = async () => {
     try {
-      const response = await axios.get<AuditSettings>('http://localhost:8000/api/superadmin/audit-settings');
+      const response = await axios.get<AuditSettings>(`${API_BASE}/api/superadmin/audit-settings`);
       setSettings(response.data);
       setRetentionDays(response.data.retention_days);
     } catch (error) {
@@ -56,7 +58,7 @@ const AuditLogsView: React.FC = () => {
   const handleExport = async () => {
     try {
       setLoading(true);
-      const response = await axios.get<{logs: AuditLog[]}>('http://localhost:8000/api/superadmin/audit-logs/export');
+      const response = await axios.get<{logs: AuditLog[]}>(`${API_BASE}/api/superadmin/audit-logs/export`);
       const blob = new Blob([JSON.stringify(response.data.logs, null, 2)], { type: 'application/json' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -72,7 +74,7 @@ const AuditLogsView: React.FC = () => {
 
   const handleSaveSettings = async () => {
     try {
-      await axios.put('http://localhost:8000/api/superadmin/audit-settings', {
+      await axios.put(`${API_BASE}/api/superadmin/audit-settings`, {
         retention_days: retentionDays,
         auto_purge_enabled: settings.auto_purge_enabled
       });
@@ -87,7 +89,7 @@ const AuditLogsView: React.FC = () => {
   const handlePurge = async () => {
     try {
       setLoading(true);
-      const response = await axios.delete<{deleted: number}>(`http://localhost:8000/api/superadmin/audit-logs/purge?days=${retentionDays}`);
+      const response = await axios.delete<{deleted: number}>(`${API_BASE}/api/superadmin/audit-logs/purge?days=${retentionDays}`);
       alert(`${response.data.deleted} logs purged successfully`);
       setShowPurgeConfirm(false);
       fetchLogs();

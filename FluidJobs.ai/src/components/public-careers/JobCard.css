@@ -2,18 +2,29 @@
   background: white;
   border-radius: 12px;
   overflow: hidden;
-  transition: transform 0.2s;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: 1px solid #e8eaed;
 }
 
 .job-card:hover {
   transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
 .job-image-placeholder {
   width: 100%;
   height: 180px;
-  background: linear-gradient(135deg, #d3d3d3, #c0c0c0);
+  background: linear-gradient(135deg, #e8eaed, #d1d5db);
   border-radius: 12px 12px 0 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.job-image-placeholder img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .job-content {

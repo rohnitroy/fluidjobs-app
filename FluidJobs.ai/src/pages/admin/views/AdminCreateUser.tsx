@@ -4,6 +4,8 @@ import axios from 'axios';
 import SuccessModal from '../../../components/SuccessModal';
 import ErrorModal from '../../../components/ErrorModal';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 const AdminCreateUser: React.FC = () => {
     const navigate = useNavigate();
 
@@ -31,7 +33,7 @@ const AdminCreateUser: React.FC = () => {
         setCheckingEmail(true);
         try {
             const token = sessionStorage.getItem('fluidjobs_token');
-            const response = await axios.post<{ exists: boolean }>('http://localhost:8000/api/admin/users/check-email', 
+            const response = await axios.post<{ exists: boolean }>(`${API_BASE}/api/admin/users/check-email`, 
                 { email },
                 {
                     headers: {
@@ -61,39 +63,22 @@ const AdminCreateUser: React.FC = () => {
             return;
         }
 
-        console.log('🔍 Fetching permissions for role:', role);
         try {
             const token = sessionStorage.getItem('fluidjobs_token');
-            console.log('🔑 Token exists:', !!token);
-            
-            const url = `http://localhost:8000/api/admin/roles/${role}/permissions`;
-            console.log('📡 Calling API:', url);
-            
-            const response = await axios.get<{ permissions: any[] }>(url, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
+            const response = await axios.get<{ permissions: any[] }>(`${API_BASE}/api/admin/roles/${role}/permissions`, {
+                headers: { 'Authorization': `Bearer ${token}` }
             });
             
-            console.log('✅ API Response:', response.data);
-            
             if (response.data && response.data.permissions) {
-                console.log('📋 Permissions count:', response.data.permissions.length);
                 setAvailablePermissions(response.data.permissions);
-                // Set default permissions based on role defaults
                 const defaultPermissions: { [key: string]: boolean } = {};
                 response.data.permissions.forEach((perm: any) => {
                     defaultPermissions[perm.name] = perm.has_permission;
                 });
                 setSelectedPermissions(defaultPermissions);
-                console.log('✅ Permissions set successfully');
-            } else {
-                console.warn('⚠️ No permissions in response');
             }
         } catch (error: any) {
-            console.error('❌ Error fetching role permissions:', error);
-            console.error('❌ Error response:', error.response?.data);
-            console.error('❌ Error status:', error.response?.status);
+            console.error('Error fetching role permissions:', error.response?.data || error.message);
         }
     };
 

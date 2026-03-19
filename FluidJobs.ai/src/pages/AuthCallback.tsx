@@ -9,21 +9,17 @@ const AuthCallback: React.FC = () => {
     const token = params.get('token');
     const role = params.get('role') || 'Candidate';
 
-    console.log('🔄 AuthCallback - Processing:', { token: token ? 'Present' : 'Missing', role });
-
     if (token) {
       try {
-        // Store token directly without trying to decode
         sessionStorage.setItem('fluidjobs_token', token);
-        
-        // Try to decode token for user info, but don't fail if it doesn't work
+
         let user = {
           id: 'oauth-user',
           email: 'oauth@user.com',
           name: 'OAuth User',
           role: role
         };
-        
+
         try {
           const decodedToken = JSON.parse(atob(token.split('.')[1]));
           user = {
@@ -32,29 +28,35 @@ const AuthCallback: React.FC = () => {
             name: decodedToken.name || decodedToken.fullName || 'OAuth User',
             role: decodedToken.role || role
           };
-          console.log('✅ Decoded token successfully:', user);
-        } catch (decodeError) {
-          console.log('⚠️ Could not decode token, using defaults:', user);
+        } catch {
+          // Use defaults if token decode fails
         }
-        
+
         sessionStorage.setItem('fluidjobs_user', JSON.stringify(user));
-        
-        // Navigate based on role
-        if (user.role === 'Admin' || user.role === 'HR' || user.role === 'Sales') {
-          console.log(`🔄 Redirecting ${user.role} to company-dashboard`);
-          window.location.href = '/company-dashboard';
+
+        // Candidate Dashboard is DISABLED — only internal roles get access
+        const internalRoles = ['SuperAdmin', 'Admin', 'HR', 'Sales', 'Recruiter', 'Interviewer'];
+        if (internalRoles.includes(user.role)) {
+          let dashboardPath = '/admin-dashboard';
+          if (user.role === 'SuperAdmin') dashboardPath = '/superadmin-dashboard';
+          else if (user.role === 'Recruiter') dashboardPath = '/recruiter-dashboard';
+          else if (user.role === 'Interviewer') dashboardPath = '/interviewer-dashboard';
+          else if (user.role === 'HR') dashboardPath = '/hr-dashboard';
+          else if (user.role === 'Sales') dashboardPath = '/sales-dashboard';
+
+          window.location.href = dashboardPath;
         } else {
-          console.log('🔄 Redirecting Candidate to candidate-dashboard');
-          window.location.href = '/candidate-dashboard';
+          sessionStorage.removeItem('fluidjobs_token');
+          sessionStorage.removeItem('fluidjobs_user');
+          window.location.href = '/access-restricted';
         }
       } catch (error) {
-        console.error('❌ Auth callback error:', error);
-        // Still try to redirect to candidate dashboard with just the token
-        sessionStorage.setItem('fluidjobs_token', token);
-        window.location.href = '/candidate-dashboard';
+        console.error('Auth callback error:', error);
+        sessionStorage.removeItem('fluidjobs_token');
+        sessionStorage.removeItem('fluidjobs_user');
+        window.location.href = '/access-restricted';
       }
     } else {
-      console.error('❌ No token found in callback');
       navigate('/login?error=no_token');
     }
   }, [navigate]);

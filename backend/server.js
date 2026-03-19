@@ -16,15 +16,17 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", "http://localhost:8000", "https://storage.googleapis.com"],
+      imgSrc: ["'self'", "data:", process.env.BACKEND_URL || 'http://localhost:8000', "https://storage.googleapis.com"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       scriptSrc: ["'self'"],
     },
   },
   crossOriginResourcePolicy: { policy: "cross-origin" },
 }));
+
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',').map(o => o.trim());
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+  origin: allowedOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -34,14 +36,15 @@ app.use(express.urlencoded({ extended: true }));
 
 // Session middleware
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'fallback-secret',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: true,
   cookie: {
-    secure: false, // Force false for dev to ensure cookies work with OAuth
-    httpOnly: false, // Allow client access for debugging
+    // Use secure cookies only when running on HTTPS (not localhost)
+    secure: process.env.NODE_ENV === 'production' && !process.env.BACKEND_URL?.includes('localhost'),
+    httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000,
-    sameSite: 'lax' // Allow cross-site for OAuth flow
+    sameSite: 'lax'
   }
 }));
 
@@ -83,7 +86,6 @@ app.use('/api/jobs', require('./routes/jobsEnhanced'));
 app.use('/api/upload', require('./routes/fileUpload'));
 app.use('/api/resume', require('./routes/resumeParser'));
 app.use('/api/gemini', require('./routes/geminiReviewer'));
-app.use('/api/test-candidates', require('./routes/testCandidates'));
 app.use('/api/job-attachments', require('./routes/jobAttachments'));
 app.use('/api/saved-jobs', require('./routes/savedJobs'));
 app.use('/api/job-applications', require('./routes/jobApplications'));
@@ -103,6 +105,8 @@ app.use('/api/recruiters-analytics', require('./routes/recruiters-analytics'));
 app.use('/api/recruiters', require('./routes/recruiter-assignments'));
 app.use('/api/candidate-assignments', require('./routes/candidateAssignments'));
 app.use('/api/pipeline-stages', require('./routes/pipelineStages'));
+app.use('/api/ai', require('./routes/ai'));
+app.use('/api/suggestions', require('./routes/suggestions'));
 
 // Stub notification endpoint - silences 404 until notification system is implemented
 app.post('/api/notifications/stage-update', (req, res) => {
@@ -121,18 +125,17 @@ app.use('/uploads', express.static(uploadsPath, {
   }
 }));
 
-// Add a test endpoint to check file serving
-app.get('/api/test-file-serving', (req, res) => {
-  res.json({
-    message: 'File serving is working',
-    uploadsPath: '/uploads',
-    backendUrl: process.env.BACKEND_URL || 'http://localhost:8000'
+// Add a test endpoint to check file serving — development only
+if (process.env.NODE_ENV !== 'production') {
+  app.get('/api/test-file-serving', (req, res) => {
+    res.json({
+      message: 'File serving is working',
+      uploadsPath: '/uploads',
+      backendUrl: process.env.BACKEND_URL || 'http://localhost:8000'
+    });
   });
-});
+}
 // File upload route added
-// TODO: Add more route imports here
-// app.use('/api/jobs', require('./routes/jobs'));
-// app.use('/api/ai', require('./routes/gemini'));
 
 // Error handling middleware
 app.use((err, req, res, next) => {

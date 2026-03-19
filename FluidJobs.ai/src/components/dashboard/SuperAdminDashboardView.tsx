@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Search } from 'lucide-react';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 interface DashboardStats {
   pending_approvals: number;
   total_pending_approvals: number;
@@ -11,13 +13,6 @@ interface DashboardStats {
   closed_positions: number;
   jobs_change: number;
   candidates_change: number;
-}
-
-interface ActiveJob {
-  id: string;
-  title: string;
-  status: string;
-  created_at: string;
 }
 
 interface PendingJob {
@@ -53,8 +48,6 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
   });
   const [accounts, setAccounts] = useState<any[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [activeJobs, setActiveJobs] = useState<ActiveJob[]>([]);
-  const [closedJobs, setClosedJobs] = useState<ActiveJob[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   const admin = JSON.parse(localStorage.getItem('superadmin') || '{}');
@@ -64,8 +57,6 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
     fetchStats();
     fetchAccounts();
     fetchUsers();
-    fetchActiveJobs();
-    fetchClosedJobs();
   }, [dashboardDateRange]);
 
   useEffect(() => {
@@ -77,11 +68,14 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
   const fetchStats = async () => {
     try {
-      let url = 'http://localhost:8000/api/superadmin/stats';
+      const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
+      let url = `${API_BASE}/api/superadmin/stats`;
       if (dashboardDateRange?.start && dashboardDateRange?.end) {
         url += `?startDate=${dashboardDateRange.start}&endDate=${dashboardDateRange.end}`;
       }
-      const response = await axios.get<DashboardStats>(url);
+      const response = await axios.get<DashboardStats>(url, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
       setStats(response.data);
     } catch (error) {
       console.error('Error fetching stats:', error);
@@ -90,7 +84,10 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
   const fetchAccounts = async () => {
     try {
-      const response = await axios.get<any[]>('http://localhost:8000/api/superadmin/accounts');
+      const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
+      const response = await axios.get<any[]>(`${API_BASE}/api/superadmin/accounts`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
       setAccounts(response.data);
     } catch (error) {
       console.error('Error fetching accounts:', error);
@@ -99,42 +96,16 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
   const fetchUsers = async () => {
     try {
-      const response = await axios.get<User[]>(`http://localhost:8000/api/superadmin/users?search=${searchQuery}`);
+      const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
+      const response = await axios.get<User[]>(`${API_BASE}/api/superadmin/users?search=${searchQuery}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
       setUsers(response.data);
     } catch (error) {
       console.error('Error fetching users:', error);
     }
   };
 
-  const fetchActiveJobs = async () => {
-    try {
-      const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
-      const response = await axios.get('http://localhost:8000/api/jobs-enhanced/active', {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
-      const data = response.data as { success: boolean; jobs: ActiveJob[] };
-      if (data.success) {
-        setActiveJobs(data.jobs || []);
-      }
-    } catch (error) {
-      console.error('Error fetching active jobs:', error);
-    }
-  };
-
-  const fetchClosedJobs = async () => {
-    try {
-      const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
-      const response = await axios.get('http://localhost:8000/api/jobs-enhanced/closed', {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
-      const data = response.data as { success: boolean; jobs: ActiveJob[] };
-      if (data.success) {
-        setClosedJobs(data.jobs || []);
-      }
-    } catch (error) {
-      console.error('Error fetching closed jobs:', error);
-    }
-  };
 
   return (
     <div className="p-8">
@@ -145,7 +116,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
         >
           <p className="text-gray-600 text-sm mb-2">Active Accounts</p>
-          <p className="text-4xl font-semibold text-gray-900">{stats.active_accounts || accounts.filter(account => account.status === 'Active').length}</p>
+          <p className="text-4xl font-semibold text-gray-900">{parseInt(stats.active_accounts as any) || 0}</p>
         </div>
 
         <div 
@@ -153,7 +124,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
         >
           <p className="text-gray-600 text-sm mb-2">Total Active Jobs</p>
-          <p className="text-4xl font-semibold text-gray-900">{stats.active_jobs || activeJobs.length}</p>
+          <p className="text-4xl font-semibold text-gray-900">{parseInt(stats.active_jobs as any) || 0}</p>
         </div>
 
         <div 
@@ -161,12 +132,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
         >
           <p className="text-gray-600 text-sm mb-2">Active Candidates</p>
-          <p className="text-4xl font-semibold text-gray-900 mb-2">{stats.active_candidates}</p>
-          {stats.candidates_change !== 0 && (
-            <p className={`text-sm ${stats.candidates_change > 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {stats.candidates_change > 0 ? '↑' : '↓'} {stats.candidates_change > 0 ? '+' : ''}{stats.candidates_change}
-            </p>
-          )}
+          <p className="text-4xl font-semibold text-gray-900">{parseInt(stats.active_candidates as any) || 0}</p>
         </div>
 
         <div 
@@ -174,7 +140,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
         >
           <p className="text-gray-600 text-sm mb-2">Closed Positions</p>
-          <p className="text-4xl font-semibold text-gray-900">{closedJobs.length}</p>
+          <p className="text-4xl font-semibold text-gray-900">{parseInt(stats.closed_positions as any) || 0}</p>
         </div>
       </div>
 

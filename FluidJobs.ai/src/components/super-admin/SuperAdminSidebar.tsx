@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus,
-    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp
+    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp, Bot
 } from 'lucide-react';
 
 interface SuperAdminSidebarProps {
@@ -60,7 +60,9 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     style={{ width: '2.5rem', height: '2.5rem' }}
                 />
                 {isExpanded && (
-                    <h1 className="ml-3 text-lg font-medium text-blue-600 whitespace-nowrap">FluidJobs.ai</h1>
+                    <span className="ml-3 text-base font-semibold text-blue-600 tracking-tight whitespace-nowrap">
+                        FluidJobs.ai
+                    </span>
                 )}
             </div>
 
@@ -76,6 +78,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     </button>
 
                     {isExpanded && isNewDropdownOpen && (
+                        <>
+                        <div className="fixed inset-0 z-10" onClick={() => setIsNewDropdownOpen(false)} />
                         <div className="absolute top-full left-0 w-full mt-2 bg-white rounded-lg shadow-2xl overflow-hidden z-20 border border-gray-200">
                             <nav className="p-2">
                                 <button
@@ -120,6 +124,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                             </nav>
                         </div>
+                        </>
                     )}
                 </div>
 
@@ -176,6 +181,14 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </button>
 
                 <button
+                    onClick={() => navigate('/superadmin-dashboard/ai-mentor')}
+                    className={navItemClass('/superadmin-dashboard/ai-mentor')}
+                >
+                    <Bot size={20} className="flex-shrink-0" />
+                    {isExpanded && <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>}
+                </button>
+
+                <button
                     onClick={() => navigate('/superadmin-dashboard/recruiters')}
                     className={navItemClass('/superadmin-dashboard/recruiters')}
                 >
@@ -197,6 +210,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     </button>
 
                     {isExpanded && isSettingsOpen && (
+                        <>
+                        <div className="fixed inset-0 z-10" onClick={() => setIsSettingsOpen(false)} />
                         <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-2xl shadow-2xl overflow-hidden z-20 border border-gray-200">
                             <div className="p-2">
                                 <button
@@ -231,6 +246,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                             </div>
                         </div>
+                        </>
                     )}
                 </div>
             </div>
@@ -269,6 +285,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </div>
 
                 {isExpanded && isProfileOpen && (
+                    <>
+                    <div className="fixed inset-0 z-10" onClick={() => setIsProfileOpen(false)} />
                     <div className="absolute bottom-20 left-4 right-4 mb-2 bg-white rounded-2xl shadow-2xl overflow-hidden z-20 border border-gray-200">
                         <div className="p-6 space-y-3">
                             <div>
@@ -290,6 +308,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             </button>
                         </div>
                     </div>
+                    </>
                 )}
             </div>
         </div>

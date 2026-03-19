@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Candidate, InterviewStage, CandidateStatus } from './types';
+import { Candidate, InterviewStage } from './types';
 import { STATUS_COLORS } from './constants';
 import { useDashboardHeader } from './NewDashboardContainer';
 import { CandidateService } from '../../services/candidateService';
@@ -53,11 +53,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   const [selectedJobForNotification, setSelectedJobForNotification] = useState('');
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [availableJobs] = useState([
-    { job_id: 1, job_title: 'Senior Frontend Engineer', locations: 'Remote' },
-    { job_id: 2, job_title: 'Product Manager', locations: 'San Francisco' },
-    { job_id: 3, job_title: 'Backend Developer', locations: 'New York' }
-  ]);
+  const [availableJobs, setAvailableJobs] = useState<{ job_id: number; job_title: string; locations: string }[]>([]);
 
   // ── Batch-select / Claim state (Recruiter role) ────────────────────────
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -114,17 +110,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     }
   };
 
-  // Helper functions from ManageCandidates
-  const getPositionFromEmail = (email: string | null | undefined) => {
-    const positions = ['Software Engineer', 'Senior Software Engineer', 'Frontend Developer', 'Backend Developer', 'Full Stack Developer', 'Data Scientist', 'DevOps Engineer'];
-    if (!email) return positions[0];
-    return positions[email.length % positions.length];
-  };
-
-  const getRandomStage = () => {
-    const stages = [InterviewStage.SCREENING, InterviewStage.CV_SHORTLISTED, InterviewStage.L1_TECHNICAL, InterviewStage.L2_TECHNICAL, InterviewStage.SELECTED];
-    return stages[Math.floor(Math.random() * stages.length)];
-  };
+  // Helper functions from ManageCandidates — kept for potential future use
 
   // Fetch candidates from database using CandidateService
   const fetchCandidates = async () => {
@@ -134,16 +120,32 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         ? await CandidateService.getJobCandidates(jobId)
         : (await CandidateService.getCandidates(1, 1000)).candidates;
 
-      if (result && result.length > 0) {
-        setCandidates(result);
-      } else {
-        setCandidates([]);
-      }
+      setCandidates(result && result.length > 0 ? result : []);
     } catch (error) {
       console.error('CandidateTracker: Error fetching candidates:', error);
       setCandidates([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Fetch real job list for the job filter dropdown
+  const fetchAvailableJobs = async () => {
+    try {
+      const token = getToken();
+      const res = await axios.get<{ success: boolean; jobs: any[] }>(
+        `${API_URL}/api/jobs-enhanced/list`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.data?.jobs) {
+        setAvailableJobs(res.data.jobs.map((j: any) => ({
+          job_id: j.job_id || j.id,
+          job_title: j.job_title || j.title,
+          locations: Array.isArray(j.locations) ? j.locations.join(', ') : (j.locations || j.location || '')
+        })));
+      }
+    } catch (err) {
+      // silently fail — filter just won't show job options
     }
   };
 
@@ -208,68 +210,11 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   const getAssignment = (candidateId: string | number): CandidateAssignment | undefined =>
     assignments.find(a => String(a.candidate_id) === String(candidateId));
 
-  // Sample data fallback
-  const loadSampleData = () => {
-    const sampleCandidates = [
-      {
-        id: '1',
-        jobId: 'sample-job-1',
-        name: 'Sarah Jenkins',
-        email: 'sarah.j@example.com',
-        phone: '+1 555-0123',
-        jobTitle: 'Senior Frontend Engineer',
-        department: 'Engineering',
-        source: 'LinkedIn',
-        currentStage: InterviewStage.L2_TECHNICAL,
-        status: CandidateStatus.ACTIVE,
-        hiringManagerId: 'hm-1',
-        appliedDate: '2024-03-01',
-        lastUpdateDate: '2024-03-20',
-        experience: '6.5 Years',
-        location: 'Austin, TX (Remote)',
-        // Required audit fields
-        createdAt: new Date('2024-03-01'),
-        updatedAt: new Date('2024-03-20'),
-        createdBy: 'system',
-        updatedBy: 'system',
-        version: 1,
-        stageHistory: [],
-        cvStatusRecruiter: 'Shortlisted' as const,
-        cvStatusHM: 'Shortlisted' as const,
-        interviews: {
-          l1: { interviewer: 'Mark Chen', date: '2024-03-05', feedbackDate: '2024-03-05', status: 'Cleared' as const, score: 4.5 },
-          l2: { interviewer: 'Alice Wong', date: '2024-03-10', feedbackDate: '', status: 'Scheduled' as const },
-          l3: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-          l4: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-          hr: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-          management: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
-        },
-        ctc: { current: 145000, expected: 165000, currency: 'USD' },
-        noticePeriod: '30 Days',
-        comments: ['Strong React skills'],
-        resumeUrl: 'https://example.com/resume1.pdf',
-        applicationDate: '2024-03-01',
-        gender: 'Female',
-        position: 'Senior Frontend Engineer',
-        experienceYears: 6.5,
-        currentlyEmployed: 'Yes',
-        currentCompany: 'Tech Corp Inc.',
-        currentSalary: '$145,000',
-        expectedSalary: '$165,000',
-        maritalStatus: 'Single',
-        resumeScore: 85,
-        skills: ['React', 'TypeScript', 'Node.js', 'GraphQL'],
-        isRestricted: false,
-        candidateJobStatuses: [
-          { job_id: 1, job_title: 'Senior Frontend Engineer', status: 'shortlisted' }
-        ]
-      }
-    ];
-    setCandidates(sampleCandidates);
-  };
+  // Sample data fallback — removed, only real DB data is used
 
   useEffect(() => {
     fetchCandidates();
+    fetchAvailableJobs();
   }, []);
 
   // Re-fetch assignments when job filter changes
@@ -302,19 +247,63 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     // Implement AI review functionality
   };
 
-  const handleRestrictCandidate = () => {
-    if (restrictReason.trim() && selectedCandidate) {
-      console.log('Restricting candidate:', selectedCandidate.name, 'Reason:', restrictReason);
-      setShowRestrictModal(false);
-      setRestrictReason('');
+  const handleRestrictCandidate = async () => {
+    if (!restrictReason.trim() || !selectedCandidate) return;
+    try {
+      const userStr = sessionStorage.getItem('fluidjobs_user');
+      const user = userStr ? JSON.parse(userStr) : { id: 1, name: 'Admin', role: 'Admin' };
+      const response = await fetch(`${API_URL}/api/candidate-restrictions/restrict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          candidateId: selectedCandidate.id,
+          userId: user.id,
+          reason: restrictReason,
+          userName: user.name || 'Admin',
+          userRole: user.role || 'Admin',
+          candidateName: selectedCandidate.name
+        })
+      });
+      if (response.ok) {
+        setCandidates(prev => prev.map(c => c.id === selectedCandidate.id ? { ...c, isRestricted: true } : c));
+        setShowRestrictModal(false);
+        setRestrictReason('');
+      } else {
+        alert('Failed to restrict candidate');
+      }
+    } catch (err) {
+      console.error('Error restricting candidate:', err);
+      alert('Failed to restrict candidate');
     }
   };
 
-  const handleUnrestrictCandidate = () => {
-    if (unrestrictReason.trim() && selectedCandidate) {
-      console.log('Unrestricting candidate:', selectedCandidate.name, 'Reason:', unrestrictReason);
-      setShowUnrestrictModal(false);
-      setUnrestrictReason('');
+  const handleUnrestrictCandidate = async () => {
+    if (!unrestrictReason.trim() || !selectedCandidate) return;
+    try {
+      const userStr = sessionStorage.getItem('fluidjobs_user');
+      const user = userStr ? JSON.parse(userStr) : { id: 1, name: 'Admin', role: 'Admin' };
+      const response = await fetch(`${API_URL}/api/candidate-restrictions/unrestrict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          candidateId: selectedCandidate.id,
+          userId: user.id,
+          reason: unrestrictReason,
+          userName: user.name || 'Admin',
+          userRole: user.role || 'Admin',
+          candidateName: selectedCandidate.name
+        })
+      });
+      if (response.ok) {
+        setCandidates(prev => prev.map(c => c.id === selectedCandidate.id ? { ...c, isRestricted: false } : c));
+        setShowUnrestrictModal(false);
+        setUnrestrictReason('');
+      } else {
+        alert('Failed to unrestrict candidate');
+      }
+    } catch (err) {
+      console.error('Error unrestricting candidate:', err);
+      alert('Failed to unrestrict candidate');
     }
   };
 
@@ -869,6 +858,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                           </button>
                           {openMenuId === c.id && (
                             <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-xl z-50 py-1">
+                              {!c.isRestricted && (
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -883,6 +873,8 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                                 </svg>
                                 Restrict
                               </button>
+                              )}
+                              {c.isRestricted && (
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -897,6 +889,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                                 </svg>
                                 Unrestrict
                               </button>
+                              )}
                             </div>
                           )}
                         </div>

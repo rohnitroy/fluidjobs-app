@@ -1,85 +1,169 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
-const { authenticateAdmin } = require('../middleware/adminAuth');
+const { authenticateToken } = require('../middleware/auth');
 
-// GET /api/recruiters-analytics
-// Fetch performance metrics for all recruiters
-router.get('/', authenticateAdmin, async (req, res) => {
-    try {
-        // Query to get recruiters and aggregate their stats from jobs and candidate applications
-        const query = `
-            WITH RecruiterStats AS (
-                SELECT 
-                    u.id AS recruiter_id,
-                    u.name,
-                    u.email,
-                    COUNT(DISTINCT j.id) FILTER (WHERE j.assigned_recruiters @> ARRAY[u.id]) AS total_assigned_jobs,
-                    COUNT(DISTINCT ca.id) AS total_candidates_sourced,
-                    
-                    -- Placements (Assuming status 'Hired' or 'Offered' or pipeline stage 'offered')
-                    COUNT(DISTINCT CASE WHEN ca.status IN ('Hired', 'Offered') OR ca.current_stage = 'offered' THEN ca.id END) AS total_placements,
-                    
-                    -- Interview Conversion (Candidates who reached any interview stage vs total sourced)
-                    -- For simplicity, assume reaching 'L1 Technical', 'L2 Technical', etc. means they got an interview
-                    COUNT(DISTINCT CASE WHEN ca.current_stage IN ('l1_tech', 'l2_tech', 'l3_tech', 'management', 'tech_assess', 'hr_round') THEN ca.id END) AS candidates_interviewed,
-                    
-                    -- Active Pipeline Breakdown
-                    COUNT(DISTINCT CASE WHEN ca.current_stage = 'screening' THEN ca.id END) AS pipeline_screening,
-                    COUNT(DISTINCT CASE WHEN ca.current_stage IN ('l1_tech', 'l2_tech', 'l3_tech', 'management', 'tech_assess', 'hr_round') AND ca.status != 'Hired' AND ca.status != 'Rejected' THEN ca.id END) AS pipeline_interviewing,
-                    COUNT(DISTINCT CASE WHEN ca.current_stage = 'offered' AND ca.status != 'Hired' AND ca.status != 'Rejected' THEN ca.id END) AS pipeline_offered
-                FROM 
-                    users u
-                LEFT JOIN 
-                    jobs_enhanced j ON j.assigned_recruiters @> ARRAY[u.id]
-                LEFT JOIN 
-                    job_applications ca ON j.id = ca.job_id
-                WHERE 
-                    u.role = 'recruiter' OR u.role = 'hr' OR u.role = 'admin'
-                GROUP BY 
-                    u.id, u.name, u.email
-            )
-            SELECT 
-                recruiter_id as id,
-                name,
-                email,
-                total_assigned_jobs as "totalAssignedJobs",
-                total_candidates_sourced as "totalCandidatesSourced",
-                total_placements as "totalPlacements",
-                
-                -- Calculate Conversion Rate
-                CASE 
-                    WHEN total_candidates_sourced > 0 
-                    THEN ROUND((candidates_interviewed::numeric / total_candidates_sourced::numeric) * 100, 1)::float
-                    ELSE 0.0
-                END AS "interviewConversionRate",
-                
-                -- Mock Avg Time to Hire (Would require historical timestamp diffs of applied_at vs hired_at)
-                -- Hardcoding a slightly randomized but realistic average for the dashboard feel
-                ROUND(14 + (random() * 10))::integer AS "avgTimeToHireDays",
-                
-                json_build_object(
-                    'screening', pipeline_screening,
-                    'interviewing', pipeline_interviewing,
-                    'offered', pipeline_offered
-                ) AS "activePipeline"
-            FROM 
-                RecruiterStats
-            ORDER BY 
-                total_placements DESC, total_candidates_sourced DESC;
-        `;
+// Role guard — Admin and SuperAdmin only
+const requireAdminOrAbove = (req, res, next) => {
+  const role = (req.user && req.user.role) || '';
+  if (!['Admin', 'SuperAdmin', 'superadmin'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Access denied. Admin or SuperAdmin role required.' });
+  }
+  next();
+};
 
-        const result = await pool.query(query);
+// GET /api/recruiters-analytics?period=week|month|all
+router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
+  try {
+    const { period } = req.query;
+    const isSuperAdmin = ['SuperAdmin', 'superadmin'].includes(req.user.role);
 
-        res.json({
-            success: true,
-            metrics: result.rows
-        });
+    // Build date cutoff
+    let cutoff = null;
+    if (period === 'week') cutoff = "NOW() - INTERVAL '7 days'";
+    else if (period === 'month') cutoff = "NOW() - INTERVAL '30 days'";
 
-    } catch (error) {
-        console.error('Error in /api/recruiters-analytics:', error);
-        res.status(500).json({ success: false, message: 'Failed to fetch recruiter analytics.' });
+    // For Admin: scope to their account(s)
+    let accountFilter = '';
+    let accountParams = [];
+    if (!isSuperAdmin) {
+      const acctRes = await pool.query(
+        'SELECT account_id FROM account_users WHERE user_id = $1',
+        [req.user.id]
+      );
+      const accountIds = acctRes.rows.map(r => r.account_id);
+      if (accountIds.length > 0) {
+        accountFilter = `AND j.account_id = ANY(ARRAY[${accountIds.join(',')}])`;
+      }
     }
+
+    // ── Summary ────────────────────────────────────────────────────────────────
+    // Total recruiters: users with role Recruiter, HR, Admin in scope
+    const totalRecruitersRes = await pool.query(`
+      SELECT COUNT(*) AS cnt FROM users
+      WHERE LOWER(role) IN ('recruiter', 'hr', 'admin')
+    `);
+
+    // Assigned candidates: candidates that appear in job_candidate_assignments
+    const assignedRes = await pool.query(`
+      SELECT COUNT(DISTINCT jca.candidate_id) AS cnt
+      FROM job_candidate_assignments jca
+      JOIN jobs_enhanced j ON j.id = jca.job_id
+      WHERE 1=1 ${accountFilter}
+      ${cutoff ? `AND jca.assigned_at >= ${cutoff}` : ''}
+    `);
+
+    // Unassigned: in job_applications but no assignment row for that job
+    const unassignedRes = await pool.query(`
+      SELECT COUNT(DISTINCT ja.candidate_id) AS cnt
+      FROM job_applications ja
+      JOIN jobs_enhanced j ON j.id = ja.job_id
+      WHERE NOT EXISTS (
+        SELECT 1 FROM job_candidate_assignments jca2
+        WHERE jca2.candidate_id = ja.candidate_id AND jca2.job_id = ja.job_id
+      )
+      ${accountFilter}
+      ${cutoff ? `AND ja.applied_at >= ${cutoff}` : ''}
+    `);
+
+    // Avg candidate aging: days since applied for candidates still in active stages
+    const agingRes = await pool.query(`
+      SELECT COALESCE(
+        ROUND(AVG(EXTRACT(EPOCH FROM (NOW() - ja.applied_at)) / 86400))::int, 0
+      ) AS avg_days
+      FROM job_applications ja
+      JOIN jobs_enhanced j ON j.id = ja.job_id
+      LEFT JOIN candidate_pipeline_stages cps
+        ON cps.candidate_id = ja.candidate_id AND cps.job_id = ja.job_id
+      WHERE COALESCE(cps.current_stage, 'Applied')
+            NOT IN ('Rejected', 'Dropped', 'Joined', 'Selected', 'No Show', 'Offer Extended')
+      ${accountFilter}
+      ${cutoff ? `AND ja.applied_at >= ${cutoff}` : ''}
+    `);
+
+    // ── Per-recruiter performance ──────────────────────────────────────────────
+    // Source of truth: team_assignments JSONB on jobs_enhanced maps userId -> roles[]
+    // We join that with candidate_pipeline_stages to get stage outcomes per recruiter
+    const recruitersRes = await pool.query(`
+      WITH recruiter_jobs AS (
+        -- Expand team_assignments JSONB: one row per (user_id, job_id)
+        SELECT
+          (kv.key)::int AS user_id,
+          j.id AS job_id
+        FROM jobs_enhanced j,
+             jsonb_each(j.team_assignments) AS kv
+        WHERE j.team_assignments IS NOT NULL
+          AND j.team_assignments != '{}'::jsonb
+          ${accountFilter}
+      ),
+      recruiter_candidates AS (
+        -- All candidates in pipeline for jobs this recruiter is assigned to
+        SELECT
+          rj.user_id,
+          rj.job_id,
+          cps.candidate_id,
+          cps.current_stage,
+          cps.updated_at,
+          ja.applied_at
+        FROM recruiter_jobs rj
+        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = rj.job_id
+        LEFT JOIN job_applications ja
+          ON ja.candidate_id = cps.candidate_id AND ja.job_id = rj.job_id
+        WHERE cps.candidate_id IS NOT NULL
+          ${cutoff ? `AND (cps.updated_at >= ${cutoff} OR ja.applied_at >= ${cutoff})` : ''}
+      )
+      SELECT
+        u.id,
+        u.name,
+        u.email,
+        COUNT(DISTINCT rc.job_id)                                                          AS jobs,
+        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Rejected'  THEN rc.candidate_id END) AS rejected,
+        COUNT(DISTINCT CASE WHEN rc.current_stage = 'On Hold'   THEN rc.candidate_id END) AS on_hold,
+        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Dropped'   THEN rc.candidate_id END) AS dropped,
+        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Selected'  THEN rc.candidate_id END) AS selected,
+        COUNT(DISTINCT CASE WHEN rc.current_stage IN ('Selected','Joined','Offer Extended') THEN rc.candidate_id END) AS placed,
+        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Joined'    THEN rc.candidate_id END) AS joined,
+        COALESCE(
+          ROUND(AVG(
+            CASE WHEN rc.current_stage = 'Joined' AND rc.applied_at IS NOT NULL
+            THEN EXTRACT(EPOCH FROM (rc.updated_at - rc.applied_at)) / 86400
+            END
+          ))::int, 0
+        ) AS avg_hiring_time_days
+      FROM users u
+      LEFT JOIN recruiter_candidates rc ON rc.user_id = u.id
+      WHERE LOWER(u.role) IN ('recruiter', 'hr', 'admin')
+      GROUP BY u.id, u.name, u.email
+      ORDER BY placed DESC, joined DESC, selected DESC
+    `);
+
+    res.json({
+      success: true,
+      summary: {
+        totalRecruiters:           parseInt(totalRecruitersRes.rows[0]?.cnt)  || 0,
+        totalAssignedCandidates:   parseInt(assignedRes.rows[0]?.cnt)         || 0,
+        totalUnassignedCandidates: parseInt(unassignedRes.rows[0]?.cnt)       || 0,
+        avgCandidateAgingDays:     parseInt(agingRes.rows[0]?.avg_days)       || 0,
+      },
+      recruiters: recruitersRes.rows.map(r => ({
+        id:                r.id,
+        name:              r.name              || 'Unknown',
+        email:             r.email             || '',
+        jobs:              parseInt(r.jobs)               || 0,
+        rejected:          parseInt(r.rejected)           || 0,
+        onHold:            parseInt(r.on_hold)            || 0,
+        dropped:           parseInt(r.dropped)            || 0,
+        selected:          parseInt(r.selected)           || 0,
+        placed:            parseInt(r.placed)             || 0,
+        joined:            parseInt(r.joined)             || 0,
+        avgHiringTimeDays: parseInt(r.avg_hiring_time_days) || 0,
+      }))
+    });
+
+  } catch (error) {
+    console.error('[recruiters-analytics] Error:', error.message, error.stack);
+    res.status(500).json({ success: false, message: 'Failed to fetch recruiter analytics.', error: error.message });
+  }
 });
 
 module.exports = router;

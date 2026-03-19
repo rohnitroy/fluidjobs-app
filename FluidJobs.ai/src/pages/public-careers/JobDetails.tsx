@@ -15,11 +15,10 @@ interface JobData {
   jobMode: string
   location: string
   ctc: string
+  showCtc: boolean
   industry: string
   description: string
   skills: string[]
-  qualifications: string[]
-  education: string[]
   image?: string
 }
 
@@ -51,11 +50,10 @@ const JobDetails: React.FC = () => {
             const maxSalary = found.max_salary ? (found.max_salary / 100000).toFixed(1) : null
             const ctc = minSalary && maxSalary ? `Rs.${minSalary}L-Rs.${maxSalary}L` : 'Not Specified'
 
-            // Parse description for skills/qualifications
+            // Parse description for skills
             const desc = found.description || found.job_description || ''
             const skills = Array.isArray(found.skills) ? found.skills : []
             const responsibilities = found.responsibilities || []
-            const qualifications = found.qualifications || []
 
             setJob({
               id: String(found.id || found.job_id),
@@ -67,11 +65,10 @@ const JobDetails: React.FC = () => {
               jobMode: found.mode_of_job || found.jobMode || 'On-site',
               location: locations,
               ctc,
+              showCtc: found.showSalaryToCandidate === true || found.show_salary_to_candidate === true,
               industry: found.job_domain || 'Technology',
               description: desc,
               skills: skills.length > 0 ? skills : responsibilities,
-              qualifications: qualifications.length > 0 ? qualifications : [`${found.min_experience || 0}-${found.max_experience || 0} years of experience`],
-              education: ['Bachelor\'s Degree or equivalent'],
               image: found.selectedImage || found.selected_image || DEFAULT_JOB_IMAGE
             })
           }
@@ -141,7 +138,7 @@ const JobDetails: React.FC = () => {
         <div
           className="job-hero"
           style={job.image ? {
-            backgroundImage: `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url(${job.image})`,
+            backgroundImage: `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(${job.image})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             color: 'white'
@@ -166,10 +163,12 @@ const JobDetails: React.FC = () => {
             <span className="job-info-label">LOCATION</span>
             <span className="job-info-value">{job.location}</span>
           </div>
-          <div className="job-info-item">
-            <span className="job-info-label">CTC</span>
-            <span className="job-info-value">{job.ctc}</span>
-          </div>
+          {job.showCtc && (
+            <div className="job-info-item">
+              <span className="job-info-label">CTC</span>
+              <span className="job-info-value">{job.ctc}</span>
+            </div>
+          )}
           <div className="job-info-item">
             <span className="job-info-label">INDUSTRY</span>
             <span className="job-info-value">{job.industry}</span>
@@ -180,9 +179,10 @@ const JobDetails: React.FC = () => {
           {job.description && (
             <>
               <h2 className="section-title">DESCRIPTION</h2>
-              <div className="description-content">
-                <p style={{ whiteSpace: 'pre-line', marginBottom: '20px' }}>{job.description}</p>
-              </div>
+              <div
+                className="description-content job-description-html"
+                dangerouslySetInnerHTML={{ __html: job.description }}
+              />
             </>
           )}
 
@@ -197,17 +197,6 @@ const JobDetails: React.FC = () => {
             </div>
           )}
 
-          {job.qualifications.length > 0 && (
-            <div className="description-content">
-              <h3 className="subsection-title">Qualifications</h3>
-              <ul className="description-list">
-                {job.qualifications.map((qual, index) => (
-                  <li key={index}>{qual}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {!showForm && (
             <button className="apply-button" onClick={handleApplyClick}>
               Apply Now
@@ -217,7 +206,11 @@ const JobDetails: React.FC = () => {
             </button>
           )}
 
-          {showForm && <ApplicationForm onClose={() => setShowForm(false)} />}
+          {showForm && (
+            <div className="application-form-animated">
+              <ApplicationForm onClose={() => setShowForm(false)} />
+            </div>
+          )}
         </div>
       </div>
       <Footer />

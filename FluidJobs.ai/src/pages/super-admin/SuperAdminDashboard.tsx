@@ -17,13 +17,25 @@ const SuperAdminDashboard: React.FC = () => {
   });
 
   useEffect(() => {
+    // Guard: redirect to login if no superadmin session
+    const token = localStorage.getItem('superadmin_token');
+    const user = localStorage.getItem('superadmin');
+    if (!token || !user) {
+      navigate('/login', { replace: true });
+      return;
+    }
+
     const fetchDashboardData = async () => {
       try {
         setLoading(true);
         // Fetch stats and accounts count
+        const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        
+        const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
         const [statsRes, accountsRes] = await Promise.all([
-          axios.get('http://localhost:8000/api/superadmin/stats'),
-          axios.get('http://localhost:8000/api/superadmin/accounts')
+          axios.get(`${API_BASE}/api/superadmin/stats`, { headers }),
+          axios.get(`${API_BASE}/api/superadmin/accounts`, { headers })
         ]);
 
         setStats({

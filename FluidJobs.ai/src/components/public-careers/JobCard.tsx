@@ -11,15 +11,22 @@ interface JobCardProps {
     jobMode: string
     location: string
     ctc: string
+    showCtc: boolean
     image?: string
   }
 }
+
+const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=400&h=250&fit=crop'
 
 const JobCard: React.FC<JobCardProps> = ({ job }) => {
   return (
     <div className="job-card">
       <div className="job-image-placeholder">
-        {job.image && <img src={job.image} alt={job.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+        <img
+          src={job.image || DEFAULT_IMAGE}
+          alt={job.title}
+          onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_IMAGE }}
+        />
       </div>
       <div className="job-content">
         <div className="job-posted">Posted on: {job.postedDate}</div>
@@ -34,8 +41,12 @@ const JobCard: React.FC<JobCardProps> = ({ job }) => {
           <div className="job-detail-row">
             <span className="job-label">LOCATION</span>
             <span className="job-value">{job.location}</span>
-            <span className="job-label">CTC</span>
-            <span className="job-value">{job.ctc}</span>
+            {job.showCtc && (
+              <>
+                <span className="job-label">CTC</span>
+                <span className="job-value">{job.ctc}</span>
+              </>
+            )}
           </div>
         </div>
         <Link to={`/careers/job/${job.id}`} className="view-opening-link">View the opening →</Link>

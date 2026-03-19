@@ -21,7 +21,7 @@ interface JobCreationFormProps {
 }
 
 // Refactored to section-based layout
-const IMG_PROXY = (url: string) => `http://localhost:8000/api/image-proxy?url=${encodeURIComponent(url)}`;
+const IMG_PROXY = (url: string) => `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/image-proxy?url=${encodeURIComponent(url)}`;
 
 const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin = false }) => {
   const editorRef = useRef<HTMLDivElement>(null);
@@ -46,6 +46,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     locations: '',
     mode_of_job: '',
     skills: '',
+    education: '',
     job_description: '',
     primary_recruiter_id: ''
   });
@@ -136,6 +137,44 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     'Generative AI', 'Prompt Engineering', 'MLOps', 'Blockchain', 'Smart Contracts', 'Solidity', 'Web3', 'IoT', 'AR/VR'
   ];
 
+  const educationSuggestions = [
+    // Engineering & Technology
+    'B.Tech (Computer Science)', 'B.Tech (Information Technology)', 'B.Tech (Electronics & Communication)',
+    'B.Tech (Electrical Engineering)', 'B.Tech (Mechanical Engineering)', 'B.Tech (Civil Engineering)',
+    'B.Tech (Chemical Engineering)', 'B.Tech (Biotechnology)', 'B.Tech (Aerospace Engineering)',
+    'M.Tech (Computer Science)', 'M.Tech (Data Science)', 'M.Tech (AI & ML)', 'M.Tech (VLSI)',
+    'M.Tech (Software Engineering)', 'M.Tech (Cybersecurity)',
+    'BE (Computer Science)', 'BE (Electronics)', 'BE (Electrical)', 'BE (Mechanical)',
+    'Diploma in Computer Engineering', 'Diploma in Electronics', 'Diploma in Mechanical Engineering',
+    'Diploma in Civil Engineering', 'Diploma in Electrical Engineering',
+    'B.Sc (Computer Science)', 'B.Sc (Information Technology)', 'B.Sc (Electronics)',
+    'M.Sc (Computer Science)', 'M.Sc (Data Science)', 'M.Sc (Information Technology)',
+    // Management
+    'MBA (Finance)', 'MBA (Marketing)', 'MBA (Human Resources)', 'MBA (Operations)',
+    'MBA (Business Analytics)', 'MBA (International Business)', 'MBA (IT Management)',
+    'BBA', 'BMS', 'PGDM',
+    // Commerce & Finance
+    'B.Com', 'M.Com', 'CA (Chartered Accountant)', 'CMA', 'CS (Company Secretary)',
+    'B.Com (Hons)', 'BBA (Finance)',
+    // Arts & Science
+    'BA', 'MA', 'B.Sc', 'M.Sc', 'BCA', 'MCA',
+    // Law
+    'LLB', 'LLM', 'BA LLB',
+    // Medical & Life Sciences
+    'MBBS', 'BDS', 'B.Pharm', 'M.Pharm', 'B.Sc (Nursing)',
+    // General
+    'Any Graduate', 'Any Post Graduate', 'Any Engineering Graduate',
+    'Graduate in any discipline', 'Post Graduate in any discipline',
+    '10th Pass', '12th Pass', 'ITI',
+  ];
+
+  const [showEducationSuggestions, setShowEducationSuggestions] = useState(false);
+  const [educationInput, setEducationInput] = useState('');
+
+  const filteredEducation = educationSuggestions.filter(e =>
+    e.toLowerCase().includes(educationInput.toLowerCase())
+  ).slice(0, 8);
+
   const sections = [
     { id: 'account', label: 'Account Selection' },
     { id: 'basic', label: 'Basic Information' },
@@ -144,9 +183,9 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     { id: 'location', label: 'Location & Mode' },
     { id: 'requirements', label: 'Requirements & Skills' },
     { id: 'compensation', label: 'Compensation' },
-    { id: 'team', label: 'Team & Recruiters' },
     { id: 'description', label: 'Job Description' },
-    { id: 'process', label: 'Hiring Process' }
+    { id: 'process', label: 'Hiring Process' },
+    { id: 'team', label: 'Team & Recruiters' }
   ];
 
   const predefinedStages = [
@@ -211,7 +250,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (data.success && data.exists) {
+        if (data.exists) {
           setTitleWarning('⚠️ A job with this title already exists. Using a unique title is strongly recommended.');
         } else {
           setTitleWarning('');
@@ -229,12 +268,12 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   useEffect(() => {
     const fetchAccounts = async () => {
       try {
-        const token = localStorage.getItem('token') || localStorage.getItem('superadmin_token');
+        const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('token');
         if (!token) return;
 
         const endpoint = isSuperAdmin
-          ? 'http://localhost:8000/api/superadmin/accounts'
-          : 'http://localhost:8000/api/auth/my-accounts';
+          ? `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/superadmin/accounts`
+          : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/my-accounts`;
 
         const response = await fetch(endpoint, {
           headers: {
@@ -266,13 +305,13 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
 
     const fetchUsers = async () => {
       try {
-        const token = localStorage.getItem('token') || localStorage.getItem('superadmin_token');
+        const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('token');
         if (!token || !selectedAccount) return;
 
         // Use the correct endpoint based on whether user is superadmin or not
         const endpoint = isSuperAdmin
-          ? `http://localhost:8000/api/superadmin/users?account_id=${selectedAccount}`
-          : `http://localhost:8000/api/auth/users?account_id=${selectedAccount}`;
+          ? `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/superadmin/users?account_id=${selectedAccount}`
+          : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/users?account_id=${selectedAccount}`;
 
         console.log('[JobCreationForm] Fetching users for account:', selectedAccount);
         console.log('[JobCreationForm] Using endpoint:', endpoint);
@@ -369,10 +408,22 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     if (type === 'checkbox') {
       setFormData(prev => ({ ...prev, [name]: (e.target as HTMLInputElement).checked }));
     } else if (name === 'job_title') {
-      // Auto-format: title-case + preserve known abbreviations (AI, ML, UI, etc.)
       setFormData(prev => ({ ...prev, job_title: formatJobTitle(value) }));
     } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
+      setFormData(prev => {
+        const updated = { ...prev, [name]: value };
+        // Cross-validate min/max experience
+        if (name === 'min_experience' || name === 'max_experience') {
+          const min = parseFloat(name === 'min_experience' ? value : prev.min_experience);
+          const max = parseFloat(name === 'max_experience' ? value : prev.max_experience);
+          if (!isNaN(min) && !isNaN(max) && min > max) {
+            setErrors(errs => ({ ...errs, min_experience: 'Min experience cannot be greater than max experience' }));
+          } else {
+            setErrors(errs => ({ ...errs, min_experience: '' }));
+          }
+        }
+        return updated;
+      });
     }
   };
 
@@ -422,8 +473,11 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     if (!formData.max_experience.trim()) newErrors.max_experience = 'Max experience is required';
     if (!formData.job_type.trim()) newErrors.job_type = 'Job type is required';
     if (!formData.no_of_openings.trim()) newErrors.no_of_openings = 'Number of openings is required';
-    if (!formData.min_salary.trim()) newErrors.min_salary = 'Min salary is required';
-    if (!formData.max_salary.trim()) newErrors.max_salary = 'Max salary is required';
+    else if (parseInt(formData.no_of_openings) < 1) newErrors.no_of_openings = 'Number of openings must be at least 1';
+    if (!formData.min_salary.trim()) newErrors.min_salary = 'Min CTC is required';
+    else if (formData.max_salary.trim() && parseInt(parseIndianCurrency(formData.min_salary)) > parseInt(parseIndianCurrency(formData.max_salary))) {
+      newErrors.min_salary = 'Min CTC cannot be greater than Max CTC';
+    }
     if (!formData.registration_opening_date.trim()) newErrors.registration_opening_date = 'Registration opening date is required';
     if (!formData.locations.trim()) newErrors.locations = 'At least one location is required';
     if (!formData.mode_of_job.trim()) newErrors.mode_of_job = 'Mode of job is required';
@@ -450,9 +504,14 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         else if (titleWarning) newErrors.job_title = getDuplicateTitleError(titleWarning);
         if (!formData.job_domain.trim()) newErrors.job_domain = 'Job domain is required';
         if (!formData.min_experience.trim()) newErrors.min_experience = 'Min experience is required';
+        else if (!formData.max_experience.trim()) newErrors.max_experience = 'Max experience is required';
+        else if (parseFloat(formData.min_experience) > parseFloat(formData.max_experience)) {
+          newErrors.min_experience = 'Min experience cannot be greater than max experience';
+        }
         if (!formData.max_experience.trim()) newErrors.max_experience = 'Max experience is required';
         if (!formData.job_type.trim()) newErrors.job_type = 'Job type is required';
         if (!formData.no_of_openings.trim()) newErrors.no_of_openings = 'Number of openings is required';
+        else if (parseInt(formData.no_of_openings) < 1) newErrors.no_of_openings = 'Number of openings must be at least 1';
         break;
       case 'image':
         if (!selectedImage) newErrors.selectedImage = 'Please select a job posting image';
@@ -474,8 +533,10 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         if (!formData.skills.trim()) newErrors.skills = 'At least one skill is required';
         break;
       case 'compensation':
-        if (!formData.min_salary.trim()) newErrors.min_salary = 'Min salary is required';
-        if (!formData.max_salary.trim()) newErrors.max_salary = 'Max salary is required';
+        if (!formData.min_salary.trim()) newErrors.min_salary = 'Min CTC is required';
+        else if (formData.max_salary.trim() && parseInt(parseIndianCurrency(formData.min_salary)) > parseInt(parseIndianCurrency(formData.max_salary))) {
+          newErrors.min_salary = 'Min CTC cannot be greater than Max CTC';
+        }
         break;
     }
 
@@ -516,6 +577,19 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
       setActiveSection(sections[currentIndex - 1].id);
     }
   };
+
+  // Format number to Indian comma style: 5,00,000
+  const formatIndianCurrency = (val: string): string => {
+    const num = val.replace(/[^0-9]/g, '');
+    if (!num) return '';
+    const lastThree = num.slice(-3);
+    const rest = num.slice(0, -3);
+    const formatted = rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree : lastThree;
+    return formatted;
+  };
+
+  // Parse formatted Indian currency back to raw number string
+  const parseIndianCurrency = (val: string): string => val.replace(/,/g, '');
 
   const numberToWords = (num: number): string => {
     if (!num || num === 0) return 'Zero Rupees';
@@ -565,7 +639,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         }
 
         const jobPayload = {
-          job_title: formData.job_title,
+          job_title: formData.job_title.trim(),
           job_domain: formData.job_domain,
           job_type: formData.job_type,
           locations: formData.locations.split(', ').filter(loc => loc.trim()),
@@ -573,10 +647,11 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
           min_experience: formData.min_experience,
           max_experience: formData.max_experience,
           skills: formData.skills.split(', ').filter(skill => skill.trim()),
-          min_salary: formData.min_salary,
-          max_salary: formData.max_salary,
+          min_salary: parseIndianCurrency(formData.min_salary),
+          max_salary: formData.max_salary ? parseIndianCurrency(formData.max_salary) : '',
           show_salary_to_candidate: formData.show_salary_to_candidate,
           job_description: formData.job_description,
+          education: formData.education,
           selected_image: selectedImage,
           cover_image_id: selectedImageId,
           jd_attachment_name: uploadedPdfUrl,
@@ -594,10 +669,12 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
           ? `${process.env.REACT_APP_BACKEND_URL}/api/superadmin/create-job`
           : `${process.env.REACT_APP_BACKEND_URL}/api/jobs-enhanced/create`;
 
+        const submitToken = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('token');
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...(submitToken ? { 'Authorization': `Bearer ${submitToken}` } : {})
           },
           body: JSON.stringify(jobPayload)
         });
@@ -622,55 +699,64 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   };
 
   const generateDescription = async () => {
-    if (uploadedPdfFile) {
-      setIsGeneratingFromPdf(true);
-      try {
+    setIsGeneratingFromPdf(true);
+
+    try {
+      // --- BRANCH 1: PDF uploaded → extract text directly, display as-is ---
+      if (uploadedPdfFile) {
         const formDataGenerate = new FormData();
         formDataGenerate.append('jdFile', uploadedPdfFile);
-
-        const generateResponse = await fetch('http://localhost:8000/api/jobs-enhanced/generate-jd-from-pdf', {
-          method: 'POST',
-          body: formDataGenerate
-        });
-        const generateData = await generateResponse.json();
-
-        if (generateData.success && generateData.jobDescription) {
+        const pdfRes = await fetch(
+          `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/generate-jd-from-pdf`,
+          { method: 'POST', body: formDataGenerate }
+        );
+        const pdfData = await pdfRes.json();
+        if (pdfData.success && pdfData.jobDescription) {
           setIsUserEditing(false);
-          setFormData(prev => ({ ...prev, job_description: generateData.jobDescription }));
+          setFormData(prev => ({ ...prev, job_description: pdfData.jobDescription }));
           setErrors(prev => ({ ...prev, job_description: '' }));
           setShowPdfSuccessModal(true);
         } else {
-          alert('Failed to generate description from PDF');
+          alert('Failed to extract text from PDF. Please check the file and try again.');
         }
-      } catch (error) {
-        console.error('Error generating from PDF:', error);
-        alert('Failed to generate description from PDF');
-      } finally {
-        setIsGeneratingFromPdf(false);
+        return;
       }
-    } else {
-      const description = `We are looking for a talented ${formData.job_title} to join our dynamic team. 
 
-Key Responsibilities:
-• Develop and maintain high-quality software solutions
-• Collaborate with cross-functional teams
-• Participate in code reviews and technical discussions
-• Contribute to architectural decisions
+      // --- BRANCH 2: No PDF → call backend AI proxy with form data ---
+      const response = await fetch(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/ai/generate-jd`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_title: formData.job_title,
+            job_domain: formData.job_domain,
+            min_experience: formData.min_experience,
+            max_experience: formData.max_experience,
+            job_type: formData.job_type,
+            location: formData.locations,
+            skills: formData.skills,
+            education: formData.education,
+            min_salary: formData.min_salary ? parseIndianCurrency(formData.min_salary) : '',
+            max_salary: formData.max_salary ? parseIndianCurrency(formData.max_salary) : '',
+            show_salary_to_candidate: formData.show_salary_to_candidate
+          })
+        }
+      );
 
-Requirements:
-• ${formData.min_experience}-${formData.max_experience} years of experience
-• Strong technical skills and problem-solving abilities
-• Excellent communication and teamwork skills
-
-What We Offer:
-• Competitive salary package
-• Flexible working arrangements
-• Growth opportunities
-• Collaborative work environment`;
-
-      setIsUserEditing(false);
-      setFormData(prev => ({ ...prev, job_description: description }));
-      setErrors(prev => ({ ...prev, job_description: '' }));
+      const data = await response.json();
+      if (data.success && data.description) {
+        setIsUserEditing(false);
+        setFormData(prev => ({ ...prev, job_description: data.description }));
+        setErrors(prev => ({ ...prev, job_description: '' }));
+      } else {
+        alert('Failed to generate description. Please try again.');
+      }
+    } catch (error) {
+      console.error('[generateDescription] Error:', error);
+      alert('Failed to generate description. Please check your connection and try again.');
+    } finally {
+      setIsGeneratingFromPdf(false);
     }
   };
 
@@ -817,7 +903,7 @@ What We Offer:
                             value={formData.job_domain}
                             onChange={handleInputChange}
                             onFocus={() => setShowDomainSuggestions(true)}
-                            onBlur={() => setTimeout(() => setShowDomainSuggestions(false), 200)}
+                            onBlur={() => setTimeout(() => setShowDomainSuggestions(false), 300)}
                             placeholder="Ex. Software Development"
                             className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-gray-900 ${errors.job_domain ? 'border-red-500' : 'border-gray-300'}`}
                             autoComplete="off"
@@ -829,6 +915,7 @@ What We Offer:
                                 {apiDomainSuggestions.map((domain, index) => (
                                   <div
                                     key={index}
+                                    onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => {
                                       setFormData(prev => ({ ...prev, job_domain: domain }));
                                       setShowDomainSuggestions(false);
@@ -1175,7 +1262,7 @@ What We Offer:
                               formDataUpload.append('jdFile', file);
 
                               try {
-                                const uploadResponse = await fetch('http://localhost:8000/api/jobs-enhanced/upload-jd', {
+                                const uploadResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/upload-jd`, {
                                   method: 'POST',
                                   body: formDataUpload
                                 });
@@ -1303,6 +1390,46 @@ What We Offer:
                   {activeSection === 'requirements' && (
                     <div className="space-y-6">
                       <h3 className="text-lg font-semibold text-gray-900">Requirements & Skills</h3>
+
+                      {/* Education */}
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Education Qualification
+                        </label>
+                        <input
+                          type="text"
+                          name="education"
+                          value={formData.education}
+                          onChange={(e) => {
+                            setEducationInput(e.target.value);
+                            handleInputChange(e);
+                          }}
+                          onFocus={() => setShowEducationSuggestions(true)}
+                          onBlur={() => setTimeout(() => setShowEducationSuggestions(false), 300)}
+                          placeholder="e.g. B.Tech, MBA, Any Graduate..."
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          autoComplete="off"
+                        />
+                        {showEducationSuggestions && filteredEducation.length > 0 && (
+                          <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-56 overflow-y-auto">
+                            {filteredEducation.map((edu, idx) => (
+                              <div
+                                key={idx}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setFormData(prev => ({ ...prev, education: edu }));
+                                  setEducationInput(edu);
+                                  setShowEducationSuggestions(false);
+                                }}
+                                className="px-3 py-2 hover:bg-indigo-50 cursor-pointer text-sm text-gray-800"
+                              >
+                                {edu}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
                       <div className="relative">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Skills <span className="text-red-500">*</span>
@@ -1379,56 +1506,74 @@ What We Offer:
                   {activeSection === 'compensation' && (
                     <div className="space-y-6">
                       <h3 className="text-lg font-semibold text-gray-900">Compensation</h3>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Annual Salary Per annum (₹) <span className="text-red-500">*</span>
-                        </label>
-                        <div className="space-y-3">
-                          <div className="flex gap-2">
-                            <div className="flex-1">
-                              <input
-                                type="number"
-                                name="min_salary"
-                                value={formData.min_salary}
-                                onChange={handleInputChange}
-                                placeholder="Min Salary"
-                                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.min_salary ? 'border-red-500' : 'border-gray-300'
-                                  }`}
-                              />
-                              {formData.min_salary && (
-                                <p className="text-xs text-gray-600 mt-1 italic">{numberToWords(parseInt(formData.min_salary))}</p>
-                              )}
-                            </div>
-                            <div className="flex-1">
-                              <input
-                                type="number"
-                                name="max_salary"
-                                value={formData.max_salary}
-                                onChange={handleInputChange}
-                                placeholder="Max Salary"
-                                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.max_salary ? 'border-red-500' : 'border-gray-300'
-                                  }`}
-                              />
-                              {formData.max_salary && (
-                                <p className="text-xs text-gray-600 mt-1 italic">{numberToWords(parseInt(formData.max_salary))}</p>
-                              )}
-                            </div>
-                          </div>
-                          {(errors.min_salary || errors.max_salary) && (
-                            <p className="text-red-500 text-sm">{errors.min_salary || errors.max_salary}</p>
-                          )}
-                          <label className="flex items-center">
-                            <input
-                              type="checkbox"
-                              name="show_salary_to_candidate"
-                              checked={formData.show_salary_to_candidate}
-                              onChange={handleInputChange}
-                              className="mr-2"
-                            />
-                            <span className="text-sm text-gray-600">Show this to candidate.</span>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        {/* Min CTC */}
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Min CTC (₹ per annum) <span className="text-red-500">*</span>
                           </label>
+                          <input
+                            type="text"
+                            name="min_salary"
+                            value={formData.min_salary}
+                            onChange={(e) => {
+                              const raw = e.target.value.replace(/[^0-9]/g, '');
+                              const formatted = formatIndianCurrency(raw);
+                              setFormData(prev => ({ ...prev, min_salary: formatted }));
+                              setErrors(prev => ({ ...prev, min_salary: '' }));
+                            }}
+                            placeholder="e.g. 5,00,000"
+                            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.min_salary ? 'border-red-500' : 'border-gray-300'}`}
+                          />
+                          {formData.min_salary && (
+                            <p className="text-xs text-gray-500 mt-1 italic">{numberToWords(parseInt(parseIndianCurrency(formData.min_salary)))}</p>
+                          )}
+                          {errors.min_salary && <p className="text-red-500 text-sm mt-1">{errors.min_salary}</p>}
+                        </div>
+
+                        {/* Max CTC */}
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Max CTC (₹ per annum) <span className="text-gray-400 text-xs font-normal">(Optional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            name="max_salary"
+                            value={formData.max_salary}
+                            onChange={(e) => {
+                              const raw = e.target.value.replace(/[^0-9]/g, '');
+                              const formatted = formatIndianCurrency(raw);
+                              setFormData(prev => ({ ...prev, max_salary: formatted }));
+                              setErrors(prev => ({ ...prev, min_salary: '' }));
+                            }}
+                            placeholder="e.g. 8,00,000"
+                            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.max_salary ? 'border-red-500' : 'border-gray-300'}`}
+                          />
+                          {formData.max_salary && (
+                            <p className="text-xs text-gray-500 mt-1 italic">{numberToWords(parseInt(parseIndianCurrency(formData.max_salary)))}</p>
+                          )}
                         </div>
                       </div>
+
+                      <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <label className="flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            name="show_salary_to_candidate"
+                            checked={formData.show_salary_to_candidate}
+                            onChange={handleInputChange}
+                            className="mt-0.5 w-4 h-4 accent-indigo-600"
+                          />
+                          <div>
+                            <span className="text-sm font-medium text-gray-800">Show CTC to candidates</span>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              When checked, the salary range will be visible on the public careers page. Uncheck to keep it confidential.
+                            </p>
+                          </div>
+                        </label>
+                      </div>
+
                       <div className="flex justify-between mt-4 pt-4 border-t border-gray-200">
                         <button
                           type="button"
@@ -1569,21 +1714,18 @@ What We Offer:
                                     <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                                       <div className="p-1">
                                         {(() => {
-                                          const allResponsibilities = [
+                                          // Build responsibilities from the actual hiring stages defined in the process section
+                                          const stageResponsibilities: { value: string; label: string }[] = [
                                             { value: 'hiring_manager', label: 'Hiring Manager' },
-                                            { value: 'screening', label: 'Screening Interviewer' },
-                                            { value: 'cv_shortlist', label: 'CV Shortlist Reviewer' },
-                                            { value: 'hm_review', label: 'HM Review' },
-                                            { value: 'assignment', label: 'Assignment Reviewer' },
-                                            { value: 'l1_technical', label: 'L1 Technical Interviewer' },
-                                            { value: 'l2_technical', label: 'L2 Technical Interviewer' },
-                                            { value: 'l3_technical', label: 'L3 Technical Interviewer' },
-                                            { value: 'l4_technical', label: 'L4 Technical Interviewer' },
-                                            { value: 'hr_round', label: 'HR Round Interviewer' },
-                                            { value: 'management_round', label: 'Management Round Interviewer' },
-                                            { value: 'final_decision_maker', label: 'Final Decision Maker' }
+                                            { value: 'final_decision_maker', label: 'Final Decision Maker' },
                                           ];
+                                          // Add one responsibility per hiring stage
+                                          hiringStages.forEach(stage => {
+                                            const val = stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                                            stageResponsibilities.push({ value: val, label: stage.name + ' Interviewer' });
+                                          });
 
+                                          const allResponsibilities = stageResponsibilities;
                                           const isAdminOrSuperAdmin = user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'superadmin';
                                           const allResponsibilityValues = allResponsibilities.map(r => r.value);
                                           const hasAllResponsibilities = allResponsibilityValues.every(value => userAssignments.includes(value));
@@ -1690,11 +1832,14 @@ What We Offer:
                           ← Previous
                         </button>
                         <button
-                          type="button"
-                          onClick={handleNextSection}
-                          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                          type="submit"
+                          disabled={!!titleWarning || isCheckingTitle}
+                          className="px-8 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                         >
-                          Next
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          Create Job Opening
                         </button>
                       </div>
                     </div>
@@ -1887,13 +2032,20 @@ What We Offer:
                         </div>
                       </div>
 
-                      <div className="flex justify-end mt-6 pt-6 border-t border-gray-200">
+                      <div className="flex justify-between mt-6 pt-6 border-t border-gray-200">
                         <button
-                          type="submit"
-                          disabled={!!titleWarning || isCheckingTitle}
-                          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                          type="button"
+                          onClick={handlePrevSection}
+                          className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium flex items-center gap-2"
                         >
-                          Create Job Opening
+                          ← Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextSection}
+                          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                        >
+                          Next → Assign Team
                         </button>
                       </div>
                     </div>
@@ -1955,6 +2107,7 @@ What We Offer:
           isOpen={showImageModal}
           onClose={() => setShowImageModal(false)}
           currentImageId={selectedImageId}
+          accountId={selectedAccount ? parseInt(selectedAccount) : undefined}
           onSelect={(imageUrl, imageId) => {
             setSelectedImage(imageUrl);
             setSelectedImageId(imageId);

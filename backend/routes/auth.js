@@ -11,19 +11,19 @@ const { logAudit } = require('../middleware/auditLogger');
 const { getUserPermissions } = require('../middleware/permissions');
 const router = express.Router();
 
-// Rate limiter for login attempts (increased for development)
+// Rate limiter for login attempts
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // 50 attempts (increased from 5)
+  max: process.env.NODE_ENV === 'production' ? 5 : 50,
   message: 'Too many login attempts. Please try again after 15 minutes.',
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-// Rate limiter for signup (increased for development)
+// Rate limiter for signup
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 20, // 20 attempts (increased from 3)
+  max: process.env.NODE_ENV === 'production' ? 3 : 20,
   message: 'Too many registration attempts. Please try again later.',
 });
 
@@ -220,6 +220,11 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
     }
 
     // Generate JWT token
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      console.error('FATAL: JWT_SECRET is not set in environment variables.');
+      return res.status(500).json({ error: 'Server configuration error' });
+    }
     const token = jwt.sign(
       {
         adminId: admin.id,
@@ -228,7 +233,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
         name: admin.name,
         role: admin.role || 'Admin'
       },
-      process.env.JWT_SECRET,
+      jwtSecret,
       { expiresIn: '7d' }
     );
 
@@ -330,8 +335,9 @@ router.get('/google/callback',
       const token = jwt.sign(
         {
           candidateId: req.user.candidate_id,
+          id: req.user.candidate_id,
           email: req.user.email,
-          name: req.user.full_name,
+          name: req.user.full_name || req.user.name,
           role: finalRole
         },
         process.env.JWT_SECRET,
@@ -348,10 +354,10 @@ router.get('/google/callback',
         // Ignore cleanup errors
       }
 
-      // Redirect based on database role
-      const redirectUrl = finalRole === 'Admin'
-        ? `${process.env.FRONTEND_URL}/auth/callback?token=${encodeURIComponent(token)}&role=Admin`
-        : `${process.env.FRONTEND_URL}/auth/callback?token=${encodeURIComponent(token)}&role=Candidate`;
+      // Redirect — pass the actual role so AuthCallback can route correctly
+      const internalRoles = ['SuperAdmin', 'Admin', 'HR', 'Sales', 'Recruiter', 'Interviewer'];
+      const redirectRole = internalRoles.includes(finalRole) ? finalRole : 'Candidate';
+      const redirectUrl = `${process.env.FRONTEND_URL}/auth/callback?token=${encodeURIComponent(token)}&role=${redirectRole}`;
 
       console.log('🔄 Redirecting to:', redirectUrl);
       res.redirect(redirectUrl);

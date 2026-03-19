@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Users, FileText, Settings, LogOut, Check, Plus, Briefcase, Mail, User, Building2, BarChart3, CheckCircle } from 'lucide-react';
+import { Users, FileText, Settings, LogOut, Check, Plus, Briefcase, Mail, User, Building2, BarChart3, CheckCircle, Bot } from 'lucide-react';
 import AdminBreadcrumbs from '../../components/admin/AdminBreadcrumbs';
 import { DateFilterDropdown } from '../../components/DateFilterDropdown';
 import SuccessModal from '../../components/SuccessModal';
@@ -11,6 +11,15 @@ const AdminDashboard: React.FC = () => {
   const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Guard: redirect to login if no session
+  useEffect(() => {
+    const token = sessionStorage.getItem('fluidjobs_token');
+    const user = sessionStorage.getItem('fluidjobs_user');
+    if (!token || !user) {
+      navigate('/login', { replace: true });
+    }
+  }, []);
 
   const [stats, setStats] = useState({ active_jobs: 0, active_candidates: 0, jobs_change: 0, candidates_change: 0 });
   const [activeJobs, setActiveJobs] = useState<any[]>([]);
@@ -26,6 +35,7 @@ const AdminDashboard: React.FC = () => {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(false);
   const [userPermissions, setUserPermissions] = useState<string[]>([]);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
 
   // Role-based access control
   const userRole = admin.role || 'User';
@@ -74,7 +84,7 @@ const AdminDashboard: React.FC = () => {
   const fetchStats = async () => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      let url = 'http://localhost:8000/api/jobs-enhanced/stats';
+      let url = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/stats`;
       if (dashboardDateRange.start && dashboardDateRange.end) {
         url += `?startDate=${dashboardDateRange.start}&endDate=${dashboardDateRange.end}`;
       }
@@ -90,7 +100,7 @@ const AdminDashboard: React.FC = () => {
   const fetchJobs = async () => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await axios.get<{ success: boolean, jobs: any[] }>('http://localhost:8000/api/jobs-enhanced/list', {
+      const response = await axios.get<{ success: boolean, jobs: any[] }>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/list`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       if (response.data.success) {
@@ -104,15 +114,11 @@ const AdminDashboard: React.FC = () => {
   const fetchActiveJobs = async () => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await axios.get<{ success: boolean, jobs: any[] }>('http://localhost:8000/api/jobs-enhanced/list', {
+      const response = await axios.get<{ success: boolean, jobs: any[] }>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/active`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       if (response.data.success) {
-        // Filter for active/published jobs only
-        const activeJobsList = response.data.jobs.filter((job: any) => 
-          job.status === 'Published' || job.status === 'active'
-        );
-        setActiveJobs(activeJobsList);
+        setActiveJobs(response.data.jobs || []);
       }
     } catch (error) {
       console.error('Error fetching active jobs:', error);
@@ -124,7 +130,7 @@ const AdminDashboard: React.FC = () => {
       const token = sessionStorage.getItem('fluidjobs_token');
       if (!token) return;
 
-      const response = await axios.get<{ permissions: string[] }>('http://localhost:8000/api/auth/my-permissions', {
+      const response = await axios.get<{ permissions: string[] }>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/my-permissions`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -140,7 +146,7 @@ const AdminDashboard: React.FC = () => {
       const token = sessionStorage.getItem('fluidjobs_token');
       if (!token) return;
 
-      const response = await axios.get<any[]>('http://localhost:8000/api/auth/my-accounts', {
+      const response = await axios.get<any[]>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/my-accounts`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -148,6 +154,19 @@ const AdminDashboard: React.FC = () => {
     } catch (error) {
       console.error('Error fetching accounts:', error);
       setAccounts([]);
+    }
+  };
+
+  const fetchPendingApprovals = async () => {
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token');
+      if (!token) return;
+      const response = await axios.get<any>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/job-edit-requests/pending-count`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setPendingApprovalsCount(response.data?.count || 0);
+    } catch {
+      setPendingApprovalsCount(0);
     }
   };
 
@@ -165,6 +184,7 @@ const AdminDashboard: React.FC = () => {
       fetchAccounts();
       fetchJobs();
       fetchActiveJobs();
+      fetchPendingApprovals();
       setIsInitialLoading(false);
     };
 
@@ -205,7 +225,9 @@ const AdminDashboard: React.FC = () => {
               style={{ width: '2.5rem', height: '2.5rem' }}
             />
             {isSidebarExpanded && (
-              <h1 className="ml-3 text-lg font-medium text-blue-600 whitespace-nowrap">FluidJobs.ai</h1>
+              <span className="ml-3 text-base font-semibold text-blue-600 tracking-tight whitespace-nowrap">
+                FluidJobs.ai
+              </span>
             )}
           </div>
 
@@ -222,6 +244,8 @@ const AdminDashboard: React.FC = () => {
                 </button>
 
                 {isSidebarExpanded && isNewDropdownOpen && (
+                  <>
+                  <div className="fixed inset-0 z-10" onClick={() => setIsNewDropdownOpen(false)} />
                   <div className="absolute top-full left-0 w-full mt-2 bg-white rounded-lg shadow-2xl overflow-hidden z-20 border border-gray-200">
                     <nav className="p-2">
                       {canCreateJobs && (
@@ -250,6 +274,7 @@ const AdminDashboard: React.FC = () => {
                       )}
                     </nav>
                   </div>
+                  </>
                 )}
               </div>
             )}
@@ -292,7 +317,7 @@ const AdminDashboard: React.FC = () => {
                   <Briefcase size={20} className="flex-shrink-0" />
                   {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Jobs</span>}
                 </div>
-                {isSidebarExpanded && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{jobs.length}</span>}
+                {isSidebarExpanded && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{activeJobs.length}</span>}
               </button>
             )}
 
@@ -307,20 +332,32 @@ const AdminDashboard: React.FC = () => {
               </button>
             )}
 
+            <button
+              onClick={() => navigate('ai-mentor')}
+              className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('ai-mentor') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+            >
+              <Bot size={20} className="flex-shrink-0" />
+              {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>}
+            </button>
+
             {/* Approvals - For Recruiters, Admins, HR, and Sales */}
-            {(['Recruiter', 'Admin', 'HR', 'Sales'].includes(normalizedRole)) && (
+            {(['Recruiter', 'Admin', 'HR', 'Sales'].includes(normalizedRole)) && pendingApprovalsCount > 0 && (
               <button
                 onClick={() => navigate('approvals')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/approvals') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/approvals') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
                   }`}
               >
-                <CheckCircle size={20} className="flex-shrink-0" />
-                {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Approvals</span>}
+                <div className={`flex items-center ${isSidebarExpanded ? 'space-x-3' : ''}`}>
+                  <CheckCircle size={20} className="flex-shrink-0" />
+                  {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Approvals</span>}
+                </div>
+                {isSidebarExpanded && <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-full">{pendingApprovalsCount}</span>}
               </button>
             )}
 
             {/* Recruiters Analytics */}
-            {(['Admin', 'Superadmin'].includes(normalizedRole)) && (
+            {(['Admin', 'SuperAdmin', 'Superadmin'].includes(normalizedRole) || userRole.toLowerCase() === 'superadmin') && (
               <button
                 onClick={() => navigate('recruiters')}
                 className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/recruiters') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
@@ -347,6 +384,8 @@ const AdminDashboard: React.FC = () => {
                 </button>
 
                 {isSidebarExpanded && isSettingsOpen && (
+                  <>
+                  <div className="fixed inset-0 z-10" onClick={() => setIsSettingsOpen(false)} />
                   <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-2xl shadow-2xl overflow-hidden z-20 border border-gray-200">
                     <div className="p-2">
                       {canManageUsers && (
@@ -363,6 +402,7 @@ const AdminDashboard: React.FC = () => {
                       )}
                     </div>
                   </div>
+                  </>
                 )}
               </div>
             </div>
@@ -396,6 +436,8 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {isSidebarExpanded && isProfileOpen && (
+              <>
+              <div className="fixed inset-0 z-10" onClick={() => setIsProfileOpen(false)} />
               <div className="absolute bottom-20 left-4 right-4 mb-2 bg-white rounded-2xl shadow-2xl overflow-hidden z-20 border border-gray-200">
                 <div className="p-6 space-y-3">
                   <div>
@@ -417,6 +459,7 @@ const AdminDashboard: React.FC = () => {
                   </button>
                 </div>
               </div>
+              </>
             )}
           </div>
         </div>

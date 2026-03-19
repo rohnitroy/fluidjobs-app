@@ -10,6 +10,16 @@ const pool = require('../config/database');
 const { logAudit } = require('../middleware/auditLogger');
 const { sendEmail } = require('../utils/emailService');
 const { setUserPermission } = require('../middleware/permissions');
+const { authenticateToken } = require('../middleware/auth');
+
+// Middleware: require SuperAdmin or Admin role for all routes except /login
+const requireSuperAdminOrAdmin = (req, res, next) => {
+  const role = (req.user && req.user.role) || '';
+  if (!['SuperAdmin', 'superadmin', 'Admin'].includes(role)) {
+    return res.status(403).json({ error: 'Access denied. Insufficient privileges.' });
+  }
+  next();
+};
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
@@ -135,7 +145,7 @@ router.put('/profile', async (req, res) => {
   }
 });
 
-// SuperAdmin Login
+// SuperAdmin Login — public, no auth required
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -154,44 +164,56 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      console.error('FATAL: JWT_SECRET is not set in environment variables.');
+      return res.status(500).json({ error: 'Server configuration error' });
+    }
+
     const token = jwt.sign(
       { id: admin.id, email: admin.email, role: 'superadmin' },
-      process.env.JWT_SECRET,
+      jwtSecret,
       { expiresIn: '24h' }
     );
 
     await logAudit(admin.id, admin.name, 'LOGIN', `SuperAdmin logged in: ${admin.email}`, 'superadmin', admin.id, req);
-    res.json({ token, admin: { id: admin.id, email: admin.email, name: admin.name } });
+    res.json({ token, admin: { id: admin.id, email: admin.email, name: admin.name, role: 'SuperAdmin' } });
   } catch (error) {
+    console.error('SuperAdmin login error:', error);
     res.status(500).json({ error: error.message });
   }
 });
+
+// Apply auth to ALL routes below this line
+router.use(authenticateToken, requireSuperAdminOrAdmin);
 
 // Get Dashboard Stats
 router.get('/stats', async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
 
-    let dateFilter = '';
-    let params = [];
+    let dateParams = [];
+    let jobDateFilter = '';
+    let candidateDateFilter = '';
 
     if (startDate && endDate) {
-      dateFilter = 'WHERE created_at >= $1 AND created_at <= $2';
-      params = [startDate, endDate];
+      dateParams = [startDate, endDate];
+      jobDateFilter = 'AND created_at >= $1 AND created_at <= $2';
+      candidateDateFilter = 'AND created_at >= $1 AND created_at <= $2';
     }
 
     const stats = await pool.query(`
       SELECT 
-        (SELECT COUNT(*) FROM jobs_enhanced WHERE status = 'pending' ${dateFilter ? 'AND created_at >= $1 AND created_at <= $2' : ''}) as pending_approvals,
-        (SELECT COUNT(*) FROM accounts WHERE status = 'Active' ${dateFilter ? 'AND created_at >= $1 AND created_at <= $2' : ''}) as active_accounts,
-        (SELECT COUNT(*) FROM jobs_enhanced WHERE status NOT IN ('rejected', 'closed', 'deleted') ${dateFilter ? 'AND created_at >= $1 AND created_at <= $2' : ''}) as active_jobs,
-        (SELECT COUNT(*) FROM candidates ${dateFilter}) as active_candidates,
-        (SELECT COUNT(*) FROM jobs_enhanced WHERE status IN ('closed', 'rejected') ${dateFilter ? 'AND created_at >= $1 AND created_at <= $2' : ''}) as closed_positions,
-        (SELECT COUNT(*) FROM jobs_enhanced WHERE status NOT IN ('rejected', 'closed', 'deleted') AND created_at >= NOW() - INTERVAL '7 days') as jobs_last_7_days,
-        (SELECT COUNT(*) FROM jobs_enhanced WHERE status NOT IN ('rejected', 'closed', 'deleted') AND created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days') as jobs_previous_7_days,
-        (SELECT COUNT(*) FROM candidates WHERE created_at >= NOW() - INTERVAL '7 days') as candidates_last_7_days,
-        (SELECT COUNT(*) FROM candidates WHERE created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days') as candidates_previous_7_days
-    `, params);
+        (SELECT COUNT(*) FROM jobs_enhanced WHERE status ILIKE 'pending' ${jobDateFilter}) as pending_approvals,
+        (SELECT COUNT(*) FROM accounts WHERE status = 'Active') as active_accounts,
+        (SELECT COUNT(*) FROM jobs_enhanced WHERE (status ILIKE 'Published' OR status ILIKE 'active') ${jobDateFilter}) as active_jobs,
+        (SELECT COUNT(DISTINCT candidate_id) FROM job_applications ${candidateDateFilter ? 'WHERE applied_at >= $1 AND applied_at <= $2' : ''}) as active_candidates,
+        (SELECT COUNT(*) FROM jobs_enhanced WHERE status ILIKE 'Closed' ${jobDateFilter}) as closed_positions,
+        (SELECT COUNT(*) FROM jobs_enhanced WHERE (status ILIKE 'Published' OR status ILIKE 'active') AND created_at >= NOW() - INTERVAL '7 days') as jobs_last_7_days,
+        (SELECT COUNT(*) FROM jobs_enhanced WHERE (status ILIKE 'Published' OR status ILIKE 'active') AND created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days') as jobs_previous_7_days,
+        (SELECT COUNT(DISTINCT candidate_id) FROM job_applications WHERE applied_at >= NOW() - INTERVAL '7 days') as candidates_last_7_days,
+        (SELECT COUNT(DISTINCT candidate_id) FROM job_applications WHERE applied_at >= NOW() - INTERVAL '14 days' AND applied_at < NOW() - INTERVAL '7 days') as candidates_previous_7_days
+    `, dateParams);
 
     const result = stats.rows[0];
     result.total_pending_approvals = parseInt(result.pending_approvals);
@@ -247,8 +269,7 @@ router.get('/pending-approvals', async (req, res) => {
 
     // Combine and sort by created_at
     const combined = [...jobsResult.rows, ...candidateResult.rows]
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-      .slice(0, 20); // Limit to 20 most recent
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     res.json(combined);
   } catch (error) {
@@ -359,9 +380,12 @@ router.get('/rejected-jobs', async (req, res) => {
 // Approve Job
 router.post('/approve-job/:id', async (req, res) => {
   try {
+    // Approver is already resolved from JWT by authenticateToken middleware
+    const approverId = req.user.id || req.user.adminId;
+    const approverName = req.user.name || 'SuperAdmin';
     const jobResult = await pool.query('SELECT title FROM jobs_enhanced WHERE id = $1', [req.params.id]);
     await pool.query('UPDATE jobs_enhanced SET status = $1, approved_at = NOW(), is_republish = false WHERE id = $2', ['Published', req.params.id]);
-    await logAudit(null, 'SuperAdmin', 'JOB_APPROVED', `Approved job: ${jobResult.rows[0]?.title}`, 'job', req.params.id, req);
+    await logAudit(approverId, approverName, 'JOB_APPROVED', `Approved job: ${jobResult.rows[0]?.title}`, 'job', req.params.id, req);
     res.json({ message: 'Job approved' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -372,14 +396,14 @@ router.post('/approve-job/:id', async (req, res) => {
 router.post('/reject-job/:id', async (req, res) => {
   try {
     const { reason } = req.body;
+    const approverId = req.user.id || req.user.adminId;
+    const approverName = req.user.name || 'SuperAdmin';
     const jobResult = await pool.query('SELECT title FROM jobs_enhanced WHERE id = $1', [req.params.id]);
-
     await pool.query(
       'UPDATE jobs_enhanced SET status = $1, approved_at = NOW(), rejection_reason = $2 WHERE id = $3',
       ['rejected', reason || null, req.params.id]
     );
-
-    await logAudit(null, 'SuperAdmin', 'JOB_REJECTED', `Rejected job: ${jobResult.rows[0]?.title}${reason ? ` - Reason: ${reason}` : ''}`, 'job', req.params.id, req);
+    await logAudit(approverId, approverName, 'JOB_REJECTED', `Rejected job: ${jobResult.rows[0]?.title}${reason ? ` - Reason: ${reason}` : ''}`, 'job', req.params.id, req);
     res.json({ message: 'Job rejected' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -486,16 +510,19 @@ router.post('/approve-candidate-restriction/:id', async (req, res) => {
 
     const approval = approvalResult.rows[0];
 
-    // Get actual SuperAdmin info from session/token
-    const superAdminResult = await pool.query('SELECT id, name FROM users WHERE role = $1 LIMIT 1', ['SuperAdmin']);
-    const superAdmin = superAdminResult.rows[0] || { id: 1, name: 'D Sodhi' };
+    // Approver resolved from JWT by authenticateToken middleware
+    const superAdmin = {
+      id: req.user.id || req.user.adminId,
+      name: req.user.name || 'SuperAdmin',
+      role: req.user.role || 'SuperAdmin'
+    };
 
-    // Update approval status with actual SuperAdmin info
+    // Update approval status with actual approver info
     await pool.query(
       `UPDATE candidate_restriction_approvals 
        SET status = 'approved', approved_by_user_id = $1, approved_by_name = $2, approved_by_role = $3, approved_at = NOW() 
        WHERE id = $4`,
-      [superAdmin.id, superAdmin.name, 'SuperAdmin', id]
+      [superAdmin.id, superAdmin.name, superAdmin.role, id]
     );
 
     // Actually restrict the candidate
@@ -533,17 +560,20 @@ router.post('/reject-candidate-restriction/:id', async (req, res) => {
 
     const approval = approvalResult.rows[0];
 
-    // Get actual SuperAdmin info from session/token
-    const superAdminResult = await pool.query('SELECT id, name FROM users WHERE role = $1 LIMIT 1', ['SuperAdmin']);
-    const superAdmin = superAdminResult.rows[0] || { id: 1, name: 'D Sodhi' };
+    // Approver resolved from JWT by authenticateToken middleware
+    const superAdmin = {
+      id: req.user.id || req.user.adminId,
+      name: req.user.name || 'SuperAdmin',
+      role: req.user.role || 'SuperAdmin'
+    };
 
-    // Update approval status with actual SuperAdmin info
+    // Update approval status with actual approver info
     await pool.query(
       `UPDATE candidate_restriction_approvals 
        SET status = 'rejected', approved_by_user_id = $1, approved_by_name = $2, approved_by_role = $3,
            approved_at = NOW(), rejection_reason = $4 
        WHERE id = $5`,
-      [superAdmin.id, superAdmin.name, 'SuperAdmin', reason || null, id]
+      [superAdmin.id, superAdmin.name, superAdmin.role, reason || null, id]
     );
 
     await logAudit(superAdmin.id, superAdmin.name, 'CANDIDATE_RESTRICTION_REJECTED',
@@ -1539,12 +1569,14 @@ router.post('/create-job', async (req, res) => {
       show_salary_to_candidate,
       job_description,
       selected_image,
+      cover_image_id,
       jd_attachment_name,
       registration_opening_date,
       registration_closing_date,
       no_of_openings,
       account_id,
-      created_by_user_id
+      created_by_user_id,
+      education
     } = req.body;
 
     const accountResult = await pool.query('SELECT account_name FROM accounts WHERE account_id = $1', [account_id]);
@@ -1568,14 +1600,14 @@ router.post('/create-job', async (req, res) => {
         salary_range, experience_level, jd_pdf_url,
         job_domain, mode_of_job, min_experience, max_experience,
         skills, min_salary, max_salary, show_salary_to_candidate,
-        locations, selected_image, jd_attachment_name,
+        locations, selected_image, cover_image_id, jd_attachment_name,
         registration_opening_date, registration_closing_date,
         no_of_openings, account_id, created_by_user_id,
-        status, approved_at, created_at, posted_date, hiring_process
+        status, approved_at, created_at, posted_date, hiring_process, education
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-        $21, $22, $23, $24, 'Published', NOW(), NOW(), NOW(), $25
+        $21, $22, $23, $24, $25, 'Published', NOW(), NOW(), NOW(), $26, $27
       ) RETURNING id`,
       [
         job_title, company, Array.isArray(locations) ? locations[0] : locations,
@@ -1583,11 +1615,12 @@ router.post('/create-job', async (req, res) => {
         jd_attachment_name, job_domain, mode_of_job, min_experience,
         max_experience, skills, min_salary, max_salary,
         show_salary_to_candidate, locations, selected_image,
+        cover_image_id || null,
         jd_attachment_name, registration_opening_date,
         registration_closing_date, no_of_openings, account_id,
         finalUserId,
-        JSON.stringify(req.body.interview_stages || req.body.hiringStages || [])
-
+        JSON.stringify(req.body.interview_stages || req.body.hiringStages || []),
+        education || null
       ]
     );
 

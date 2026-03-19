@@ -7,6 +7,53 @@ import SuccessModal from '../SuccessModal';
 import ImagePickerModal from '../common/ImagePickerModal';
 import { formatJobTitle, getDuplicateTitleError } from '../../utils/jobTitleUtils';
 
+const educationSuggestions = [
+  // Engineering & Technology
+  'B.Tech (Computer Science)', 'B.Tech (Information Technology)', 'B.Tech (Electronics & Communication)',
+  'B.Tech (Electrical Engineering)', 'B.Tech (Mechanical Engineering)', 'B.Tech (Civil Engineering)',
+  'B.Tech (Chemical Engineering)', 'B.Tech (Biotechnology)', 'B.Tech (Aerospace Engineering)',
+  'M.Tech (Computer Science)', 'M.Tech (Data Science)', 'M.Tech (AI & ML)', 'M.Tech (VLSI)',
+  'M.Tech (Software Engineering)', 'M.Tech (Cybersecurity)',
+  'BE (Computer Science)', 'BE (Electronics)', 'BE (Electrical)', 'BE (Mechanical)',
+  'Diploma in Computer Engineering', 'Diploma in Electronics', 'Diploma in Mechanical Engineering',
+  'Diploma in Civil Engineering', 'Diploma in Electrical Engineering',
+  'B.Sc (Computer Science)', 'B.Sc (Information Technology)', 'B.Sc (Electronics)',
+  'M.Sc (Computer Science)', 'M.Sc (Data Science)', 'M.Sc (Information Technology)',
+  // Management
+  'MBA (Finance)', 'MBA (Marketing)', 'MBA (Human Resources)', 'MBA (Operations)',
+  'MBA (Business Analytics)', 'MBA (International Business)', 'MBA (IT Management)',
+  'BBA', 'BMS', 'PGDM',
+  // Commerce & Finance
+  'B.Com', 'M.Com', 'CA (Chartered Accountant)', 'CMA', 'CS (Company Secretary)',
+  'B.Com (Hons)', 'BBA (Finance)',
+  // Arts & Science
+  'BA', 'MA', 'B.Sc', 'M.Sc', 'BCA', 'MCA',
+  // Law
+  'LLB', 'LLM', 'BA LLB',
+  // Medical & Life Sciences
+  'MBBS', 'BDS', 'B.Pharm', 'M.Pharm', 'B.Sc (Nursing)',
+  // General
+  'Any Graduate', 'Any Post Graduate', 'Any Engineering Graduate',
+  'Graduate in any discipline', 'Post Graduate in any discipline',
+  '10th Pass', '12th Pass', 'ITI',
+];
+
+const skillsSuggestions = [
+  'Python', 'JavaScript', 'Java', 'C#', 'TypeScript', 'Go', 'PHP', 'C++', 'Ruby', 'Swift', 'Kotlin', 'Rust', 'SQL', 'HTML5', 'CSS3',
+  'React.js', 'Angular', 'Vue.js', 'Next.js', 'Svelte', 'Redux', 'Tailwind CSS', 'Bootstrap', 'Sass', 'Webpack',
+  'Node.js', 'Express.js', 'Django', 'Flask', 'Spring Boot', '.NET', 'ASP.NET', 'Ruby on Rails', 'Laravel',
+  'Data Structures', 'Algorithms', 'OOP', 'REST APIs', 'GraphQL', 'Microservices', 'Git', 'SDLC', 'TDD',
+  'AWS', 'Microsoft Azure', 'Google Cloud', 'Docker', 'Kubernetes', 'CI/CD', 'Jenkins', 'GitHub Actions', 'Terraform', 'Ansible',
+  'Machine Learning', 'Deep Learning', 'NLP', 'Computer Vision', 'TensorFlow', 'PyTorch', 'Pandas', 'NumPy', 'Scikit-learn',
+  'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Elasticsearch', 'Database Design', 'Query Optimization',
+  'Network Security', 'Application Security', 'Penetration Testing', 'SIEM', 'Cryptography',
+  'Linux Administration', 'Windows Server', 'Active Directory', 'VMware', 'System Monitoring',
+  'Agile', 'Scrum', 'Kanban', 'Jira', 'Project Management',
+  'Figma', 'Sketch', 'Adobe XD', 'Wireframing', 'User Research', 'Usability Testing',
+  'Communication', 'Teamwork', 'Problem Solving', 'Leadership', 'Time Management',
+  'Generative AI', 'Prompt Engineering', 'MLOps', 'Blockchain', 'Smart Contracts', 'Solidity', 'Web3', 'IoT', 'AR/VR'
+];
+
 const domainSuggestions = [
   // Tech & Engineering
   'Software Engineering', 'Frontend Development', 'Backend Development', 'Full Stack Development',
@@ -29,8 +76,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const { setHeaderActions } = useDashboardHeader();
   const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
   
-  // Check if user can approve jobs (Admin/SuperAdmin)
-  const canApproveJobs = currentUser.role?.toLowerCase() === 'admin' || currentUser.role?.toLowerCase() === 'superadmin';
+  // Check if user can approve jobs (Admin/SuperAdmin/HR)
+  const canApproveJobs = ['admin', 'superadmin', 'hr'].includes(currentUser.role?.toLowerCase() || '');
   
   // Check if user needs approval for edits (Recruiter/Sales)
   const needsApproval = currentUser.role?.toLowerCase() === 'recruiter' || currentUser.role?.toLowerCase() === 'sales';
@@ -52,6 +99,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     description: '',
     requirements: [] as string[],
     skills: [] as string[],
+    education: '',
     salary: {
       min: 0,
       max: 0,
@@ -61,9 +109,11 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     registrationOpeningDate: '',
     registrationClosingDate: '',
     status: 'Active',
+    statusReason: '',
     hiringManager: '',
     recruiters: [] as string[],
     primaryRecruiterId: '',
+    accountId: null as number | null,
     // Populated from DB on mount via useEffect below
     interviewStages: [] as JobStage[]
   });
@@ -73,6 +123,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const [locationInput, setLocationInput] = useState('');
   const [showLocationSuggestions, setShowLocationSuggestions] = useState(false);
   const [skillInput, setSkillInput] = useState('');
+  const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
   const [newStageInput, setNewStageInput] = useState('');
   const [currentStageType, setCurrentStageType] = useState<'standard' | 'custom'>('standard');
   const [showNewStageInput, setShowNewStageInput] = useState(false);
@@ -88,9 +139,13 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const [isCheckingTitle, setIsCheckingTitle] = useState(false);
   const [showDomainSuggestions, setShowDomainSuggestions] = useState(false);
   const [apiDomainSuggestions, setApiDomainSuggestions] = useState<string[]>([]);
+  const [showEducationSuggestions, setShowEducationSuggestions] = useState(false);
+  const [educationInput, setEducationInput] = useState('');
+  const [minSalaryDisplay, setMinSalaryDisplay] = useState('');
+  const [maxSalaryDisplay, setMaxSalaryDisplay] = useState('');
 
   const [showStatusModal, setShowStatusModal] = useState(false);
-  const [statusAction, setStatusAction] = useState<'Paused' | 'Closed' | null>(null);
+  const [statusAction, setStatusAction] = useState<'Paused' | 'Closed' | 'Active' | null>(null);
   const [statusReason, setStatusReason] = useState('');
   const [isChangingStatus, setIsChangingStatus] = useState(false);
   const [activeCandidatesCount, setActiveCandidatesCount] = useState<number>(0);
@@ -113,7 +168,12 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         else if (titleWarning) newErrors.title = getDuplicateTitleError(titleWarning);
         if (!jobDetails.domain) newErrors.domain = 'Job domain is required';
         if (!jobDetails.minExperience) newErrors.minExperience = 'Min experience is required';
+        else if (!jobDetails.maxExperience) newErrors.maxExperience = 'Max experience is required';
+        else if (parseFloat(jobDetails.minExperience) > parseFloat(jobDetails.maxExperience)) {
+          newErrors.minExperience = 'Min experience cannot be greater than max experience';
+        }
         if (!jobDetails.maxExperience) newErrors.maxExperience = 'Max experience is required';
+        if (!jobDetails.type) newErrors.type = 'Job type is required';
         if (!jobDetails.numberOfOpenings || parseInt(jobDetails.numberOfOpenings) < 1) newErrors.numberOfOpenings = 'Valid number of openings is required';
         break;
       case 'image':
@@ -121,24 +181,27 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         break;
       case 'timeline':
         if (!jobDetails.registrationOpeningDate) newErrors.registrationOpeningDate = 'Registration opening date is required';
-        if (!jobDetails.registrationClosingDate) newErrors.registrationClosingDate = 'Registration closing date is required';
+        // closing date is optional — auto-calculated to +6 months on save if not set
         break;
       case 'location':
         if (selectedLocations.length === 0) newErrors.locations = 'At least one location is required';
         if (!jobDetails.modeOfJob) newErrors.modeOfJob = 'Mode of job is required';
         break;
-      case 'description':
+      case 'description': {
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = jobDetails.description;
         const textContent = tempDiv.textContent || tempDiv.innerText || '';
         if (!textContent.trim()) newErrors.description = 'Job description is required';
         break;
+      }
       case 'requirements':
         if (jobDetails.skills.length === 0) newErrors.skills = 'At least one skill is required';
         break;
       case 'compensation':
-        if (!jobDetails.salary.min && jobDetails.salary.min !== 0) newErrors.minSalary = 'Min salary is required';
-        if (!jobDetails.salary.max && jobDetails.salary.max !== 0) newErrors.maxSalary = 'Max salary is required';
+        if (!minSalaryDisplay.trim()) newErrors.minSalary = 'Min CTC is required';
+        else if (maxSalaryDisplay.trim() && parseInt(parseIndianCurrency(minSalaryDisplay)) > parseInt(parseIndianCurrency(maxSalaryDisplay))) {
+          newErrors.minSalary = 'Min CTC cannot be greater than Max CTC';
+        }
         break;
     }
 
@@ -175,18 +238,27 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data) { console.warn('[JobSettings] Could not fetch job', jobId); return; }
-        // API returns interview_stages (mapped from hiring_process), also check hiring_process directly
-        const rawStages: any[] = data.interview_stages || data.hiring_process || data.stages || [];
+        // Prefer hiring_process (full objects) over interview_stages (plain strings)
+        // Both are now returned by the API; hiring_process has richer metadata
+        const rawStages: any[] = (Array.isArray(data.hiring_process) && data.hiring_process.length > 0)
+          ? data.hiring_process
+          : (data.interview_stages || data.stages || []);
         console.log('[JobSettings] raw stages from API for job', jobId, rawStages);
         if (Array.isArray(rawStages) && rawStages.length > 0) {
-          const loaded: JobStage[] = rawStages.map((s: any, idx: number) => ({
-            id: s.id || `stage_${idx}`,
-            name: s.name || String(s),
-            type: (s.type as 'standard' | 'custom') || 'standard',
-            isMandatory: s.isMandatory ?? false,
-            remarksRequired: s.remarksRequired ?? false,
-            order: s.order || idx + 1
-          }));
+          const loaded: JobStage[] = rawStages
+            .map((s: any, idx: number) => {
+              const name = typeof s === 'string' ? s : (s.name || '');
+              return {
+                id: s.id || `stage_${idx}`,
+                name,
+                type: (s.type as 'standard' | 'custom') || 'standard',
+                isMandatory: s.isMandatory ?? false,
+                remarksRequired: s.remarksRequired ?? false,
+                order: s.order || idx + 1
+              };
+            })
+            // Filter out corrupted entries like "[object Object]"
+            .filter(s => s.name && s.name !== '[object Object]' && s.name.trim() !== '');
           setJobDetails(prev => ({ ...prev, interviewStages: loaded }));
           // Sync snapshot safely — don't crash if ref empty
           try {
@@ -211,7 +283,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           description: data.description || prev.description,
           skills: data.skills || prev.skills,
           requirements: Array.isArray(data.requirements) ? data.requirements : prev.requirements,
+          education: data.education || prev.education,
           status: data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : prev.status,
+          statusReason: data.status_reason || data.statusReason || prev.statusReason || '',
+          accountId: data.account_id || data.accountId || prev.accountId,
           salary: {
             ...prev.salary,
             min: data.minSalary || data.min_salary || prev.salary.min,
@@ -221,6 +296,20 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           registrationOpeningDate: data.registrationOpeningDate || data.registration_opening_date ? new Date(data.registrationOpeningDate || data.registration_opening_date).toISOString().split('T')[0] : prev.registrationOpeningDate,
           registrationClosingDate: data.registrationClosingDate || data.registration_closing_date ? new Date(data.registrationClosingDate || data.registration_closing_date).toISOString().split('T')[0] : prev.registrationClosingDate,
         }));
+
+        // Initialize salary display states
+        const rawMin = data.minSalary || data.min_salary || 0;
+        const rawMax = data.maxSalary || data.max_salary || 0;
+        const fmtIndian = (n: number) => {
+          const s = String(n);
+          const last3 = s.slice(-3);
+          const rest = s.slice(0, -3);
+          return rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last3 : last3;
+        };
+        if (rawMin) setMinSalaryDisplay(fmtIndian(rawMin));
+        if (rawMax) setMaxSalaryDisplay(fmtIndian(rawMax));
+        // Also init education input
+        if (data.education) setEducationInput(data.education);
 
         // Refresh snapshot with FULL data
         setTimeout(() => {
@@ -234,6 +323,14 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         if (data.selectedImage || data.selected_image) {
           setSelectedImage(data.selectedImage || data.selected_image);
           originalCoverImage.current = data.selectedImage || data.selected_image;
+        }
+        if (data.cover_image_id) {
+          setSelectedImageId(data.cover_image_id);
+        }
+
+        // Load team assignments
+        if (data.team_assignments && typeof data.team_assignments === 'object') {
+          setTeamAssignments(data.team_assignments);
         }
       })
       .catch(err => { console.error('[JobSettings] Error loading stages:', err); });
@@ -253,23 +350,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       }
     };
     fetchActivityLog();
-
-    // Fetch used images across account
-    const fetchUsedImages = async () => {
-      try {
-        const accountId = 1; // Placeholder
-        const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/account-used-images?account_id=${accountId}`, {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-        });
-        if (res.ok) {
-          const uData = await res.json();
-          // setUsedImages(uData.usedImages || []); // REMOVED unused state variable from previous image selector logic
-        }
-      } catch (e) {
-        console.error('[JobSettings] Error fetching used images:', e);
-      }
-    };
-    fetchUsedImages();
   }, [jobId]); // run once on mount
 
   // Report dirty state to parent (NewDashboardContainer) for tab/route navigation protection
@@ -321,7 +401,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (data.success && data.exists) {
+        if (data.exists) {
           setTitleWarning('⚠️ A different job with this title already exists. Using a unique title is strongly recommended to avoid confusion on the Jobs and Careers pages.');
         } else {
           setTitleWarning('');
@@ -348,7 +428,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     if ((jobDetails.status || '').toLowerCase() === newStatus.toLowerCase()) return;
 
     if (newStatus === 'Active') {
-      await confirmStatusChange('Active', 'Re-activated job');
+      // Reactivation also requires a reason
+      setStatusAction('Active' as any);
+      setStatusReason('');
+      setShowStatusModal(true);
     } else {
       if (newStatus === 'Closed') {
         const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
@@ -387,9 +470,12 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       });
 
       if (res.ok) {
-        setJobDetails(prev => ({ ...prev, status }));
+        const resData = await res.json();
+        // Normalize stored status back to display value
+        const displayStatus = resData.status || status;
+        setJobDetails(prev => ({ ...prev, status: displayStatus, statusReason: reason || '' }));
         const currentSnap = originalJobDetails.current ? JSON.parse(originalJobDetails.current) : {};
-        originalJobDetails.current = JSON.stringify({ ...currentSnap, status });
+        originalJobDetails.current = JSON.stringify({ ...currentSnap, status: displayStatus, statusReason: reason || '' });
 
         // Refresh activity log
         const logRes = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${jobId}/activity`, {
@@ -451,9 +537,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     setPendingSectionId(null);
   };
 
-  const SECTION_ORDER = ['basic', 'image', 'timeline', 'location', 'requirements', 'compensation', 'team', 'description', 'process'];
+  const SECTION_ORDER = ['basic', 'image', 'timeline', 'location', 'requirements', 'compensation', 'description', 'process', 'team'];
 
   const handleNextSection = () => {
+    if (!validateSection(activeSection)) return; // block if current section invalid
     const currentIndex = SECTION_ORDER.indexOf(activeSection);
     if (currentIndex < SECTION_ORDER.length - 1) {
       setActiveSection(SECTION_ORDER[currentIndex + 1]);
@@ -538,6 +625,14 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
       if (jobId && token) {
         // 1. Save main job details
+        // Auto-calculate closing date if not set (+6 months from opening)
+        let closingDate = jobDetails.registrationClosingDate;
+        if (!closingDate && jobDetails.registrationOpeningDate) {
+          const openDate = new Date(jobDetails.registrationOpeningDate);
+          openDate.setMonth(openDate.getMonth() + 6);
+          closingDate = openDate.toISOString().split('T')[0];
+        }
+
         const jobUpdatePayload = {
           title: jobDetails.title,
           domain: jobDetails.domain,
@@ -550,9 +645,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           description: jobDetails.description,
           skills: jobDetails.skills,
           requirements: jobDetails.requirements,
+          education: jobDetails.education,
           salary: jobDetails.salary,
           registrationOpeningDate: jobDetails.registrationOpeningDate,
-          registrationClosingDate: jobDetails.registrationClosingDate
+          registrationClosingDate: closingDate
         };
 
         const jobRes = await fetch(
@@ -569,13 +665,13 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           throw new Error(err.error || `Failed to update job`);
         }
 
-        // 2. Save hiring stages
+        // 2. Save hiring stages — send plain name strings, not full objects
         const stagesRes = await fetch(
           `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/update-stages/${jobId}`,
           {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ interview_stages: jobDetails.interviewStages })
+            body: JSON.stringify({ interview_stages: jobDetails.interviewStages.map(s => s.name) })
           }
         );
         if (!stagesRes.ok) {
@@ -594,6 +690,16 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
             }
           ).catch(() => { }); // non-blocking
         }
+
+        // 4. Save team assignments
+        await fetch(
+          `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/update-team-assignments/${jobId}`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ team_assignments: teamAssignments })
+          }
+        ).catch(() => { }); // non-blocking
       }
 
       // Update the snapshot to the new saved state
@@ -655,16 +761,25 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
   const handleInputChange = (field: string, value: any) => {
     if (field === 'title' && typeof value === 'string') {
-      // Auto-format: title-case + preserve known abbreviations (AI, ML, UI, etc.)
       setJobDetails(prev => ({
         ...prev,
         title: formatJobTitle(value)
       }));
     } else {
-      setJobDetails(prev => ({
-        ...prev,
-        [field]: value
-      }));
+      setJobDetails(prev => {
+        const updated = { ...prev, [field]: value };
+        // Cross-validate min/max experience
+        if (field === 'minExperience' || field === 'maxExperience') {
+          const min = parseFloat(field === 'minExperience' ? value : prev.minExperience);
+          const max = parseFloat(field === 'maxExperience' ? value : prev.maxExperience);
+          if (!isNaN(min) && !isNaN(max) && min > max) {
+            setErrors(errs => ({ ...errs, minExperience: 'Min experience cannot be greater than max experience' }));
+          } else {
+            setErrors(errs => ({ ...errs, minExperience: '' }));
+          }
+        }
+        return updated;
+      });
     }
   };
 
@@ -688,62 +803,79 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     }
   }, [jobDetails.description, isUserEditing]);
 
+  // When the user navigates TO the description section, always populate the editor
+  // with the current description (the ref only mounts when the section is active)
+  useEffect(() => {
+    if (activeSection === 'description') {
+      setIsUserEditing(false);
+      // Use a microtask to ensure the DOM has mounted the contentEditable div
+      setTimeout(() => {
+        if (editorRef.current) {
+          editorRef.current.innerHTML = jobDetails.description || '';
+        }
+      }, 0);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection]);
+
   const generateDescription = async () => {
-    if (uploadedPdfFile) {
-      setIsGeneratingFromPdf(true);
-      try {
+    setIsGeneratingFromPdf(true);
+
+    try {
+      // --- BRANCH 1: PDF uploaded → extract text directly, display as-is ---
+      if (uploadedPdfFile) {
         const formDataGenerate = new FormData();
         formDataGenerate.append('jdFile', uploadedPdfFile);
-
-        const generateResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/generate-jd-from-pdf`, {
-          method: 'POST',
-          body: formDataGenerate
-        });
-        const generateData = await generateResponse.json();
-
-        if (generateData.success && generateData.jobDescription) {
+        const pdfRes = await fetch(
+          `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/generate-jd-from-pdf`,
+          { method: 'POST', body: formDataGenerate }
+        );
+        const pdfData = await pdfRes.json();
+        if (pdfData.success && pdfData.jobDescription) {
           setIsUserEditing(false);
-          handleInputChange('description', generateData.jobDescription);
+          handleInputChange('description', pdfData.jobDescription);
           if (errors.description) setErrors(prev => ({ ...prev, description: '' }));
-          setShowSuccessModal(true);
         } else {
-          alert('Failed to generate description from PDF');
+          alert('Failed to extract text from PDF. Please check the file and try again.');
         }
-      } catch (error) {
-        console.error('Error generating from PDF:', error);
-        alert('Failed to generate description from PDF');
-      } finally {
-        setIsGeneratingFromPdf(false);
+        return;
       }
-    } else {
-      const description = `We are looking for a talented ${jobDetails.title} to join our team.
 
-<div><br></div>
-<p><strong>Key Responsibilities:</strong></p>
-<ul>
-<li>Develop and maintain high-quality solutions</li>
-<li>Collaborate with cross-functional teams</li>
-<li>Participate in discussions</li>
-<li>Contribute to architectural decisions</li>
-</ul>
-<div><br></div>
-<p><strong>Requirements:</strong></p>
-<ul>
-<li>${jobDetails.minExperience}-${jobDetails.maxExperience} years of experience</li>
-<li>Strong technical skills and problem-solving abilities</li>
-<li>Excellent communication and teamwork skills</li>
-</ul>
-<div><br></div>
-<p><strong>What We Offer:</strong></p>
-<ul>
-<li>Competitive salary package</li>
-<li>Flexible working arrangements</li>
-<li>Growth opportunities</li>
-</ul>`;
+      // --- BRANCH 2: No PDF → call backend AI proxy with form data ---
+      const response = await fetch(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/ai/generate-jd`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_title: jobDetails.title,
+            job_domain: jobDetails.domain,
+            min_experience: jobDetails.minExperience,
+            max_experience: jobDetails.maxExperience,
+            job_type: jobDetails.type,
+            location: selectedLocations,
+            skills: jobDetails.skills,
+            education: jobDetails.education,
+            min_salary: jobDetails.salary.min,
+            max_salary: jobDetails.salary.max,
+            show_salary_to_candidate: jobDetails.salary.showToCandidate
+          })
+        }
+      );
 
-      setIsUserEditing(false);
-      handleInputChange('description', description);
-      if (errors.description) setErrors(prev => ({ ...prev, description: '' }));
+      const data = await response.json();
+      if (data.success && data.description) {
+        setIsUserEditing(false);
+        handleInputChange('description', data.description);
+        if (errors.description) setErrors(prev => ({ ...prev, description: '' }));
+      } else {
+        alert('Failed to generate description. Please try again.');
+      }
+    } catch (error) {
+      console.error('[generateDescription] Error:', error);
+      alert('Failed to generate description. Please check your connection and try again.');
+    } finally {
+      setIsGeneratingFromPdf(false);
     }
   };
 
@@ -756,6 +888,45 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       }
     }));
   };
+
+  // Format number to Indian comma style: 5,00,000
+  const formatIndianCurrency = (val: string): string => {
+    const num = val.replace(/[^0-9]/g, '');
+    if (!num) return '';
+    const lastThree = num.slice(-3);
+    const rest = num.slice(0, -3);
+    const formatted = rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree : lastThree;
+    return formatted;
+  };
+
+  const parseIndianCurrency = (val: string): string => val.replace(/,/g, '');
+
+  const numberToWords = (num: number): string => {
+    if (!num || num === 0) return 'Zero Rupees';
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const convert = (n: number): string => {
+      if (n === 0) return '';
+      if (n < 10) return ones[n];
+      if (n < 20) return teens[n - 10];
+      if (n < 100) return (tens[Math.floor(n / 10)] + ' ' + ones[n % 10]).trim();
+      if (n < 1000) return (ones[Math.floor(n / 100)] + ' Hundred' + (convert(n % 100) ? ' ' + convert(n % 100) : '')).trim();
+      if (n < 100000) return (convert(Math.floor(n / 1000)) + ' Thousand' + (convert(n % 1000) ? ' ' + convert(n % 1000) : '')).trim();
+      if (n < 10000000) return (convert(Math.floor(n / 100000)) + ' Lakh' + (convert(n % 100000) ? ' ' + convert(n % 100000) : '')).trim();
+      return (convert(Math.floor(n / 10000000)) + ' Crore' + (convert(n % 10000000) ? ' ' + convert(n % 10000000) : '')).trim();
+    };
+    return convert(num) + ' Rupees';
+  };
+
+  const filteredEducation = educationSuggestions.filter(e =>
+    e.toLowerCase().includes(educationInput.toLowerCase())
+  ).slice(0, 8);
+
+  const filteredSkills = skillsSuggestions.filter(s =>
+    s.toLowerCase().includes(skillInput.toLowerCase()) &&
+    !jobDetails.skills.includes(s)
+  ).slice(0, 10);
 
   const addRequirement = () => {
     setJobDetails(prev => ({
@@ -834,9 +1005,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
   const removeHiringStage = (index: number) => {
     const stage = jobDetails.interviewStages[index];
-    if (stage.isMandatory) return; // Prevent removing mandatory stages
+    if (stage.isMandatory) return;
 
-    // Block removal if candidates are currently in this stage
     const count = occupiedStages[stage.name] || 0;
     if (count > 0) {
       setBlockedStageName(stage.name);
@@ -912,26 +1082,19 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const token = localStorage.getItem('token') || localStorage.getItem('superadmin_token');
+        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
         if (!token) return;
 
-        // TODO: Replace with actual account_id from job details or props
-        const accountId = 1; // Placeholder - should come from job data
-
-        const isSuperAdmin = !!localStorage.getItem('superadmin_token');
-        const endpoint = isSuperAdmin
-          ? `http://localhost:8000/api/superadmin/users?account_id=${accountId}`
-          : `http://localhost:8000/api/auth/users?account_id=${accountId}`;
-
-        const response = await fetch(endpoint, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
+        // Use /api/admin/users — works for both Admin and SuperAdmin tokens
+        const response = await fetch(
+          `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/admin/users`,
+          { headers: { 'Authorization': `Bearer ${token}` } }
+        );
 
         if (response.ok) {
           const data = await response.json();
-          setUsers(data);
+          const userList = Array.isArray(data) ? data : (data.users || []);
+          setUsers(userList);
         }
       } catch (error) {
         console.error('[JobSettings] Error fetching users:', error);
@@ -939,7 +1102,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     };
 
     fetchUsers();
-  }, []);
+  }, []); // run once on mount
 
   useEffect(() => {
     // Don't show save/cancel buttons in read-only mode
@@ -972,9 +1135,9 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     { id: 'location', label: 'Location & Mode', icon: MapPin },
     { id: 'requirements', label: 'Requirements & Skills', icon: CheckSquare },
     { id: 'compensation', label: 'Compensation', icon: DollarSign },
-    { id: 'team', label: 'Team & Recruiters', icon: Users },
     { id: 'description', label: 'Job Description', icon: FileText },
     { id: 'process', label: 'Hiring Process', icon: ClipboardList },
+    { id: 'team', label: 'Team & Recruiters', icon: Users },
   ];
 
   return (
@@ -997,104 +1160,123 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
       {/* Job Status Card */}
       <div className="bg-white rounded-2xl border border-gray-200 p-6">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Job Status</h3>
-          <p className="text-sm text-gray-600 mb-4">Control the current state of this job posting. Active jobs are visible, paused jobs are temporarily hidden, and closed jobs are archived.</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {([
-              {
-                value: 'Active',
-                label: 'Active',
-                description: 'Accepting applications',
-                icon: (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                ),
-                activeColor: 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/20',
-                activeDot: 'bg-emerald-500',
-                activeText: 'text-emerald-700',
-                activeIcon: 'text-emerald-600',
-                inactiveColor: 'border-gray-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/50'
-              },
-              {
-                value: 'Paused',
-                label: 'Paused',
-                description: 'Temporarily on hold',
-                icon: (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                ),
-                activeColor: 'border-amber-500 bg-amber-50 ring-2 ring-amber-500/20',
-                activeDot: 'bg-amber-500',
-                activeText: 'text-amber-700',
-                activeIcon: 'text-amber-600',
-                inactiveColor: 'border-gray-200 bg-white hover:border-amber-300 hover:bg-amber-50/50'
-              },
-              {
-                value: 'Closed',
-                label: 'Closed',
-                description: 'No longer accepting',
-                icon: (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                  </svg>
-                ),
-                activeColor: 'border-red-500 bg-red-50 ring-2 ring-red-500/20',
-                activeDot: 'bg-red-500',
-                activeText: 'text-red-700',
-                activeIcon: 'text-red-600',
-                inactiveColor: 'border-gray-200 bg-white hover:border-red-300 hover:bg-red-50/50'
-              }
-            ] as const).map((option) => {
-              const isSelected = (jobDetails.status || '').toLowerCase() === option.value.toLowerCase();
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => handleStatusClick(option.value)}
-                  disabled={isReadonlyStatus || isChangingStatus}
-                  title={
-                    option.value === 'Paused' ? 'Temporarily hide this job from the careers page.' :
-                      option.value === 'Closed' ? 'Permanently close this job opening.' :
-                        'Make this job active and visible.'
-                  }
-                  className={`relative flex flex-col items-center justify-center gap-1.5 px-4 py-3 rounded-xl border-2 transition-all duration-200 ${isReadonlyStatus
-                    ? (isSelected ? option.activeColor : 'border-gray-100 bg-gray-50 opacity-60 cursor-default')
-                    : (isSelected ? option.activeColor : option.inactiveColor + ' cursor-pointer')
-                    } ${isChangingStatus ? 'opacity-50 cursor-wait' : ''}`}
-                >
-                  {/* Selection indicator dot */}
-                  <div className={`absolute top-3 right-3 w-2.5 h-2.5 rounded-full transition-all duration-200 ${isSelected ? `${option.activeDot} scale-100` : 'bg-gray-300 scale-75'
-                    }`}>
-                    {isSelected && (
-                      <div className={`absolute inset-0 rounded-full ${option.activeDot} animate-ping opacity-40`} />
-                    )}
-                  </div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-1">Job Status</h3>
+        <p className="text-sm text-gray-500 mb-5">
+          Control the visibility of this job opening on the public careers page.
+        </p>
 
-                  {/* Icon */}
-                  <div className={`transition-colors duration-200 ${isSelected ? option.activeIcon : 'text-gray-400'
-                    }`}>
-                    {option.icon}
-                  </div>
+        {(() => {
+          const s = (jobDetails.status || '').toLowerCase();
+          const isActive   = s === 'published' || s === 'active';
+          const isPaused   = s === 'paused';
+          const isClosed   = s === 'closed';
 
-                  {/* Label */}
-                  <span className={`text-sm font-semibold transition-colors duration-200 ${isSelected ? option.activeText : 'text-gray-700'
-                    }`}>
-                    {option.label}
-                  </span>
+          return (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              {/* Current status badge */}
+              <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border-2 flex-shrink-0 ${
+                isActive ? 'bg-emerald-50 border-emerald-200' :
+                isPaused ? 'bg-amber-50 border-amber-200' :
+                           'bg-red-50 border-red-200'
+              }`}>
+                {/* Animated dot */}
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 ${
+                    isActive ? 'animate-ping bg-emerald-500' :
+                    isPaused ? 'bg-amber-400' : 'bg-red-400'
+                  }`} />
+                  <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                    isActive ? 'bg-emerald-500' :
+                    isPaused ? 'bg-amber-500' : 'bg-red-500'
+                  }`} />
+                </span>
+                <span className={`text-sm font-semibold ${
+                  isActive ? 'text-emerald-700' :
+                  isPaused ? 'text-amber-700' : 'text-red-700'
+                }`}>
+                  {isActive ? 'Active — Accepting Applications' :
+                   isPaused ? 'Paused — Hidden from Careers Page' :
+                              'Closed — No Longer Accepting'}
+                </span>
+              </div>
 
-                  {/* Description */}
-                  <span className={`text-xs text-center transition-colors duration-200 ${isSelected ? option.activeText + ' opacity-80' : 'text-gray-500'
-                    }`}>
-                    {option.description}
-                  </span>
-                </button>
-              );
-            })}
+              {/* Action buttons — contextual based on current status */}
+              {!isReadonlyStatus && !isClosed && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {isActive && (
+                    <>
+                      <button
+                        onClick={() => handleStatusClick('Paused')}
+                        disabled={isChangingStatus}
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-700 text-sm font-medium hover:bg-amber-100 transition-colors disabled:opacity-50"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Pause
+                      </button>
+                      <button
+                        onClick={() => handleStatusClick('Closed')}
+                        disabled={isChangingStatus}
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-300 bg-red-50 text-red-700 text-sm font-medium hover:bg-red-100 transition-colors disabled:opacity-50"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                        </svg>
+                        Close
+                      </button>
+                    </>
+                  )}
+                  {isPaused && (
+                    <>
+                      <button
+                        onClick={() => handleStatusClick('Active')}
+                        disabled={isChangingStatus}
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 text-sm font-medium hover:bg-emerald-100 transition-colors disabled:opacity-50"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Reactivate
+                      </button>
+                      <button
+                        onClick={() => handleStatusClick('Closed')}
+                        disabled={isChangingStatus}
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-300 bg-red-50 text-red-700 text-sm font-medium hover:bg-red-100 transition-colors disabled:opacity-50"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                        </svg>
+                        Close
+                      </button>
+                    </>
+                  )}
+                  {isChangingStatus && (
+                    <svg className="animate-spin h-4 w-4 text-gray-400" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                  )}
+                </div>
+              )}
+
+              {isClosed && (
+                <p className="text-xs text-gray-400 italic">Closed jobs cannot be reactivated.</p>
+              )}
+              {isReadonlyStatus && !isClosed && (
+                <p className="text-xs text-gray-400 italic">You don't have permission to change job status.</p>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Status reason (if paused/closed) */}
+        {jobDetails.statusReason && (
+          <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+            <p className="text-xs text-gray-500 font-medium mb-0.5">Reason</p>
+            <p className="text-sm text-gray-700 italic">"{jobDetails.statusReason}"</p>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Job Activity Log */}
@@ -1107,12 +1289,13 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           <div className="space-y-4 max-h-48 overflow-y-auto pr-2">
             {jobActivityLog.map((log) => (
               <div key={log.id} className="flex gap-4 items-start pb-4 border-b border-gray-100 last:border-0 last:pb-0">
-                <div className={`mt-1 flex-shrink-0 w-2 h-2 rounded-full ${log.action === 'Created' ? 'bg-blue-500' :
-                  log.action === 'Active' ? 'bg-emerald-500' :
-                    log.action === 'Paused' ? 'bg-amber-500' :
-                      log.action === 'Re-activated' ? 'bg-indigo-500' :
-                        'bg-red-500'
-                  }`} />
+                <div className={`mt-1 flex-shrink-0 w-2 h-2 rounded-full ${
+                  log.action === 'Created'      ? 'bg-blue-500' :
+                  log.action === 'Active'       ? 'bg-emerald-500' :
+                  log.action === 'Paused'       ? 'bg-amber-500' :
+                  log.action === 'Re-activated' ? 'bg-indigo-500' :
+                                                  'bg-red-500'
+                }`} />
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-gray-900">
@@ -1208,7 +1391,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                           if (errors.domain) setErrors(prev => ({ ...prev, domain: '' }));
                         }}
                         onFocus={() => setShowDomainSuggestions(true)}
-                        onBlur={() => setTimeout(() => setShowDomainSuggestions(false), 200)}
+                        onBlur={() => setTimeout(() => setShowDomainSuggestions(false), 300)}
                         placeholder="Ex. Software Development"
                         className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.domain ? 'border-red-500' : 'border-gray-300'}`}
                         autoComplete="off"
@@ -1220,9 +1403,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                             {apiDomainSuggestions.map((domain, index) => (
                               <div
                                 key={index}
+                                onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
-                                  // Update domain
-                                  // Can't directly call handleInputChange since we pass the value manually instead of event
                                   setJobDetails(prev => ({ ...prev, domain }));
                                   setShowDomainSuggestions(false);
                                   if (errors.domain) setErrors(prev => ({ ...prev, domain: '' }));
@@ -1239,17 +1421,24 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Employment Type</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Employment Type <span className="text-red-500">*</span>
+                    </label>
                     <select
                       value={jobDetails.type}
-                      onChange={(e) => handleInputChange('type', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      onChange={(e) => {
+                        handleInputChange('type', e.target.value);
+                        if (errors.type) setErrors(prev => ({ ...prev, type: '' }));
+                      }}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.type ? 'border-red-500' : 'border-gray-300'}`}
                     >
+                      <option value="">Select Job Type</option>
                       <option>Full-time</option>
                       <option>Part-time</option>
                       <option>Contract</option>
                       <option>Internship</option>
                     </select>
+                    {errors.type && <p className="text-red-500 text-sm mt-1">{errors.type}</p>}
                   </div>
 
                   <div>
@@ -1418,7 +1607,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Registration Closing Date <span className="text-red-500">*</span>
+                      Registration Closing Date <span className="text-gray-400 text-xs font-normal">(optional — defaults to +6 months)</span>
                     </label>
                     <input
                       type="date"
@@ -1711,6 +1900,42 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   <h3 className="text-lg font-semibold text-gray-900">Requirements & Skills</h3>
                 </div>
 
+                {/* Education */}
+                <div className="relative">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Education Qualification</label>
+                  <input
+                    type="text"
+                    value={educationInput}
+                    onChange={(e) => {
+                      setEducationInput(e.target.value);
+                      handleInputChange('education', e.target.value);
+                      setShowEducationSuggestions(e.target.value.length > 0);
+                    }}
+                    onFocus={() => setShowEducationSuggestions(educationInput.length > 0)}
+                    onBlur={() => setTimeout(() => setShowEducationSuggestions(false), 150)}
+                    placeholder="e.g. B.Tech, MBA, Any Graduate..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                  {showEducationSuggestions && filteredEducation.length > 0 && (
+                    <div className="absolute z-50 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-48 overflow-y-auto">
+                      {filteredEducation.map((edu, i) => (
+                        <div
+                          key={i}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setEducationInput(edu);
+                            handleInputChange('education', edu);
+                            setShowEducationSuggestions(false);
+                          }}
+                          className="px-3 py-2 hover:bg-blue-50 cursor-pointer text-sm text-gray-700"
+                        >
+                          {edu}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {/* Requirements */}
                 <div>
                   <div className="flex justify-between items-center mb-3">
@@ -1745,7 +1970,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                 </div>
 
                 {/* Skills */}
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-medium text-gray-700 mb-3">
                     Skills <span className="text-red-500">*</span>
                   </label>
@@ -1755,39 +1980,66 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                       {jobDetails.skills.map((skill, index) => (
                         <span
                           key={index}
-                          className="inline-flex items-center gap-2 px-3 py-1 bg-gray-800 text-white rounded-full text-sm"
+                          className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-100 text-indigo-800 text-sm rounded-full"
                         >
                           {skill}
-                          <button onClick={() => removeSkill(skill)} className="hover:text-gray-300">
-                            <X className="w-3 h-3" />
+                          <button
+                            type="button"
+                            onClick={() => removeSkill(skill)}
+                            className="ml-1 text-indigo-600 hover:text-indigo-800"
+                          >
+                            ×
                           </button>
                         </span>
                       ))}
                     </div>
                   )}
 
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={skillInput}
-                      onChange={(e) => setSkillInput(e.target.value)}
-                      onKeyPress={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          addSkill();
-                        }
-                      }}
-                      placeholder="Add a skill and press Enter"
-                      className={`flex-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.skills ? 'border-red-500' : 'border-gray-300'}`}
-                    />
-                    <button
-                      onClick={addSkill}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all"
-                    >
-                      Add
-                    </button>
-                  </div>
-                  {errors.skills && <p className="text-red-500 text-sm mt-2">{errors.skills}</p>}
+                  <input
+                    type="text"
+                    value={skillInput}
+                    onChange={(e) => {
+                      setSkillInput(e.target.value);
+                      setShowSkillSuggestions(e.target.value.length > 0);
+                    }}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addSkill();
+                        setShowSkillSuggestions(false);
+                      }
+                    }}
+                    onFocus={() => setShowSkillSuggestions(skillInput.length > 0)}
+                    onBlur={() => setTimeout(() => setShowSkillSuggestions(false), 200)}
+                    placeholder="Type to search skills or press Enter to add custom skill..."
+                    className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.skills ? 'border-red-500' : 'border-gray-300'}`}
+                  />
+                  {errors.skills && <p className="text-red-500 text-sm mt-1">{errors.skills}</p>}
+
+                  {showSkillSuggestions && filteredSkills.length > 0 && (
+                    <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                      {filteredSkills.map(skill => (
+                        <label key={skill} className="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={jobDetails.skills.includes(skill)}
+                            onChange={() => {
+                              if (jobDetails.skills.includes(skill)) {
+                                removeSkill(skill);
+                              } else {
+                                setJobDetails(prev => ({ ...prev, skills: [...prev.skills, skill] }));
+                                if (errors.skills) setErrors(prev => ({ ...prev, skills: '' }));
+                              }
+                              setSkillInput('');
+                              setShowSkillSuggestions(false);
+                            }}
+                            className="mr-3 text-indigo-600"
+                          />
+                          <span className="text-sm">{skill}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
@@ -1813,59 +2065,66 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
               <div className="space-y-6">
                 <h3 className="text-lg font-semibold text-gray-900">Compensation</h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Minimum Salary</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Min CTC (₹ per annum) <span className="text-red-500">*</span>
+                    </label>
                     <input
-                      type="number"
-                      value={jobDetails.salary.min}
+                      type="text"
+                      value={minSalaryDisplay}
                       onChange={(e) => {
-                        handleSalaryChange('min', parseInt(e.target.value));
+                        const formatted = formatIndianCurrency(e.target.value);
+                        setMinSalaryDisplay(formatted);
+                        handleSalaryChange('min', parseInt(parseIndianCurrency(formatted)) || 0);
                         if (errors.minSalary) setErrors(prev => ({ ...prev, minSalary: '' }));
                       }}
+                      placeholder="e.g. 5,00,000"
                       className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.minSalary ? 'border-red-500' : 'border-gray-300'}`}
                     />
+                    {jobDetails.salary.min > 0 && (
+                      <p className="text-xs text-gray-500 mt-1">{numberToWords(jobDetails.salary.min)}</p>
+                    )}
                     {errors.minSalary && <p className="text-red-500 text-sm mt-1">{errors.minSalary}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Maximum Salary</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Max CTC (₹ per annum) <span className="text-gray-400 text-xs">(optional)</span>
+                    </label>
                     <input
-                      type="number"
-                      value={jobDetails.salary.max}
+                      type="text"
+                      value={maxSalaryDisplay}
                       onChange={(e) => {
-                        handleSalaryChange('max', parseInt(e.target.value));
+                        const formatted = formatIndianCurrency(e.target.value);
+                        setMaxSalaryDisplay(formatted);
+                        handleSalaryChange('max', parseInt(parseIndianCurrency(formatted)) || 0);
                         if (errors.maxSalary) setErrors(prev => ({ ...prev, maxSalary: '' }));
                       }}
+                      placeholder="e.g. 8,00,000"
                       className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.maxSalary ? 'border-red-500' : 'border-gray-300'}`}
                     />
+                    {jobDetails.salary.max > 0 && (
+                      <p className="text-xs text-gray-500 mt-1">{numberToWords(jobDetails.salary.max)}</p>
+                    )}
                     {errors.maxSalary && <p className="text-red-500 text-sm mt-1">{errors.maxSalary}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Currency</label>
-                    <select
-                      value={jobDetails.salary.currency}
-                      onChange={(e) => handleSalaryChange('currency', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    >
-                      <option value="INR">INR</option>
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                      <option value="GBP">GBP</option>
-                    </select>
                   </div>
                 </div>
 
-                <div>
-                  <label className="flex items-center">
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={jobDetails.salary.showToCandidate}
                       onChange={(e) => handleSalaryChange('showToCandidate', e.target.checked)}
-                      className="mr-2"
+                      className="mt-0.5 w-4 h-4 accent-blue-600"
                     />
-                    <span className="text-sm text-gray-700">Show salary to candidates</span>
+                    <div>
+                      <span className="text-sm font-medium text-gray-800">Show CTC to candidates</span>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        When enabled, the salary range will be visible on the public careers page. If unchecked, CTC details remain hidden from candidates.
+                      </p>
+                    </div>
                   </label>
                 </div>
 
@@ -2026,22 +2285,18 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                               <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                                 <div className="p-1">
                                   {(() => {
-                                    const allResponsibilities = [
+                                    // Build responsibilities dynamically from actual hiring stages
+                                    const stageResponsibilities: { value: string; label: string }[] = [
                                       { value: 'hiring_manager', label: 'Hiring Manager' },
-                                      { value: 'screening_reviewer', label: 'Screening Reviewer' },
-                                      { value: 'cv_shortlist_reviewer', label: 'CV Shortlist Reviewer' },
-                                      { value: 'assignment_reviewer', label: 'Assignment Reviewer' },
-                                      { value: 'l1_technical_interviewer', label: 'L1 Technical Interviewer' },
-                                      { value: 'l2_technical_interviewer', label: 'L2 Technical Interviewer' },
-                                      { value: 'l3_technical_interviewer', label: 'L3 Technical Interviewer' },
-                                      { value: 'l4_technical_interviewer', label: 'L4 Technical Interviewer' },
-                                      { value: 'hr_round', label: 'HR Round' },
-                                      { value: 'management_round', label: 'Management Round' },
-                                      { value: 'final_decision_maker', label: 'Final Decision Maker' }
+                                      { value: 'final_decision_maker', label: 'Final Decision Maker' },
                                     ];
+                                    jobDetails.interviewStages.forEach(stage => {
+                                      const val = stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                                      stageResponsibilities.push({ value: val, label: stage.name + ' Interviewer' });
+                                    });
 
                                     const isAdminOrSuperAdmin = user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'superadmin';
-                                    const allResponsibilityValues = allResponsibilities.map(r => r.value);
+                                    const allResponsibilityValues = stageResponsibilities.map(r => r.value);
                                     const hasAllResponsibilities = allResponsibilityValues.every(value => userAssignments.includes(value));
 
                                     return (
@@ -2051,18 +2306,14 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                                             <button
                                               type="button"
                                               onClick={() => {
-                                                setTeamAssignments(prev => {
-                                                  return {
-                                                    ...prev,
-                                                    [user.id]: hasAllResponsibilities ? [] : allResponsibilityValues
-                                                  };
-                                                });
+                                                setTeamAssignments(prev => ({
+                                                  ...prev,
+                                                  [user.id]: hasAllResponsibilities ? [] : allResponsibilityValues
+                                                }));
                                               }}
-                                              className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${hasAllResponsibilities ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'
-                                                }`}
+                                              className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${hasAllResponsibilities ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'}`}
                                             >
-                                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${hasAllResponsibilities ? 'bg-blue-600 border-blue-600' : 'border-gray-300'
-                                                }`}>
+                                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${hasAllResponsibilities ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
                                                 {hasAllResponsibilities && (
                                                   <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
                                                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -2074,7 +2325,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                                             <div className="border-t border-gray-200 my-1"></div>
                                           </>
                                         )}
-                                        {allResponsibilities.map(option => {
+                                        {stageResponsibilities.map(option => {
                                           const isSelected = userAssignments.includes(option.value);
                                           return (
                                             <button
@@ -2091,11 +2342,9 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                                                   };
                                                 });
                                               }}
-                                              className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'
-                                                }`}
+                                              className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'}`}
                                             >
-                                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600' : 'border-gray-300'
-                                                }`}>
+                                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
                                                 {isSelected && (
                                                   <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
                                                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -2168,6 +2417,14 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   {jobDetails.interviewStages.map((stage, index) => {
                     const occupiedCount = occupiedStages[stage.name] || 0;
                     const isOccupied = occupiedCount > 0;
+
+                    // Number circle color: amber=mandatory, orange=occupied, blue=default
+                    const circleClass = stage.isMandatory
+                      ? 'bg-amber-100 text-amber-700'
+                      : isOccupied
+                        ? 'bg-orange-100 text-orange-700'
+                        : 'bg-blue-100 text-blue-600';
+
                     return (
                       <div key={index} className="group flex items-center gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
                         {/* Drag Handle */}
@@ -2176,7 +2433,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                         </div>
 
                         {/* Stage Number */}
-                        <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium flex-shrink-0 ${stage.isMandatory ? 'bg-amber-100 text-amber-700' : isOccupied ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-600'}`}>
+                        <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium flex-shrink-0 ${circleClass}`}>
                           {index + 1}
                         </span>
 
@@ -2229,7 +2486,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                             <ChevronDown className="w-4 h-4" />
                           </button>
 
-                          {/* Remove — locked if candidates are in this stage */}
+                          {/* Remove — locked only if candidates are currently in this stage */}
                           {isOccupied ? (
                             <button
                               onClick={() => setBlockedStageName(stage.name)}
@@ -2346,6 +2603,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         isOpen={showImageModal}
         onClose={() => setShowImageModal(false)}
         currentImageId={selectedImageId}
+        accountId={jobDetails.accountId ?? undefined}
+        excludeJobId={jobId ? parseInt(jobId) : undefined}
         onSelect={(imageUrl, imageId) => {
           setSelectedImage(imageUrl);
           setSelectedImageId(imageId);
@@ -2532,57 +2791,67 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       )}
 
 
-      {/* Change Status Modal (Pause / Close) */}
+      {/* Change Status Modal (Pause / Close / Reactivate) */}
       {showStatusModal && statusAction && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-4 mb-4">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${statusAction === 'Closed' ? 'bg-red-100' : 'bg-amber-100'
-                }`}>
-                <AlertCircle className={`w-6 h-6 ${statusAction === 'Closed' ? 'text-red-600' : 'text-amber-600'
-                  }`} />
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
+                statusAction === 'Closed'  ? 'bg-red-100' :
+                statusAction === 'Paused' ? 'bg-amber-100' :
+                                            'bg-emerald-100'
+              }`}>
+                <AlertCircle className={`w-6 h-6 ${
+                  statusAction === 'Closed'  ? 'text-red-600' :
+                  statusAction === 'Paused' ? 'text-amber-600' :
+                                              'text-emerald-600'
+                }`} />
               </div>
               <div>
                 <h3 className="text-lg font-bold text-gray-900">
-                  {statusAction === 'Closed' ? 'Close Job Opening' : 'Pause Job Opening'}
+                  {statusAction === 'Closed'  ? 'Close Job Opening' :
+                   statusAction === 'Paused' ? 'Pause Job Opening' :
+                                               'Reactivate Job Opening'}
                 </h3>
-                <p className="text-sm text-gray-600 mt-1">
-                  {statusAction === 'Closed' ? 'This job will be moved to the Closed tab.' : 'This job will be hidden from the careers page.'}
+                <p className="text-sm text-gray-500 mt-0.5">
+                  {statusAction === 'Closed'  ? 'This job will be permanently closed and moved to the Closed tab.' :
+                   statusAction === 'Paused' ? 'This job will be temporarily hidden from the public careers page.' :
+                                               'This job will be made visible again on the public careers page.'}
                 </p>
               </div>
             </div>
 
-            {/* Warning for existing candidates if closing */}
+            {/* Warning for active candidates when closing */}
             {statusAction === 'Closed' && activeCandidatesCount > 0 && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
                 <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-red-800">
                   <span className="font-semibold block mb-0.5">Warning: Active Candidates</span>
-                  There are currently {activeCandidatesCount} active candidates in the pipeline. Closing this job will not reject them, but you will not be able to accept new applications.
+                  There are currently {activeCandidatesCount} active candidates in the pipeline. Closing will not reject them, but no new applications will be accepted.
                 </p>
               </div>
             )}
 
             <div className="mb-6">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Reason for {statusAction === 'Closed' ? 'closing' : 'pausing'} this job <span className="text-red-500">*</span>
+                Reason for {statusAction === 'Closed' ? 'closing' : statusAction === 'Paused' ? 'pausing' : 'reactivating'} this job <span className="text-red-500">*</span>
               </label>
               <textarea
                 value={statusReason}
                 onChange={(e) => setStatusReason(e.target.value)}
-                placeholder={statusAction === 'Closed' ? "e.g., Filled position, Budget pause..." : "e.g., Temporarily reviewing existing applicants..."}
+                placeholder={
+                  statusAction === 'Closed'  ? 'e.g., Position filled, budget freeze...' :
+                  statusAction === 'Paused' ? 'e.g., Reviewing existing applicants, on hold...' :
+                                              'e.g., Resuming hiring, new budget approved...'
+                }
                 className="w-full h-24 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm resize-none"
-                required
+                autoFocus
               />
             </div>
 
-            <div className="flexjustify-end gap-3 flex">
+            <div className="flex justify-end gap-3">
               <button
-                onClick={() => {
-                  setShowStatusModal(false);
-                  setStatusAction(null);
-                  setStatusReason('');
-                }}
+                onClick={() => { setShowStatusModal(false); setStatusAction(null); setStatusReason(''); }}
                 disabled={isChangingStatus}
                 className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
               >
@@ -2591,12 +2860,12 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
               <button
                 onClick={() => confirmStatusChange(statusAction, statusReason)}
                 disabled={!statusReason.trim() || isChangingStatus}
-                className={`flex items-center gap-2 px-6 py-2 text-sm font-medium text-white rounded-lg transition-all ${!statusReason.trim() || isChangingStatus
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : statusAction === 'Closed'
-                    ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-amber-600 hover:bg-amber-700'
-                  }`}
+                className={`flex items-center gap-2 px-6 py-2 text-sm font-medium text-white rounded-lg transition-all ${
+                  !statusReason.trim() || isChangingStatus ? 'bg-gray-400 cursor-not-allowed' :
+                  statusAction === 'Closed'  ? 'bg-red-600 hover:bg-red-700' :
+                  statusAction === 'Paused' ? 'bg-amber-600 hover:bg-amber-700' :
+                                              'bg-emerald-600 hover:bg-emerald-700'
+                }`}
               >
                 {isChangingStatus ? (
                   <>
@@ -2607,7 +2876,9 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                     Updating...
                   </>
                 ) : (
-                  `Confirm ${statusAction}`
+                  statusAction === 'Closed'  ? 'Confirm Close' :
+                  statusAction === 'Paused' ? 'Confirm Pause' :
+                                              'Confirm Reactivate'
                 )}
               </button>
             </div>

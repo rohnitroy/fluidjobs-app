@@ -67,6 +67,7 @@
 .job-info-bar {
   background: white;
   border-radius: 12px;
+  border: 1px solid #e8eaed;
   padding: 1.5rem 2rem;
   display: flex;
   justify-content: space-between;
@@ -99,6 +100,7 @@
 .job-description-section {
   background: white;
   border-radius: 12px;
+  border: 1px solid #e8eaed;
   padding: 2rem;
   display: flex;
   flex-direction: column;
@@ -176,4 +178,60 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+/* Rendered HTML description styles */
+.job-description-html h1,
+.job-description-html h2,
+.job-description-html h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.job-description-html h3:first-child {
+  margin-top: 0;
+}
+
+.job-description-html p {
+  color: #555;
+  line-height: 1.8;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.job-description-html ul,
+.job-description-html ol {
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.job-description-html li {
+  color: #555;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  margin-bottom: 0.3rem;
+}
+
+.job-description-html strong {
+  color: #333;
+  font-weight: 600;
+}
+
+/* Apply form slide-up animation */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.application-form-animated {
+  animation: slideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

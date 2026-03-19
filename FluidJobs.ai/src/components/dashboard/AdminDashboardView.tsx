@@ -3,6 +3,8 @@ import axios from 'axios';
 import { Users, Briefcase, UserCheck } from 'lucide-react';
 import Loader from '../Loader';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 interface DashboardStats {
   active_jobs: number;
   active_candidates: number;
@@ -44,6 +46,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeJobs, setActiveJobs] = useState<ActiveJob[]>([]);
   const [closedJobs, setClosedJobs] = useState<ActiveJob[]>([]);
+  const [pausedJobs, setPausedJobs] = useState<ActiveJob[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
@@ -61,18 +64,11 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
   
   const normalizedRole = normalizeRole(userRole);
   
-  // Debug logging
-  console.log('AdminDashboardView - Original Role:', userRole);
-  console.log('AdminDashboardView - Normalized Role:', normalizedRole);
-  
   const isSalesRole = normalizedRole === 'Sales';
   const isInterviewerRole = normalizedRole === 'Interviewer';
-  const hideCandidatesCard = isSalesRole || isInterviewerRole; // Hide for Sales and Interviewer
+  const hideCandidatesCard = isSalesRole || isInterviewerRole;
   const canCreateJobs = ['Admin', 'Recruiter', 'Sales'].includes(normalizedRole);
   const canManageCandidates = ['Admin', 'HR', 'Recruiter'].includes(normalizedRole);
-  
-  console.log('AdminDashboardView - canCreateJobs:', canCreateJobs);
-  console.log('AdminDashboardView - canManageCandidates:', canManageCandidates);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -86,12 +82,13 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
     fetchAccounts();
     fetchActiveJobs();
     fetchClosedJobs();
+    fetchPausedJobs();
   }, [dashboardDateRange]);
 
   const fetchStats = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token');
-      let url = 'http://localhost:8000/api/jobs-enhanced/stats';
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      let url = `${API_BASE}/api/jobs-enhanced/stats`;
       if (dashboardDateRange?.start && dashboardDateRange?.end) {
         url += `?startDate=${dashboardDateRange.start}&endDate=${dashboardDateRange.end}`;
       }
@@ -110,10 +107,10 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchAccounts = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token');
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
       if (!token) return;
       
-      const response = await axios.get<Account[]>('http://localhost:8000/api/auth/my-accounts', {
+      const response = await axios.get<Account[]>(`${API_BASE}/api/auth/my-accounts`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
@@ -129,8 +126,8 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchActiveJobs = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await axios.get('http://localhost:8000/api/jobs-enhanced/active', {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const response = await axios.get(`${API_BASE}/api/jobs-enhanced/active`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       const data = response.data as { success: boolean; jobs: ActiveJob[] };
@@ -144,8 +141,8 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchClosedJobs = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await axios.get('http://localhost:8000/api/jobs-enhanced/closed', {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const response = await axios.get(`${API_BASE}/api/jobs-enhanced/closed`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       const data = response.data as { success: boolean; jobs: ActiveJob[] };
@@ -157,6 +154,21 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
     }
   };
 
+  const fetchPausedJobs = async () => {
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const response = await axios.get(`${API_BASE}/api/jobs-enhanced/paused`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      const data = response.data as { success: boolean; jobs: ActiveJob[] };
+      if (data.success) {
+        setPausedJobs(data.jobs || []);
+      }
+    } catch (error) {
+      console.error('Error fetching paused jobs:', error);
+    }
+  };
+
   if (isInitialLoading) {
     return <Loader />;
   }
@@ -164,7 +176,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
   return (
     <div className="p-8">
       {/* Stats Cards */}
-      <div className={`grid ${hideCandidatesCard ? 'grid-cols-3' : 'grid-cols-4'} gap-4 mb-8`}>
+      <div className={`grid ${hideCandidatesCard ? 'grid-cols-4' : 'grid-cols-5'} gap-4 mb-8`}>
         <div 
           onClick={() => onTabChange('accounts')}
           className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
@@ -195,6 +207,14 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             )}
           </div>
         )}
+
+        <div 
+          onClick={() => onTabChange('jobs')}
+          className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
+        >
+          <p className="text-gray-600 text-sm mb-2">Paused Jobs</p>
+          <p className="text-4xl font-semibold text-yellow-600">{pausedJobs.length}</p>
+        </div>
 
         <div 
           onClick={() => onTabChange('jobs')}

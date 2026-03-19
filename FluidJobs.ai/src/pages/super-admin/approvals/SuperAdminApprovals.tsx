@@ -38,6 +38,16 @@ const SuperAdminApprovals: React.FC = () => {
 
     const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
+    const getToken = () =>
+        localStorage.getItem('superadmin_token') ||
+        sessionStorage.getItem('fluidjobs_token') ||
+        localStorage.getItem('token') || '';
+
+    const authHeaders = () => {
+        const t = getToken();
+        return t ? { Authorization: `Bearer ${t}` } : {};
+    };
+
     // Ensure filter parameter is set in URL on initial load
     useEffect(() => {
         if (!searchParams.get('filter')) {
@@ -64,7 +74,7 @@ const SuperAdminApprovals: React.FC = () => {
         if (parts.length === 2) {
             const min = parseInt(parts[0]).toLocaleString('en-IN');
             const max = parseInt(parts[1]).toLocaleString('en-IN');
-            return `₹${min} - ₹${max}`;
+            return `INR ${min} - INR ${max}`;
         }
         return salaryRange;
     };
@@ -75,23 +85,18 @@ const SuperAdminApprovals: React.FC = () => {
             if (approvalsDateRange.start && approvalsDateRange.end) {
                 url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
             }
-            const response = await axios.get<any[]>(url);
-            console.log('📥 Pending approvals fetched:', response.data);
+            const response = await axios.get<any[]>(url, { headers: authHeaders() });
 
             // Try to fetch edit requests, but don't fail if it errors
             let mappedEdits: any[] = [];
             try {
-                const editResponse = await axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=pending`);
+                const editResponse = await axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=pending`, { headers: authHeaders() });
                 mappedEdits = editResponse.data.map(e => ({ ...e, approval_type: 'job_edit' }));
             } catch (editError) {
-                console.warn('Could not fetch edit requests:', editError);
                 // Continue without edit requests
             }
 
             const combined = [...response.data, ...mappedEdits].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-            console.log('📊 Combined pending approvals:', combined);
-            console.log('🔍 Current filter:', approvalFilter);
-            console.log('🔍 Filtered result:', filterApprovals(combined));
             setPendingApprovals(combined);
         } catch (error) {
             console.error('Error fetching approvals:', error);
@@ -104,11 +109,11 @@ const SuperAdminApprovals: React.FC = () => {
             if (approvalsDateRange.start && approvalsDateRange.end) {
                 url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
             }
-            const response = await axios.get<any[]>(url);
+            const response = await axios.get<any[]>(url, { headers: authHeaders() });
 
             let mappedEdits: any[] = [];
             try {
-                const editResponse = await axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=approved`);
+                const editResponse = await axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=approved`, { headers: authHeaders() });
                 mappedEdits = editResponse.data.map(e => ({
                     ...e,
                     approval_type: 'job_edit',
@@ -136,11 +141,11 @@ const SuperAdminApprovals: React.FC = () => {
             if (approvalsDateRange.start && approvalsDateRange.end) {
                 url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
             }
-            const response = await axios.get<any[]>(url);
+            const response = await axios.get<any[]>(url, { headers: authHeaders() });
 
             let mappedEdits: any[] = [];
             try {
-                const editResponse = await axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=rejected`);
+                const editResponse = await axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=rejected`, { headers: authHeaders() });
                 mappedEdits = editResponse.data.map(e => ({
                     ...e,
                     approval_type: 'job_edit',
@@ -164,12 +169,12 @@ const SuperAdminApprovals: React.FC = () => {
     const fetchAllApprovals = async () => {
         try {
             const [pendingRes, approvedRes, rejectedRes, pendingEdits, approvedEdits, rejectedEdits] = await Promise.all([
-                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/pending-approvals`),
-                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/approved-jobs`),
-                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/rejected-jobs`),
-                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=pending`),
-                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=approved`),
-                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=rejected`)
+                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/pending-approvals`, { headers: authHeaders() }),
+                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/approved-jobs`, { headers: authHeaders() }),
+                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/rejected-jobs`, { headers: authHeaders() }),
+                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=pending`, { headers: authHeaders() }),
+                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=approved`, { headers: authHeaders() }),
+                axios.get<any[]>(`${BACKEND_URL}/api/superadmin/edit-requests?status=rejected`, { headers: authHeaders() })
             ]);
 
             const mappedPendingEdits = pendingEdits.data.map(e => ({ ...e, approval_type: 'job_edit' }));
@@ -201,11 +206,11 @@ const SuperAdminApprovals: React.FC = () => {
     const handleApprove = async (id: number, approvalType: string = 'job') => {
         try {
             if (approvalType === 'candidate_restriction') {
-                await axios.post(`${BACKEND_URL}/api/superadmin/approve-candidate-restriction/${id}`);
+                await axios.post(`${BACKEND_URL}/api/superadmin/approve-candidate-restriction/${id}`, {}, { headers: authHeaders() });
             } else if (approvalType === 'job_edit') {
-                await axios.put(`${BACKEND_URL}/api/superadmin/edit-requests/${id}/approve`);
+                await axios.put(`${BACKEND_URL}/api/superadmin/edit-requests/${id}/approve`, {}, { headers: authHeaders() });
             } else {
-                await axios.post(`${BACKEND_URL}/api/superadmin/approve-job/${id}`);
+                await axios.post(`${BACKEND_URL}/api/superadmin/approve-job/${id}`, {}, { headers: authHeaders() });
             }
 
             fetchPendingApprovals();
@@ -220,7 +225,7 @@ const SuperAdminApprovals: React.FC = () => {
     const handleReject = async (id: number, approvalType: string = 'job') => {
         if (approvalType === 'candidate_restriction') {
             try {
-                const response = await axios.post(`${BACKEND_URL}/api/superadmin/reject-candidate-restriction/${id}`);
+                const response = await axios.post(`${BACKEND_URL}/api/superadmin/reject-candidate-restriction/${id}`, {}, { headers: authHeaders() });
                 if (response.status === 200) {
                     fetchPendingApprovals();
                     if (approvalTab === 'all') {
@@ -250,7 +255,7 @@ const SuperAdminApprovals: React.FC = () => {
             if (jobToReject.approval_type === 'candidate_restriction') {
                 const response = await axios.post(`${BACKEND_URL}/api/superadmin/reject-candidate-restriction/${jobToReject.id}`, {
                     reason: rejectionReason
-                });
+                }, { headers: authHeaders() });
 
                 if (response.status === 200) {
                     fetchPendingApprovals();
@@ -264,7 +269,7 @@ const SuperAdminApprovals: React.FC = () => {
             } else if (jobToReject.approval_type === 'job_edit') {
                 const response = await axios.put(`${BACKEND_URL}/api/superadmin/edit-requests/${jobToReject.id}/reject`, {
                     reason: rejectionReason
-                });
+                }, { headers: authHeaders() });
 
                 if (response.status === 200) {
                     fetchPendingApprovals();
@@ -278,7 +283,7 @@ const SuperAdminApprovals: React.FC = () => {
             } else {
                 const response = await axios.post(`${BACKEND_URL}/api/superadmin/reject-job/${jobToReject.id}`, {
                     reason: rejectionReason
-                });
+                }, { headers: authHeaders() });
 
                 if (response.status === 200) {
                     fetchPendingApprovals();

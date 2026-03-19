@@ -1,0 +1,3 @@
+cbc16dd6 Fix: Job dashboard navigation for SuperAdmin - detect superadmin-dashboard prefix
+3704d86c Fix: Admin Create User form to match SuperAdmin exactly
+920170ad Merge: Integrate dev branch changes - database recovery, SuperAdmin FK fixes, UI improvements

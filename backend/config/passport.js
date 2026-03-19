@@ -23,12 +23,12 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
     );
     
     if (existingAdmin.rows.length > 0) {
-      console.log('✅ Admin user found:', existingAdmin.rows[0].id);
+      console.log('✅ Admin user found:', existingAdmin.rows[0].id, 'role:', existingAdmin.rows[0].role);
       const adminUser = {
         candidate_id: existingAdmin.rows[0].id,
         email: existingAdmin.rows[0].email,
         full_name: existingAdmin.rows[0].name || name,
-        role: 'Admin'
+        role: existingAdmin.rows[0].role  // ← use actual role from DB
       };
       return done(null, adminUser);
     }
@@ -88,16 +88,16 @@ passport.serializeUser((user, done) => {
 
 passport.deserializeUser(async (obj, done) => {
   try {
-    if (obj.role === 'Admin') {
-      // Check admin table
+    if (obj.role !== 'Candidate') {
+      // Internal user — look up from users table
       const result = await pool.query('SELECT id as candidate_id, email, name, role FROM users WHERE id = $1', [obj.id]);
       if (result.rows.length > 0) {
-        done(null, { ...result.rows[0], role: 'Admin' });
+        done(null, { ...result.rows[0], full_name: result.rows[0].name });
       } else {
         done(null, false);
       }
     } else {
-      // Check candidates table
+      // Candidate
       const result = await pool.query('SELECT * FROM candidates WHERE candidate_id = $1', [obj.id]);
       if (result.rows.length > 0) {
         done(null, { ...result.rows[0], role: 'Candidate' });

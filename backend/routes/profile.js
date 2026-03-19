@@ -6,58 +6,24 @@ const { analyzeResumeForJobs } = require('../utils/resumeAnalyzer');
 const path = require('path');
 const router = express.Router();
 
-// Test endpoint
-router.get('/test', (req, res) => {
-  console.log('Profile test endpoint hit');
-  res.json({ success: true, message: 'Profile routes working' });
-});
-
-// Test upload endpoint
-router.post('/test-upload', (req, res) => {
-  console.log('Test upload hit');
-  res.json({ success: true, message: 'Test endpoint working' });
-});
-
-// Upload profile image to Google Cloud Storage
+// Upload profile image
 router.post('/upload-profile-image', authenticateToken, upload.single('profileImage'), async (req, res) => {
-  console.log('\n=== PROFILE IMAGE UPLOAD START ===');
-  console.log('File received:', req.file ? { name: req.file.originalname, size: req.file.size, type: req.file.mimetype } : 'No file');
-  console.log('User:', req.user);
-
   try {
     if (!req.file) {
-      console.log('ERROR: No file uploaded');
       return res.status(400).json({ error: 'No file uploaded' });
     }
-
     const candidateId = req.user.candidateId;
     if (!candidateId) {
-      console.log('ERROR: No candidateId in token');
       return res.status(400).json({ error: 'Invalid user token' });
     }
-
-    console.log('Saving file locally...');
-    // Save file locally
     const publicUrl = await uploadToLocal(req.file, 'profile-images');
-    console.log('File saved successfully, URL:', publicUrl);
-
-    // Save URL to database
-    console.log('Updating database with profile image URL...');
     const result = await pool.query(
       'UPDATE candidates SET profile_image_url = $1, updated_at = CURRENT_TIMESTAMP WHERE candidate_id = $2 RETURNING profile_image_url',
       [publicUrl, candidateId]
     );
-
-    console.log('Database update result:', result.rows);
-    console.log('SUCCESS: Profile image uploaded and saved');
-    console.log('=== PROFILE IMAGE UPLOAD END ===\n');
-
     res.json({ success: true, fileUrl: publicUrl });
   } catch (error) {
-    console.log('FATAL ERROR in profile image upload:');
-    console.log('Error message:', error.message);
-    console.log('Error stack:', error.stack);
-    console.log('=== PROFILE IMAGE UPLOAD END (ERROR) ===\n');
+    console.error('Profile image upload error:', error.message);
     res.status(500).json({ error: 'Upload failed', details: error.message });
   }
 });
@@ -84,136 +50,66 @@ router.post('/upload-cover-image', authenticateToken, upload.single('coverImage'
   }
 });
 
-// Upload resume to Google Cloud Storage
+// Upload resume
 router.post('/upload-resume', authenticateToken, upload.single('resume'), async (req, res) => {
-  console.log('\n=== RESUME UPLOAD START ===');
-  console.log('File received:', req.file ? { name: req.file.originalname, size: req.file.size, type: req.file.mimetype } : 'No file');
-  console.log('User:', req.user);
-
   try {
     if (!req.file) {
-      console.log('ERROR: No file uploaded');
       return res.status(400).json({ error: 'No file uploaded' });
     }
-
     const candidateId = req.user.candidateId;
     if (!candidateId) {
-      console.log('ERROR: No candidateId in token');
       return res.status(400).json({ error: 'Invalid user token' });
     }
-
-    console.log('Saving file locally...');
-    // Save file locally
     const publicUrl = await uploadToLocal(req.file, 'resumes');
-    console.log('File saved successfully, URL:', publicUrl);
-
-    // Get current resumes
-    console.log('Getting current resumes from database...');
     const result = await pool.query('SELECT resume_files FROM candidates WHERE candidate_id = $1', [candidateId]);
     const currentResumes = result.rows[0]?.resume_files || [];
-    console.log('Current resumes:', currentResumes);
-
     const newResume = {
       id: Date.now().toString(),
       name: req.file.originalname,
       url: publicUrl,
       uploadedAt: new Date().toISOString()
     };
-
     const updatedResumes = [...currentResumes, newResume];
-    console.log('Updated resumes array:', updatedResumes);
-
-    console.log('Updating database with new resume...');
     await pool.query(
       'UPDATE candidates SET resume_files = $1, updated_at = CURRENT_TIMESTAMP WHERE candidate_id = $2',
       [JSON.stringify(updatedResumes), candidateId]
     );
-
-    console.log('SUCCESS: Resume uploaded and saved');
-
-    // Analyze resume and match with jobs
-    console.log('\n=== STARTING RESUME ANALYSIS ===');
+    // Analyze resume and match with jobs (non-blocking)
     try {
       const jobsResult = await pool.query("SELECT * FROM jobs_enhanced WHERE LOWER(status) IN ('published', 'active')");
       const jobs = jobsResult.rows;
-      console.log(`Found ${jobs.length} published jobs to analyze`);
-
-      if (jobs.length === 0) {
-        console.log('No jobs to analyze against');
-      } else {
+      if (jobs.length > 0) {
         const resumeFilePath = path.join(__dirname, '..', publicUrl.replace(/^\//, ''));
-        console.log('Resume file path:', resumeFilePath);
-
         const analysisResult = await analyzeResumeForJobs(resumeFilePath, jobs);
-        console.log('Resume keywords found:', analysisResult.resumeKeywords);
-        console.log(`Found ${analysisResult.matches.length} job matches`);
-
-        if (analysisResult.matches.length > 0) {
-          // Store ALL matches in database
-          for (const match of analysisResult.matches) {
-            console.log(`Saving match: Job ${match.jobId} - ${match.score}%`);
-            await pool.query(
-              'INSERT INTO job_matches (candidate_id, job_id, match_score, matched_keywords) VALUES ($1, $2, $3, $4) ON CONFLICT (candidate_id, job_id) DO UPDATE SET match_score = $3, matched_keywords = $4',
-              [candidateId, match.jobId, match.score, JSON.stringify(match.matchedKeywords)]
-            );
-          }
-          console.log(`✅ ${analysisResult.matches.length} job matches saved to database`);
-        } else {
-          console.log('⚠️ No matches found');
+        for (const match of analysisResult.matches) {
+          await pool.query(
+            'INSERT INTO job_matches (candidate_id, job_id, match_score, matched_keywords) VALUES ($1, $2, $3, $4) ON CONFLICT (candidate_id, job_id) DO UPDATE SET match_score = $3, matched_keywords = $4',
+            [candidateId, match.jobId, match.score, JSON.stringify(match.matchedKeywords)]
+          );
         }
       }
     } catch (analysisError) {
-      console.error('❌ Resume analysis error:', analysisError);
-      console.error('Error stack:', analysisError.stack);
+      console.error('Resume analysis error:', analysisError.message);
     }
-    console.log('=== RESUME ANALYSIS COMPLETE ===\n');
-
-    console.log('=== RESUME UPLOAD END ===\n');
-
     res.json({ success: true, fileUrl: publicUrl, resume: newResume });
   } catch (error) {
-    console.log('FATAL ERROR in resume upload:');
-    console.log('Error message:', error.message);
-    console.log('Error stack:', error.stack);
-    console.log('=== RESUME UPLOAD END (ERROR) ===\n');
+    console.error('Resume upload error:', error.message);
     res.status(500).json({ error: 'Failed to upload resume', details: error.message });
   }
 });
 
 // Get user profile with files
 router.get('/profile', authenticateToken, async (req, res) => {
-  console.log('\n=== GET PROFILE START ===');
-  console.log('User:', req.user);
-
   try {
     const candidateId = req.user.candidateId;
-
     if (!candidateId) {
-      console.log('ERROR: No candidateId in token');
       return res.status(400).json({ error: 'Invalid user token' });
     }
-
-    console.log('Fetching profile for candidateId:', candidateId);
-    const result = await pool.query(
-      'SELECT * FROM candidates WHERE candidate_id = $1',
-      [candidateId]
-    );
-
+    const result = await pool.query('SELECT * FROM candidates WHERE candidate_id = $1', [candidateId]);
     if (result.rows.length === 0) {
-      console.log('ERROR: Profile not found in database');
       return res.status(404).json({ error: 'Profile not found' });
     }
-
     const profile = result.rows[0];
-    console.log('Profile found:', {
-      candidate_id: profile.candidate_id,
-      full_name: profile.full_name,
-      email: profile.email,
-      profile_image_url: profile.profile_image_url,
-      resume_files: profile.resume_files
-    });
-
-    // Ensure all fields have proper values (convert NULL to empty string or appropriate default)
     const responseData = {
       ...profile,
       phone: profile.phone_number || '',
@@ -229,7 +125,6 @@ router.get('/profile', authenticateToken, async (req, res) => {
       work_status: profile.work_status || '',
       resume_files: Array.isArray(profile.resume_files) ? profile.resume_files : [],
       documents: Array.isArray(profile.documents) ? profile.documents : [],
-      // Basic Details fields
       roll_no: profile.roll_no || '',
       first_name: profile.first_name || '',
       middle_name: profile.middle_name || '',
@@ -244,49 +139,28 @@ router.get('/profile', authenticateToken, async (req, res) => {
       dream_company: profile.dream_company || '',
       created_at: profile.created_at
     };
-
-    console.log('SUCCESS: Profile data retrieved');
-    console.log('=== GET PROFILE END ===\n');
-
     res.json(responseData);
   } catch (error) {
-    console.log('FATAL ERROR in get profile:');
-    console.log('Error message:', error.message);
-    console.log('Error stack:', error.stack);
-    console.log('=== GET PROFILE END (ERROR) ===\n');
+    console.error('Get profile error:', error.message);
     res.status(500).json({ error: 'Failed to get profile' });
   }
 });
 
 // Update user profile
 router.put('/profile', authenticateToken, async (req, res) => {
-  console.log('\n=== PROFILE UPDATE REQUEST START ===');
-  console.log('Auth Header:', req.headers.authorization ? 'Present' : 'Missing');
-  console.log('Authenticated User:', req.user);
-  console.log('Request Body:', req.body);
-  console.log('Timestamp:', new Date().toISOString());
-
   try {
     const candidateId = req.user.candidateId;
     const { fullName, phone, email, gender, maritalStatus, workStatus, currentCompany, noticePeriod, currentCTC, lastCompany, previousCTC, city, workMode, college, joiningDate, leavingDate } = req.body;
 
     if (!candidateId) {
-      console.log('ERROR: No candidateId in token');
       return res.status(400).json({ error: 'Invalid user token - missing candidateId' });
     }
 
-    console.log('Attempting UPDATE for candidateId:', candidateId);
-
-    // Check if candidate exists first
-    const checkResult = await pool.query('SELECT candidate_id, full_name, email FROM candidates WHERE candidate_id = $1', [candidateId]);
-    console.log('Candidate check result:', checkResult.rows);
-
+    const checkResult = await pool.query('SELECT candidate_id FROM candidates WHERE candidate_id = $1', [candidateId]);
     if (checkResult.rows.length === 0) {
-      console.log('ERROR: Candidate not found in database');
       return res.status(404).json({ error: 'Candidate not found in database' });
     }
 
-    // Convert empty strings to NULL for proper database handling
     const fullNameValue = fullName?.trim() || null;
     const phoneValue = phone?.trim() || null;
     const emailValue = email?.trim() || null;
@@ -301,59 +175,28 @@ router.put('/profile', authenticateToken, async (req, res) => {
     const collegeValue = college?.trim() || null;
     const joiningDateValue = joiningDate?.trim() || null;
     const leavingDateValue = leavingDate?.trim() || null;
-
-    // Convert CTC values to proper numeric format
     const currentCTCNumeric = currentCTC ? parseFloat(currentCTC) : null;
     const previousCTCNumeric = previousCTC ? parseFloat(previousCTC) : null;
 
-    // Perform the update with proper column names and data types
     const result = await pool.query(
       `UPDATE candidates SET 
-        full_name = $1, 
-        phone_number = $2, 
-        email = $3, 
-        gender = $4, 
-        marital_status = $5, 
-        work_status = $6, 
-        current_company = $7, 
-        notice_period = $8, 
-        current_ctc = $9, 
-        last_company = $10, 
-        previous_ctc = $11, 
-        city = $12,
-        location = $12,
-        work_mode = $13,
-        college = $14,
-        joining_date = $15,
-        leaving_date = $16, 
-        updated_at = CURRENT_TIMESTAMP 
-      WHERE candidate_id = $17 
-      RETURNING *`,
+        full_name = $1, phone_number = $2, email = $3, gender = $4, marital_status = $5, 
+        work_status = $6, current_company = $7, notice_period = $8, current_ctc = $9, 
+        last_company = $10, previous_ctc = $11, city = $12, location = $12, work_mode = $13,
+        college = $14, joining_date = $15, leaving_date = $16, updated_at = CURRENT_TIMESTAMP 
+      WHERE candidate_id = $17 RETURNING *`,
       [fullNameValue, phoneValue, emailValue, genderValue, maritalStatusValue, workStatusValue, currentCompanyValue, noticePeriodValue, currentCTCNumeric, lastCompanyValue, previousCTCNumeric, cityValue, workModeValue, collegeValue, joiningDateValue, leavingDateValue, candidateId]
     );
 
-    console.log('Update result rows:', result.rows.length);
-    console.log('Updated data:', result.rows[0]);
-
-    console.log('SUCCESS: Profile updated successfully');
-    console.log('=== PROFILE UPDATE REQUEST END ===\n');
-
     res.json({ success: true, message: 'Profile saved successfully', profile: result.rows[0] });
   } catch (error) {
-    console.log('FATAL ERROR in profile update:');
-    console.log('Error message:', error.message);
-    console.log('Error stack:', error.stack);
-    console.log('=== PROFILE UPDATE REQUEST END (ERROR) ===\n');
+    console.error('Profile update error:', error.message);
     res.status(500).json({ error: 'Failed to update profile', details: error.message });
   }
 });
 
 // Update basic details
 router.put('/basic-details', authenticateToken, async (req, res) => {
-  console.log('\n=== BASIC DETAILS UPDATE START ===');
-  console.log('User:', req.user);
-  console.log('Request Body:', req.body);
-
   try {
     const candidateId = req.user.candidateId;
     const {

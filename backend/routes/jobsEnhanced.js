@@ -3,7 +3,7 @@ const pool = require('../config/database');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { PDFParse } = require('pdf-parse');
+const pdfParse = require('pdf-parse');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
@@ -286,20 +286,17 @@ router.patch('/update-image/:id', authenticateToken, async (req, res) => {
     const jobId = req.params.id;
     const { selected_image, cover_image_id } = req.body;
 
-    console.log('📝 Update image request:', { jobId, selected_image, cover_image_id });
-
     if (!selected_image) {
       return res.status(400).json({ success: false, error: 'selected_image is required' });
     }
 
     await pool.query(
-      'UPDATE jobs_enhanced SET selected_image = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
-      [selected_image, jobId]
+      'UPDATE jobs_enhanced SET selected_image = $1, cover_image_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3',
+      [selected_image, cover_image_id || null, jobId]
     );
 
     await logAudit(req.user.id, req.user.name, 'JOB_IMAGE_UPDATED', `Updated cover image for job ID: ${jobId}`, 'job', jobId, req);
 
-    console.log('✅ Image updated successfully for job', jobId);
     res.json({ success: true, message: 'Image updated successfully' });
   } catch (error) {
     console.error('Error updating job image:', error);
@@ -315,11 +312,12 @@ router.put('/:id', authenticateToken, async (req, res) => {
     const userId = req.user.id;
     const userRole = req.user.role;
 
-    // Only Admin, SuperAdmin, and HR can directly update jobs
-    if (!['Admin', 'SuperAdmin', 'HR'].includes(userRole)) {
+    // Only Admin, SuperAdmin, HR, and Recruiter can directly update jobs
+    const roleLC = (userRole || '').toLowerCase();
+    if (!['admin', 'superadmin', 'hr', 'recruiter'].includes(roleLC)) {
       return res.status(403).json({ 
         success: false, 
-        error: 'Only Admin, SuperAdmin, or HR can directly update jobs' 
+        error: 'Only Admin, SuperAdmin, HR, or Recruiter can directly update jobs' 
       });
     }
 
@@ -358,8 +356,9 @@ router.put('/:id', authenticateToken, async (req, res) => {
         no_of_openings = COALESCE($15, no_of_openings),
         primary_recruiter_id = COALESCE($16, primary_recruiter_id),
         requirements = COALESCE($17, requirements),
+        education = COALESCE($18, education),
         updated_at = CURRENT_TIMESTAMP
-      WHERE id = $18
+      WHERE id = $19
       RETURNING id
     `, [
       changes.title || null,
@@ -379,6 +378,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
       changes.numberOfOpenings || changes.no_of_openings || null,
       changes.primaryRecruiterId || changes.primary_recruiter_id || null,
       requirementsArray.length > 0 ? requirementsArray : null,
+      changes.education || null,
       id
     ]);
 
@@ -522,7 +522,7 @@ router.get('/list', authenticateToken, async (req, res) => {
       FROM jobs_enhanced j
       LEFT JOIN accounts a ON j.account_id = a.account_id
       LEFT JOIN users ad ON j.created_by_user_id = ad.id
-      WHERE j.status NOT IN ('rejected', 'deleted')
+      WHERE j.status NOT IN ('rejected', 'deleted', 'unpublished')
     `;
 
     const params = [];
@@ -595,10 +595,9 @@ router.get('/', async (req, res) => {
         COUNT(ja.id) as attachment_count
       FROM jobs_enhanced j
       LEFT JOIN job_attachments ja ON j.id = ja.job_id
-      WHERE j.status = 'Published' OR j.status = 'active'
+      WHERE j.status ILIKE 'Published'
       GROUP BY j.id
-      ORDER BY j.created_at DESC
-      LIMIT 10;
+      ORDER BY j.created_at DESC;
     `);
 
     const jobs = result.rows.map(job => ({
@@ -663,11 +662,10 @@ router.get('/published', async (req, res) => {
         j.registration_closing_date,
         j.no_of_openings
       FROM jobs_enhanced j
-      WHERE j.status = 'Published' OR j.status = 'active'
-      ORDER BY j.created_at DESC;
+      WHERE j.status ILIKE 'Published'
     `);
 
-    const jobs = result.rows.map(job => ({
+    const jobs = await Promise.all(result.rows.map(async job => ({
       id: job.id.toString(),
       title: job.title,
       company: job.company || 'FluidJobs.ai',
@@ -680,19 +678,18 @@ router.get('/published', async (req, res) => {
       description: job.description,
       skills: Array.isArray(job.skills) ? job.skills : [],
       postedDate: new Date(job.created_at).toLocaleDateString(),
-      // Additional fields from job creation form
       modeOfJob: job.mode_of_job,
       noOfOpenings: job.no_of_openings,
       minExperience: job.min_experience,
       maxExperience: job.max_experience,
       experienceRange: job.min_experience && job.max_experience ? `${job.min_experience}-${job.max_experience} years` : null,
-      selectedImage: job.selected_image,
+      selectedImage: await getFreshImageUrl(job.selected_image),
       showSalaryToCandidate: job.show_salary_to_candidate,
       registrationOpeningDate: job.registration_opening_date,
       registrationClosingDate: job.registration_closing_date,
       minSalary: job.min_salary,
       maxSalary: job.max_salary
-    }));
+    })));
 
     res.json({ success: true, jobs });
   } catch (error) {
@@ -714,7 +711,7 @@ router.get('/active', authenticateToken, async (req, res) => {
         j.status,
         j.created_at
       FROM jobs_enhanced j
-      WHERE (j.status = 'Published' OR j.status = 'active')
+      WHERE (j.status ILIKE 'published' OR j.status ILIKE 'active')
     `;
 
     const params = [];
@@ -751,6 +748,31 @@ router.get('/account-used-images', async (req, res) => {
   }
 });
 
+// Get paused jobs for admin dashboard
+router.get('/paused', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.adminId || req.user.id;
+    const isSuperAdmin = ['superadmin', 'SuperAdmin'].includes(req.user.role);
+
+    let query = `
+      SELECT j.id, j.title, j.status, j.created_at, j.status_reason
+      FROM jobs_enhanced j
+      WHERE j.status ILIKE 'paused'
+    `;
+    const params = [];
+    if (!isSuperAdmin) {
+      query += ` AND j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1)`;
+      params.push(userId);
+    }
+    query += ` ORDER BY j.created_at DESC`;
+    const result = await pool.query(query, params);
+    res.json({ success: true, jobs: result.rows });
+  } catch (error) {
+    console.error('Error fetching paused jobs:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Get closed jobs for admin dashboard
 router.get('/closed', authenticateToken, async (req, res) => {
   try {
@@ -765,7 +787,7 @@ router.get('/closed', authenticateToken, async (req, res) => {
         j.created_at,
         j.unpublish_reason
       FROM jobs_enhanced j
-      WHERE j.status IN ('closed', 'unpublished', 'rejected')
+      WHERE j.status IN ('closed', 'unpublished', 'rejected', 'Closed')
     `;
 
     const params = [];
@@ -796,7 +818,7 @@ router.get('/check-title', async (req, res) => {
       return res.status(400).json({ error: 'Title is required' });
     }
 
-    let query = 'SELECT id, title FROM jobs_enhanced WHERE LOWER(title) = LOWER($1)';
+    let query = 'SELECT id, title FROM jobs_enhanced WHERE LOWER(TRIM(title)) = LOWER(TRIM($1))';
     const params = [title];
 
     if (exclude_job_id) {
@@ -807,6 +829,7 @@ router.get('/check-title', async (req, res) => {
     const result = await pool.query(query, params);
     
     res.json({
+      success: true,
       exists: result.rows.length > 0,
       jobs: result.rows
     });
@@ -828,10 +851,116 @@ router.get('/:id/activity', async (req, res) => {
       WHERE jal.job_id = $1
       ORDER BY jal.created_at DESC
     `, [id]);
+
+    // Map to camelCase for frontend
+    const activity = result.rows.map(r => ({
+      id: r.id,
+      action: r.action,
+      performedBy: r.performed_by_name || 'System',
+      reason: r.reason,
+      createdAt: r.created_at,
+    }));
     
-    res.json({ success: true, activities: result.rows });
+    res.json({ success: true, activity });
   } catch (error) {
     console.error('Error fetching job activity:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── PATCH /:id/status — Pause, Close, or Reactivate a job ────────────────────
+router.patch('/:id/status', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, reason } = req.body;
+    const userId = req.user?.id || req.user?.adminId;
+    const userRole = (req.user?.role || '').toLowerCase();
+
+    // Only admin, superadmin, hr can change status
+    const allowed = ['admin', 'superadmin', 'hr'];
+    if (!allowed.includes(userRole)) {
+      return res.status(403).json({ success: false, error: 'Only Admin, SuperAdmin, or HR can change job status.' });
+    }
+
+    if (!status) {
+      return res.status(400).json({ success: false, error: 'status is required' });
+    }
+
+    // Validate allowed transitions
+    const jobRes = await pool.query(`SELECT status FROM jobs_enhanced WHERE id = $1`, [id]);
+    if (jobRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+
+    const currentStatus = (jobRes.rows[0].status || '').toLowerCase();
+    const newStatus = status.toLowerCase();
+
+    // Closed jobs cannot be changed
+    if (currentStatus === 'closed') {
+      return res.status(400).json({ success: false, error: 'Closed jobs cannot be reactivated or changed.' });
+    }
+
+    // Determine the canonical stored status value
+    // We store: 'Published' (active/visible), 'Paused', 'Closed'
+    let storedStatus;
+    let actionLabel;
+    if (newStatus === 'active' || newStatus === 'published') {
+      storedStatus = 'Published';
+      actionLabel = 'Re-activated';
+    } else if (newStatus === 'paused') {
+      storedStatus = 'Paused';
+      actionLabel = 'Paused';
+    } else if (newStatus === 'closed') {
+      storedStatus = 'Closed';
+      actionLabel = 'Closed';
+    } else {
+      return res.status(400).json({ success: false, error: `Invalid status: ${status}` });
+    }
+
+    // Require reason for pause and close
+    if ((storedStatus === 'Paused' || storedStatus === 'Closed') && !reason?.trim()) {
+      return res.status(400).json({ success: false, error: 'A reason is required when pausing or closing a job.' });
+    }
+
+    // Update the job status
+    await pool.query(
+      `UPDATE jobs_enhanced
+       SET status = $1,
+           status_reason = $2,
+           status_updated_at = NOW(),
+           status_updated_by = $3
+       WHERE id = $4`,
+      [storedStatus, reason || null, userId, id]
+    );
+
+    // Log to job_activity_log
+    await pool.query(
+      `INSERT INTO job_activity_log (job_id, action, performed_by, reason, created_at)
+       VALUES ($1, $2, $3, $4, NOW())`,
+      [id, actionLabel, userId, reason || null]
+    );
+
+    res.json({ success: true, status: storedStatus, message: `Job ${actionLabel.toLowerCase()} successfully.` });
+  } catch (error) {
+    console.error('[status] Error:', error.message, error.stack);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── GET /:id/active-candidates-count — Count candidates in active pipeline stages ──
+router.get('/:id/active-candidates-count', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      `SELECT COUNT(*) as count
+       FROM candidate_pipeline_stages
+       WHERE job_id = $1
+         AND current_stage NOT IN ('Rejected', 'Dropped', 'No Show', 'Joined', 'Selected')`,
+      [id]
+    );
+    res.json({ success: true, count: parseInt(result.rows[0]?.count) || 0 });
+  } catch (error) {
+    console.error('[active-candidates-count] Error:', error.message);
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -841,20 +970,23 @@ router.patch('/update-stages/:id', authenticateToken, async (req, res) => {
   try {
     const jobId = req.params.id;
     // Accept both 'stages' and 'interview_stages' for compatibility
-    const stages = req.body.stages || req.body.interview_stages;
+    const rawStages = req.body.stages || req.body.interview_stages;
 
-    console.log('📝 Update stages request:', { jobId, stages, bodyKeys: Object.keys(req.body) });
+    console.log('📝 Update stages request:', { jobId, rawStages, bodyKeys: Object.keys(req.body) });
 
-    if (!stages || !Array.isArray(stages)) {
-      console.log('❌ Invalid stages:', { stages, isArray: Array.isArray(stages) });
+    if (!rawStages || !Array.isArray(rawStages)) {
+      console.log('❌ Invalid stages:', { rawStages, isArray: Array.isArray(rawStages) });
       return res.status(400).json({ error: 'Stages array is required' });
     }
+
+    // Normalize: accept both plain strings and {name, ...} objects
+    const stages = rawStages.map(s => (typeof s === 'string' ? s : (s.name || String(s)))).filter(Boolean);
 
     // interview_stages is a PostgreSQL ARRAY type, not JSONB
     // Convert to PostgreSQL array format
     await pool.query(
-      'UPDATE jobs_enhanced SET interview_stages = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
-      [stages, jobId]  // pg library handles array conversion automatically
+      `UPDATE jobs_enhanced SET interview_stages = $1, hiring_process = $2::jsonb, updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
+      [stages, JSON.stringify(stages.map((name, i) => ({ id: `stage_${i}`, name, type: 'standard', order: i + 1, isMandatory: false, remarksRequired: false }))), jobId]
     );
 
     await logAudit(req.user.id, req.user.name, 'JOB_STAGES_UPDATED', `Updated stages for job ID: ${jobId}`, 'job', jobId, req);
@@ -864,6 +996,25 @@ router.patch('/update-stages/:id', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Error updating job stages:', error);
     res.status(500).json({ error: 'Failed to update job stages' });
+  }
+});
+
+// ── PATCH /update-team-assignments/:id — Save team assignments for a job ──────
+router.patch('/update-team-assignments/:id', authenticateToken, async (req, res) => {
+  try {
+    const jobId = req.params.id;
+    const { team_assignments } = req.body;
+    if (!team_assignments || typeof team_assignments !== 'object') {
+      return res.status(400).json({ error: 'team_assignments object is required' });
+    }
+    await pool.query(
+      `UPDATE jobs_enhanced SET team_assignments = $1::jsonb, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+      [JSON.stringify(team_assignments), jobId]
+    );
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error updating team assignments:', error);
+    res.status(500).json({ error: 'Failed to update team assignments' });
   }
 });
 
@@ -947,7 +1098,29 @@ router.get('/:id', async (req, res) => {
       show_salary_to_candidate: job.show_salary_to_candidate,
       no_of_openings: job.no_of_openings,
       requirements: job.requirements,
-      status: job.status
+      status: job.status,
+      status_reason: job.status_reason || null,
+      team_assignments: job.team_assignments || {},
+      assigned_recruiters: job.assigned_recruiters || [],
+      cover_image_id: job.cover_image_id || null,
+      account_id: job.account_id || null,
+      // Resolve interview_stages: prefer TEXT[] column, fall back to hiring_process JSONB
+      interview_stages: (() => {
+        if (Array.isArray(job.interview_stages) && job.interview_stages.length > 0) {
+          return job.interview_stages;
+        }
+        if (Array.isArray(job.hiring_process) && job.hiring_process.length > 0) {
+          return job.hiring_process.map(s => (typeof s === 'string' ? s : s.name)).filter(Boolean);
+        }
+        return [];
+      })(),
+      hiring_process: job.hiring_process || null,
+      stages: (() => {
+        const src = (Array.isArray(job.interview_stages) && job.interview_stages.length > 0)
+          ? job.interview_stages
+          : (Array.isArray(job.hiring_process) ? job.hiring_process.map(s => (typeof s === 'string' ? s : s.name)) : []);
+        return src.filter(Boolean).map(s => ({ name: s }));
+      })()
     });
   } catch (error) {
     console.error('Error fetching job:', error);
@@ -1068,9 +1241,9 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
       return res.status(400).json({ success: false, error: 'No file uploaded' });
     }
 
-    // Extract text from PDF using pdf-parse v2 API
-    const parser = new PDFParse({ data: fs.readFileSync(req.file.path) });
-    const pdfData = await parser.getText();
+    // Extract text from PDF using pdf-parse (default export)
+    const fileBuffer = fs.readFileSync(req.file.path);
+    const pdfData = await pdfParse(fileBuffer);
     const extractedText = pdfData.text;
 
     console.log('📄 Extracted text length:', extractedText.length);
@@ -1085,7 +1258,8 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+    // Use gemini-1.5-flash (gemini-pro is deprecated)
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
     const prompt = `You are a professional HR assistant. Convert the following job description text into a well-formatted, professional job description. 
 
@@ -1100,7 +1274,14 @@ ${extractedText}
 
 Provide only the formatted job description without any additional commentary.`;
 
-    const result = await model.generateContent(prompt);
+    // Wrap Gemini call with a 30-second timeout to prevent the browser message channel from closing
+    const GEMINI_TIMEOUT_MS = 30000;
+    const geminiPromise = model.generateContent(prompt);
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Gemini API timeout after 30 seconds')), GEMINI_TIMEOUT_MS)
+    );
+
+    const result = await Promise.race([geminiPromise, timeoutPromise]);
     const response = await result.response;
     const generatedDescription = response.text();
 
@@ -1228,6 +1409,12 @@ router.post('/create', async (req, res) => {
     const locationsArray = Array.isArray(jobData.locations) ? jobData.locations : [jobData.locations];
     const skillsArray = Array.isArray(jobData.skills) ? jobData.skills : [jobData.skills];
 
+    // Normalize interview_stages to plain string array
+    const rawStagesInput = jobData.interview_stages || jobData.hiring_process || [];
+    const interviewStagesArray = Array.isArray(rawStagesInput)
+      ? rawStagesInput.map(s => (typeof s === 'string' ? s : s.name)).filter(Boolean)
+      : [];
+
     const result = await pool.query(`
       INSERT INTO jobs_enhanced (
         title, company, location, description, requirements,
@@ -1235,11 +1422,12 @@ router.post('/create', async (req, res) => {
         posted_date, created_at, account_id, created_by_user_id,
         job_domain, mode_of_job, min_experience, max_experience,
         min_salary, max_salary, show_salary_to_candidate, skills, locations,
-        selected_image, jd_attachment_name, registration_opening_date, registration_closing_date
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+        selected_image, cover_image_id, jd_attachment_name, registration_opening_date, registration_closing_date,
+        education, interview_stages, hiring_process
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
       RETURNING id;
     `, [
-      jobData.job_title,
+      jobData.job_title ? jobData.job_title.trim() : jobData.job_title,
       'FluidJobs.ai',
       locationsArray.join(', '),
       jobData.job_description,
@@ -1260,9 +1448,13 @@ router.post('/create', async (req, res) => {
       skillsArray,
       locationsArray,
       jobData.selected_image,
+      jobData.cover_image_id || null,
       jobData.jd_attachment_name,
       jobData.registration_opening_date,
-      jobData.registration_closing_date
+      jobData.registration_closing_date,
+      jobData.education || null,
+      interviewStagesArray,
+      JSON.stringify(rawStagesInput)
     ]);
 
     // Update account last activity

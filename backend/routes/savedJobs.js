@@ -7,10 +7,6 @@ const router = express.Router();
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const candidateId = req.user.candidateId;
-    
-    console.log('=== GET SAVED JOBS ===');
-    console.log('Candidate ID:', candidateId);
-    
     const result = await pool.query(`
       SELECT 
         sj.saved_job_id,
@@ -32,8 +28,6 @@ router.get('/', authenticateToken, async (req, res) => {
       WHERE sj.candidate_id = $1 AND (j.status = 'Published' OR j.status = 'active')
       ORDER BY sj.saved_at DESC
     `, [candidateId]);
-    
-    console.log('Found saved jobs:', result.rows.length);
     res.json({ success: true, savedJobs: result.rows });
   } catch (error) {
     console.error('Error fetching saved jobs:', error);
@@ -47,45 +41,24 @@ router.post('/', authenticateToken, async (req, res) => {
     const candidateId = req.user.candidateId;
     const { job_id, jobId } = req.body;
     const finalJobId = job_id || jobId;
-    
-    console.log('=== BACKEND SAVE JOB ===');
-    console.log('Candidate ID:', candidateId);
-    console.log('Job ID from request:', { job_id, jobId, finalJobId });
-    
     if (!finalJobId) {
-      console.error('No job ID provided');
       return res.status(400).json({ success: false, error: 'Job ID is required' });
     }
-    
-    // Check if job exists
-    const jobCheck = await pool.query(
-      'SELECT id FROM jobs_enhanced WHERE id = $1',
-      [finalJobId]
-    );
-    
+    const jobCheck = await pool.query('SELECT id FROM jobs_enhanced WHERE id = $1', [finalJobId]);
     if (jobCheck.rows.length === 0) {
-      console.error('Job not found:', finalJobId);
       return res.status(404).json({ success: false, error: 'Job not found' });
     }
-    
-    // Check if job is already saved
     const existingResult = await pool.query(
       'SELECT saved_job_id FROM saved_jobs WHERE candidate_id = $1 AND job_id = $2',
       [candidateId, finalJobId]
     );
-    
     if (existingResult.rows.length > 0) {
-      console.log('Job already saved');
       return res.status(400).json({ success: false, error: 'Job already saved' });
     }
-    
-    // Save the job
     const result = await pool.query(
       'INSERT INTO saved_jobs (candidate_id, job_id, saved_at) VALUES ($1, $2, CURRENT_TIMESTAMP) RETURNING saved_job_id',
       [candidateId, finalJobId]
     );
-    
-    console.log('Job saved successfully:', result.rows[0]);
     res.json({ success: true, message: 'Job saved successfully', savedJobId: result.rows[0].saved_job_id });
   } catch (error) {
     console.error('Error saving job:', error);

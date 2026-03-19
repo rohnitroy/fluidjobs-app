@@ -53,22 +53,31 @@ const DesktopLoginPage: React.FC = () => {
       
       const savedUser = authService.getCurrentUser();
       const finalRole = savedUser?.role || 'Candidate';
-
-      if (finalRole === 'Admin') {
-        navigate('/company-dashboard');
-      } else {
-        const urlParams = new URLSearchParams(window.location.search);
-        const returnTo = urlParams.get('returnTo');
-        const jobId = urlParams.get('jobId');
-
-        if (returnTo) {
-          navigate(returnTo);
-        } else if (jobId) {
-          navigate(`/careers/${jobId}`);
+      // Cast to string to handle all possible role values from the server
+      const roleStr = String(finalRole);
+        if (roleStr === 'Admin' || roleStr === 'SuperAdmin') {
+          navigate('/company-dashboard');
+        } else if (roleStr === 'Recruiter') {
+          navigate('/recruiter-dashboard');
+        } else if (roleStr === 'HR') {
+          navigate('/hr-dashboard');
+        } else if (roleStr === 'Sales') {
+          navigate('/sales-dashboard');
+        } else if (roleStr === 'Interviewer') {
+          navigate('/interviewer-dashboard');
         } else {
-          navigate('/candidate-dashboard');
+          // User is not an internal platform user — candidate dashboard is disabled
+          const urlParams = new URLSearchParams(window.location.search);
+          const returnTo = urlParams.get('returnTo');
+          const jobId = urlParams.get('jobId');
+          if (returnTo) {
+            navigate(returnTo);
+          } else if (jobId) {
+            navigate(`/careers/${jobId}`);
+          } else {
+            navigate('/access-restricted');
+          }
         }
-      }
     } catch (error: any) {
       setError(error.message);
     }

@@ -1,8 +1,19 @@
-import React, { useState } from 'react'
+import React, { useState, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import CustomSelect from './CustomSelect'
 import { jobService } from '../../services/jobService'
 import './ApplicationForm.css'
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
+interface RejectionWarning {
+  candidateName: string;
+  email: string;
+  phone: string;
+  rejectedAt: string;
+  remainingDays: number;
+  message: string;
+}
 
 interface ApplicationFormProps {
   onClose: () => void
@@ -12,6 +23,7 @@ interface ApplicationFormProps {
 const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApplication = false }) => {
   const { id: routeJobId } = useParams()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [rejectionWarning, setRejectionWarning] = useState<RejectionWarning | null>(null)
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
@@ -46,8 +58,42 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     }
   }
 
+  const checkRejectionStatus = useCallback(async (email: string, phone: string) => {
+    if (!routeJobId || isGeneralApplication) return;
+    if (!email && !phone) return;
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/job-applications/check-rejected`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: routeJobId, email, phone })
+      });
+      const data = await res.json();
+      if (data.isRejected) {
+        setRejectionWarning(data);
+      } else {
+        setRejectionWarning(null);
+      }
+    } catch {
+      // Fail silently — don't block the form
+    }
+  }, [routeJobId, isGeneralApplication]);
+
+  const handleEmailBlur = () => {
+    checkRejectionStatus(formData.email, formData.phone);
+  };
+
+  const handlePhoneBlur = () => {
+    checkRejectionStatus(formData.email, formData.phone);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (rejectionWarning) {
+      alert(`Cannot submit: ${rejectionWarning.message}`)
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -94,6 +140,31 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
 
   return (
     <div className="application-form-container">
+      {/* Rejection warning banner */}
+      {rejectionWarning && (
+        <div style={{
+          background: '#fef2f2',
+          border: '1px solid #fca5a5',
+          borderRadius: '8px',
+          padding: '12px 16px',
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '10px'
+        }}>
+          <span style={{ fontSize: '18px', flexShrink: 0 }}>⚠️</span>
+          <div>
+            <p style={{ fontWeight: 600, color: '#dc2626', margin: '0 0 4px 0', fontSize: '14px' }}>
+              Candidate Previously Rejected
+            </p>
+            <p style={{ color: '#7f1d1d', margin: 0, fontSize: '13px', lineHeight: '1.5' }}>
+              <strong>{rejectionWarning.candidateName}</strong> ({rejectionWarning.email || rejectionWarning.phone}) was rejected for this position and is in a 6-month cooldown period.
+              <br />
+              <strong>{rejectionWarning.remainingDays} day(s)</strong> remaining before re-application is allowed.
+            </p>
+          </div>
+        </div>
+      )}
       <form className="application-form" onSubmit={handleSubmit}>
         <div className="form-section">
           <h3 className="form-section-title">1. Personal Information</h3>
@@ -118,6 +189,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
+                onBlur={handlePhoneBlur}
                 required
                 placeholder="Enter your phone number"
               />
@@ -130,6 +202,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
+                onBlur={handleEmailBlur}
                 required
                 placeholder="Enter your email"
               />
@@ -263,7 +336,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
 
             {formData.currentlyWorking === 'no' && (
               <>
-                <div className="form-group">
+                <div className="form-group form-group-full">
                   <label htmlFor="lastCompany">What is the name of your last company or organisation? *</label>
                   <input
                     type="text"
@@ -275,7 +348,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                     placeholder="Enter your last company name"
                   />
                 </div>
-                <div className="form-group">
+                <div className="form-group form-group-full">
                   <label htmlFor="joiningDate">Earliest Date by which you can join Fluid.Live? (if you are selected through interview process) *</label>
                   <input
                     type="date"
@@ -363,7 +436,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
           <button type="button" className="cancel-button" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </button>
-          <button type="submit" className="submit-button" disabled={isSubmitting}>
+          <button type="submit" className="submit-button" disabled={isSubmitting || !!rejectionWarning}>
             {isSubmitting ? 'Submitting...' : 'Submit Application'}
           </button>
         </div>

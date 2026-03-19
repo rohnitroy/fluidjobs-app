@@ -59,24 +59,13 @@ export class CandidateService {
 
   // Helper to map DB candidate to Candidate interface
   private static mapDbCandidateToCandidate(dbCandidate: any): Candidate {
-    // Generate a random stage for demonstration (in production, this would come from job_applications or interview_stages table)
-    const stages = [
-      InterviewStage.APPLIED,
-      InterviewStage.CV_SHORTLIST,
-      InterviewStage.HM_REVIEW,
-      InterviewStage.ASSIGNMENT,
-      InterviewStage.L1_TECHNICAL,
-      InterviewStage.L2_TECHNICAL,
-      InterviewStage.HR_ROUND,
-      InterviewStage.SELECTED
-    ];
-    // Use stored stage if available, otherwise random
-    const currentStage = dbCandidate.current_stage || stages[Math.floor(Math.random() * stages.length)];
+    // Use stored stage if available, default to 'Applied' for new/untracked candidates
+    const currentStage = dbCandidate.current_stage || dbCandidate.stage || InterviewStage.APPLIED;
 
     return {
       // Required fields
-      id: dbCandidate.candidate_id || `candidate_${Date.now()}_${Math.random()}`,
-      jobId: 'default-job-1', // In production, this would come from job_applications table
+      id: dbCandidate.candidate_id || `candidate_${Date.now()}`,
+      jobId: dbCandidate.job_id || 'default-job-1',
       name: dbCandidate.full_name || 'Unknown Candidate',
       email: dbCandidate.email || '',
       phone: dbCandidate.phone_number || '',
@@ -105,8 +94,8 @@ export class CandidateService {
       isRestricted: false,
 
       // CV Tracking
-      cvStatusRecruiter: Math.random() > 0.5 ? 'Shortlisted' : 'Pending',
-      cvStatusHM: Math.random() > 0.7 ? 'Shortlisted' : 'Pending',
+      cvStatusRecruiter: dbCandidate.cv_status_recruiter || 'Pending',
+      cvStatusHM: dbCandidate.cv_status_hm || 'Pending',
 
       // Interview Levels (initialize with default values)
       interviews: {
@@ -141,7 +130,7 @@ export class CandidateService {
       modeOfJob: dbCandidate.mode_of_job,
       joiningDate: dbCandidate.joining_date,
       maritalStatus: dbCandidate.marital_status,
-      resumeScore: dbCandidate.resume_score || Math.floor(Math.random() * 40) + 60, // Random score for demo
+      resumeScore: dbCandidate.resume_score || 0,
       skills: [], // Would be populated from a separate skills table in production
 
       // Permissions (will be added by the caller if user context is available)
@@ -150,7 +139,7 @@ export class CandidateService {
         canEdit: true,
         canMove: true,
         canRestrict: true,
-        allowedStages: stages
+        allowedStages: Object.values(InterviewStage) as string[]
       }
     };
   }
@@ -186,11 +175,11 @@ export class CandidateService {
         // Transform database applications to match our Candidate interface
         const transformedCandidates = data.applications.map((app: any, index: number) => {
           // ── Status → Pipeline Stage Mapping ──────────────────────────────────
-          // The DB stores job_applications.status as a string. We must map it to
-          // the correct InterviewStage. New applications always start at APPLIED.
+          // The DB admin/list returns `stage` (from candidate_pipeline_stages).
+          // Fall back to `status` for legacy compatibility.
           let currentStage: InterviewStage;
 
-          const rawStatus = (app.status || '').toLowerCase().trim();
+          const rawStatus = (app.stage || app.status || '').toLowerCase().trim();
 
           // 1. Exact match against known InterviewStage values
           const knownStage = Object.values(InterviewStage).find(
@@ -211,7 +200,7 @@ export class CandidateService {
             currentStage = InterviewStage.APPLIED;
           } else {
             // Unknown status: default to APPLIED rather than randomising
-            console.warn(`[CandidateService] Unknown application status "${app.status}" — defaulting to APPLIED`);
+            console.warn(`[CandidateService] Unknown application status "${app.stage || app.status}" — defaulting to APPLIED`);
             currentStage = InterviewStage.APPLIED;
           }
 
@@ -324,7 +313,7 @@ export class CandidateService {
             comments: [],
             skills: [],
             isOnHold: s.current_stage === 'On Hold',
-            resumeScore: Math.floor(Math.random() * 30) + 70,
+            resumeScore: s.resume_score || 0,
           }));
         }
       }
@@ -349,27 +338,41 @@ export class CandidateService {
   }
 
   // Update candidate pipeline stage for a specific job (persists to DB)
-  static async updateJobCandidateStage(jobId: string, candidateId: string, newStage: string, reason?: string): Promise<boolean> {
+  static async updateJobCandidateStage(
+    jobId: string,
+    candidateId: string,
+    newStage: string,
+    reason?: string,
+    assignmentScore?: number | null,
+    assignees?: string[]
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       const user = this.getCurrentUser();
+      const body: any = {
+        jobId: parseInt(jobId),
+        candidateId,
+        newStage,
+        reason: reason || 'Stage updated via pipeline board',
+        updatedBy: user?.name || user?.email || 'Admin',
+      };
+      if (assignmentScore !== undefined && assignmentScore !== null) body.assignmentScore = assignmentScore;
+      if (assignees && assignees.length > 0) body.assignees = assignees;
+
       const response = await fetch(`${this.baseUrl}/api/pipeline-stages/update`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.getAuthToken()}`
-        },
-        body: JSON.stringify({
-          jobId: parseInt(jobId),
-          candidateId,
-          newStage,
-          reason: reason || 'Stage updated via pipeline board',
-          updatedBy: user?.name || user?.email || 'Admin'
-        })
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.getAuthToken()}` },
+        body: JSON.stringify(body),
       });
-      return response.ok;
+
+      if (response.status === 403) {
+        const data = await response.json().catch(() => ({}));
+        return { success: false, error: data.error || 'You do not have permission to move candidates to this stage.' };
+      }
+
+      return { success: response.ok };
     } catch (error) {
       console.error('Error updating job candidate stage:', error);
-      return false;
+      return { success: false, error: 'Network error. Please try again.' };
     }
   }
 

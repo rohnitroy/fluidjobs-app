@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowLeft, Download, Mail, Phone, Linkedin, FileText, UserMinus, MapPin, Calendar, Building, DollarSign, User, Clock, Briefcase, Check, X, AlertCircle, MessageSquare, XCircle, Eye } from 'lucide-react';
+import { ArrowLeft, Download, Mail, Phone, Linkedin, FileText, MapPin, Calendar, Building, DollarSign, User, Clock, Briefcase, Check, X, AlertCircle, MessageSquare, XCircle } from 'lucide-react';
 import { Candidate, InterviewStage, CandidateStatus } from './types';
 import { CandidateService } from '../../services/candidateService';
 import { ValidationService } from '../../services';
+import { StageJumpModal } from './StageJumpModals';
 
 import { AuditAction, AuditLogEntry } from '../../services/auditService';
 import jsPDF from 'jspdf';
@@ -15,9 +16,11 @@ interface CandidateProfileProps {
   onStageUpdate?: (candidateId: string, newStage: string) => void;
   onCandidateUpdate?: (updatedCandidate: Candidate) => void;
   onDirtyChange?: (isDirty: boolean) => void;
+  jobId?: string;
+  jobStages?: { name: string; order?: number }[];
 }
 
-const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, onStageUpdate, onCandidateUpdate, onDirtyChange }) => {
+const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, onStageUpdate, onCandidateUpdate, onDirtyChange, jobId, jobStages }) => {
   const [showMoveModal, setShowMoveModal] = React.useState(false);
   const [isEditing, setIsEditing] = React.useState(false);
   const [editedCandidate, setEditedCandidate] = React.useState<Candidate>(candidate);
@@ -26,9 +29,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   const [showSaveModal, setShowSaveModal] = React.useState(false);
   const [showSuccessModal, setShowSuccessModal] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
-  // Feedback modal for Hiring Timeline "Move to Next Stage"
-  const [showTimelineFeedbackModal, setShowTimelineFeedbackModal] = React.useState(false);
-  const [timelineFeedbackText, setTimelineFeedbackText] = React.useState('');
+  // Stage jump modal state (mirrors pipeline board)
+  const [showStageJumpModal, setShowStageJumpModal] = React.useState(false);
+  const [jumpTargetStage, setJumpTargetStage] = React.useState<string | null>(null);
+  const [jumpFeedback, setJumpFeedback] = React.useState('');
   const [isMovingStage, setIsMovingStage] = React.useState(false);
 
   React.useEffect(() => {
@@ -197,20 +201,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     }));
   };
 
-  // Define the stage progression using the unified enum
-  const BOARD_STAGES: string[] = [
-    InterviewStage.APPLIED,
-    InterviewStage.SCREENING,
-    InterviewStage.CV_SHORTLIST,
-    InterviewStage.HM_REVIEW,
-    InterviewStage.ASSIGNMENT,
-    InterviewStage.ASSIGNMENT_RESULT,
-    InterviewStage.L1_TECHNICAL,
-    InterviewStage.L2_TECHNICAL,
-    InterviewStage.L3_TECHNICAL,
-    InterviewStage.L4_TECHNICAL,
-    InterviewStage.HR_ROUND,
-    InterviewStage.MANAGEMENT_ROUND,
+  // Define the stage progression — use job's custom stages when available
+  const FIXED_TERMINAL = [
     InterviewStage.SELECTED,
     InterviewStage.JOINED,
     InterviewStage.REJECTED,
@@ -218,6 +210,42 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     InterviewStage.NO_SHOW,
     InterviewStage.ON_HOLD
   ];
+
+  const BOARD_STAGES: string[] = React.useMemo(() => {
+    if (jobStages && jobStages.length > 0) {
+      const middle = jobStages.map(s => s.name);
+      return [
+        InterviewStage.APPLIED,
+        ...middle,
+        InterviewStage.SELECTED,
+        InterviewStage.JOINED,
+        InterviewStage.REJECTED,
+        InterviewStage.DROPPED,
+        InterviewStage.NO_SHOW,
+        InterviewStage.ON_HOLD
+      ].filter((v, i, a) => a.indexOf(v) === i);
+    }
+    return [
+      InterviewStage.APPLIED,
+      InterviewStage.SCREENING,
+      InterviewStage.CV_SHORTLIST,
+      InterviewStage.HM_REVIEW,
+      InterviewStage.ASSIGNMENT,
+      InterviewStage.ASSIGNMENT_RESULT,
+      InterviewStage.L1_TECHNICAL,
+      InterviewStage.L2_TECHNICAL,
+      InterviewStage.L3_TECHNICAL,
+      InterviewStage.L4_TECHNICAL,
+      InterviewStage.HR_ROUND,
+      InterviewStage.MANAGEMENT_ROUND,
+      InterviewStage.SELECTED,
+      InterviewStage.JOINED,
+      InterviewStage.REJECTED,
+      InterviewStage.DROPPED,
+      InterviewStage.NO_SHOW,
+      InterviewStage.ON_HOLD
+    ];
+  }, [jobStages]);
 
   // Terminal outcomes
   const TERMINAL_OUTCOMES: string[] = [
@@ -303,45 +331,39 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     };
   };
 
-  // Helper function: Generate mock stage history
-  const generateMockStageHistory = () => {
-    const currentStageIndex = BOARD_STAGES.indexOf(candidate.currentStage);
-    const history = [];
+  // Build real stage history from candidate.stageHistory (DB-loaded JSONB array)
+  const buildRealStageHistory = () => {
+    const history: { stage: string; movedBy: string; timestamp: string; feedback: string; hasFeedback: boolean; score: number | null; duration: number }[] = [];
+    const rawHistory: any[] = (candidate as any).stageHistory || [];
 
-    // Calculate aging from lastUpdateDate or appliedDate
-    const calculateAging = (): number => {
-      const lastUpdate = candidate.lastUpdateDate || candidate.appliedDate;
-      if (!lastUpdate) return 0;
+    // Group all entries by toStage — stack feedback for same stage
+    const byStage: Record<string, any[]> = {};
+    rawHistory.forEach(entry => {
+      const s = entry.toStage || entry.stage;
+      if (!s) return;
+      if (!byStage[s]) byStage[s] = [];
+      byStage[s].push(entry);
+    });
 
-      const lastUpdateDate = new Date(lastUpdate);
-      const today = new Date();
-      const diffTime = Math.abs(today.getTime() - lastUpdateDate.getTime());
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays;
-    };
-
-    const aging = calculateAging();
-
-    for (let i = 0; i <= currentStageIndex; i++) {
-      const stage = BOARD_STAGES[i];
-      const daysAgo = (currentStageIndex - i) * 3 + Math.floor(Math.random() * 3);
-      const date = new Date();
-      date.setDate(date.getDate() - daysAgo);
-
-      const stageFeedback = getStageFeedback(stage);
-
+    BOARD_STAGES.forEach(stage => {
+      const entries = byStage[stage];
+      if (!entries || entries.length === 0) return;
+      // Use the latest entry for timestamp/movedBy, stack all feedback
+      const latest = entries[entries.length - 1];
+      const allFeedback = entries
+        .map(e => e.reason || e.feedback || '')
+        .filter(Boolean)
+        .join(' | ');
       history.push({
         stage,
-        movedBy: candidate.hiringManager || 'System',
-        timestamp: date.toISOString(),
-        feedback: stageFeedback.exists ? stageFeedback.feedback : 'No feedback provided',
-        hasFeedback: stageFeedback.exists && !stageFeedback.isEmpty,
-        score: stage.includes('Technical') || stage === InterviewStage.ASSIGNMENT_RESULT
-          ? candidate.assignmentScore || Math.floor(Math.random() * 30) + 70
-          : null,
-        duration: i < currentStageIndex ? Math.floor(Math.random() * 5) + 1 : aging
+        movedBy: latest.changedBy || latest.movedBy || 'System',
+        timestamp: latest.timestamp || new Date().toISOString(),
+        feedback: allFeedback || '',
+        hasFeedback: allFeedback.length > 0,
+        score: null,
+        duration: 0,
       });
-    }
+    });
 
     return history;
   };
@@ -387,69 +409,72 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     return currentStage;
   };
 
-  // Show the feedback modal first; actual move happens in executeTimelineMove
+  // Show the stage jump modal (mirrors pipeline board behaviour)
   const handleMoveToNextStage = () => {
-    setTimelineFeedbackText('');
-    setShowTimelineFeedbackModal(true);
+    // Block if no recruiter assigned
+    const assigned = (candidate as any).assignedRecruiters || [];
+    if (assigned.length === 0) {
+      alert('Please assign a recruiter to this candidate before moving them to the next stage.');
+      return;
+    }
+    setJumpTargetStage(null);
+    setJumpFeedback('');
+    setShowStageJumpModal(true);
     setShowMoveModal(false);
+  };
+
+  // Get available forward stages (same logic as PipelineBoard)
+  const getAvailableForwardStages = (): string[] => {
+    const currentIndex = BOARD_STAGES.indexOf(candidate.currentStage);
+    return BOARD_STAGES.slice(currentIndex + 1);
   };
 
   // Execute the actual stage move after feedback is collected
   const executeTimelineMove = async () => {
+    if (!jumpTargetStage || !jumpFeedback.trim()) return;
     try {
       setIsMovingStage(true);
-      const user = {
-        id: (JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}')).id || 'current-user',
-        name: (JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}')).name || 'Admin',
-        role: 'admin'
-      } as any;
-      const targetStage = getNextStage();
+      const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
+      const user = { id: currentUser.id || 'admin', name: currentUser.name || 'Admin', role: 'admin' } as any;
 
-      const validationResult = ValidationService.validateStageTransition(candidate, targetStage, user);
+      const validationResult = ValidationService.validateStageTransition(candidate, jumpTargetStage, user);
       if (!validationResult.valid) {
-        alert(validationResult.reason || 'Cannot move to next stage');
-        setShowTimelineFeedbackModal(false);
+        alert(validationResult.reason || 'Cannot move to this stage');
+        setShowStageJumpModal(false);
         return;
       }
 
-      const feedbackToUse = timelineFeedbackText.trim() || `Moved to ${targetStage} by admin`;
+      const effectiveJobId = jobId || (candidate as any).jobId || (candidate as any).job_id || '';
+      const success = await CandidateService.updateJobCandidateStage(
+        effectiveJobId,
+        candidate.id,
+        jumpTargetStage,
+        jumpFeedback.trim()
+      );
 
-      const result = await CandidateService.updateCandidateStage({
-        candidateId: candidate.id,
-        newStage: targetStage,
-        userId: user.id,
-        reason: feedbackToUse
-      });
-
-      if (result.success) {
-        // Build a new stageHistory entry with the feedback that was just entered
+      if (success) {
         const newHistoryEntry = {
-          toStage: targetStage,
+          toStage: jumpTargetStage,
           fromStage: candidate.currentStage,
-          stage: targetStage,
+          stage: jumpTargetStage,
           changedBy: user.name,
           movedBy: user.name,
           timestamp: new Date().toISOString(),
-          changedAt: new Date().toISOString(),
-          reason: feedbackToUse,
-          feedback: feedbackToUse,
+          reason: jumpFeedback.trim(),
+          feedback: jumpFeedback.trim(),
           hasFeedback: true,
         };
-
-        // Update candidate's stageHistory in-place so the timeline shows the feedback immediately
         if (candidate.stageHistory) {
           (candidate.stageHistory as any[]).push(newHistoryEntry);
         } else {
           (candidate as any).stageHistory = [newHistoryEntry];
         }
-
-        if (onStageUpdate) {
-          onStageUpdate(candidate.id, targetStage);
-        }
-        setShowTimelineFeedbackModal(false);
-        setTimelineFeedbackText('');
+        if (onStageUpdate) onStageUpdate(candidate.id, jumpTargetStage);
+        setShowStageJumpModal(false);
+        setJumpTargetStage(null);
+        setJumpFeedback('');
       } else {
-        alert(result.error || 'Failed to update stage');
+        alert('Failed to update stage. Please try again.');
       }
     } catch (error) {
       console.error('Stage update failed:', error);
@@ -920,7 +945,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               {candidate.resumeUrl && (
                 <div className="space-y-2 mt-6">
                   <a
-                    href={candidate.resumeUrl}
+                    href={`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
@@ -928,8 +953,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     <FileText className="w-4 h-4" /> View CV
                   </a>
                   <a
-                    href={candidate.resumeUrl}
+                    href={`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
                     download
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="w-full py-3 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
                   >
                     <Download className="w-4 h-4" /> Download CV
@@ -945,19 +972,25 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           <div className="bg-white p-8 rounded-2xl border border-slate-200">
             <div className="flex items-center justify-between mb-10">
               <h3 className="text-xl font-bold text-slate-900">Hiring Journey Timeline</h3>
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-center">
+                {/* Recruiter badge */}
+                {(() => {
+                  const assigned = (candidate as any).assignedRecruiters || [];
+                  return assigned.length > 0 ? (
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg text-xs font-medium text-green-700">
+                      <div className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center text-[9px] font-bold text-green-700">
+                        {assigned[0].recruiterName.charAt(0).toUpperCase()}
+                      </div>
+                      <span>Recruiter: {assigned.map((r: any) => r.recruiterName.split(' ')[0]).join(' · ')}</span>
+                    </div>
+                  ) : null;
+                })()}
                 <button
-                  onClick={() => setShowMoveModal(true)}
-                  disabled={!canMoveToNextStage()}
-                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all ${canMoveToNextStage()
-                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    }`}
-                  title={!canMoveToNextStage() ? 'HM approval required before moving to next stage' : ''}
+                  onClick={handleMoveToNextStage}
+                  className="px-4 py-2 text-xs font-bold rounded-lg transition-all bg-blue-600 text-white hover:bg-blue-700"
                 >
-                  {canMoveToNextStage() ? 'Move to Next Stage' : 'HM Approval Required'}
+                  Move to Next Stage
                 </button>
-                <button className="p-2 text-slate-400 hover:text-rose-500 rounded-lg"><UserMinus className="w-4 h-4" /></button>
               </div>
             </div>
 
@@ -969,7 +1002,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
                 {BOARD_STAGES.filter(stage => !TERMINAL_OUTCOMES.includes(stage)).map((stage, index) => {
                   const stageStatus = getStageStatus(stage);
-                  const stageHistory = generateMockStageHistory();
+                  const stageHistory = buildRealStageHistory();
                   const stageData = stageHistory.find(h => h.stage === stage);
                   const isLast = index === BOARD_STAGES.filter(s => !TERMINAL_OUTCOMES.includes(s)).length - 1;
 
@@ -1232,74 +1265,19 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           </div>
         </div>
 
-        {/* Move to Next Stage Confirmation Modal */}
-        {showMoveModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm animate-in fade-in duration-300">
-            <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden animate-in slide-in-from-bottom duration-500">
-              <div className="px-6 py-4 border-b border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-900">Confirm Stage Update</h3>
-              </div>
-
-              <div className="p-6">
-                <div className="space-y-4">
-                  {canMoveToNextStage() ? (
-                    <p className="text-sm text-gray-700">
-                      You are about to move <span className="font-semibold">{candidate.name}</span> from <span className="font-semibold">{getCurrentStage()}</span> to <span className="font-semibold">{getNextStage()}</span>.
-                      Please confirm after reviewing the candidate details.
-                    </p>
-                  ) : (
-                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                      <div className="flex items-start gap-3">
-                        <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-medium text-amber-800 mb-1">Cannot Move to Next Stage</p>
-                          <p className="text-sm text-amber-700">
-                            This candidate is in HM Review stage and requires hiring manager approval before proceeding to Assignment.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Show candidate info */}
-                  <div className="bg-gray-50 rounded-lg p-3">
-                    <div className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Candidate Details:</div>
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium text-gray-900">{candidate.name}</span>
-                        <span className="text-gray-500">{getCurrentStage()} → {getNextStage()}</span>
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {candidate.jobTitle} • Applied: {candidate.appliedDate}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
-                <button
-                  onClick={() => setShowMoveModal(false)}
-                  className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleMoveToNextStage}
-                  disabled={!canMoveToNextStage()}
-                  className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center justify-center gap-2 ${canMoveToNextStage()
-                    ? 'text-white bg-blue-600 hover:bg-blue-700'
-                    : 'text-gray-500 bg-gray-300 cursor-not-allowed'
-                    }`}
-                  title={!canMoveToNextStage() ? 'HM approval required' : ''}
-                >
-                  <Check className="w-4 h-4" />
-                  {canMoveToNextStage() ? 'Confirm & Move' : 'HM Approval Required'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Stage Jump Modal — mirrors pipeline board */}
+        <StageJumpModal
+          show={showStageJumpModal}
+          candidates={[candidate as any]}
+          direction="forward"
+          targetStage={jumpTargetStage}
+          feedback={jumpFeedback}
+          availableStages={getAvailableForwardStages()}
+          onClose={() => { setShowStageJumpModal(false); setJumpTargetStage(null); setJumpFeedback(''); }}
+          onTargetStageChange={setJumpTargetStage}
+          onFeedbackChange={setJumpFeedback}
+          onExecute={executeTimelineMove}
+        />
 
         {/* Discard Changes Modal */}
         {showDiscardModal && (
@@ -1362,99 +1340,6 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     ) : 'Save'}
                   </button>
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ────────────────────────────────────────────────
-            Timeline Stage Move Feedback Modal
-            Mirrors the board-view StageJumpModal UX
-        ──────────────────────────────────────────────── */}
-        {showTimelineFeedbackModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[200] animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 animate-in zoom-in-95 slide-in-from-bottom-4 duration-300">
-              {/* Header */}
-              <div className="px-6 py-4 flex items-center justify-between bg-gradient-to-r from-blue-600 to-indigo-600 rounded-t-2xl">
-                <div className="flex items-center gap-3">
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                  <div>
-                    <h3 className="text-lg font-semibold text-white">Move to Next Stage</h3>
-                    <p className="text-sm text-white/80">{candidate.name} → {getNextStage()}</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => { setShowTimelineFeedbackModal(false); setTimelineFeedbackText(''); }}
-                  className="text-white/80 hover:text-white transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="p-6 space-y-4">
-                {/* Stage info */}
-                <div className="flex gap-3">
-                  <div className="flex-1 bg-gray-50 rounded-lg p-3 border border-gray-200 text-center">
-                    <div className="text-xs font-medium text-gray-400 mb-1">Current</div>
-                    <div className="text-sm font-semibold text-gray-900">{candidate.currentStage}</div>
-                  </div>
-                  <div className="flex items-center text-blue-500">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                  <div className="flex-1 bg-blue-50 rounded-lg p-3 border border-blue-200 text-center">
-                    <div className="text-xs font-medium text-blue-400 mb-1">Moving To</div>
-                    <div className="text-sm font-semibold text-blue-700">{getNextStage()}</div>
-                  </div>
-                </div>
-
-                {/* Feedback textarea */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Stage Notes / Feedback
-                    <span className="ml-1 text-xs font-normal text-gray-400">(optional — recorded in audit trail)</span>
-                  </label>
-                  <textarea
-                    value={timelineFeedbackText}
-                    onChange={(e) => setTimelineFeedbackText(e.target.value)}
-                    rows={4}
-                    placeholder={`Add notes about moving ${candidate.name} to ${getNextStage()}...`}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm"
-                    autoFocus
-                  />
-                </div>
-
-                {/* Info banner */}
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
-                  <p className="text-xs text-blue-700">This action will update the pipeline stage and create an audit log entry.</p>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3 border-t border-gray-200 rounded-b-2xl">
-                <button
-                  onClick={() => { setShowTimelineFeedbackModal(false); setTimelineFeedbackText(''); }}
-                  disabled={isMovingStage}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={executeTimelineMove}
-                  disabled={isMovingStage}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all shadow-sm hover:shadow-md flex items-center gap-2"
-                >
-                  {isMovingStage ? (
-                    <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span> Moving...</>
-                  ) : (
-                    <>Confirm &amp; Move</>
-                  )}
-                </button>
               </div>
             </div>
           </div>

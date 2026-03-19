@@ -1,0 +1,7 @@
+src/components/new-dashboard/PipelineBoard.tsx(1049,25): error TS2304: Cannot find name 'getStageAssignees'.
+src/components/new-dashboard/PipelineBoard.tsx(1704,47): error TS2552: Cannot find name 'getStageOwner'. Did you mean 'getStageIcon'?
+src/components/new-dashboard/PipelineBoard.tsx(4044,27): error TS2304: Cannot find name 'getStageAssignees'.
+src/components/new-dashboard/PipelineBoard.tsx(4085,32): error TS7006: Parameter 'assignee' implicitly has an 'any' type.
+src/components/new-dashboard/PipelineBoard.tsx(4096,53): error TS7006: Parameter 'n' implicitly has an 'any' type.
+src/components/new-dashboard/PipelineBoard.tsx(4134,21): error TS2304: Cannot find name 'setJumpAssignmentScore'.
+src/components/new-dashboard/PipelineBoard.tsx(4136,51): error TS7006: Parameter 'a' implicitly has an 'any' type.
