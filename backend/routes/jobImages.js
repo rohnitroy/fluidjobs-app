@@ -42,29 +42,34 @@ router.get('/list', async (req, res) => {
     const { exclude_job_id } = req.query;
     const excludeId = exclude_job_id ? parseInt(exclude_job_id) : null;
 
-    // Build the used-image subquery inline so ORDER BY can sort used images to the top
-    let usedSubquery;
+    // Determine used image IDs via TWO methods:
+    // 1. cover_image_id FK (set on newer jobs)
+    // 2. selected_image URL contains image_url path (legacy jobs where cover_image_id was never set)
+    //    MinIO presigned URLs are: https://s3.fluidjobs.ai:9002/bucket/<image_url>?X-Amz-...
+    //    So we match with: j.selected_image LIKE '%' || jci.image_url || '%'
     const usedParams = [];
+    let jobsFilter = '';
     if (account_id) {
       usedParams.push(parseInt(account_id));
-      if (excludeId) {
-        usedParams.push(excludeId);
-        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE account_id = $1 AND cover_image_id IS NOT NULL AND id != $2`;
-      } else {
-        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE account_id = $1 AND cover_image_id IS NOT NULL`;
-      }
-    } else {
-      if (excludeId) {
-        usedParams.push(excludeId);
-        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE cover_image_id IS NOT NULL AND id != $1`;
-      } else {
-        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE cover_image_id IS NOT NULL`;
-      }
+      jobsFilter = 'AND j.account_id = $' + usedParams.length;
+    }
+    if (excludeId) {
+      usedParams.push(excludeId);
+      jobsFilter += ' AND j.id != $' + usedParams.length;
     }
 
-    // Fetch used image IDs first (for the is_used flag)
-    const usedResult = await pool.query(usedSubquery, usedParams);
-    const usedImageIds = new Set(usedResult.rows.map(function(r) { return r.cover_image_id; }));
+    const usedQuery = `
+      SELECT DISTINCT jci.id
+      FROM job_cover_images jci
+      INNER JOIN jobs_enhanced j ON (
+        j.cover_image_id = jci.id
+        OR (j.cover_image_id IS NULL AND j.selected_image IS NOT NULL AND j.selected_image LIKE '%' || jci.image_url || '%')
+      )
+      WHERE 1=1 ${jobsFilter}
+    `;
+
+    const usedResult = await pool.query(usedQuery, usedParams);
+    const usedImageIds = new Set(usedResult.rows.map(function(r) { return r.id; }));
 
     // Build image query with conditions
     const imgParams = [];

@@ -171,6 +171,24 @@ app.listen(PORT, async () => {
       await pool.query(`ALTER TABLE job_applications ALTER COLUMN candidate_id TYPE VARCHAR(50) USING COALESCE(candidate_id::VARCHAR, '')`).catch(() => {});
       await pool.query(`ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS resume_path VARCHAR(500)`).catch(() => {});
       console.log('✅ Schema fixes applied');
+
+      // Backfill cover_image_id for jobs that have selected_image but no cover_image_id
+      // MinIO presigned URLs contain the object path, so we match with LIKE '%' || image_url || '%'
+      try {
+        const backfillResult = await pool.query(`
+          UPDATE jobs_enhanced j
+          SET cover_image_id = jci.id
+          FROM job_cover_images jci
+          WHERE j.cover_image_id IS NULL
+            AND j.selected_image IS NOT NULL
+            AND j.selected_image LIKE '%' || jci.image_url || '%'
+        `);
+        if (backfillResult.rowCount > 0) {
+          console.log('✅ Backfilled cover_image_id for ' + backfillResult.rowCount + ' jobs');
+        }
+      } catch (e) {
+        console.warn('⚠️ cover_image_id backfill warning (non-fatal):', e.message);
+      }
     } catch (e) {
       console.warn('⚠️ Schema fix warning (non-fatal):', e.message);
     }
