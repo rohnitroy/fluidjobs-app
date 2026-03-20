@@ -647,4 +647,63 @@ router.get('/:id/history', async (req, res) => {
   }
 });
 
+// ── CANDIDATE COMMENTS ────────────────────────────────────────────────────────
+
+// GET /api/candidates/:id/comments?jobId=
+router.get('/:id/comments', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { jobId } = req.query;
+
+    const params = [id];
+    let jobFilter = '';
+    if (jobId) {
+      jobFilter = ' AND (job_id = $2 OR job_id IS NULL)';
+      params.push(parseInt(jobId));
+    }
+
+    const result = await pool.query(
+      `SELECT id, candidate_id, job_id, comment_text, author_id, author_name, author_role, created_at
+       FROM candidate_comments
+       WHERE candidate_id = $1${jobFilter}
+       ORDER BY created_at ASC`,
+      params
+    );
+
+    res.json({ success: true, comments: result.rows });
+  } catch (error) {
+    console.error('Error fetching candidate comments:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/candidates/:id/comments
+router.post('/:id/comments', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { comment_text, job_id } = req.body;
+
+    if (!comment_text || !comment_text.trim()) {
+      return res.status(400).json({ success: false, error: 'comment_text is required' });
+    }
+
+    // Resolve author from JWT
+    const author_id = String(req.user.id || req.user.adminId || '');
+    const author_name = req.user.name || req.user.email || 'Unknown';
+    const author_role = req.user.role || 'User';
+
+    const result = await pool.query(
+      `INSERT INTO candidate_comments (candidate_id, job_id, comment_text, author_id, author_name, author_role)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [id, job_id ? parseInt(job_id) : null, comment_text.trim(), author_id, author_name, author_role]
+    );
+
+    res.status(201).json({ success: true, comment: result.rows[0] });
+  } catch (error) {
+    console.error('Error posting candidate comment:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;

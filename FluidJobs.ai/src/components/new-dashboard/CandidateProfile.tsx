@@ -20,6 +20,19 @@ interface CandidateProfileProps {
   jobStages?: { name: string; order?: number }[];
 }
 
+interface CandidateComment {
+  id: number;
+  candidate_id: string;
+  job_id: number | null;
+  comment_text: string;
+  author_id: string;
+  author_name: string;
+  author_role: string;
+  created_at: string;
+}
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, onStageUpdate, onCandidateUpdate, onDirtyChange, jobId, jobStages }) => {
   const [showMoveModal, setShowMoveModal] = React.useState(false);
   const [isEditing, setIsEditing] = React.useState(false);
@@ -34,6 +47,44 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   const [jumpTargetStage, setJumpTargetStage] = React.useState<string | null>(null);
   const [jumpFeedback, setJumpFeedback] = React.useState('');
   const [isMovingStage, setIsMovingStage] = React.useState(false);
+  // Comments state
+  const [comments, setComments] = React.useState<CandidateComment[]>([]);
+  const [newComment, setNewComment] = React.useState('');
+  const [isPostingComment, setIsPostingComment] = React.useState(false);
+
+  // Load comments on mount / when candidate changes
+  React.useEffect(() => {
+    const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+    if (!token) return;
+    const url = `${BACKEND_URL}/api/candidates/${candidate.id}/comments${jobId ? `?jobId=${jobId}` : ''}`;
+    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(data => { if (data.success) setComments(data.comments); })
+      .catch(() => {});
+  }, [candidate.id, jobId]);
+
+  const handlePostComment = async () => {
+    if (!newComment.trim()) return;
+    const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+    if (!token) return;
+    setIsPostingComment(true);
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/candidates/${candidate.id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ comment_text: newComment.trim(), job_id: jobId ? parseInt(jobId) : undefined })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setComments(prev => [...prev, data.comment]);
+        setNewComment('');
+      }
+    } catch (e) {
+      console.error('Failed to post comment', e);
+    } finally {
+      setIsPostingComment(false);
+    }
+  };
 
   React.useEffect(() => {
     setDisplayCandidate(candidate);
@@ -1206,30 +1257,51 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           {/* Internal Comments Section */}
           <div className="bg-white p-8 rounded-2xl border border-slate-200">
             <h3 className="text-lg font-bold text-slate-900 mb-6">Internal Reviewer Comments</h3>
-            <div className="space-y-6 mb-8">
-              {candidate.comments && candidate.comments.length > 0 ? (
-                candidate.comments.map((comment, i) => (
-                  <div key={i} className="flex gap-4">
-                    <img src={`https://picsum.photos/seed/user${i}/40/40`} className="w-10 h-10 rounded-full border border-slate-100 flex-shrink-0" />
-                    <div className="flex-1 p-4 bg-slate-50 rounded-2xl rounded-tl-none border border-slate-100">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="text-sm font-bold text-slate-900">Reviewer</span>
-                        <span className="text-[10px] text-slate-400 font-medium uppercase">{candidate.appliedDate}</span>
+
+            {/* Comments list */}
+            <div className="space-y-4 mb-8">
+              {comments.length > 0 ? (
+                comments.map((comment) => {
+                  const initials = comment.author_name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+                  const ts = new Date(comment.created_at);
+                  const relTime = (() => {
+                    const diff = Date.now() - ts.getTime();
+                    const mins = Math.floor(diff / 60000);
+                    if (mins < 1) return 'just now';
+                    if (mins < 60) return `${mins}m ago`;
+                    const hrs = Math.floor(mins / 60);
+                    if (hrs < 24) return `${hrs}h ago`;
+                    return ts.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                  })();
+                  return (
+                    <div key={comment.id} className="flex gap-3">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                        {initials}
                       </div>
-                      <p className="text-sm text-slate-600">{comment}</p>
+                      <div className="flex-1 p-4 bg-slate-50 rounded-2xl rounded-tl-none border border-slate-100">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <span className="text-sm font-bold text-slate-900">{comment.author_name}</span>
+                          <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-full uppercase tracking-wide">
+                            {comment.author_role}
+                          </span>
+                          <span className="text-[10px] text-slate-400 ml-auto">{relTime}</span>
+                        </div>
+                        <p className="text-sm text-slate-700 leading-relaxed">{comment.comment_text}</p>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="text-center py-8">
-                  <p className="text-sm text-slate-400">No comments yet</p>
+                  <MessageSquare className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <p className="text-sm text-slate-400">No comments yet. Be the first to add a note.</p>
                 </div>
               )}
             </div>
 
             {/* Job Application Status */}
             {candidate.candidateJobStatuses && candidate.candidateJobStatuses.length > 0 && (
-              <div className="mb-8 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border-2 border-blue-300 p-4">
+              <div className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border-2 border-blue-300 p-4">
                 <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
                   <Briefcase className="w-5 h-5 mr-2 text-blue-600" />
                   Job Application Status
@@ -1250,15 +1322,30 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             )}
 
-            <div className="flex gap-4">
-              <img src="https://picsum.photos/seed/user/40/40" className="w-10 h-10 rounded-full border border-slate-100 flex-shrink-0" />
+            {/* New comment input */}
+            <div className="flex gap-3">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                Me
+              </div>
               <div className="flex-1 relative">
                 <textarea
-                  placeholder="Add an internal note or feedback..."
-                  className="w-full bg-slate-100 border-none rounded-2xl p-4 text-sm focus:ring-2 focus:ring-blue-500 outline-none min-h-[100px]"
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handlePostComment(); }}
+                  placeholder="Add an internal note or feedback... (Ctrl+Enter to submit)"
+                  className="w-full bg-slate-100 border border-transparent focus:border-blue-300 rounded-2xl p-4 pr-28 text-sm focus:ring-2 focus:ring-blue-500 outline-none min-h-[90px] resize-none transition-all"
                 />
-                <button className="absolute bottom-3 right-3 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-all">
-                  Post Comment
+                <button
+                  onClick={handlePostComment}
+                  disabled={isPostingComment || !newComment.trim()}
+                  className="absolute bottom-3 right-3 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                >
+                  {isPostingComment ? (
+                    <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <MessageSquare className="w-3 h-3" />
+                  )}
+                  Post
                 </button>
               </div>
             </div>
