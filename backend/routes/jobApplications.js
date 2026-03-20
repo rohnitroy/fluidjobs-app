@@ -175,17 +175,16 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       // Create new candidate record from form data
       const newId = `FLC${Date.now()}`;
       const currentCTCNum = currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null;
-      const previousCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
       const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
 
       await pool.query(
         `INSERT INTO candidates (
           candidate_id, full_name, email, phone_number, gender, marital_status,
           current_company, notice_period, current_ctc,
-          last_company, previous_ctc, city, work_mode, work_status,
+          city, work_mode, work_status,
           experience_years, expected_ctc, joining_date, created_at, updated_at
         ) VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'Active',$14,$15,$16,
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Active',$12,$13,$14,
           CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )`,
         [
@@ -194,7 +193,6 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           currentCompany || lastCompany || null,
           noticePeriod || null,
           currentCTCNum,
-          lastCompany || null, previousCTCNum,
           currentCity || null, workMode || null,
           experience ? parseFloat(experience) : null,
           expectedCTCNum,
