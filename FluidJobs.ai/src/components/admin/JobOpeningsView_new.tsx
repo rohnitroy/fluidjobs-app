@@ -47,7 +47,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
   const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
   const userRole = currentUser.role || 'User';
   const isInterviewer = userRole.toLowerCase() === 'interviewer';
-  const canDeleteJobs = ['Admin', 'SuperAdmin'].includes(userRole);
+  const canDeleteJobs = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(userRole);
 
   // Delete job state
   const [deleteJobTarget, setDeleteJobTarget] = useState<JobData | null>(null);
