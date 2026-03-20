@@ -1208,6 +1208,7 @@ router.get('/:id', async (req, res) => {
       assigned_recruiters: job.assigned_recruiters || [],
       cover_image_id: job.cover_image_id || null,
       account_id: job.account_id || null,
+      primary_recruiter_id: job.primary_recruiter_id || null,
       // Resolve interview_stages: prefer TEXT[] column, fall back to hiring_process JSONB
       interview_stages: (() => {
         if (Array.isArray(job.interview_stages) && job.interview_stages.length > 0) {
@@ -1527,8 +1528,8 @@ router.post('/create', async (req, res) => {
         job_domain, mode_of_job, min_experience, max_experience,
         min_salary, max_salary, show_salary_to_candidate, skills, locations,
         selected_image, cover_image_id, jd_attachment_name, registration_opening_date, registration_closing_date,
-        education, interview_stages, hiring_process
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
+        education, interview_stages, hiring_process, team_assignments
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
       RETURNING id;
     `, [
       jobData.job_title ? jobData.job_title.trim() : jobData.job_title,
@@ -1558,7 +1559,8 @@ router.post('/create', async (req, res) => {
       jobData.registration_closing_date,
       jobData.education || null,
       interviewStagesArray,
-      JSON.stringify(rawStagesInput)
+      JSON.stringify(rawStagesInput),
+      jobData.team_assignments ? JSON.stringify(jobData.team_assignments) : '{}'
     ]);
 
     // Update account last activity
