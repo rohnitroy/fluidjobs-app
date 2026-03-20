@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import ReactDOM from 'react-dom';
 import { Candidate, InterviewStage } from './types';
 import { STATUS_COLORS } from './constants';
 import { useDashboardHeader } from './NewDashboardContainer';
@@ -53,6 +54,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   const [selectedJobForNotification, setSelectedJobForNotification] = useState('');
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuPosition, setMenuPosition] = useState<{ top: number; right: number } | null>(null);
   const [availableJobs, setAvailableJobs] = useState<{ job_id: number; job_title: string; locations: string }[]>([]);
 
   // ── Batch-select / Claim state (Recruiter role) ────────────────────────
@@ -842,59 +844,31 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                       </td>
                     )}
 
-                    {/* ACTIONS Column — 3-dot menu */}
+                    {/* ACTIONS Column — 3-dot menu (portal-rendered to escape overflow clipping) */}
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end">
-                        <div className="relative">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenMenuId(openMenuId === c.id ? null : c.id);
-                            }}
-                            className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all"
-                            title="Actions"
-                          >
-                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                            </svg>
-                          </button>
-                          {openMenuId === c.id && (
-                            <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-xl z-50 py-1">
-                              {!c.isRestricted && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedCandidate(c);
-                                  setOpenMenuId(null);
-                                  setShowRestrictModal(true);
-                                }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                              >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                                </svg>
-                                Restrict
-                              </button>
-                              )}
-                              {c.isRestricted && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedCandidate(c);
-                                  setOpenMenuId(null);
-                                  setShowUnrestrictModal(true);
-                                }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-green-600 hover:bg-green-50 transition-colors"
-                              >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                Unrestrict
-                              </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (openMenuId === c.id) {
+                              setOpenMenuId(null);
+                              setMenuPosition(null);
+                            } else {
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              setMenuPosition({
+                                top: rect.bottom + window.scrollY + 4,
+                                right: window.innerWidth - rect.right,
+                              });
+                              setOpenMenuId(c.id);
+                            }
+                          }}
+                          className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all"
+                          title="Actions"
+                        >
+                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                          </svg>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -915,6 +889,61 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           )}
         </div>
       </div>
+
+      {/* Portal-rendered actions dropdown — escapes overflow:hidden on the table container */}
+      {openMenuId && menuPosition && (() => {
+        const candidate = paginatedCandidates.find(c => c.id === openMenuId);
+        if (!candidate) return null;
+        return ReactDOM.createPortal(
+          <>
+            {/* Backdrop to close on outside click */}
+            <div
+              className="fixed inset-0 z-[9998]"
+              onClick={() => { setOpenMenuId(null); setMenuPosition(null); }}
+            />
+            <div
+              className="fixed z-[9999] w-40 bg-white border border-gray-200 rounded-xl shadow-xl py-1"
+              style={{ top: menuPosition.top, right: menuPosition.right }}
+            >
+              {!candidate.isRestricted && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedCandidate(candidate);
+                    setOpenMenuId(null);
+                    setMenuPosition(null);
+                    setShowRestrictModal(true);
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                  </svg>
+                  Restrict
+                </button>
+              )}
+              {candidate.isRestricted && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedCandidate(candidate);
+                    setOpenMenuId(null);
+                    setMenuPosition(null);
+                    setShowUnrestrictModal(true);
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-green-600 hover:bg-green-50 transition-colors"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Unrestrict
+                </button>
+              )}
+            </div>
+          </>,
+          document.body
+        );
+      })()}
 
       {/* Modals remain the same for restrict/unrestrict functionality */}
       {showRestrictModal && selectedCandidate && (
