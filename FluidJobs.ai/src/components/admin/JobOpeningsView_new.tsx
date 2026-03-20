@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { X, Trash2, AlertTriangle } from 'lucide-react';
 import NewDashboardContainer from '../../components/new-dashboard/NewDashboardContainer';
 import Loader from '../../components/Loader';
 
@@ -47,6 +47,13 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
   const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
   const userRole = currentUser.role || 'User';
   const isInterviewer = userRole.toLowerCase() === 'interviewer';
+  const canDeleteJobs = ['Admin', 'SuperAdmin'].includes(userRole);
+
+  // Delete job state
+  const [deleteJobTarget, setDeleteJobTarget] = useState<JobData | null>(null);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   
   const [jobs, setJobs] = useState<JobData[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -211,6 +218,32 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
       setJobs([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteJob = async () => {
+    if (!deleteJobTarget || deleteConfirmInput !== 'delete') return;
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+      const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${deleteJobTarget.jobId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDeleteJobTarget(null);
+        setDeleteConfirmInput('');
+        fetchJobs();
+        window.dispatchEvent(new Event('jobDeleted'));
+      } else {
+        setDeleteError(data.error || 'Failed to delete job.');
+      }
+    } catch (err) {
+      setDeleteError('Network error. Please try again.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -786,19 +819,35 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
                     </div>
                   </div>
 
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedJobForDashboard(job);
-                      setShowJobDashboard(true);
-                    }}
-                    className="text-blue-600 hover:text-blue-700 font-medium text-xs flex items-center gap-1"
-                  >
-                    View more
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
+                  <div className="flex items-center justify-between w-full">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedJobForDashboard(job);
+                        setShowJobDashboard(true);
+                      }}
+                      className="text-blue-600 hover:text-blue-700 font-medium text-xs flex items-center gap-1"
+                    >
+                      View more
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                    {canDeleteJobs && (job.status || '').toLowerCase() === 'closed' && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteJobTarget(job);
+                          setDeleteConfirmInput('');
+                          setDeleteError('');
+                        }}
+                        className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors"
+                        title="Permanently delete this closed job"
+                      >
+                        <Trash2 className="w-3 h-3" /> Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -1072,11 +1121,85 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
                       Reactivate
                     </button>
                   )}
+                  {canDeleteJobs && (job.status || '').toLowerCase() === 'closed' && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteJobTarget(job);
+                        setDeleteConfirmInput('');
+                        setDeleteError('');
+                      }}
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors"
+                      title="Permanently delete this closed job"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           ))}
         </div>
+
+        {/* Delete Confirmation Modal */}
+        {deleteJobTarget && (
+          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => { setDeleteJobTarget(null); setDeleteConfirmInput(''); setDeleteError(''); }}>
+            <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-11 h-11 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                    <AlertTriangle className="w-6 h-6 text-red-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900">Delete Job Opening</h3>
+                    <p className="text-sm text-gray-500">This action cannot be undone.</p>
+                  </div>
+                </div>
+
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-5">
+                  <p className="text-sm text-red-700">
+                    You are about to permanently delete <span className="font-semibold">"{deleteJobTarget.title}"</span> and all its associated applications, pipeline data, and attachments.
+                  </p>
+                </div>
+
+                <div className="mb-5">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Type <span className="font-mono font-bold text-red-600">delete</span> to confirm
+                  </label>
+                  <input
+                    type="text"
+                    value={deleteConfirmInput}
+                    onChange={(e) => { setDeleteConfirmInput(e.target.value); setDeleteError(''); }}
+                    placeholder="Type delete to confirm"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                    autoFocus
+                  />
+                  {deleteError && <p className="text-red-600 text-xs mt-1.5">{deleteError}</p>}
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => { setDeleteJobTarget(null); setDeleteConfirmInput(''); setDeleteError(''); }}
+                    className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleDeleteJob}
+                    disabled={deleteConfirmInput !== 'delete' || isDeleting}
+                    className="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {isDeleting ? (
+                      <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Deleting...</>
+                    ) : (
+                      <><Trash2 className="w-4 h-4" /> Delete Permanently</>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Modal */}
         {selectedJob && (

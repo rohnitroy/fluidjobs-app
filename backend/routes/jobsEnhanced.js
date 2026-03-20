@@ -1584,4 +1584,39 @@ router.post('/create', async (req, res) => {
   }
 });
 
+
+// DELETE /api/jobs-enhanced/:id -- permanently delete a closed job (Admin/SuperAdmin only)
+router.delete('/:id', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userRole = req.user && req.user.role;
+
+    if (!['Admin', 'SuperAdmin'].includes(userRole)) {
+      return res.status(403).json({ success: false, error: 'Only Admin or SuperAdmin can delete job openings.' });
+    }
+
+    const jobCheck = await pool.query('SELECT id, status, title FROM jobs_enhanced WHERE id = $1', [id]);
+    if (jobCheck.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Job not found.' });
+    }
+    if ((jobCheck.rows[0].status || '').toLowerCase() !== 'closed') {
+      return res.status(400).json({ success: false, error: 'Only closed job openings can be deleted.' });
+    }
+
+    await pool.query('DELETE FROM job_applications WHERE job_id = $1', [id]);
+    await pool.query('DELETE FROM pipeline_stages WHERE job_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM job_attachments WHERE job_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM saved_jobs WHERE job_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM interviewer_assignments WHERE job_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM job_edit_requests WHERE job_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM jobs_enhanced WHERE id = $1', [id]);
+
+    console.log('Job ' + id + ' (' + jobCheck.rows[0].title + ') permanently deleted by ' + req.user.email);
+    res.json({ success: true, message: 'Job opening permanently deleted.' });
+  } catch (error) {
+    console.error('Error deleting job:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;
