@@ -18,11 +18,10 @@ const validateEmail = (email: string): string => {
 const validatePhone = (phone: string): string => {
   if (!phone) return '';
   const digits = phone.replace(/\D/g, '');
-  if (digits.length < 10) return 'Phone number must be at least 10 digits';
-  if (digits.length > 15) return 'Phone number is too long';
+  if (digits.length !== 10) return 'Phone number must be exactly 10 digits';
   // Reject obviously fake numbers: all same digit, sequential
-  if (/^(\d)\1{9,}$/.test(digits)) return 'Please enter a valid phone number';
-  if (digits === '1234567890' || digits === '0987654321' || digits === '0000000000') return 'Please enter a valid phone number';
+  if (/^(\d)\1{9}$/.test(digits)) return 'Please enter a valid phone number';
+  if (digits === '1234567890' || digits === '0987654321') return 'Please enter a valid phone number';
   return '';
 };
 
@@ -70,8 +69,9 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement> | { target: { name: string; value: string } }) => {
     const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
-    // Clear error on change
+    // Strip non-digits and cap at 10 for phone field
+    const sanitized = name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value
+    setFormData(prev => ({ ...prev, [name]: sanitized }))
     if (name === 'email' || name === 'phone') {
       setFieldErrors(prev => ({ ...prev, [name]: '' }))
     }
@@ -239,7 +239,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                   onBlur={handlePhoneBlur}
                   required
                   placeholder="10-digit number"
-                  maxLength={15}
+                  maxLength={10}
                 />
               </div>
               {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
