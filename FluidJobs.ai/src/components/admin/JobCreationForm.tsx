@@ -1757,198 +1757,224 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
 
 
 
-                      {users.length === 0 ? (
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-                          <svg className="w-12 h-12 text-yellow-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                          </svg>
-                          <p className="text-sm font-medium text-yellow-800">No users found for this account</p>
-                          <p className="text-xs text-yellow-600 mt-1">Please add users to your account before assigning team roles.</p>
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {users.map(user => {
-                            const userAssignments = teamAssignments[user.id] || [];
-                            const hasAssignments = userAssignments.length > 0;
+                      {/* Two-column layout: left = user cards, right = responsibility map */}
+                      <div className="flex gap-5 items-start">
+                        {/* LEFT: User Assignment Cards */}
+                        <div className="flex-1 min-w-0">
+                          {users.length === 0 ? (
+                            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+                              <svg className="w-12 h-12 text-yellow-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                              </svg>
+                              <p className="text-sm font-medium text-yellow-800">No users found for this account</p>
+                              <p className="text-xs text-yellow-600 mt-1">Please add users to your account before assigning team roles.</p>
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              {users.map(user => {
+                                const userAssignments = teamAssignments[user.id] || [];
+                                const hasAssignments = userAssignments.length > 0;
 
-                            return (
-                              <div
-                                key={user.id}
-                                className={`p-4 rounded-lg border transition-all ${hasAssignments
-                                  ? 'bg-blue-50/30 border-blue-200'
-                                  : 'bg-white border-gray-200 hover:border-gray-300'
-                                  }`}
-                              >
-                                {/* User Info Section */}
-                                <div className="flex items-start gap-3 mb-3">
-                                  {/* Avatar */}
-                                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
-                                    {user.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || 'U'}
-                                  </div>
-
-                                  {/* Name, Role, and Email */}
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-sm font-semibold text-gray-900 truncate">{user.name || 'Unknown User'}</div>
-                                    <div className="flex items-center gap-2 mt-0.5">
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">
-                                        {user.role || 'User'}
-                                      </span>
-                                      <span className="text-xs text-gray-400 truncate">{user.email}</span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* Assigned Responsibilities Section */}
-                                {userAssignments.length > 0 && (
-                                  <div className="mb-3 pb-3 border-b border-gray-200">
-                                    <div className="text-xs font-medium text-gray-500 mb-2">Assigned Responsibilities:</div>
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {userAssignments.map(responsibility => (
-                                        <span
-                                          key={responsibility}
-                                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-700 rounded-md text-xs font-medium"
-                                        >
-                                          {responsibility.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setTeamAssignments(prev => ({
-                                                ...prev,
-                                                [user.id]: prev[user.id].filter(r => r !== responsibility)
-                                              }));
-                                            }}
-                                            className="hover:bg-blue-200 rounded-full p-0.5 transition-colors"
-                                          >
-                                            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                            </svg>
-                                          </button>
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Hidden Select for Form Compatibility */}
-                                <select
-                                  multiple
-                                  value={userAssignments}
-                                  onChange={(e) => {
-                                    const selected = Array.from(e.target.selectedOptions, option => option.value);
-                                    setTeamAssignments(prev => ({
-                                      ...prev,
-                                      [user.id]: selected
-                                    }));
-                                  }}
-                                  className="hidden"
-                                  id={`responsibilities-${user.id}`}
-                                >
-                                  <option value="placeholder">Select a responsibility</option>
-                                </select>
-
-                                {/* Add Responsibility Dropdown */}
-                                <div className="relative" ref={openResponsibilityDropdown === user.id ? responsibilityDropdownRef : null}>
-                                  <button
-                                    type="button"
-                                    onClick={() => setOpenResponsibilityDropdown(prev => prev === user.id ? null : user.id)}
-                                    className="text-xs text-blue-600 hover:text-blue-700 cursor-pointer font-medium flex items-center gap-1"
+                                return (
+                                  <div
+                                    key={user.id}
+                                    className={`p-4 rounded-lg border transition-all ${hasAssignments
+                                      ? 'bg-blue-50/30 border-blue-200'
+                                      : 'bg-white border-gray-200 hover:border-gray-300'
+                                      }`}
                                   >
-                                    <span>+ Add responsibility</span>
-                                    <svg className={`w-3 h-3 transition-transform ${openResponsibilityDropdown === user.id ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </button>
-                                  {openResponsibilityDropdown === user.id && (
-                                    <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                                      <div className="p-1">
-                                        {(() => {
-                                          // Build responsibilities from the actual hiring stages defined in the process section
-                                          const stageResponsibilities: { value: string; label: string }[] = [];
-                                          // Add one responsibility per hiring stage
-                                          hiringStages.forEach(stage => {
-                                            const val = stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-                                            stageResponsibilities.push({ value: val, label: stage.name + ' Interviewer' });
-                                          });
-
-                                          const allResponsibilities = stageResponsibilities;
-                                          const isAdminOrSuperAdmin = user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'superadmin';
-                                          const allResponsibilityValues = allResponsibilities.map(r => r.value);
-                                          const hasAllResponsibilities = allResponsibilityValues.every(value => userAssignments.includes(value));
-
-                                          return (
-                                            <>
-                                              {isAdminOrSuperAdmin && (
-                                                <>
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                      setTeamAssignments(prev => {
-                                                        return {
-                                                          ...prev,
-                                                          [user.id]: hasAllResponsibilities ? [] : allResponsibilityValues
-                                                        };
-                                                      });
-                                                    }}
-                                                    className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${hasAllResponsibilities ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'
-                                                      }`}
-                                                  >
-                                                    <div className={`w-4 h-4 rounded border flex items-center justify-center ${hasAllResponsibilities ? 'bg-blue-600 border-blue-600' : 'border-gray-300'
-                                                      }`}>
-                                                      {hasAllResponsibilities && (
-                                                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                        </svg>
-                                                      )}
-                                                    </div>
-                                                    All responsibilities
-                                                  </button>
-                                                  <div className="border-t border-gray-200 my-1"></div>
-                                                </>
-                                              )}
-                                              {allResponsibilities.map(option => {
-                                                const isSelected = userAssignments.includes(option.value);
-                                                return (
-                                                  <button
-                                                    key={option.value}
-                                                    type="button"
-                                                    onClick={() => {
-                                                      setTeamAssignments(prev => {
-                                                        const current = prev[user.id] || [];
-                                                        return {
-                                                          ...prev,
-                                                          [user.id]: isSelected
-                                                            ? current.filter(r => r !== option.value)
-                                                            : [...current, option.value]
-                                                        };
-                                                      });
-                                                    }}
-                                                    className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'
-                                                      }`}
-                                                  >
-                                                    <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600' : 'border-gray-300'
-                                                      }`}>
-                                                      {isSelected && (
-                                                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                        </svg>
-                                                      )}
-                                                    </div>
-                                                    {option.label}
-                                                  </button>
-                                                );
-                                              })}
-                                            </>
-                                          );
-                                        })()}
+                                    {/* User Info */}
+                                    <div className="flex items-start gap-3 mb-3">
+                                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                                        {user.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || 'U'}
+                                      </div>
+                                      <div className="flex-1 min-w-0">
+                                        <div className="text-sm font-semibold text-gray-900 truncate">{user.name || 'Unknown User'}</div>
+                                        <div className="flex items-center gap-2 mt-0.5">
+                                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">
+                                            {user.role || 'User'}
+                                          </span>
+                                          <span className="text-xs text-gray-400 truncate">{user.email}</span>
+                                        </div>
                                       </div>
                                     </div>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
+
+                                    {/* Assigned Responsibility Tags */}
+                                    {userAssignments.length > 0 && (
+                                      <div className="mb-3 pb-3 border-b border-gray-200">
+                                        <div className="text-xs font-medium text-gray-500 mb-2">Assigned Responsibilities:</div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {userAssignments.map(responsibility => (
+                                            <span
+                                              key={responsibility}
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-700 rounded-md text-xs font-medium"
+                                            >
+                                              {responsibility.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setTeamAssignments(prev => ({
+                                                    ...prev,
+                                                    [user.id]: prev[user.id].filter(r => r !== responsibility)
+                                                  }));
+                                                }}
+                                                className="hover:bg-blue-200 rounded-full p-0.5 transition-colors"
+                                              >
+                                                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                                </svg>
+                                              </button>
+                                            </span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Add Responsibility Dropdown */}
+                                    <div className="relative" ref={openResponsibilityDropdown === user.id ? responsibilityDropdownRef : null}>
+                                      <button
+                                        type="button"
+                                        onClick={() => setOpenResponsibilityDropdown(prev => prev === user.id ? null : user.id)}
+                                        className="text-xs text-blue-600 hover:text-blue-700 cursor-pointer font-medium flex items-center gap-1"
+                                      >
+                                        <span>+ Add responsibility</span>
+                                        <svg className={`w-3 h-3 transition-transform ${openResponsibilityDropdown === user.id ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                      </button>
+                                      {openResponsibilityDropdown === user.id && (
+                                        <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                                          <div className="p-1">
+                                            {(() => {
+                                              const stageResponsibilities: { value: string; label: string }[] = [];
+                                              hiringStages.forEach(stage => {
+                                                const val = stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                                                stageResponsibilities.push({ value: val, label: stage.name + ' Interviewer' });
+                                              });
+
+                                              const isAdminOrSuperAdmin = user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'superadmin';
+                                              const allResponsibilityValues = stageResponsibilities.map(r => r.value);
+                                              const hasAllResponsibilities = allResponsibilityValues.length > 0 && allResponsibilityValues.every(value => userAssignments.includes(value));
+
+                                              if (stageResponsibilities.length === 0) {
+                                                return (
+                                                  <p className="px-3 py-2 text-xs text-gray-400 italic">No hiring stages defined yet. Add stages in the Hiring Process section first.</p>
+                                                );
+                                              }
+
+                                              return (
+                                                <>
+                                                  {isAdminOrSuperAdmin && (
+                                                    <>
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                          setTeamAssignments(prev => ({
+                                                            ...prev,
+                                                            [user.id]: hasAllResponsibilities ? [] : allResponsibilityValues
+                                                          }));
+                                                        }}
+                                                        className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${hasAllResponsibilities ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'}`}
+                                                      >
+                                                        <div className={`w-4 h-4 rounded border flex items-center justify-center ${hasAllResponsibilities ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
+                                                          {hasAllResponsibilities && (
+                                                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                            </svg>
+                                                          )}
+                                                        </div>
+                                                        All responsibilities
+                                                      </button>
+                                                      <div className="border-t border-gray-200 my-1"></div>
+                                                    </>
+                                                  )}
+                                                  {stageResponsibilities.map(option => {
+                                                    const isSelected = userAssignments.includes(option.value);
+                                                    return (
+                                                      <button
+                                                        key={option.value}
+                                                        type="button"
+                                                        onClick={() => {
+                                                          setTeamAssignments(prev => {
+                                                            const current = prev[user.id] || [];
+                                                            return {
+                                                              ...prev,
+                                                              [user.id]: isSelected
+                                                                ? current.filter(r => r !== option.value)
+                                                                : [...current, option.value]
+                                                            };
+                                                          });
+                                                        }}
+                                                        className={`w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center gap-2 ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700'}`}
+                                                      >
+                                                        <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
+                                                          {isSelected && (
+                                                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                            </svg>
+                                                          )}
+                                                        </div>
+                                                        {option.label}
+                                                      </button>
+                                                    );
+                                                  })}
+                                                </>
+                                              );
+                                            })()}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
-                      )}
+
+                        {/* RIGHT: Read-only Responsibility Map Panel */}
+                        {hiringStages.length > 0 && (
+                          <div className="w-64 flex-shrink-0">
+                            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 sticky top-4">
+                              <div className="flex items-center gap-2 mb-4">
+                                <svg className="w-4 h-4 text-indigo-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                                <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Responsibility Map</span>
+                              </div>
+                              <div className="space-y-3">
+                                {hiringStages.map((stage, idx) => {
+                                  const stageSlug = stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                                  const assignedUsers = users.filter(u =>
+                                    (teamAssignments[u.id] || []).includes(stageSlug)
+                                  );
+                                  return (
+                                    <div key={idx} className="bg-white rounded-lg border border-gray-200 p-3">
+                                      <div className="text-xs font-semibold text-gray-600 mb-2 truncate" title={stage.name + ' Interviewer'}>
+                                        {stage.name} Interviewer
+                                      </div>
+                                      {assignedUsers.length > 0 ? (
+                                        <div className="flex flex-col gap-1.5">
+                                          {assignedUsers.map(u => (
+                                            <div key={u.id} className="flex items-center gap-2">
+                                              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold text-[10px] flex-shrink-0">
+                                                {u.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || 'U'}
+                                              </div>
+                                              <span className="text-xs text-gray-700 truncate font-medium">{u.name}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <span className="text-xs text-gray-400 italic">Unassigned</span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
 
                       {/* Responsibility Coverage Checklist */}
                       {(() => {
