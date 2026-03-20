@@ -42,34 +42,51 @@ router.get('/list', async (req, res) => {
     const { exclude_job_id } = req.query;
     const excludeId = exclude_job_id ? parseInt(exclude_job_id) : null;
 
-    // Determine used image IDs via TWO methods:
-    // 1. cover_image_id FK (set on newer jobs)
-    // 2. selected_image URL contains image_url path (legacy jobs where cover_image_id was never set)
-    //    MinIO presigned URLs are: https://s3.fluidjobs.ai:9002/bucket/<image_url>?X-Amz-...
-    //    So we match with: j.selected_image LIKE '%' || jci.image_url || '%'
+    // Determine used image IDs:
+    // Fetch all jobs with their cover_image_id and selected_image, then match in JS
+    // to handle URL-encoding mismatches (%20 vs space, %26 vs &, etc.)
     const usedParams = [];
     let jobsFilter = '';
     if (account_id) {
       usedParams.push(parseInt(account_id));
-      jobsFilter = 'AND j.account_id = $' + usedParams.length;
+      jobsFilter = 'AND account_id = $' + usedParams.length;
     }
     if (excludeId) {
       usedParams.push(excludeId);
-      jobsFilter += ' AND j.id != $' + usedParams.length;
+      jobsFilter += ' AND id != $' + usedParams.length;
     }
 
-    const usedQuery = `
-      SELECT DISTINCT jci.id
-      FROM job_cover_images jci
-      INNER JOIN jobs_enhanced j ON (
-        j.cover_image_id = jci.id
-        OR (j.cover_image_id IS NULL AND j.selected_image IS NOT NULL AND j.selected_image LIKE '%' || jci.image_url || '%')
-      )
-      WHERE 1=1 ${jobsFilter}
-    `;
+    const jobsResult = await pool.query(
+      `SELECT cover_image_id, selected_image FROM jobs_enhanced WHERE 1=1 ${jobsFilter}`,
+      usedParams
+    );
 
-    const usedResult = await pool.query(usedQuery, usedParams);
-    const usedImageIds = new Set(usedResult.rows.map(function(r) { return r.id; }));
+    // Also fetch all image_url paths to match against selected_image
+    const allImagesResult = await pool.query('SELECT id, image_url FROM job_cover_images');
+    const imageUrlMap = allImagesResult.rows; // [{ id, image_url }]
+
+    const usedImageIds = new Set();
+    jobsResult.rows.forEach(function(job) {
+      // Method 1: direct FK
+      if (job.cover_image_id) {
+        usedImageIds.add(job.cover_image_id);
+        return;
+      }
+      // Method 2: match selected_image URL against image_url path
+      // selected_image is a full URL like: https://host/bucket/path%20with%20spaces/file.jpg?sig=...
+      // image_url is the object path like: path with spaces/file.jpg
+      // We URL-decode selected_image and check if it contains image_url as substring
+      if (job.selected_image) {
+        let decoded;
+        try { decoded = decodeURIComponent(job.selected_image); } catch(e) { decoded = job.selected_image; }
+        for (var i = 0; i < imageUrlMap.length; i++) {
+          if (decoded.indexOf(imageUrlMap[i].image_url) !== -1) {
+            usedImageIds.add(imageUrlMap[i].id);
+            break;
+          }
+        }
+      }
+    });
 
     // Build image query with conditions
     const imgParams = [];

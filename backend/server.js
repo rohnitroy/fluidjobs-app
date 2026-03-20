@@ -173,18 +173,24 @@ app.listen(PORT, async () => {
       console.log('✅ Schema fixes applied');
 
       // Backfill cover_image_id for jobs that have selected_image but no cover_image_id
-      // MinIO presigned URLs contain the object path, so we match with LIKE '%' || image_url || '%'
+      // Uses JS decodeURIComponent to handle %20-encoded spaces in stored URLs
       try {
-        const backfillResult = await pool.query(`
-          UPDATE jobs_enhanced j
-          SET cover_image_id = jci.id
-          FROM job_cover_images jci
-          WHERE j.cover_image_id IS NULL
-            AND j.selected_image IS NOT NULL
-            AND j.selected_image LIKE '%' || jci.image_url || '%'
-        `);
-        if (backfillResult.rowCount > 0) {
-          console.log('✅ Backfilled cover_image_id for ' + backfillResult.rowCount + ' jobs');
+        const jobsToFix = await pool.query(
+          `SELECT id, selected_image FROM jobs_enhanced WHERE cover_image_id IS NULL AND selected_image IS NOT NULL`
+        );
+        const allImages = await pool.query(`SELECT id, image_url FROM job_cover_images`);
+        let backfillCount = 0;
+        for (const job of jobsToFix.rows) {
+          let decoded;
+          try { decoded = decodeURIComponent(job.selected_image); } catch(e) { decoded = job.selected_image; }
+          const match = allImages.rows.find(img => decoded.indexOf(img.image_url) !== -1);
+          if (match) {
+            await pool.query(`UPDATE jobs_enhanced SET cover_image_id = $1 WHERE id = $2`, [match.id, job.id]);
+            backfillCount++;
+          }
+        }
+        if (backfillCount > 0) {
+          console.log('✅ Backfilled cover_image_id for ' + backfillCount + ' jobs');
         }
       } catch (e) {
         console.warn('⚠️ cover_image_id backfill warning (non-fatal):', e.message);
