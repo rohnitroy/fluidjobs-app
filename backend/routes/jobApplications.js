@@ -294,6 +294,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
   try {
     // Check SuperAdmin status first (this is a separate fast query)
     let isSuperAdmin = req.user.role === 'SuperAdmin' || req.user.role === 'superadmin';
+    const filterJobId = req.query.jobId ? parseInt(req.query.jobId) : null;
 
     // Build query using ONLY verified database columns
     // job_applications: application_id, job_id, candidate_id, user_id, status, applied_at, cover_letter, resume_path
@@ -304,65 +305,128 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
 
     if (isSuperAdmin) {
       // SuperAdmin: get all candidates who have actually applied (INNER JOIN ensures only real applicants)
-      query = `
-        SELECT DISTINCT ON (c.candidate_id)
-          c.candidate_id as id,
-          ja.job_id,
-          COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
-          ja.applied_at as date,
-          'Career Page' as source,
-          c.candidate_id as candidate_id,
-          c.full_name as name,
-          c.email,
-          c.phone_number as phone,
-          COALESCE(j.title, 'General Pool') as job_title,
-          j.account_id,
-          COALESCE(a.account_name, 'N/A') as account_name,
-          'Applied' as type,
-          COALESCE(c.experience_years, 0) as experience_years,
-          c.current_company,
-          c.notice_period,
-          c.expected_ctc::text as expected_ctc,
-          c.current_ctc::text as current_ctc
-        FROM candidates c
-        INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
-        LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
-        LEFT JOIN accounts a ON j.account_id = a.account_id
-        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
-        ORDER BY c.candidate_id, ja.applied_at DESC
-      `;
+      if (filterJobId) {
+        query = `
+          SELECT DISTINCT ON (c.candidate_id)
+            c.candidate_id as id,
+            ja.job_id,
+            COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
+            ja.applied_at as date,
+            'Career Page' as source,
+            c.candidate_id as candidate_id,
+            c.full_name as name,
+            c.email,
+            c.phone_number as phone,
+            COALESCE(j.title, 'General Pool') as job_title,
+            j.account_id,
+            COALESCE(a.account_name, 'N/A') as account_name,
+            'Applied' as type,
+            COALESCE(c.experience_years, 0) as experience_years,
+            c.current_company,
+            c.notice_period,
+            c.expected_ctc::text as expected_ctc,
+            c.current_ctc::text as current_ctc
+          FROM candidates c
+          INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id AND ja.job_id = $1
+          LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
+          LEFT JOIN accounts a ON j.account_id = a.account_id
+          LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
+          ORDER BY c.candidate_id, ja.applied_at DESC
+        `;
+        params.push(filterJobId);
+      } else {
+        query = `
+          SELECT DISTINCT ON (c.candidate_id)
+            c.candidate_id as id,
+            ja.job_id,
+            COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
+            ja.applied_at as date,
+            'Career Page' as source,
+            c.candidate_id as candidate_id,
+            c.full_name as name,
+            c.email,
+            c.phone_number as phone,
+            COALESCE(j.title, 'General Pool') as job_title,
+            j.account_id,
+            COALESCE(a.account_name, 'N/A') as account_name,
+            'Applied' as type,
+            COALESCE(c.experience_years, 0) as experience_years,
+            c.current_company,
+            c.notice_period,
+            c.expected_ctc::text as expected_ctc,
+            c.current_ctc::text as current_ctc
+          FROM candidates c
+          INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+          LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
+          LEFT JOIN accounts a ON j.account_id = a.account_id
+          LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
+          ORDER BY c.candidate_id, ja.applied_at DESC
+        `;
+      }
     } else {
       // Regular admin: filter by account, only real applicants
       const userId = req.user.id || req.user.adminId;
-      query = `
-        SELECT
-          c.candidate_id as id,
-          ja.job_id,
-          COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
-          ja.applied_at as date,
-          'Career Page' as source,
-          c.candidate_id as candidate_id,
-          c.full_name as name,
-          c.email,
-          c.phone_number as phone,
-          COALESCE(j.title, 'General Pool') as job_title,
-          j.account_id,
-          COALESCE(a.account_name, 'N/A') as account_name,
-          'Applied' as type,
-          COALESCE(c.experience_years, 0) as experience_years,
-          c.current_company,
-          c.notice_period,
-          c.expected_ctc::text as expected_ctc,
-          c.current_ctc::text as current_ctc
-        FROM candidates c
-        INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
-        LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
-        LEFT JOIN accounts a ON j.account_id = a.account_id
-        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
-        WHERE j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1)
-        ORDER BY ja.applied_at DESC
-      `;
-      params.push(userId);
+      if (filterJobId) {
+        query = `
+          SELECT
+            c.candidate_id as id,
+            ja.job_id,
+            COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
+            ja.applied_at as date,
+            'Career Page' as source,
+            c.candidate_id as candidate_id,
+            c.full_name as name,
+            c.email,
+            c.phone_number as phone,
+            COALESCE(j.title, 'General Pool') as job_title,
+            j.account_id,
+            COALESCE(a.account_name, 'N/A') as account_name,
+            'Applied' as type,
+            COALESCE(c.experience_years, 0) as experience_years,
+            c.current_company,
+            c.notice_period,
+            c.expected_ctc::text as expected_ctc,
+            c.current_ctc::text as current_ctc
+          FROM candidates c
+          INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id AND ja.job_id = $1
+          LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
+          LEFT JOIN accounts a ON j.account_id = a.account_id
+          LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
+          WHERE j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $2)
+          ORDER BY ja.applied_at DESC
+        `;
+        params.push(filterJobId, userId);
+      } else {
+        query = `
+          SELECT
+            c.candidate_id as id,
+            ja.job_id,
+            COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
+            ja.applied_at as date,
+            'Career Page' as source,
+            c.candidate_id as candidate_id,
+            c.full_name as name,
+            c.email,
+            c.phone_number as phone,
+            COALESCE(j.title, 'General Pool') as job_title,
+            j.account_id,
+            COALESCE(a.account_name, 'N/A') as account_name,
+            'Applied' as type,
+            COALESCE(c.experience_years, 0) as experience_years,
+            c.current_company,
+            c.notice_period,
+            c.expected_ctc::text as expected_ctc,
+            c.current_ctc::text as current_ctc
+          FROM candidates c
+          INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+          LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
+          LEFT JOIN accounts a ON j.account_id = a.account_id
+          LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
+          WHERE j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1)
+          ORDER BY ja.applied_at DESC
+        `;
+        params.push(userId);
+      }
     }
 
     const result = await pool.query(query, params);
