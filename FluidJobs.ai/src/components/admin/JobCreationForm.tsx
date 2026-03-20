@@ -98,6 +98,8 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   const [titleWarning, setTitleWarning] = useState('');
   const [isCheckingTitle, setIsCheckingTitle] = useState(false);
   const titleCheckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [openResponsibilityDropdown, setOpenResponsibilityDropdown] = useState<string | null>(null);
+  const responsibilityDropdownRef = useRef<HTMLDivElement | null>(null);
 
   // Draft persistence key — unique per user so drafts don't bleed between accounts
   const DRAFT_KEY = `job_creation_draft_${isSuperAdmin ? 'superadmin' : (JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}').id || 'user')}`;
@@ -444,6 +446,18 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
       document.removeEventListener('scroll', handleScroll, true);
     };
   }, []);
+
+  // Close responsibility dropdown on outside click
+  useEffect(() => {
+    if (!openResponsibilityDropdown) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (responsibilityDropdownRef.current && !responsibilityDropdownRef.current.contains(e.target as Node)) {
+        setOpenResponsibilityDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [openResponsibilityDropdown]);
 
   useEffect(() => {
     if (editorRef.current && formData.job_description && !isUserEditing) {
@@ -1205,6 +1219,22 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                           <p className="text-xs text-gray-500 mt-1">If not provided, defaults to 6 months from opening date</p>
                         </div>
                       </div>
+                      <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                        <button
+                          type="button"
+                          onClick={handlePrevSection}
+                          className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium flex items-center gap-2"
+                        >
+                          ← Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextSection}
+                          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                        >
+                          Next →
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -1314,6 +1344,22 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                             )}
                           </div>
                         </div>
+                      </div>
+                      <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                        <button
+                          type="button"
+                          onClick={handlePrevSection}
+                          className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium flex items-center gap-2"
+                        >
+                          ← Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextSection}
+                          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                        >
+                          Next →
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1457,6 +1503,22 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                           </div>
                           {errors.job_description && <p className="text-red-500 text-sm mt-1">{errors.job_description}</p>}
                         </div>
+                      </div>
+                      <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                        <button
+                          type="button"
+                          onClick={handlePrevSection}
+                          className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium flex items-center gap-2"
+                        >
+                          ← Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextSection}
+                          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                        >
+                          Next →
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1766,14 +1828,18 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                 </select>
 
                                 {/* Add Responsibility Dropdown */}
-                                <div className="relative">
-                                  <details className="group">
-                                    <summary className="text-xs text-blue-600 hover:text-blue-700 cursor-pointer font-medium list-none flex items-center gap-1">
-                                      <span>+ Add responsibility</span>
-                                      <svg className="w-3 h-3 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                      </svg>
-                                    </summary>
+                                <div className="relative" ref={openResponsibilityDropdown === user.id ? responsibilityDropdownRef : null}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setOpenResponsibilityDropdown(prev => prev === user.id ? null : user.id)}
+                                    className="text-xs text-blue-600 hover:text-blue-700 cursor-pointer font-medium flex items-center gap-1"
+                                  >
+                                    <span>+ Add responsibility</span>
+                                    <svg className={`w-3 h-3 transition-transform ${openResponsibilityDropdown === user.id ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                  </button>
+                                  {openResponsibilityDropdown === user.id && (
                                     <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                                       <div className="p-1">
                                         {(() => {
@@ -1857,7 +1923,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                         })()}
                                       </div>
                                     </div>
-                                  </details>
+                                  )}
                                 </div>
                               </div>
                             );
