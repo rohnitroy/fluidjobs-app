@@ -119,7 +119,6 @@ interface PipelineBoardProps {
   isReadOnly?: boolean;
   // Job-level team assignments from Job Settings
   teamAssignments?: Record<string, string[]>; // { userId: responsibilities[] }
-  primaryRecruiterId?: number | null;
   jobId?: string; // Numeric job ID (string form) for assignment API calls
   onAssignmentChange?: () => void; // Triggers re-fetch of assignments in parent
   jobAssignedRecruiterIds?: number[]; // IDs of recruiters assigned to this job
@@ -134,7 +133,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   stages: jobStages, 
   isReadOnly = false,
   teamAssignments = {}, 
-  primaryRecruiterId = null, 
   jobId, 
   onAssignmentChange,
   jobAssignedRecruiterIds = [],

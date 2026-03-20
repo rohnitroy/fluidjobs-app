@@ -112,7 +112,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     statusReason: '',
     hiringManager: '',
     recruiters: [] as string[],
-    primaryRecruiterId: '',
     accountId: null as number | null,
     // Populated from DB on mount via useEffect below
     interviewStages: [] as JobStage[]
@@ -287,7 +286,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           status: data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : prev.status,
           statusReason: data.status_reason || data.statusReason || prev.statusReason || '',
           accountId: data.account_id || data.accountId || prev.accountId,
-          primaryRecruiterId: data.primary_recruiter_id ? String(data.primary_recruiter_id) : prev.primaryRecruiterId,
           salary: {
             ...prev.salary,
             min: data.minSalary || data.min_salary || prev.salary.min,
@@ -651,7 +649,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           salary: jobDetails.salary,
           registrationOpeningDate: jobDetails.registrationOpeningDate,
           registrationClosingDate: closingDate,
-          primaryRecruiterId: jobDetails.primaryRecruiterId || null
         };
 
         const jobRes = await fetch(
@@ -2156,26 +2153,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">Assign Hiring Team</h3>
                   <p className="text-sm text-gray-500 mt-1">Select responsibilities for each team member for this specific job opening.</p>
-                </div>
-
-                {/* Primary Sourcing Recruiter Selection */}
-                <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm">
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
-                    Primary Sourcing Recruiter
-                  </label>
-                  <p className="text-xs text-gray-500 mb-3">
-                    Select the main recruiter responsible for sourcing and candidate pipelines for this role.
-                  </p>
-                  <select
-                    value={jobDetails.primaryRecruiterId}
-                    onChange={(e) => setJobDetails({ ...jobDetails, primaryRecruiterId: e.target.value })}
-                    className="w-full md:w-1/2 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                  >
-                    <option value="">-- Select Primary Recruiter --</option>
-                    {users.filter(u => u.role === 'Recruiter' || u.role === 'Admin' || u.role === 'SuperAdmin').map(user => (
-                      <option key={user.id} value={user.id}>{user.name} ({user.role})</option>
-                    ))}
-                  </select>
                 </div>
 
                 {/* Two-column layout: left = user cards, right = responsibility map */}

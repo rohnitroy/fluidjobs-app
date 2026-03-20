@@ -48,7 +48,6 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     skills: '',
     education: '',
     job_description: '',
-    primary_recruiter_id: ''
   });
   const [skillsInput, setSkillsInput] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
@@ -743,7 +742,6 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
           no_of_openings: parseInt(formData.no_of_openings) || 1,
           account_id: parseInt(selectedAccount) || null,
           created_by_user_id: currentAdmin?.id || null,
-          primary_recruiter_id: formData.primary_recruiter_id,
           interview_stages: hiringStages, // Add interview stages to payload
           team_assignments: teamAssignments // Include team assignments
         };

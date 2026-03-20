@@ -106,7 +106,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   const [jobStages, setJobStages] = useState<any[]>([]);
   // Team assignments for job — used to display assigned member on pipeline cards
   const [jobTeamAssignments, setJobTeamAssignments] = useState<Record<string, string[]>>({});
-  const [jobPrimaryRecruiterId, setJobPrimaryRecruiterId] = useState<number | null>(null);
   // IDs of recruiters assigned to this job (from assigned_recruiters column)
 
   // For interviewers: compute which stages they are assigned to in this job
@@ -535,7 +534,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               stages={jobStages}
               isReadOnly={isPipelineReadOnly}
               teamAssignments={jobTeamAssignments}
-              primaryRecruiterId={jobPrimaryRecruiterId}
               jobId={effectiveJobId}
               onAssignmentChange={fetchAssignments}
               jobAssignedRecruiterIds={jobAssignedRecruiterIds}
