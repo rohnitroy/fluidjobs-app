@@ -287,6 +287,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           status: data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : prev.status,
           statusReason: data.status_reason || data.statusReason || prev.statusReason || '',
           accountId: data.account_id || data.accountId || prev.accountId,
+          primaryRecruiterId: data.primary_recruiter_id ? String(data.primary_recruiter_id) : prev.primaryRecruiterId,
           salary: {
             ...prev.salary,
             min: data.minSalary || data.min_salary || prev.salary.min,
@@ -563,21 +564,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       setErrors(prev => ({ ...prev, title: getDuplicateTitleError(titleWarning) }));
       return;
     }
-    // Block save if any responsibility has no assigned user
-    const stages = jobDetails.interviewStages || [];
-    if (stages.length > 0) {
-      const allResponsibilityValues = stages.map((s: any) =>
-        s.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
-      );
-      const assignedSet = new Set(Object.values(teamAssignments).flat());
-      const uncovered = allResponsibilityValues.filter((v: string) => !assignedSet.has(v));
-      if (uncovered.length > 0) {
-        setErrors(prev => ({ ...prev, teamAssignments: 'All responsibilities must have at least one team member assigned before saving.' }));
-        // Navigate to team section so user sees the checklist
-        setActiveSection('team');
-        return;
-      }
-    }
     setErrors(prev => { const e = { ...prev }; delete e.teamAssignments; return e; });
     if (isDirty()) {
       if (needsApproval) {
@@ -664,7 +650,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           education: jobDetails.education,
           salary: jobDetails.salary,
           registrationOpeningDate: jobDetails.registrationOpeningDate,
-          registrationClosingDate: closingDate
+          registrationClosingDate: closingDate,
+          primaryRecruiterId: jobDetails.primaryRecruiterId || null
         };
 
         const jobRes = await fetch(

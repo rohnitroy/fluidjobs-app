@@ -744,7 +744,8 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
           account_id: parseInt(selectedAccount) || null,
           created_by_user_id: currentAdmin?.id || null,
           primary_recruiter_id: formData.primary_recruiter_id,
-          interview_stages: hiringStages // Add interview stages to payload
+          interview_stages: hiringStages, // Add interview stages to payload
+          team_assignments: teamAssignments // Include team assignments
         };
 
         const endpoint = isSuperAdmin
@@ -764,6 +765,18 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         const data = await response.json();
 
         if (data.success) {
+          // Save team assignments separately if job was created and we have assignments
+          const newJobId = data.jobId;
+          if (newJobId && Object.keys(teamAssignments).length > 0 && submitToken) {
+            await fetch(
+              `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/update-team-assignments/${newJobId}`,
+              {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${submitToken}` },
+                body: JSON.stringify({ team_assignments: teamAssignments })
+              }
+            ).catch(() => {}); // non-blocking
+          }
           localStorage.removeItem(DRAFT_KEY);
           setShowSuccessModal(true);
           window.dispatchEvent(new Event('jobCreated'));
