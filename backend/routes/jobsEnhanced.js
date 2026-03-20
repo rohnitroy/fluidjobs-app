@@ -1591,7 +1591,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     const { id } = req.params;
     const userRole = req.user && req.user.role;
 
-    if (!['Admin', 'SuperAdmin'].includes(userRole)) {
+    if (!['Admin', 'SuperAdmin', 'superadmin', 'admin'].includes(userRole)) {
       return res.status(403).json({ success: false, error: 'Only Admin or SuperAdmin can delete job openings.' });
     }
 
