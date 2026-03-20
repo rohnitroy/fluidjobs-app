@@ -204,6 +204,14 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         if (draft.teamAssignments) setTeamAssignments(draft.teamAssignments);
         if (draft.selectedImage) setSelectedImage(draft.selectedImage);
         if (draft.educationInput) setEducationInput(draft.educationInput);
+        // Restore rich-text editor content after the DOM has rendered
+        if (draft.formData?.job_description) {
+          setTimeout(() => {
+            if (editorRef.current) {
+              editorRef.current.innerHTML = draft.formData.job_description;
+            }
+          }, 0);
+        }
       }
     } catch (_) {}
     draftLoadedRef.current = true;
@@ -463,7 +471,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     if (editorRef.current && formData.job_description && !isUserEditing) {
       editorRef.current.innerHTML = formData.job_description;
     }
-  }, [formData.job_description, isUserEditing]);
+  }, [formData.job_description, isUserEditing, activeSection]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
