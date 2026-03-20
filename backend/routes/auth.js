@@ -1042,5 +1042,24 @@ router.post('/accept-invite', async (req, res) => {
   }
 });
 
+// Get users assigned to a specific account (used by job creation form for team/recruiter selection)
+router.get('/account-users/:accountId', authenticateToken, async (req, res) => {
+  try {
+    const { accountId } = req.params;
+    const result = await pool.query(
+      `SELECT u.id, u.name, u.email, u.role
+       FROM account_users au
+       JOIN users u ON au.user_id = u.id
+       WHERE au.account_id = $1
+       ORDER BY u.name ASC`,
+      [accountId]
+    );
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching account users:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;
 module.exports.authenticateToken = authenticateToken;

@@ -1078,23 +1078,24 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       .catch(() => { });
   }, [jobId]);
 
-  // Fetch users for team assignment
+  // Fetch users for team assignment — scoped to the job's account
   useEffect(() => {
+    const accountId = jobDetails.accountId;
+    if (!accountId) return;
+
     const fetchUsers = async () => {
       try {
         const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
         if (!token) return;
 
-        // Use /api/admin/users — works for both Admin and SuperAdmin tokens
         const response = await fetch(
-          `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/admin/users`,
+          `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/account-users/${accountId}`,
           { headers: { 'Authorization': `Bearer ${token}` } }
         );
 
         if (response.ok) {
           const data = await response.json();
-          const userList = Array.isArray(data) ? data : (data.users || []);
-          setUsers(userList);
+          setUsers(Array.isArray(data) ? data : []);
         }
       } catch (error) {
         console.error('[JobSettings] Error fetching users:', error);
@@ -1102,7 +1103,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     };
 
     fetchUsers();
-  }, []); // run once on mount
+  }, [jobDetails.accountId]);
 
   useEffect(() => {
     // Don't show save/cancel buttons in read-only mode

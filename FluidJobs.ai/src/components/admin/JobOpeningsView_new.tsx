@@ -736,6 +736,16 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
                         Published
                       </span>
                     )}
+                    {job.status === 'Paused' && (
+                      <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-[10px] font-semibold rounded-full flex-shrink-0 ml-2">
+                        Paused
+                      </span>
+                    )}
+                    {job.status === 'Closed' && (
+                      <span className="px-2 py-0.5 bg-red-100 text-red-800 text-[10px] font-semibold rounded-full flex-shrink-0 ml-2">
+                        Closed
+                      </span>
+                    )}
                     {job.status === 'unpublished' && (
                       <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-[10px] font-semibold rounded-full flex-shrink-0 ml-2">
                         Unpublished

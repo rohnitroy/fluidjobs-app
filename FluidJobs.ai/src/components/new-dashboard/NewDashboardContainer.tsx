@@ -68,7 +68,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
 
   // Restrict views based on effective role
   const isLimitedView = false; // Removed interviewer restriction - they can see all tabs
-  const isJobSettingsReadOnly = originalRole === 'interviewer' || originalRole === 'sales';
+  const isJobSettingsReadOnly = originalRole === 'interviewer' || originalRole === 'sales' || originalRole === 'hr';
   const isPipelineReadOnly = originalRole === 'sales';
 
   const navigate = useNavigate();
@@ -108,6 +108,15 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   const [jobTeamAssignments, setJobTeamAssignments] = useState<Record<string, string[]>>({});
   const [jobPrimaryRecruiterId, setJobPrimaryRecruiterId] = useState<number | null>(null);
   // IDs of recruiters assigned to this job (from assigned_recruiters column)
+
+  // For interviewers: compute which stages they are assigned to in this job
+  // teamAssignments keys are userIds, values are arrays of stage slugs
+  const interviewerAssignedStages = useMemo(() => {
+    if (originalRole !== 'interviewer') return null; // null = no restriction
+    const userId = String(originalUser?.id || '');
+    if (!userId) return [];
+    return jobTeamAssignments[userId] || [];
+  }, [originalRole, originalUser, jobTeamAssignments]);
   const [jobAssignedRecruiterIds, setJobAssignedRecruiterIds] = useState<number[]>([]);
   // Recruiter assignments per candidate: { [candidateId]: [{recruiterId, recruiterName}] }
   const [candidateAssignments, setCandidateAssignments] = useState<Record<string, { recruiterId: number; recruiterName: string }[]>>({});
@@ -530,6 +539,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               jobId={effectiveJobId}
               onAssignmentChange={fetchAssignments}
               jobAssignedRecruiterIds={jobAssignedRecruiterIds}
+              assignedStages={interviewerAssignedStages}
             />
           </ErrorBoundary>
         );

@@ -77,6 +77,11 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
     return () => clearTimeout(timer);
   }, []);
 
+  const getToken = () =>
+    sessionStorage.getItem('fluidjobs_token') ||
+    localStorage.getItem('superadmin_token') ||
+    localStorage.getItem('token') || '';
+
   useEffect(() => {
     fetchStats();
     fetchAccounts();
@@ -87,7 +92,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchStats = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const token = getToken();
       let url = `${API_BASE}/api/jobs-enhanced/stats`;
       if (dashboardDateRange?.start && dashboardDateRange?.end) {
         url += `?startDate=${dashboardDateRange.start}&endDate=${dashboardDateRange.end}`;
@@ -96,10 +101,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       setStats(response.data);
-      // Update parent component with stats data
-      if (onStatsUpdate) {
-        onStatsUpdate(response.data);
-      }
+      if (onStatsUpdate) onStatsUpdate(response.data);
     } catch (error) {
       console.error('Error fetching stats:', error);
     }
@@ -107,18 +109,13 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchAccounts = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const token = getToken();
       if (!token) return;
-      
       const response = await axios.get<Account[]>(`${API_BASE}/api/auth/my-accounts`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
       setAccounts(response.data);
-      // Update parent component with accounts data
-      if (onAccountsUpdate) {
-        onAccountsUpdate(response.data);
-      }
+      if (onAccountsUpdate) onAccountsUpdate(response.data);
     } catch (error) {
       console.error('Error fetching accounts:', error);
     }
@@ -126,14 +123,12 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchActiveJobs = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const token = getToken();
       const response = await axios.get(`${API_BASE}/api/jobs-enhanced/active`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       const data = response.data as { success: boolean; jobs: ActiveJob[] };
-      if (data.success) {
-        setActiveJobs(data.jobs || []);
-      }
+      if (data.success) setActiveJobs(data.jobs || []);
     } catch (error) {
       console.error('Error fetching active jobs:', error);
     }
@@ -141,14 +136,12 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchClosedJobs = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const token = getToken();
       const response = await axios.get(`${API_BASE}/api/jobs-enhanced/closed`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       const data = response.data as { success: boolean; jobs: ActiveJob[] };
-      if (data.success) {
-        setClosedJobs(data.jobs || []);
-      }
+      if (data.success) setClosedJobs(data.jobs || []);
     } catch (error) {
       console.error('Error fetching closed jobs:', error);
     }
@@ -156,14 +149,12 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const fetchPausedJobs = async () => {
     try {
-      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('admin_token') || localStorage.getItem('recruiter_token') || localStorage.getItem('hr_token');
+      const token = getToken();
       const response = await axios.get(`${API_BASE}/api/jobs-enhanced/paused`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       const data = response.data as { success: boolean; jobs: ActiveJob[] };
-      if (data.success) {
-        setPausedJobs(data.jobs || []);
-      }
+      if (data.success) setPausedJobs(data.jobs || []);
     } catch (error) {
       console.error('Error fetching paused jobs:', error);
     }

@@ -341,8 +341,8 @@ const AdminDashboard: React.FC = () => {
               {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>}
             </button>
 
-            {/* Approvals - For Recruiters, Admins, HR, and Sales */}
-            {(['Recruiter', 'Admin', 'HR', 'Sales'].includes(normalizedRole)) && pendingApprovalsCount > 0 && (
+            {/* Approvals - visible to all roles always */}
+            {(['Recruiter', 'Admin', 'HR', 'Sales', 'Interviewer'].includes(normalizedRole)) && (
               <button
                 onClick={() => navigate('approvals')}
                 className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/approvals') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
@@ -352,7 +352,9 @@ const AdminDashboard: React.FC = () => {
                   <CheckCircle size={20} className="flex-shrink-0" />
                   {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Approvals</span>}
                 </div>
-                {isSidebarExpanded && <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-full">{pendingApprovalsCount}</span>}
+                {isSidebarExpanded && pendingApprovalsCount > 0 && (
+                  <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-full">{pendingApprovalsCount}</span>
+                )}
               </button>
             )}
 

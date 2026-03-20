@@ -123,6 +123,8 @@ interface PipelineBoardProps {
   jobId?: string; // Numeric job ID (string form) for assignment API calls
   onAssignmentChange?: () => void; // Triggers re-fetch of assignments in parent
   jobAssignedRecruiterIds?: number[]; // IDs of recruiters assigned to this job
+  // For interviewers: stages they are allowed to move candidates from (null = no restriction)
+  assignedStages?: string[] | null;
 }
 
 const PipelineBoard: React.FC<PipelineBoardProps> = ({ 
@@ -135,11 +137,14 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   primaryRecruiterId = null, 
   jobId, 
   onAssignmentChange,
-  jobAssignedRecruiterIds = []
+  jobAssignedRecruiterIds = [],
+  assignedStages = null
 }) => {
   const { setHeaderActions } = useDashboardHeader();
   const currentUserData = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
   const isSalesRole = currentUserData.role?.toLowerCase() === 'sales';
+  const isInterviewerRole = currentUserData.role?.toLowerCase() === 'interviewer';
+  // assignedStages: null = no restriction, [] = no stages assigned, [...] = specific stages
   // Use candidates from props instead of hardcoded ones
   const [candidates, setCandidates] = useState<PipelineCandidate[]>(propCandidates || []);
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
@@ -1133,6 +1138,14 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const handleStageJump = (candidate: PipelineCandidate, direction: 'forward' | 'backward', targetStage?: InterviewStage) => {
 
     const resolvedTarget = targetStage || null;
+
+    // Interviewer stage restriction: can only move candidates from their assigned stage
+    if (isInterviewerRole && assignedStages !== null) {
+      if (!assignedStages.includes(candidate.stage)) {
+        alert(`You are only assigned to move candidates from: ${assignedStages.length > 0 ? assignedStages.join(', ') : 'no stages'}. This candidate is currently in "${candidate.stage}".`);
+        return;
+      }
+    }
 
     // Block forward move from Applied if no recruiter assigned
     if (direction === 'forward' && candidate.stage === InterviewStage.APPLIED) {

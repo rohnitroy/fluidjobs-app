@@ -16,7 +16,7 @@ const AdminApprovals: React.FC = () => {
     // Roles that can approve/reject
     const canApprove = ['admin', 'superadmin'].includes(userRole);
     // Roles that only see their own submissions
-    const isSubmitter = ['recruiter', 'sales', 'hr'].includes(userRole);
+    const isSubmitter = ['recruiter', 'sales', 'hr', 'interviewer'].includes(userRole);
 
     const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
     const [approvedJobs, setApprovedJobs] = useState<any[]>([]);
@@ -75,6 +75,14 @@ const AdminApprovals: React.FC = () => {
         try {
             const token = getToken();
             const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+            // Submitters (Recruiter, Sales, HR, Interviewer) fetch only their own submissions
+            if (isSubmitter) {
+                const res = await axios.get<any>(`${BACKEND_URL}/api/jobs-enhanced/my-approvals?status=pending`, { headers });
+                setPendingApprovals(res.data?.approvals || []);
+                return;
+            }
+
             let url = `${BACKEND_URL}/api/superadmin/pending-approvals`;
             if (approvalsDateRange.start && approvalsDateRange.end)
                 url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
@@ -106,6 +114,13 @@ const AdminApprovals: React.FC = () => {
         try {
             const token = getToken();
             const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+            if (isSubmitter) {
+                const res = await axios.get<any>(`${BACKEND_URL}/api/jobs-enhanced/my-approvals?status=approved`, { headers });
+                setApprovedJobs(res.data?.approvals || []);
+                return;
+            }
+
             let url = `${BACKEND_URL}/api/superadmin/approved-jobs`;
             if (approvalsDateRange.start && approvalsDateRange.end)
                 url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
@@ -138,6 +153,13 @@ const AdminApprovals: React.FC = () => {
         try {
             const token = getToken();
             const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+            if (isSubmitter) {
+                const res = await axios.get<any>(`${BACKEND_URL}/api/jobs-enhanced/my-approvals?status=rejected`, { headers });
+                setRejectedJobs(res.data?.approvals || []);
+                return;
+            }
+
             let url = `${BACKEND_URL}/api/superadmin/rejected-jobs`;
             if (approvalsDateRange.start && approvalsDateRange.end)
                 url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;

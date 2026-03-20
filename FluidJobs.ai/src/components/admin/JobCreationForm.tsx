@@ -99,6 +99,9 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   const [isCheckingTitle, setIsCheckingTitle] = useState(false);
   const titleCheckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Draft persistence key — unique per user so drafts don't bleed between accounts
+  const DRAFT_KEY = `job_creation_draft_${isSuperAdmin ? 'superadmin' : (JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}').id || 'user')}`;
+
   const experienceOptions = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
   const jobTypeOptions = ['Full-time', 'Part-time', 'Contract', 'Internship'];
   const openingsOptions = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
@@ -174,6 +177,62 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   const filteredEducation = educationSuggestions.filter(e =>
     e.toLowerCase().includes(educationInput.toLowerCase())
   ).slice(0, 8);
+
+  // Guard: don't save draft until after the load effect has restored state
+  const draftLoadedRef = useRef(false);
+  // Track render count to skip the first save (which fires before load completes)
+  const renderCountRef = useRef(0);
+
+  // Load draft from localStorage on mount (all state is declared above this point)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) {
+        const draft = JSON.parse(saved);
+        if (draft.formData) setFormData(draft.formData);
+        if (draft.selectedAccount) setSelectedAccount(draft.selectedAccount);
+        if (draft.selectedSkills) setSelectedSkills(draft.selectedSkills);
+        if (draft.selectedLocation) setSelectedLocation(draft.selectedLocation);
+        if (draft.locationInput) setLocationInput(draft.locationInput);
+        if (draft.activeSection) setActiveSection(draft.activeSection);
+        if (draft.completedSections) setCompletedSections(new Set(draft.completedSections));
+        if (draft.hiringStages) setHiringStages(draft.hiringStages);
+        if (draft.selectedHiringManager) setSelectedHiringManager(draft.selectedHiringManager);
+        if (draft.selectedRecruiters) setSelectedRecruiters(draft.selectedRecruiters);
+        if (draft.teamAssignments) setTeamAssignments(draft.teamAssignments);
+        if (draft.selectedImage) setSelectedImage(draft.selectedImage);
+        if (draft.educationInput) setEducationInput(draft.educationInput);
+      }
+    } catch (_) {}
+    draftLoadedRef.current = true;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Save draft to localStorage on every meaningful state change
+  // Skip the first N renders that happen during/before the load effect settles
+  useEffect(() => {
+    renderCountRef.current += 1;
+    // Skip the first 2 renders (initial mount + load effect state flush)
+    if (renderCountRef.current <= 2) return;
+    try {
+      const draft = {
+        formData,
+        selectedAccount,
+        selectedSkills,
+        selectedLocation,
+        locationInput,
+        activeSection,
+        completedSections: Array.from(completedSections),
+        hiringStages,
+        selectedHiringManager,
+        selectedRecruiters,
+        teamAssignments,
+        selectedImage,
+        educationInput,
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch (_) {}
+  }, [formData, selectedAccount, selectedSkills, selectedLocation, locationInput, activeSection, completedSections, hiringStages, selectedHiringManager, selectedRecruiters, teamAssignments, selectedImage, educationInput]);
 
   const sections = [
     { id: 'account', label: 'Account Selection' },
@@ -268,7 +327,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   useEffect(() => {
     const fetchAccounts = async () => {
       try {
-        const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('token');
+        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
         if (!token) return;
 
         const endpoint = isSuperAdmin
@@ -305,37 +364,26 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
 
     const fetchUsers = async () => {
       try {
-        const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('token');
+        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
         if (!token || !selectedAccount) return;
 
-        // Use the correct endpoint based on whether user is superadmin or not
-        const endpoint = isSuperAdmin
-          ? `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/superadmin/users?account_id=${selectedAccount}`
-          : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/users?account_id=${selectedAccount}`;
-
-        console.log('[JobCreationForm] Fetching users for account:', selectedAccount);
-        console.log('[JobCreationForm] Using endpoint:', endpoint);
+        // Single endpoint for all roles — returns users assigned to the account
+        const endpoint = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/account-users/${selectedAccount}`;
 
         const response = await fetch(endpoint, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+          headers: { 'Authorization': `Bearer ${token}` }
         });
-
-        console.log('[JobCreationForm] Response status:', response.status);
 
         if (response.ok) {
           const data = await response.json();
-          console.log('[JobCreationForm] Users data received:', data);
-          console.log('[JobCreationForm] Number of users:', data?.length || 0);
-          setUsers(data);
+          setUsers(Array.isArray(data) ? data : []);
         } else {
-          console.error('[JobCreationForm] Failed to fetch users. Status:', response.status);
-          const errorText = await response.text();
-          console.error('[JobCreationForm] Error response:', errorText);
+          console.error('[JobCreationForm] Failed to fetch account users. Status:', response.status);
+          setUsers([]);
         }
       } catch (error) {
         console.error('[JobCreationForm] Error fetching users:', error);
+        setUsers([]);
       }
     };
 
@@ -682,6 +730,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         const data = await response.json();
 
         if (data.success) {
+          localStorage.removeItem(DRAFT_KEY);
           setShowSuccessModal(true);
           window.dispatchEvent(new Event('jobCreated'));
           setTimeout(() => {
@@ -776,6 +825,19 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     <div className="min-h-screen bg-white job-form-container">
       <div className="w-full p-4">
         <div className="max-w-7xl mx-auto">
+          {/* Draft banner */}
+          {localStorage.getItem(DRAFT_KEY) && (
+            <div className="mb-4 flex items-center justify-between px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+              <span className="text-amber-800">Draft restored — your progress has been saved automatically.</span>
+              <button
+                type="button"
+                onClick={() => { localStorage.removeItem(DRAFT_KEY); window.location.reload(); }}
+                className="ml-4 text-amber-700 underline hover:text-amber-900 text-xs font-medium"
+              >
+                Discard draft
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             <div className="lg:col-span-1">
               <div className="bg-white rounded-2xl border border-gray-200 p-4 sticky top-4">
@@ -1688,18 +1750,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                   className="hidden"
                                   id={`responsibilities-${user.id}`}
                                 >
-                                  <option value="hiring_manager">Hiring Manager</option>
-                                  <option value="screening">Screening Interviewer</option>
-                                  <option value="cv_shortlist">CV Shortlist Reviewer</option>
-                                  <option value="hm_review">HM Review</option>
-                                  <option value="assignment">Assignment Reviewer</option>
-                                  <option value="l1_technical">L1 Technical Interviewer</option>
-                                  <option value="l2_technical">L2 Technical Interviewer</option>
-                                  <option value="l3_technical">L3 Technical Interviewer</option>
-                                  <option value="l4_technical">L4 Technical Interviewer</option>
-                                  <option value="hr_round">HR Round Interviewer</option>
-                                  <option value="management_round">Management Round Interviewer</option>
-                                  <option value="final_decision_maker">Final Decision Maker</option>
+                                  <option value="placeholder">Select a responsibility</option>
                                 </select>
 
                                 {/* Add Responsibility Dropdown */}
@@ -1715,10 +1766,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                       <div className="p-1">
                                         {(() => {
                                           // Build responsibilities from the actual hiring stages defined in the process section
-                                          const stageResponsibilities: { value: string; label: string }[] = [
-                                            { value: 'hiring_manager', label: 'Hiring Manager' },
-                                            { value: 'final_decision_maker', label: 'Final Decision Maker' },
-                                          ];
+                                          const stageResponsibilities: { value: string; label: string }[] = [];
                                           // Add one responsibility per hiring stage
                                           hiringStages.forEach(stage => {
                                             const val = stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

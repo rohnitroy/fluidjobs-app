@@ -145,6 +145,74 @@ router.get('/edit-requests/my-requests', authenticateToken, async (req, res) => 
   }
 });
 
+// Get all approval items submitted by the current user (job postings + edit requests)
+router.get('/my-approvals', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { status } = req.query; // optional: 'pending', 'approved', 'rejected'
+
+    // Job postings created by this user
+    let jobsQuery = `
+      SELECT 
+        j.id, j.title as job_title, j.status, j.created_at, j.approved_at,
+        j.rejection_reason, j.created_by_user_id,
+        a.account_name,
+        'job_posting' as approval_type
+      FROM jobs_enhanced j
+      LEFT JOIN accounts a ON j.account_id = a.account_id
+      WHERE j.created_by_user_id = $1
+        AND j.status IN ('pending', 'Published', 'rejected')
+    `;
+    const jobsParams = [userId];
+
+    if (status === 'pending') {
+      jobsQuery += ` AND j.status = 'pending'`;
+    } else if (status === 'approved') {
+      jobsQuery += ` AND j.status = 'Published'`;
+    } else if (status === 'rejected') {
+      jobsQuery += ` AND j.status = 'rejected'`;
+    }
+    jobsQuery += ` ORDER BY j.created_at DESC`;
+
+    // Edit requests submitted by this user
+    let editsQuery = `
+      SELECT 
+        jer.id, j.title as job_title, jer.status, jer.created_at,
+        jer.reviewed_at as approved_at, jer.review_notes as rejection_reason,
+        jer.requested_by as created_by_user_id, jer.changes_json, jer.original_values_json,
+        u.name as reviewed_by_name,
+        'job_edit' as approval_type
+      FROM job_edit_requests jer
+      JOIN jobs_enhanced j ON jer.job_id = j.id
+      LEFT JOIN users u ON jer.reviewed_by = u.id
+      WHERE jer.requested_by = $1
+    `;
+    const editsParams = [userId];
+
+    if (status === 'pending') {
+      editsQuery += ` AND jer.status = 'pending'`;
+    } else if (status === 'approved') {
+      editsQuery += ` AND jer.status = 'approved'`;
+    } else if (status === 'rejected') {
+      editsQuery += ` AND jer.status = 'rejected'`;
+    }
+    editsQuery += ` ORDER BY jer.created_at DESC`;
+
+    const [jobsResult, editsResult] = await Promise.all([
+      pool.query(jobsQuery, jobsParams),
+      pool.query(editsQuery, editsParams)
+    ]);
+
+    const combined = [...jobsResult.rows, ...editsResult.rows]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    res.json({ success: true, approvals: combined });
+  } catch (error) {
+    console.error('Error fetching my approvals:', error);
+    res.status(500).json({ success: false, error: 'Internal server error' });
+  }
+});
+
 // Get pending edit requests (Admin/SuperAdmin only)
 router.get('/edit-requests/pending', authenticateToken, async (req, res) => {
   try {
@@ -405,7 +473,6 @@ router.get('/stats', (req, res, next) => {
   // Try to authenticate, but don't fail if no token
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
-
   if (token) {
     authenticateToken(req, res, next);
   } else {
@@ -415,87 +482,116 @@ router.get('/stats', (req, res, next) => {
   try {
     const { startDate, endDate } = req.query;
 
-    let dateFilter = '';
-    let params = [];
-
-    if (startDate && endDate) {
-      dateFilter = 'AND j.created_at >= $2 AND j.created_at <= $3';
-      params = [startDate, endDate];
-    }
-
-    let query;
+    let result;
 
     if (req.user) {
-      // User is authenticated - get user-specific stats
+      // Authenticated: scope stats to jobs in the user's assigned accounts
       const userId = req.user.adminId || req.user.id;
+      const userRole = req.user.role;
 
-      if (startDate && endDate) {
-        query = `
-          SELECT 
-            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
-            COUNT(DISTINCT c.candidate_id) as active_candidates,
-            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
-            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= $2 AND c.created_at <= $3 THEN c.candidate_id END) as filtered_candidates,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_last_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '14 days' AND c.created_at < NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_previous_7_days
-          FROM account_users au
-          JOIN accounts a ON au.account_id = a.account_id
-          LEFT JOIN jobs_enhanced j ON j.account_id = a.account_id ${dateFilter}
-          LEFT JOIN candidates c ON 1=1
-          WHERE au.user_id = $1
-        `;
-        params.unshift(userId);
+      // SuperAdmin sees everything
+      if (userRole === 'SuperAdmin') {
+        let query, params = [];
+        if (startDate && endDate) {
+          query = `
+            SELECT
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
+              COUNT(DISTINCT ja.candidate_id) as active_candidates,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= $1 AND ja.applied_at <= $2 THEN ja.candidate_id END) as filtered_candidates,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
+            FROM jobs_enhanced j
+            LEFT JOIN job_applications ja ON ja.job_id = j.id
+          `;
+          params = [startDate, endDate];
+        } else {
+          query = `
+            SELECT
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
+              COUNT(DISTINCT ja.candidate_id) as active_candidates,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
+            FROM jobs_enhanced j
+            LEFT JOIN job_applications ja ON ja.job_id = j.id
+          `;
+        }
+        result = await pool.query(query, params);
       } else {
-        query = `
-          SELECT 
-            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
-            COUNT(DISTINCT c.candidate_id) as active_candidates,
-            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
-            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_last_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '14 days' AND c.created_at < NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_previous_7_days
-          FROM account_users au
-          JOIN accounts a ON au.account_id = a.account_id
-          LEFT JOIN jobs_enhanced j ON j.account_id = a.account_id
-          LEFT JOIN candidates c ON 1=1
-          WHERE au.user_id = $1
-        `;
-        params = [userId];
+        // Non-SuperAdmin: scope to jobs in their assigned accounts
+        let query, params = [];
+        if (startDate && endDate) {
+          query = `
+            SELECT
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
+              COUNT(DISTINCT ja.candidate_id) as active_candidates,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= $2 AND ja.applied_at <= $3 THEN ja.candidate_id END) as filtered_candidates,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
+            FROM account_users au
+            JOIN accounts a ON au.account_id = a.account_id
+            LEFT JOIN jobs_enhanced j ON j.account_id = a.account_id
+            LEFT JOIN job_applications ja ON ja.job_id = j.id
+            WHERE au.user_id = $1
+          `;
+          params = [userId, startDate, endDate];
+        } else {
+          query = `
+            SELECT
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
+              COUNT(DISTINCT ja.candidate_id) as active_candidates,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
+              COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
+            FROM account_users au
+            JOIN accounts a ON au.account_id = a.account_id
+            LEFT JOIN jobs_enhanced j ON j.account_id = a.account_id
+            LEFT JOIN job_applications ja ON ja.job_id = j.id
+            WHERE au.user_id = $1
+          `;
+          params = [userId];
+        }
+        result = await pool.query(query, params);
       }
     } else {
-      // No authentication - get global stats
+      // Unauthenticated: global stats
+      let query, params = [];
       if (startDate && endDate) {
         query = `
-          SELECT 
-            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= $1 AND j.created_at <= $2 THEN j.id END) as active_jobs,
-            COUNT(DISTINCT CASE WHEN c.created_at >= $1 AND c.created_at <= $2 THEN c.candidate_id END) as active_candidates,
+          SELECT
+            COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
+            COUNT(DISTINCT CASE WHEN ja.applied_at >= $1 AND ja.applied_at <= $2 THEN ja.candidate_id END) as active_candidates,
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_last_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '14 days' AND c.created_at < NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_previous_7_days
+            COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
+            COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
           FROM jobs_enhanced j
-          CROSS JOIN candidates c
+          LEFT JOIN job_applications ja ON ja.job_id = j.id
         `;
+        params = [startDate, endDate];
       } else {
         query = `
-          SELECT 
+          SELECT
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
-            COUNT(DISTINCT c.candidate_id) as active_candidates,
+            COUNT(DISTINCT ja.candidate_id) as active_candidates,
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_last_7_days,
-            COUNT(DISTINCT CASE WHEN c.created_at >= NOW() - INTERVAL '14 days' AND c.created_at < NOW() - INTERVAL '7 days' THEN c.candidate_id END) as candidates_previous_7_days
+            COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
+            COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
           FROM jobs_enhanced j
-          CROSS JOIN candidates c
+          LEFT JOIN job_applications ja ON ja.job_id = j.id
         `;
       }
+      result = await pool.query(query, params);
     }
 
-    const result = await pool.query(query, params);
     const stats = result.rows[0];
-
-    // Calculate changes
     const jobs_change = parseInt(stats.jobs_last_7_days) - parseInt(stats.jobs_previous_7_days);
     const candidates_change = parseInt(stats.candidates_last_7_days) - parseInt(stats.candidates_previous_7_days);
 
@@ -528,11 +624,19 @@ router.get('/list', authenticateToken, async (req, res) => {
     const params = [];
 
     // Role-based filtering
-    // SuperAdmin sees all jobs (check role in users table)
-    let isSuperAdmin = req.user.role === 'SuperAdmin' || req.user.role === 'superadmin';
+    const userRole = req.user.role || '';
+    const isSuperAdmin = ['SuperAdmin', 'superadmin'].includes(userRole);
+    const isInterviewer = ['Interviewer', 'interviewer'].includes(userRole);
+    const userId = req.user.id || req.user.adminId;
 
-    if (!isSuperAdmin) {
-      const userId = req.user.id || req.user.adminId;
+    if (isSuperAdmin) {
+      // SuperAdmin sees all jobs — no filter
+    } else if (isInterviewer) {
+      // Interviewers only see jobs where they appear in team_assignments
+      query += ` AND (j.team_assignments)::text LIKE $1 `;
+      params.push(`%"${userId}"%`);
+    } else {
+      // All other roles (Admin, Recruiter, Sales, HR) see jobs from their assigned accounts
       query += ` AND j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1) `;
       params.push(userId);
     }
