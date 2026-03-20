@@ -546,7 +546,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'candidate-tracker':
         return (
           <ErrorBoundary>
-            <CandidateTracker onAddCandidate={handleAddCandidate} onViewProfile={handleViewProfile} isReadOnly={isPipelineReadOnly} />
+            <CandidateTracker onAddCandidate={handleAddCandidate} onViewProfile={handleViewProfile} isReadOnly={isPipelineReadOnly} jobId={effectiveJobId} />
           </ErrorBoundary>
         );
       case 'profile':

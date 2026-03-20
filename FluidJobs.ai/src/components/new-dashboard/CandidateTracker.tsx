@@ -440,22 +440,24 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         {/* Filters Group - Horizontal Scroll on mobile, Flex wrap on desktop */}
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
 
-          {/* Job Filter */}
-          <div className="relative">
-            <Briefcase className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5 pointer-events-none" />
-            <select
-              className="pl-8 pr-8 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none cursor-pointer hover:border-gray-300 transition-colors"
-              value={activeFilters.jobId || 'all'}
-              onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, jobId: e.target.value }))}
-            >
-              <option value="all">All Jobs</option>
-              {availableJobs.map((job) => (
-                <option key={job.job_id} value={job.job_id}>
-                  {job.job_title}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Job Filter — only shown in global (non-job-scoped) mode */}
+          {!jobId && (
+            <div className="relative">
+              <Briefcase className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5 pointer-events-none" />
+              <select
+                className="pl-8 pr-8 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none cursor-pointer hover:border-gray-300 transition-colors"
+                value={activeFilters.jobId || 'all'}
+                onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, jobId: e.target.value }))}
+              >
+                <option value="all">All Jobs</option>
+                {availableJobs.map((job) => (
+                  <option key={job.job_id} value={job.job_id}>
+                    {job.job_title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Experience Filter */}
           <div className="relative">
@@ -526,7 +528,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           </div>
 
           {/* Clear Button */}
-          {(activeFilters.query || activeFilters.jobId || activeFilters.experience || activeFilters.source || activeFilters.location) && (
+          {(activeFilters.query || (!jobId && activeFilters.jobId) || activeFilters.experience || activeFilters.source || activeFilters.location) && (
             <button
               onClick={() => setActiveFilters({})}
               className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
