@@ -115,7 +115,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   // Helper functions from ManageCandidates — kept for potential future use
 
   // Fetch candidates from database using CandidateService
-  const fetchCandidates = async () => {
+  const fetchCandidates = useCallback(async () => {
     try {
       setLoading(true);
       const result = jobId
@@ -129,7 +129,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId]);
 
   // Fetch real job list for the job filter dropdown
   const fetchAvailableJobs = async () => {
@@ -217,7 +217,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   useEffect(() => {
     fetchCandidates();
     fetchAvailableJobs();
-  }, []);
+  }, [fetchCandidates]);
 
   // Re-fetch assignments when job filter changes
   useEffect(() => {
