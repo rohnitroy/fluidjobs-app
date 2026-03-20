@@ -536,6 +536,18 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     if (!textContent.trim()) newErrors.job_description = 'Job description is required';
     if (!selectedImage) newErrors.selectedImage = 'Please select a job posting image';
 
+    // Team: every responsibility must have at least one assigned user
+    if (hiringStages.length > 0) {
+      const allResponsibilityValues = hiringStages.map(s =>
+        s.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+      );
+      const assignedSet = new Set(Object.values(teamAssignments).flat());
+      const uncovered = allResponsibilityValues.filter(v => !assignedSet.has(v));
+      if (uncovered.length > 0) {
+        newErrors.teamAssignments = 'All responsibilities must have at least one team member assigned.';
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -1853,6 +1865,64 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                         </div>
                       )}
 
+                      {/* Responsibility Coverage Checklist */}
+                      {(() => {
+                        const allResponsibilities = hiringStages.map(stage => ({
+                          value: stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
+                          label: stage.name + ' Interviewer',
+                        }));
+                        const assignedResponsibilities = new Set(
+                          Object.values(teamAssignments).flat()
+                        );
+                        const uncovered = allResponsibilities.filter(r => !assignedResponsibilities.has(r.value));
+                        const allCovered = uncovered.length === 0 && allResponsibilities.length > 0;
+                        return (
+                          <div className={`mt-4 rounded-xl border ${allCovered ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50'} p-4`}>
+                            <div className="flex items-center gap-2 mb-3">
+                              {allCovered ? (
+                                <svg className="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                              ) : (
+                                <svg className="w-4 h-4 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                              )}
+                              <span className={`text-sm font-semibold ${allCovered ? 'text-green-800' : 'text-amber-800'}`}>
+                                Responsibility Coverage
+                              </span>
+                              <span className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full ${allCovered ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                                {allResponsibilities.length - uncovered.length}/{allResponsibilities.length} covered
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {allResponsibilities.map(r => {
+                                const covered = assignedResponsibilities.has(r.value);
+                                return (
+                                  <div key={r.value} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium ${covered ? 'bg-green-100 text-green-800' : 'bg-white border border-amber-200 text-amber-800'}`}>
+                                    {covered ? (
+                                      <svg className="w-3.5 h-3.5 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                      </svg>
+                                    ) : (
+                                      <svg className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01" />
+                                      </svg>
+                                    )}
+                                    {r.label}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {!allCovered && (
+                              <p className="mt-2 text-xs text-amber-700">
+                                Assign at least one team member to each responsibility before creating the job.
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                       {/* Summary */}
                       {Object.keys(teamAssignments).filter(userId => teamAssignments[userId].length > 0).length > 0 && (
                         <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
@@ -1881,7 +1951,13 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                         </button>
                         <button
                           type="submit"
-                          disabled={!!titleWarning || isCheckingTitle}
+                          disabled={!!titleWarning || isCheckingTitle || (() => {
+                            const allResponsibilities = hiringStages.map(stage =>
+                              stage.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+                            );
+                            const assignedResponsibilities = new Set(Object.values(teamAssignments).flat());
+                            return allResponsibilities.length > 0 && allResponsibilities.some(r => !assignedResponsibilities.has(r));
+                          })()}
                           className="px-8 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
