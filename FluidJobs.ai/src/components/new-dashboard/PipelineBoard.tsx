@@ -1,4 +1,4 @@
-ÔªøÔªøÔªøÔªøÔªøÔªøimport React, { useState, useEffect, useCallback } from 'react';
+?????import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search,
   MoreHorizontal,
@@ -155,7 +155,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   // Get authenticated user
   const { user: authUser } = useAuth();
 
-  // Normalize legacy stage names √¢‚Ä†‚Äô canonical InterviewStage enum values
+  // Normalize legacy stage names Üí canonical InterviewStage enum values
   const STAGE_ALIAS: Record<string, string> = {
     'Technical Assessment': InterviewStage.ASSIGNMENT,
     'Assignment Result': InterviewStage.ASSIGNMENT,
@@ -310,7 +310,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [daysSinceRejection, setDaysSinceRejection] = useState<number>(0);
 
 
-  // Multi-Interviewer Picker state ‚Äî now inline inside StageJumpModal
+  // Multi-Interviewer Picker state ó now inline inside StageJumpModal
   const [stageAssignees, setStageAssignees] = useState<{ id: string; name: string; role?: string }[]>([]);
   const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>([]);
 
@@ -386,14 +386,14 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown' }));
   };
 
-  // Handle status action (Reject / Drop / Hold) √¢‚Ç¨‚Äù opens reason modal
+  // Handle status action (Reject / Drop / Hold) Äî opens reason modal
   const handleStatusAction = (candidate: PipelineCandidate, action: 'Reject' | 'Drop' | 'Hold') => {
     setActionCandidate(candidate);
     setActionType(action);
     setActionReason('');
   };
 
-  // Confirm the action √¢‚Ç¨‚Äù move candidate to the target stage
+  // Confirm the action Äî move candidate to the target stage
   const handleConfirmAction = async () => {
     if (!actionCandidate || !actionType) return;
     const stageMap: Record<string, string> = {
@@ -1228,7 +1228,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         )
       );
 
-      // Check for permission errors ‚Äî if any 403, show the error message
+      // Check for permission errors ó if any 403, show the error message
       const permissionError = results.find(r => !r.success && r.error);
       if (permissionError) {
         alert(permissionError.error);
@@ -1406,7 +1406,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }),
       });
 
-      // 2. If Reject ‚Äî also move stage to Rejected via the normal update endpoint
+      // 2. If Reject ó also move stage to Rejected via the normal update endpoint
       if (decision === 'Reject') {
         await fetch(`${BACKEND_URL}/api/pipeline-stages/update`, {
           method: 'POST',
@@ -1523,12 +1523,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         {isPending ? (
           <>
             <FileText className="w-3 h-3" />
-            Review Candidate √É¬¢√¢‚Ç¨¬†√¢‚Ç¨‚Ñ¢
+            Review Candidate √¢Ä†Äô
           </>
         ) : (
           <>
             <MessageSquare className="w-3 h-3" />
-            View HM Feedback √É¬¢√¢‚Ç¨¬†√¢‚Ç¨‚Ñ¢
+            View HM Feedback √¢Ä†Äô
           </>
         )}
       </button>
@@ -1597,7 +1597,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
             </span>
             {getBulkActionInfo().reason && (
               <span className="text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
-                √É¬¢√Ö¬°√Ç¬†√É¬Ø√Ç¬∏√Ç¬è {getBulkActionInfo().reason}
+                √¢≈°†√Ø∏è {getBulkActionInfo().reason}
               </span>
             )}
           </div>
@@ -1848,7 +1848,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </span>
                               </div>
 
-                              {/* Recruiter Assignment Tag √¢‚Ç¨‚Äù clickable, shows assigned recruiter(s) or amber prompt */}
+                              {/* Recruiter Assignment Tag Äî clickable, shows assigned recruiter(s) or amber prompt */}
                               {(() => {
                                 const assigned = getAssignedRecruiters(candidate);
                                 return (
@@ -1867,7 +1867,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
                                           <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                           <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                          <span className="ml-auto text-amber-500 text-[10px]">Click to assign √¢‚Ä†‚Äô</span>
+                                          <span className="ml-auto text-amber-500 text-[10px]">Click to assign Üí</span>
                                         </div>
                                       ) : (
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
@@ -1880,9 +1880,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                           </div>
                                           <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
                                           <span className="font-medium text-green-700 truncate">
-                                            {assigned.map(r => r.recruiterName.split(' ')[0]).join(' √Ç¬∑ ')}
+                                            {assigned.map(r => r.recruiterName.split(' ')[0]).join(' ∑ ')}
                                           </span>
-                                          <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">√¢≈ì≈Ω</span>
+                                          <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">úé</span>
                                         </div>
                                       )}
                                     </button>
@@ -2215,7 +2215,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               </div>
 
-                              {/* Assignment Score ‚Äî from real stageHistory */}
+                              {/* Assignment Score ó from real stageHistory */}
                               <div className="mb-3">
                                 {assignmentScore !== null ? (
                                   <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
@@ -3038,7 +3038,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     {offerAgingDays}d ago
                                   </div>
                                 ) : (
-                                  <span className="text-[10px] text-gray-400">‚Äî</span>
+                                  <span className="text-[10px] text-gray-400">ó</span>
                                 )}
                               </div>
 
@@ -3216,7 +3216,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               </div>
                             )}
 
-                            {/* Recruiter Assignment Tag ‚Äî same as Applied card, shown on all stages */}
+                            {/* Recruiter Assignment Tag ó same as Applied card, shown on all stages */}
                             {(() => {
                               const assigned = getAssignedRecruiters(candidate);
                               return (
@@ -3235,7 +3235,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
                                         <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                         <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                        <span className="ml-auto text-amber-500 text-[10px]">Click to assign ‚Üí</span>
+                                        <span className="ml-auto text-amber-500 text-[10px]">Click to assign ?</span>
                                       </div>
                                     ) : (
                                       <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
@@ -3248,9 +3248,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                         </div>
                                         <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
                                         <span className="font-medium text-green-700 truncate">
-                                          {assigned.map(r => r.recruiterName.split(' ')[0]).join(' ¬∑ ')}
+                                          {assigned.map(r => r.recruiterName.split(' ')[0]).join(' ∑ ')}
                                         </span>
-                                        <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">‚úé</span>
+                                        <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">?</span>
                                       </div>
                                     )}
                                   </button>
@@ -3749,7 +3749,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                     <p className="text-sm text-gray-600">{selectedCandidateTimeline.jobTitle || 'AI Lead'}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-xs text-gray-500">Applied: {selectedCandidateTimeline.appliedDate}</span>
-                      <span className="text-xs text-gray-400">√É¬¢√¢‚Äö¬¨√Ç¬¢</span>
+                      <span className="text-xs text-gray-400">√¢Ç¨¢</span>
                       <span className={`text-xs font-medium ${selectedCandidateTimeline.aging > 14 ? 'text-red-600' :
                         selectedCandidateTimeline.aging > 7 ? 'text-orange-600' :
                           'text-gray-600'
@@ -4044,7 +4044,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }}
       />
 
-{/* √¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨ Recruiter Assign Modal √¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨ */}
+{/* îÄîÄîÄ Recruiter Assign Modal îÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄ */}
       {showAssignModal && assignModalCandidate && (() => {
         const isAdminOrSuper = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(currentUser?.role || '');
         const isRecruiter = ['Recruiter', 'recruiter'].includes(currentUser?.role || '');
@@ -4133,7 +4133,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 </div>
               )}
 
-              {/* All candidates visible to all roles √¢‚Ç¨‚Äù visibility note */}
+              {/* All candidates visible to all roles Äî visibility note */}
               <p className="text-xs text-gray-400 mb-4 flex items-center gap-1">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-300"></span>
                 All team members can see every candidate in the pipeline
@@ -4178,7 +4178,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                       onChange={e => setAssignDropdownRecruiterId(e.target.value)}
                       className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="">√¢‚Ç¨‚Äù Choose a recruiter √¢‚Ç¨‚Äù</option>
+                      <option value="">Äî Choose a recruiter Äî</option>
                       {jobRecruiters.map(r => (
                         <option key={r.id} value={String(r.id)}>{r.name}</option>
                       ))}
@@ -4211,13 +4211,13 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         );
       })()}
 
-      {/* √¢‚Äù‚Ç¨√¢‚Äù‚Ç¨ Action Reason Modal (Reject / Drop / Hold) √¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨√¢‚Äù‚Ç¨ */}
+      {/* îÄîÄ Action Reason Modal (Reject / Drop / Hold) îÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄîÄ */}
       {actionCandidate && actionType && (() => {
         const config = {
           Reject: {
             title: 'Reject Candidate',
             label: 'Rejection Reason',
-            placeholder: 'Enter reason for rejection√¢‚Ç¨¬¶',
+            placeholder: 'Enter reason for rejectionÄ¶',
             btnClass: 'bg-red-600 hover:bg-red-700 text-white',
             headerClass: 'bg-red-50 border-red-100',
             titleClass: 'text-red-700',
@@ -4227,7 +4227,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           Drop: {
             title: 'Drop Candidate',
             label: 'Drop Reason',
-            placeholder: 'Enter reason for dropping√¢‚Ç¨¬¶',
+            placeholder: 'Enter reason for droppingÄ¶',
             btnClass: 'bg-gray-700 hover:bg-gray-800 text-white',
             headerClass: 'bg-gray-50 border-gray-100',
             titleClass: 'text-gray-800',
@@ -4237,7 +4237,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           Hold: {
             title: 'Put on Hold',
             label: 'Hold Reason',
-            placeholder: 'Enter reason for putting on hold√¢‚Ç¨¬¶',
+            placeholder: 'Enter reason for putting on holdÄ¶',
             btnClass: 'bg-amber-500 hover:bg-amber-600 text-white',
             headerClass: 'bg-amber-50 border-amber-100',
             titleClass: 'text-amber-700',
@@ -4279,7 +4279,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   disabled={actionLoading}
                   className={`flex-1 py-2.5 font-semibold rounded-xl transition-colors text-sm disabled:opacity-50 ${config.btnClass}`}
                 >
-                  {actionLoading ? 'Processing√¢‚Ç¨¬¶' : `Confirm ${actionType}`}
+                  {actionLoading ? 'ProcessingÄ¶' : `Confirm ${actionType}`}
                 </button>
               </div>
             </div>
