@@ -6,6 +6,47 @@ import './ApplicationForm.css'
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
+// Common country codes — ordered by usage frequency
+const COUNTRY_CODES = [
+  { code: '+91', flag: '🇮🇳', name: 'India' },
+  { code: '+1',  flag: '🇺🇸', name: 'USA/Canada' },
+  { code: '+44', flag: '🇬🇧', name: 'UK' },
+  { code: '+61', flag: '🇦🇺', name: 'Australia' },
+  { code: '+971', flag: '🇦🇪', name: 'UAE' },
+  { code: '+65', flag: '🇸🇬', name: 'Singapore' },
+  { code: '+60', flag: '🇲🇾', name: 'Malaysia' },
+  { code: '+49', flag: '🇩🇪', name: 'Germany' },
+  { code: '+33', flag: '🇫🇷', name: 'France' },
+  { code: '+81', flag: '🇯🇵', name: 'Japan' },
+  { code: '+86', flag: '🇨🇳', name: 'China' },
+  { code: '+7',  flag: '🇷🇺', name: 'Russia' },
+  { code: '+55', flag: '🇧🇷', name: 'Brazil' },
+  { code: '+27', flag: '🇿🇦', name: 'South Africa' },
+  { code: '+92', flag: '🇵🇰', name: 'Pakistan' },
+  { code: '+880', flag: '🇧🇩', name: 'Bangladesh' },
+  { code: '+94', flag: '🇱🇰', name: 'Sri Lanka' },
+  { code: '+977', flag: '🇳🇵', name: 'Nepal' },
+];
+
+// Validation helpers
+const validateEmail = (email: string): string => {
+  if (!email) return '';
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!re.test(email)) return 'Please enter a valid email address (e.g. name@example.com)';
+  return '';
+};
+
+const validatePhone = (phone: string): string => {
+  if (!phone) return '';
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 10) return 'Phone number must be at least 10 digits';
+  if (digits.length > 15) return 'Phone number is too long';
+  // Reject obviously fake numbers: all same digit, sequential
+  if (/^(\d)\1{9,}$/.test(digits)) return 'Please enter a valid phone number';
+  if (digits === '1234567890' || digits === '0987654321' || digits === '0000000000') return 'Please enter a valid phone number';
+  return '';
+};
+
 interface RejectionWarning {
   candidateName: string;
   email: string;
@@ -24,6 +65,9 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const { id: routeJobId } = useParams()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [rejectionWarning, setRejectionWarning] = useState<RejectionWarning | null>(null)
+  const [countryCode, setCountryCode] = useState('+91')
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; phone?: string }>({})
+
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
@@ -37,11 +81,9 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     currentCity: '',
     workMode: '',
     cv: null as File | null,
-    // Fields for "Yes" (currently working)
     currentCompany: '',
     noticePeriod: '',
     currentCTC: '',
-    // Fields for "No" (not currently working)
     lastCompany: '',
     joiningDate: '',
     lastCTC: ''
@@ -50,6 +92,10 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement> | { target: { name: string; value: string } }) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
+    // Clear error on change
+    if (name === 'email' || name === 'phone') {
+      setFieldErrors(prev => ({ ...prev, [name]: '' }))
+    }
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,20 +120,30 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
         setRejectionWarning(null);
       }
     } catch {
-      // Fail silently — don't block the form
+      // Fail silently
     }
   }, [routeJobId, isGeneralApplication]);
 
   const handleEmailBlur = () => {
-    checkRejectionStatus(formData.email, formData.phone);
+    const err = validateEmail(formData.email);
+    setFieldErrors(prev => ({ ...prev, email: err }));
+    if (!err) checkRejectionStatus(formData.email, `${countryCode}${formData.phone}`);
   };
 
   const handlePhoneBlur = () => {
-    checkRejectionStatus(formData.email, formData.phone);
+    const err = validatePhone(formData.phone);
+    setFieldErrors(prev => ({ ...prev, phone: err }));
+    if (!err) checkRejectionStatus(formData.email, `${countryCode}${formData.phone}`);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Run all validations before submit
+    const emailErr = validateEmail(formData.email);
+    const phoneErr = validatePhone(formData.phone);
+    setFieldErrors({ email: emailErr, phone: phoneErr });
+    if (emailErr || phoneErr) return;
 
     if (rejectionWarning) {
       alert(`Cannot submit: ${rejectionWarning.message}`)
@@ -95,9 +151,10 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     }
 
     setIsSubmitting(true)
-
     try {
-      const response = await jobService.publicApply(routeJobId, formData)
+      // Combine country code + phone number for storage
+      const fullPhone = `${countryCode}${formData.phone.replace(/\s/g, '')}`;
+      const response = await jobService.publicApply(routeJobId, { ...formData, phone: fullPhone })
 
       if (response.success) {
         alert('Thank you! Your application has been submitted successfully.')
@@ -138,6 +195,8 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     { value: 'hybrid', label: 'Hybrid' }
   ]
 
+  const selectedCountry = COUNTRY_CODES.find(c => c.code === countryCode) || COUNTRY_CODES[0];
+
   return (
     <div className="application-form-container">
       {/* Rejection warning banner */}
@@ -165,6 +224,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
           </div>
         </div>
       )}
+
       <form className="application-form" onSubmit={handleSubmit}>
         <div className="form-section">
           <h3 className="form-section-title">1. Personal Information</h3>
@@ -181,19 +241,41 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 placeholder="Enter your full name"
               />
             </div>
+
+            {/* Phone with country code */}
             <div className="form-group">
               <label htmlFor="phone">Phone No *</label>
-              <input
-                type="tel"
-                id="phone"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                onBlur={handlePhoneBlur}
-                required
-                placeholder="Enter your phone number"
-              />
+              <div className="phone-input-wrapper">
+                <select
+                  className="country-code-select"
+                  value={countryCode}
+                  onChange={e => setCountryCode(e.target.value)}
+                  aria-label="Country code"
+                  title="Select country code"
+                >
+                  {COUNTRY_CODES.map(c => (
+                    <option key={c.code} value={c.code}>
+                      {c.flag} {c.code} {c.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  onBlur={handlePhoneBlur}
+                  required
+                  placeholder="10-digit number"
+                  maxLength={15}
+                  className={fieldErrors.phone ? 'input-error' : ''}
+                />
+              </div>
+              {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
             </div>
+
+            {/* Email with validation */}
             <div className="form-group">
               <label htmlFor="email">Email *</label>
               <input
@@ -205,8 +287,11 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 onBlur={handleEmailBlur}
                 required
                 placeholder="Enter your email"
+                className={fieldErrors.email ? 'input-error' : ''}
               />
+              {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
             </div>
+
             <div className="form-group">
               <label htmlFor="gender">Gender *</label>
               <CustomSelect
@@ -269,25 +354,11 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
               <label htmlFor="currentlyWorking">Are you currently working anywhere? *</label>
               <div className="radio-group">
                 <label className="radio-option">
-                  <input
-                    type="radio"
-                    name="currentlyWorking"
-                    value="yes"
-                    checked={formData.currentlyWorking === 'yes'}
-                    onChange={handleChange}
-                    required
-                  />
+                  <input type="radio" name="currentlyWorking" value="yes" checked={formData.currentlyWorking === 'yes'} onChange={handleChange} required />
                   <span>Yes</span>
                 </label>
                 <label className="radio-option">
-                  <input
-                    type="radio"
-                    name="currentlyWorking"
-                    value="no"
-                    checked={formData.currentlyWorking === 'no'}
-                    onChange={handleChange}
-                    required
-                  />
+                  <input type="radio" name="currentlyWorking" value="no" checked={formData.currentlyWorking === 'no'} onChange={handleChange} required />
                   <span>No</span>
                 </label>
               </div>
@@ -297,39 +368,15 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
               <>
                 <div className="form-group">
                   <label htmlFor="currentCompany">What is the name of your current company or organisation? *</label>
-                  <input
-                    type="text"
-                    id="currentCompany"
-                    name="currentCompany"
-                    value={formData.currentCompany}
-                    onChange={handleChange}
-                    required
-                    placeholder="Enter your current company name"
-                  />
+                  <input type="text" id="currentCompany" name="currentCompany" value={formData.currentCompany} onChange={handleChange} required placeholder="Enter your current company name" />
                 </div>
                 <div className="form-group">
                   <label htmlFor="noticePeriod">What is your notice period with the current organisation? *</label>
-                  <CustomSelect
-                    id="noticePeriod"
-                    name="noticePeriod"
-                    value={formData.noticePeriod}
-                    onChange={handleChange}
-                    options={noticePeriodOptions}
-                    placeholder="Select Notice Period"
-                    required
-                  />
+                  <CustomSelect id="noticePeriod" name="noticePeriod" value={formData.noticePeriod} onChange={handleChange} options={noticePeriodOptions} placeholder="Select Notice Period" required />
                 </div>
                 <div className="form-group form-group-full">
                   <label htmlFor="currentCTC">What is your current Annual CTC package? *</label>
-                  <input
-                    type="text"
-                    id="currentCTC"
-                    name="currentCTC"
-                    value={formData.currentCTC}
-                    onChange={handleChange}
-                    required
-                    placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5"
-                  />
+                  <input type="text" id="currentCTC" name="currentCTC" value={formData.currentCTC} onChange={handleChange} required placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5" />
                 </div>
               </>
             )}
@@ -338,53 +385,22 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
               <>
                 <div className="form-group form-group-full">
                   <label htmlFor="lastCompany">What is the name of your last company or organisation? *</label>
-                  <input
-                    type="text"
-                    id="lastCompany"
-                    name="lastCompany"
-                    value={formData.lastCompany}
-                    onChange={handleChange}
-                    required
-                    placeholder="Enter your last company name"
-                  />
+                  <input type="text" id="lastCompany" name="lastCompany" value={formData.lastCompany} onChange={handleChange} required placeholder="Enter your last company name" />
                 </div>
                 <div className="form-group form-group-full">
                   <label htmlFor="joiningDate">Earliest Date by which you can join Fluid.Live? (if you are selected through interview process) *</label>
-                  <input
-                    type="date"
-                    id="joiningDate"
-                    name="joiningDate"
-                    value={formData.joiningDate}
-                    onChange={handleChange}
-                    required
-                  />
+                  <input type="date" id="joiningDate" name="joiningDate" value={formData.joiningDate} onChange={handleChange} required />
                 </div>
                 <div className="form-group form-group-full">
                   <label htmlFor="lastCTC">What was your Annual CTC package in last job? *</label>
-                  <input
-                    type="text"
-                    id="lastCTC"
-                    name="lastCTC"
-                    value={formData.lastCTC}
-                    onChange={handleChange}
-                    required
-                    placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5"
-                  />
+                  <input type="text" id="lastCTC" name="lastCTC" value={formData.lastCTC} onChange={handleChange} required placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5" />
                 </div>
               </>
             )}
 
             <div className="form-group form-group-full">
               <label htmlFor="expectedCTC">What is your expected Annual CTC package in new job? *</label>
-              <input
-                type="text"
-                id="expectedCTC"
-                name="expectedCTC"
-                value={formData.expectedCTC}
-                onChange={handleChange}
-                required
-                placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5"
-              />
+              <input type="text" id="expectedCTC" name="expectedCTC" value={formData.expectedCTC} onChange={handleChange} required placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5" />
             </div>
           </div>
         </div>
@@ -394,48 +410,22 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
           <div className="form-grid">
             <div className="form-group">
               <label htmlFor="currentCity">Which city are you currently in? *</label>
-              <input
-                type="text"
-                id="currentCity"
-                name="currentCity"
-                value={formData.currentCity}
-                onChange={handleChange}
-                required
-                placeholder="Enter your current city"
-              />
+              <input type="text" id="currentCity" name="currentCity" value={formData.currentCity} onChange={handleChange} required placeholder="Enter your current city" />
             </div>
             <div className="form-group">
               <label htmlFor="workMode">Your Work Mode in your current job/last job *</label>
-              <CustomSelect
-                id="workMode"
-                name="workMode"
-                value={formData.workMode}
-                onChange={handleChange}
-                options={workModeOptions}
-                placeholder="Select Work Mode"
-                required
-              />
+              <CustomSelect id="workMode" name="workMode" value={formData.workMode} onChange={handleChange} options={workModeOptions} placeholder="Select Work Mode" required />
             </div>
             <div className="form-group form-group-full">
               <label htmlFor="cv">Please Upload Your CV *</label>
-              <input
-                type="file"
-                id="cv"
-                name="cv"
-                onChange={handleFileChange}
-                required
-                accept=".pdf,.doc,.docx"
-                className="file-input"
-              />
+              <input type="file" id="cv" name="cv" onChange={handleFileChange} required accept=".pdf,.doc,.docx" className="file-input" />
               {formData.cv && <span className="file-name">{formData.cv.name}</span>}
             </div>
           </div>
         </div>
 
         <div className="form-actions">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={isSubmitting}>
-            Cancel
-          </button>
+          <button type="button" className="cancel-button" onClick={onClose} disabled={isSubmitting}>Cancel</button>
           <button type="submit" className="submit-button" disabled={isSubmitting || !!rejectionWarning}>
             {isSubmitting ? 'Submitting...' : 'Submit Application'}
           </button>

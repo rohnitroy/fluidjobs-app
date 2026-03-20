@@ -88,6 +88,76 @@
   opacity: 1;
 }
 
+/* Phone input with country code */
+.phone-input-wrapper {
+  display: flex;
+  gap: 0;
+  border: 1.5px solid #dde1e7;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  background: #fff;
+}
+
+.phone-input-wrapper:focus-within {
+  border-color: #4169e1;
+  box-shadow: 0 0 0 3px rgba(65, 105, 225, 0.1);
+}
+
+.phone-input-wrapper.has-error {
+  border-color: #ef4444;
+}
+
+.country-code-select {
+  border: none !important;
+  border-right: 1.5px solid #dde1e7 !important;
+  border-radius: 0 !important;
+  background: #f5f7ff !important;
+  padding: 0.7rem 0.5rem !important;
+  font-size: 0.82rem !important;
+  color: #1a1a2e !important;
+  cursor: pointer;
+  min-width: 90px;
+  max-width: 110px;
+  outline: none !important;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+
+.phone-input-wrapper input[type="tel"] {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0.875rem !important;
+}
+
+.phone-input-wrapper input[type="tel"]:focus {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Validation error state */
+.input-error {
+  border-color: #ef4444 !important;
+}
+
+.field-error {
+  font-size: 0.75rem;
+  color: #ef4444;
+  margin-top: 0.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.field-error::before {
+  content: '⚠';
+  font-size: 0.7rem;
+}
+
 /* File input */
 .file-input-wrapper {
   position: relative;
