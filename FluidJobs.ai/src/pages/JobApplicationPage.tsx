@@ -41,7 +41,7 @@ const jobApplicationData: JobApplicationData = {
   jobId: "FLUIDJOBS_SE_001",
   title: "Software Engineer",
   company: "FluidJobs.ai",
-  logo: "/images/fluidjobs-logo.png",
+  logo: "/images/FLuid Live Icon light theme.png",
   experience: "Full Time",
   location: "Pune",
   employmentType: "Full Time",
@@ -215,7 +215,7 @@ const JobApplicationPage: React.FC = () => {
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex items-center">
                     <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center mr-4 border border-gray-200">
-                      <img src="/images/FLuid Live Icon.png" alt="FluidJobs.ai" className="w-8 h-8 object-contain" />
+                      <img src="/images/FLuid Live Icon light theme.png" alt="FluidJobs.ai" className="w-8 h-8 object-contain" />
                     </div>
                     <div>
                       <h1 className="text-xl font-bold text-gray-900 mb-1">{currentJobData.title}</h1>

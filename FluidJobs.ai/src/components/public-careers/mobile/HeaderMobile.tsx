@@ -18,7 +18,7 @@ const HeaderMobile: React.FC = () => {
       <header className="header-mobile">
         <div className="header-mobile-content">
           <div className="logo-mobile">
-            <img src="/logo.png" alt="FluidJobs.ai" className="logo-image-mobile" />
+            <img src="/images/FLuid Live Icon light theme.png" alt="FluidJobs.ai" className="logo-image-mobile" />
           </div>
           <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)}>
             <span></span>

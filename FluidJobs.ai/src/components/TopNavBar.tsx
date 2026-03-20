@@ -38,7 +38,7 @@ const TopNavBar: React.FC = () => {
         title="Go to Dashboard"
       >
         <img 
-          src="/images/FLuid Live Icon.png" 
+          src="/images/FLuid Live Icon light theme.png" 
           alt="FluidJobs.ai Logo" 
           className="w-8 h-8 object-contain"
           style={{ background: 'transparent', mixBlendMode: 'multiply' }}
