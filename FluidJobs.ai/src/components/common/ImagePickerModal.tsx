@@ -47,7 +47,7 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, on
         setLoading(true);
         setError('');
         try {
-            const params: Record<string, any> = { search: searchQuery, category };
+            const params: Record<string, any> = { search: searchQuery, category, limit: 200 };
             if (accountId) params.account_id = accountId;
             if (excludeJobId) params.exclude_job_id = excludeJobId;
             const res = await axios.get<{ success: boolean; images?: any[]; error?: string }>(`${process.env.REACT_APP_BACKEND_URL}/api/job-images/list`, { params });
@@ -184,7 +184,10 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, on
                             {images.map(img => {
                                 const isSelected = img.id === currentImageId;
                                 const isUsed = img.is_used;
+                                // disableSelect: block clicking only if used by ANOTHER job (not this one)
                                 const disableSelect = isUsed && !isSelected;
+                                // Show IN USE badge on all used images (including currently selected)
+                                const showUsedBadge = isUsed && !isSelected;
 
                                 return (
                                     <div

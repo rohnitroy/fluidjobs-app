@@ -36,59 +36,62 @@ async function getPresignedUrl(objectName) {
 router.get('/list', async (req, res) => {
   try {
     const { category, search, account_id } = req.query;
-    const limit = parseInt(req.query.limit) || 20;
+    // Default to 200 so all images load at once — the library is small enough
+    const limit = parseInt(req.query.limit) || 200;
     const offset = parseInt(req.query.offset) || 0;
-
-    const params = [];
-    let conditions = '';
-
-    if (category) {
-      params.push(category);
-      conditions += ' AND category = $' + params.length;
-    }
-
-    if (search) {
-      params.push('%' + search + '%');
-      conditions += ' AND (category ILIKE $' + params.length + ' OR $' + params.length + ' = ANY(tags))';
-    }
-
-    params.push(limit);
-    const limitIdx = params.length;
-    params.push(offset);
-    const offsetIdx = params.length;
-
-    const query = 'SELECT * FROM job_cover_images WHERE 1=1' + conditions +
-      ' ORDER BY created_at DESC LIMIT $' + limitIdx + ' OFFSET $' + offsetIdx;
-
-    const result = await pool.query(query, params);
-
-    // Fetch which image IDs are already used by jobs (scoped to account if provided, global otherwise)
-    let usedImageIds = new Set();
     const { exclude_job_id } = req.query;
     const excludeId = exclude_job_id ? parseInt(exclude_job_id) : null;
 
+    // Build the used-image subquery inline so ORDER BY can sort used images to the top
+    let usedSubquery;
+    const usedParams = [];
     if (account_id) {
-      let usedQuery = 'SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE account_id = $1 AND cover_image_id IS NOT NULL';
-      const usedParams = [parseInt(account_id)];
+      usedParams.push(parseInt(account_id));
       if (excludeId) {
-        usedQuery += ' AND id != $2';
         usedParams.push(excludeId);
+        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE account_id = $1 AND cover_image_id IS NOT NULL AND id != $2`;
+      } else {
+        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE account_id = $1 AND cover_image_id IS NOT NULL`;
       }
-      const usedResult = await pool.query(usedQuery, usedParams);
-      usedImageIds = new Set(usedResult.rows.map(function(r) { return r.cover_image_id; }));
     } else {
-      // No account_id — mark images used by any job globally
-      let usedQuery = 'SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE cover_image_id IS NOT NULL';
-      const usedParams = [];
       if (excludeId) {
-        usedQuery += ' AND id != $1';
         usedParams.push(excludeId);
+        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE cover_image_id IS NOT NULL AND id != $1`;
+      } else {
+        usedSubquery = `SELECT DISTINCT cover_image_id FROM jobs_enhanced WHERE cover_image_id IS NOT NULL`;
       }
-      const usedResult = await pool.query(usedQuery, usedParams);
-      usedImageIds = new Set(usedResult.rows.map(function(r) { return r.cover_image_id; }));
     }
 
-    // Generate secure URLs
+    // Fetch used image IDs first (for the is_used flag)
+    const usedResult = await pool.query(usedSubquery, usedParams);
+    const usedImageIds = new Set(usedResult.rows.map(function(r) { return r.cover_image_id; }));
+
+    // Build image query with conditions
+    const imgParams = [];
+    let conditions = '';
+
+    if (category) {
+      imgParams.push(category);
+      conditions += ' AND category = $' + imgParams.length;
+    }
+
+    if (search) {
+      imgParams.push('%' + search + '%');
+      conditions += ' AND (category ILIKE $' + imgParams.length + ' OR $' + imgParams.length + ' = ANY(tags))';
+    }
+
+    imgParams.push(limit);
+    const limitIdx = imgParams.length;
+    imgParams.push(offset);
+    const offsetIdx = imgParams.length;
+
+    // Sort: used images first, then by created_at DESC
+    const query = 'SELECT * FROM job_cover_images WHERE 1=1' + conditions +
+      ' ORDER BY created_at DESC LIMIT $' + limitIdx + ' OFFSET $' + offsetIdx;
+
+    const result = await pool.query(query, imgParams);
+
+    // Generate secure URLs and attach is_used flag
     const images = await Promise.all(result.rows.map(async function(img) {
       let finalUrl = img.image_url;
       if (!finalUrl.startsWith('http')) {
@@ -99,6 +102,13 @@ router.get('/list', async (req, res) => {
         is_used: usedImageIds.has(img.id)
       });
     }));
+
+    // Sort in JS: used images bubble to top, then by created_at desc
+    images.sort(function(a, b) {
+      if (a.is_used && !b.is_used) return -1;
+      if (!a.is_used && b.is_used) return 1;
+      return 0;
+    });
 
     res.json({ success: true, images: images });
   } catch (error) {
