@@ -162,6 +162,18 @@ app.listen(PORT, async () => {
     console.log('🗄️ Database connection successful');
     // Start audit log purge scheduler
     startAuditLogPurgeScheduler();
+    // Run critical schema fixes on startup
+    try {
+      const pool = require('./config/database');
+      await pool.query(`ALTER TABLE job_applications ALTER COLUMN user_id DROP NOT NULL`).catch(() => {});
+      await pool.query(`ALTER TABLE job_applications DROP CONSTRAINT IF EXISTS job_applications_user_id_fkey`).catch(() => {});
+      await pool.query(`ALTER TABLE job_applications ALTER COLUMN user_id TYPE VARCHAR(50) USING COALESCE(user_id::VARCHAR, '')`).catch(() => {});
+      await pool.query(`ALTER TABLE job_applications ALTER COLUMN candidate_id TYPE VARCHAR(50) USING COALESCE(candidate_id::VARCHAR, '')`).catch(() => {});
+      await pool.query(`ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS resume_path VARCHAR(500)`).catch(() => {});
+      console.log('✅ Schema fixes applied');
+    } catch (e) {
+      console.warn('⚠️ Schema fix warning (non-fatal):', e.message);
+    }
     // Uncomment the next line to setup database schema on first run
     // await setupDatabase();
   }

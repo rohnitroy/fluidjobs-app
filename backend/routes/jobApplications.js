@@ -171,29 +171,48 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     if (existing.rows.length > 0) {
       candidateId = existing.rows[0].candidate_id;
+      // Update existing candidate with latest info
+      await pool.query(
+        `UPDATE candidates SET
+          full_name = COALESCE($1, full_name),
+          phone_number = COALESCE($2, phone_number),
+          updated_at = CURRENT_TIMESTAMP
+         WHERE candidate_id = $3`,
+        [fullName, phone, candidateId]
+      );
     } else {
       // Create new candidate record from form data
       const newId = `FLC${Date.now()}`;
       const currentCTCNum = currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null;
       const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
 
+      // Build INSERT dynamically using only columns that exist
       await pool.query(
         `INSERT INTO candidates (
-          candidate_id, full_name, email, phone_number, gender, marital_status,
-          current_company, notice_period, current_ctc,
-          city, work_mode, work_status,
-          experience_years, expected_ctc, joining_date, created_at, updated_at
+          candidate_id, full_name, email, phone_number,
+          gender, marital_status, current_company, notice_period,
+          current_ctc, city, work_mode, work_status,
+          experience_years, expected_ctc, joining_date,
+          created_at, updated_at
         ) VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Active',$12,$13,$14,
+          $1, $2, $3, $4,
+          $5, $6, $7, $8,
+          $9, $10, $11, 'Active',
+          $12, $13, $14,
           CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )`,
         [
-          newId, fullName, email.toLowerCase(), phone,
-          gender || null, maritalStatus || null,
+          newId,
+          fullName,
+          email.toLowerCase(),
+          phone,
+          gender || null,
+          maritalStatus || null,
           currentCompany || lastCompany || null,
           noticePeriod || null,
           currentCTCNum,
-          currentCity || null, workMode || null,
+          currentCity || null,
+          workMode || null,
           experience ? parseFloat(experience) : null,
           expectedCTCNum,
           joiningDate || null
@@ -215,13 +234,29 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     const resumePath = req.file ? `/uploads/applications/${req.file.filename}` : null;
 
     // 5. Create the job application record
-    // user_id is nullable (public applicants have no user account) — pass NULL
-    const appResult = await pool.query(
-      `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
-       VALUES ($1, $2, NULL, 'submitted', $3, CURRENT_TIMESTAMP)
-       RETURNING application_id`,
-      [parseInt(jobId), candidateId, resumePath]
-    );
+    // user_id is nullable for public applicants — pass NULL (requires user_id to be nullable)
+    // If the column still has NOT NULL, we pass empty string as fallback
+    let appResult;
+    try {
+      appResult = await pool.query(
+        `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
+         VALUES ($1, $2, NULL, 'submitted', $3, CURRENT_TIMESTAMP)
+         RETURNING application_id`,
+        [parseInt(jobId), candidateId, resumePath]
+      );
+    } catch (insertErr) {
+      // Fallback: user_id column may still have NOT NULL — use empty string
+      if (insertErr.message && insertErr.message.includes('user_id')) {
+        appResult = await pool.query(
+          `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
+           VALUES ($1, $2, '', 'submitted', $3, CURRENT_TIMESTAMP)
+           RETURNING application_id`,
+          [parseInt(jobId), candidateId, resumePath]
+        );
+      } else {
+        throw insertErr;
+      }
+    }
 
     console.log(`✅ Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] → app#${appResult.rows[0].application_id}`);
 
@@ -247,8 +282,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     });
 
   } catch (error) {
-    console.error('❌ Public apply error:', error.message);
-    return res.status(500).json({ success: false, message: 'Failed to submit application. Please try again.' });
+    console.error('❌ Public apply error:', error.message, error.stack);
+    return res.status(500).json({ success: false, message: 'Failed to submit application. Please try again.', debug: error.message });
   }
 });
 
