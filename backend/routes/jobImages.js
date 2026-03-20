@@ -122,6 +122,26 @@ router.get('/list', async (req, res) => {
   }
 });
 
+// GET /api/job-images/debug-used — temporary debug endpoint
+router.get('/debug-used', async (req, res) => {
+  try {
+    const { account_id } = req.query;
+    const jobsResult = await pool.query(
+      `SELECT id, title, cover_image_id, LEFT(selected_image, 120) as selected_image_preview
+       FROM jobs_enhanced
+       WHERE status NOT IN ('rejected','deleted')
+       ${account_id ? 'AND account_id = ' + parseInt(account_id) : ''}
+       ORDER BY id DESC LIMIT 20`
+    );
+    const imagesResult = await pool.query(
+      `SELECT id, LEFT(image_url, 120) as image_url, source, category FROM job_cover_images ORDER BY id DESC LIMIT 30`
+    );
+    res.json({ jobs: jobsResult.rows, images: imagesResult.rows });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // GET /api/job-images/search-external
 router.get('/search-external', async (req, res) => {
   try {
