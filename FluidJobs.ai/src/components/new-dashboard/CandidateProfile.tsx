@@ -52,6 +52,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   const [newComment, setNewComment] = React.useState('');
   const [isPostingComment, setIsPostingComment] = React.useState(false);
 
+  // Resolve current logged-in user for avatar display
+  const currentUser = React.useMemo(() => {
+    try {
+      const u = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
+      return { name: u.name || u.email || 'Me', role: u.role || 'User' };
+    } catch { return { name: 'Me', role: 'User' }; }
+  }, []);
+  const currentUserInitials = currentUser.name.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2) || 'ME';
+
   // Load comments on mount / when candidate changes
   React.useEffect(() => {
     const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
@@ -485,8 +494,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     if (!jumpTargetStage || !jumpFeedback.trim()) return;
     try {
       setIsMovingStage(true);
-      const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
-      const user = { id: currentUser.id || 'admin', name: currentUser.name || 'Admin', role: 'admin' } as any;
+      const sessionUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
+      const user = { id: sessionUser.id || 'admin', name: sessionUser.name || 'Admin', role: 'admin' } as any;
 
       const validationResult = ValidationService.validateStageTransition(candidate, jumpTargetStage, user);
       if (!validationResult.valid) {
@@ -1324,15 +1333,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
             {/* New comment input */}
             <div className="flex gap-3">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                Me
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0" title={currentUser.name}>
+                {currentUserInitials}
               </div>
               <div className="flex-1 relative">
                 <textarea
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handlePostComment(); }}
-                  placeholder="Add an internal note or feedback... (Ctrl+Enter to submit)"
+                  placeholder={`Add an internal note as ${currentUser.name} (${currentUser.role})... (Ctrl+Enter to submit)`}
                   className="w-full bg-slate-100 border border-transparent focus:border-blue-300 rounded-2xl p-4 pr-28 text-sm focus:ring-2 focus:ring-blue-500 outline-none min-h-[90px] resize-none transition-all"
                 />
                 <button
