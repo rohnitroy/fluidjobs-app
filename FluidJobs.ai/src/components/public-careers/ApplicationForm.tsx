@@ -1,32 +1,11 @@
 import React, { useState, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import CustomSelect from './CustomSelect'
+import CountryCodePicker from './CountryCodePicker'
 import { jobService } from '../../services/jobService'
 import './ApplicationForm.css'
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
-
-// Common country codes — ordered by usage frequency
-const COUNTRY_CODES = [
-  { code: '+91', flag: '🇮🇳', name: 'India' },
-  { code: '+1',  flag: '🇺🇸', name: 'USA/Canada' },
-  { code: '+44', flag: '🇬🇧', name: 'UK' },
-  { code: '+61', flag: '🇦🇺', name: 'Australia' },
-  { code: '+971', flag: '🇦🇪', name: 'UAE' },
-  { code: '+65', flag: '🇸🇬', name: 'Singapore' },
-  { code: '+60', flag: '🇲🇾', name: 'Malaysia' },
-  { code: '+49', flag: '🇩🇪', name: 'Germany' },
-  { code: '+33', flag: '🇫🇷', name: 'France' },
-  { code: '+81', flag: '🇯🇵', name: 'Japan' },
-  { code: '+86', flag: '🇨🇳', name: 'China' },
-  { code: '+7',  flag: '🇷🇺', name: 'Russia' },
-  { code: '+55', flag: '🇧🇷', name: 'Brazil' },
-  { code: '+27', flag: '🇿🇦', name: 'South Africa' },
-  { code: '+92', flag: '🇵🇰', name: 'Pakistan' },
-  { code: '+880', flag: '🇧🇩', name: 'Bangladesh' },
-  { code: '+94', flag: '🇱🇰', name: 'Sri Lanka' },
-  { code: '+977', flag: '🇳🇵', name: 'Nepal' },
-];
 
 // Validation helpers
 const validateEmail = (email: string): string => {
@@ -195,7 +174,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     { value: 'hybrid', label: 'Hybrid' }
   ]
 
-  const selectedCountry = COUNTRY_CODES.find(c => c.code === countryCode) || COUNTRY_CODES[0];
+  const selectedCountry = undefined; // unused — CountryCodePicker handles display
 
   return (
     <div className="application-form-container">
@@ -245,20 +224,12 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
             {/* Phone with country code */}
             <div className="form-group">
               <label htmlFor="phone">Phone No *</label>
-              <div className="phone-input-wrapper">
-                <select
-                  className="country-code-select"
+              <div className={`phone-input-wrapper${fieldErrors.phone ? ' has-error' : ''}`}>
+                <CountryCodePicker
                   value={countryCode}
-                  onChange={e => setCountryCode(e.target.value)}
-                  aria-label="Country code"
-                  title="Select country code"
-                >
-                  {COUNTRY_CODES.map(c => (
-                    <option key={c.code} value={c.code}>
-                      {c.flag} {c.code} {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCountryCode}
+                  hasError={!!fieldErrors.phone}
+                />
                 <input
                   type="tel"
                   id="phone"
@@ -269,7 +240,6 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                   required
                   placeholder="10-digit number"
                   maxLength={15}
-                  className={fieldErrors.phone ? 'input-error' : ''}
                 />
               </div>
               {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
