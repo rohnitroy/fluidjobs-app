@@ -79,8 +79,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   // Check if user can approve jobs (Admin/SuperAdmin/HR)
   const canApproveJobs = ['admin', 'superadmin', 'hr'].includes(currentUser.role?.toLowerCase() || '');
   
-  // Check if user needs approval for edits (Recruiter/Sales)
-  const needsApproval = currentUser.role?.toLowerCase() === 'recruiter' || currentUser.role?.toLowerCase() === 'sales';
+  // Any role that isn't admin/superadmin/hr must go through approval flow
+  const needsApproval = !canApproveJobs && !!currentUser.role;
   
   const isReadonlyStatus = !canApproveJobs;
 
@@ -1134,7 +1134,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       );
     }
     return () => setHeaderActions(null);
-  }, [setHeaderActions, jobDetails, selectedLocations, isReadOnly]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setHeaderActions, jobDetails, selectedLocations, selectedImage, teamAssignments, titleWarning, isCheckingTitle, isReadOnly, needsApproval]);
 
   const sections = [
     { id: 'basic', label: 'Basic Information', icon: Info },
