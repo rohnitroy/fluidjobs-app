@@ -119,6 +119,7 @@
   color: #666;
   line-height: 1.8;
   margin-bottom: 2rem;
+  white-space: normal;
 }
 
 .subsection-title {

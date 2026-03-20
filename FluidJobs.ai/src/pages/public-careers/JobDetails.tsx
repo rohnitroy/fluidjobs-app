@@ -46,12 +46,16 @@ const JobDetails: React.FC = () => {
                 ? found.locations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).join(', ')
                 : 'Remote'
 
-            const minSalary = found.min_salary ? (found.min_salary / 100000).toFixed(1) : null
-            const maxSalary = found.max_salary ? (found.max_salary / 100000).toFixed(1) : null
-            const ctc = minSalary && maxSalary ? `Rs.${minSalary}L-Rs.${maxSalary}L` : 'Not Specified'
+            const minSalary = (found.minSalary || found.min_salary) ? ((found.minSalary || found.min_salary) / 100000).toFixed(1) : null
+            const maxSalary = (found.maxSalary || found.max_salary) ? ((found.maxSalary || found.max_salary) / 100000).toFixed(1) : null
+            const ctc = minSalary ? (maxSalary ? `₹${minSalary}L - ₹${maxSalary}L` : `₹${minSalary}L+`) : 'Not Specified'
 
             // Parse description for skills
-            const desc = found.description || found.job_description || ''
+            const rawDesc = found.description || found.job_description || ''
+            // Unescape HTML entities if the description was accidentally stored as escaped HTML
+            const desc = rawDesc.includes('&lt;') || rawDesc.includes('&amp;')
+              ? rawDesc.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+              : rawDesc
             const skills = Array.isArray(found.skills) ? found.skills : []
             const responsibilities = found.responsibilities || []
 
@@ -167,6 +171,12 @@ const JobDetails: React.FC = () => {
             <div className="job-info-item">
               <span className="job-info-label">CTC</span>
               <span className="job-info-value">{job.ctc}</span>
+            </div>
+          )}
+          {!job.showCtc && (
+            <div className="job-info-item">
+              <span className="job-info-label">CTC</span>
+              <span className="job-info-value">Confidential</span>
             </div>
           )}
           <div className="job-info-item">
