@@ -220,11 +220,13 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const originalJobDetails = useRef(JSON.stringify(jobDetails));
   const originalLocations = useRef(JSON.stringify(selectedLocations));
   const originalCoverImage = useRef<string | null>(null);
+  const originalTeamAssignments = useRef(JSON.stringify({}));
 
   const isDirty = () => {
     return JSON.stringify(jobDetails) !== originalJobDetails.current ||
       JSON.stringify(selectedLocations) !== originalLocations.current ||
-      selectedImage !== originalCoverImage.current;
+      selectedImage !== originalCoverImage.current ||
+      JSON.stringify(teamAssignments) !== originalTeamAssignments.current;
   };
 
   // Load real hiring stages AND selected image from DB for this job on mount
@@ -330,6 +332,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         // Load team assignments
         if (data.team_assignments && typeof data.team_assignments === 'object') {
           setTeamAssignments(data.team_assignments);
+          originalTeamAssignments.current = JSON.stringify(data.team_assignments);
         }
       })
       .catch(err => { console.error('[JobSettings] Error loading stages:', err); });
@@ -356,7 +359,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     if (onDirtyChange) {
       onDirtyChange(isDirty());
     }
-  }, [jobDetails, selectedLocations, onDirtyChange]);
+  }, [jobDetails, selectedLocations, teamAssignments, onDirtyChange]);
 
   // Browser close/refresh warning when dirty
   useEffect(() => {
@@ -503,6 +506,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     // Reset to original snapshot
     setJobDetails(JSON.parse(originalJobDetails.current));
     setSelectedLocations(JSON.parse(originalLocations.current));
+    setTeamAssignments(JSON.parse(originalTeamAssignments.current));
     setShowDiscardModal(false);
   };
 
@@ -524,6 +528,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     // Discard changes and navigate to pending section
     setJobDetails(JSON.parse(originalJobDetails.current));
     setSelectedLocations(JSON.parse(originalLocations.current));
+    setTeamAssignments(JSON.parse(originalTeamAssignments.current));
     setShowNavigationWarningModal(false);
     if (pendingSectionId) {
       setActiveSection(pendingSectionId);
@@ -608,6 +613,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
       originalJobDetails.current = JSON.stringify(jobDetails);
       originalLocations.current = JSON.stringify(selectedLocations);
+      originalTeamAssignments.current = JSON.stringify(teamAssignments);
       // Explicitly notify parent that dirty state is cleared after save
       if (onDirtyChange) onDirtyChange(false);
     } catch (error) {
@@ -706,6 +712,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       originalJobDetails.current = JSON.stringify(jobDetails);
       originalLocations.current = JSON.stringify(selectedLocations);
       originalCoverImage.current = selectedImage;
+      originalTeamAssignments.current = JSON.stringify(teamAssignments);
 
       // Explicitly clear dirty flag in parent
       if (onDirtyChange) onDirtyChange(false);
