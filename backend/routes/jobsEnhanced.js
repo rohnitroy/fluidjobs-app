@@ -378,14 +378,15 @@ router.put('/:id', authenticateToken, async (req, res) => {
     const { id } = req.params;
     const changes = req.body;
     const userId = req.user.id;
+    const userName = req.user.name || req.user.email || 'Unknown';
     const userRole = req.user.role;
 
-    // Only Admin, SuperAdmin, HR, and Recruiter can directly update jobs
+    // All authenticated roles can submit updates — approval routing is handled on the frontend
     const roleLC = (userRole || '').toLowerCase();
-    if (!['admin', 'superadmin', 'hr', 'recruiter'].includes(roleLC)) {
+    if (!['admin', 'superadmin', 'hr', 'recruiter', 'sales', 'interviewer'].includes(roleLC)) {
       return res.status(403).json({ 
         success: false, 
-        error: 'Only Admin, SuperAdmin, HR, or Recruiter can directly update jobs' 
+        error: 'You do not have permission to update jobs' 
       });
     }
 
@@ -404,7 +405,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
     const maxSalary = changes.salary ? changes.salary.max : (changes.max_salary || changes.maxSalary || null);
     const showSalary = changes.salary ? changes.salary.showToCandidate : (changes.show_salary_to_candidate ?? changes.showSalaryToCandidate ?? true);
 
-    // Update the job
+    // Update the job — $16 is now the WHERE id, primary_recruiter_id removed
     const result = await pool.query(`
       UPDATE jobs_enhanced SET
         title = COALESCE($1, title),
@@ -422,11 +423,10 @@ router.put('/:id', authenticateToken, async (req, res) => {
         registration_opening_date = COALESCE($13, registration_opening_date),
         registration_closing_date = COALESCE($14, registration_closing_date),
         no_of_openings = COALESCE($15, no_of_openings),
-        primary_recruiter_id = COALESCE($16, primary_recruiter_id),
-        requirements = COALESCE($17, requirements),
-        education = COALESCE($18, education),
+        requirements = COALESCE($16, requirements),
+        education = COALESCE($17, education),
         updated_at = CURRENT_TIMESTAMP
-      WHERE id = $19
+      WHERE id = $18
       RETURNING id
     `, [
       changes.title || null,
@@ -444,7 +444,6 @@ router.put('/:id', authenticateToken, async (req, res) => {
       changes.registrationOpeningDate || changes.registration_opening_date || null,
       changes.registrationClosingDate || changes.registration_closing_date || null,
       changes.numberOfOpenings || changes.no_of_openings || null,
-      changes.primaryRecruiterId || changes.primary_recruiter_id || null,
       requirementsArray.length > 0 ? requirementsArray : null,
       changes.education || null,
       id
@@ -454,8 +453,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
       return res.status(404).json({ success: false, error: 'Job not found' });
     }
 
-    // Log the update
-    await logAudit(userId, 'UPDATE', 'jobs_enhanced', id, { changes });
+    await logAudit(userId, userName, 'JOB_UPDATED', `Job ID ${id} updated by ${userName}`, 'job', id, req);
 
     res.json({
       success: true,
