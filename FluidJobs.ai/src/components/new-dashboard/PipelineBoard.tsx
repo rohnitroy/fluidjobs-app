@@ -1521,12 +1521,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         {isPending ? (
           <>
             <FileText className="w-3 h-3" />
-            Review Candidate â����
+            Review Candidate
           </>
         ) : (
           <>
             <MessageSquare className="w-3 h-3" />
-            View HM Feedback â����
+            View HM Feedback
           </>
         )}
       </button>
@@ -1595,7 +1595,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
             </span>
             {getBulkActionInfo().reason && (
               <span className="text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
-                âš�ï�� {getBulkActionInfo().reason}
+                {getBulkActionInfo().reason}
               </span>
             )}
           </div>
@@ -1846,7 +1846,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </span>
                               </div>
 
-                              {/* Recruiter Assignment Tag �� clickable, shows assigned recruiter(s) or amber prompt */}
+                              {/* Recruiter Assignment Tag — clickable, shows assigned recruiter(s) or amber prompt */}
                               {(() => {
                                 const assigned = getAssignedRecruiters(candidate);
                                 return (
@@ -1865,7 +1865,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
                                           <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                           <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                          <span className="ml-auto text-amber-500 text-[10px]">Click to assign ��</span>
+                                          <span className="ml-auto text-amber-500 text-[10px]">Click to assign</span>
                                         </div>
                                       ) : (
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
@@ -1878,9 +1878,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                           </div>
                                           <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
                                           <span className="font-medium text-green-700 truncate">
-                                            {assigned.map(r => r.recruiterName.split(' ')[0]).join(' � ')}
+                                            {assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}
                                           </span>
-                                          <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">��</span>
+                                          <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Edit</span>
                                         </div>
                                       )}
                                     </button>
@@ -3214,7 +3214,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               </div>
                             )}
 
-                            {/* Recruiter Assignment Tag � same as Applied card, shown on all stages */}
+                            {/* Recruiter Assignment Tag — same as Applied card, shown on all stages */}
                             {(() => {
                               const assigned = getAssignedRecruiters(candidate);
                               return (
@@ -3233,7 +3233,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
                                         <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                         <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                        <span className="ml-auto text-amber-500 text-[10px]">Click to assign ?</span>
+                                        <span className="ml-auto text-amber-500 text-[10px]">Click to assign</span>
                                       </div>
                                     ) : (
                                       <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
@@ -3246,9 +3246,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                         </div>
                                         <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
                                         <span className="font-medium text-green-700 truncate">
-                                          {assigned.map(r => r.recruiterName.split(' ')[0]).join(' � ')}
+                                          {assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}
                                         </span>
-                                        <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">?</span>
+                                        <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Edit</span>
                                       </div>
                                     )}
                                   </button>
@@ -3747,7 +3747,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                     <p className="text-sm text-gray-600">{selectedCandidateTimeline.jobTitle || 'AI Lead'}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-xs text-gray-500">Applied: {selectedCandidateTimeline.appliedDate}</span>
-                      <span className="text-xs text-gray-400">â���</span>
+                      <span className="text-xs text-gray-400">·</span>
                       <span className={`text-xs font-medium ${selectedCandidateTimeline.aging > 14 ? 'text-red-600' :
                         selectedCandidateTimeline.aging > 7 ? 'text-orange-600' :
                           'text-gray-600'
