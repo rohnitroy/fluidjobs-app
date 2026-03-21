@@ -733,8 +733,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
   // Predefined stage options for quick selection — must match InterviewStage enum values
   const predefinedStages = [
-    'CV Shortlist',
     'HM Review',
+    'CV Shortlist',
     'Assignment',
     'L1 Technical',
     'L2 Technical',

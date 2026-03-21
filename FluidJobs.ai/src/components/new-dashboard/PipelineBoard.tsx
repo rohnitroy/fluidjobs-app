@@ -59,8 +59,8 @@ import { CandidateCardActions } from './CandidateCardComponents';
 const BOARD_STAGES = [
   InterviewStage.APPLIED,
   InterviewStage.SCREENING,           // Added: Screening stage
-  InterviewStage.CV_SHORTLIST,
   InterviewStage.HM_REVIEW,
+  InterviewStage.CV_SHORTLIST,
   InterviewStage.ASSIGNMENT,          // Single assignment column (no separate result)
   InterviewStage.L1_TECHNICAL,
   InterviewStage.L2_TECHNICAL,

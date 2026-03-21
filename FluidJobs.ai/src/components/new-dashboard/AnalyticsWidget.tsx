@@ -221,8 +221,8 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
     const order = [
       { label: 'Total Applied', key: 'total' },
       { label: 'Screening', key: InterviewStage.SCREENING },
-      { label: 'CV Shortlist', key: InterviewStage.CV_SHORTLIST },
       { label: 'HM Review', key: InterviewStage.HM_REVIEW },
+      { label: 'CV Shortlist', key: InterviewStage.CV_SHORTLIST },
       { label: 'L1 Technical', key: InterviewStage.L1_TECHNICAL },
       { label: 'L2 Technical', key: InterviewStage.L2_TECHNICAL },
       { label: 'HR Round', key: InterviewStage.HR_ROUND },
