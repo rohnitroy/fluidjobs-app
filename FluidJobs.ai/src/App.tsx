@@ -35,7 +35,16 @@ import JobListingsMobile from './pages/public-careers/mobile/JobListingsMobile';
 import JobDetailsMobile from './pages/public-careers/mobile/JobDetailsMobile';
 import { useDeviceType } from './hooks/useDeviceType';
 import AIMentor from './components/new-dashboard/AIMentor';
+import MobileBlock from './components/MobileBlock';
 import './App.css';
+
+// Detect mobile/tablet via user-agent and screen width
+const isMobileDevice = (): boolean => {
+  const ua = navigator.userAgent;
+  const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua);
+  const isNarrow = window.innerWidth < 1024;
+  return isMobileUA || isNarrow;
+};
 
 // Wrapper component to handle navigation logic that was previously in AppContent
 const AppLayout: React.FC = () => {
@@ -341,6 +350,12 @@ const router = createBrowserRouter(
 );
 
 function App() {
+  const [isMobile] = React.useState(() => isMobileDevice());
+
+  if (isMobile) {
+    return <MobileBlock />;
+  }
+
   return (
     <RouterProvider router={router} />
   );
