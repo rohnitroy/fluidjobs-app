@@ -5,7 +5,7 @@ import FooterMobile from '../../../components/public-careers/mobile/FooterMobile
 import ApplicationForm from '../../../components/public-careers/ApplicationForm'
 import './JobDetailsMobile.css'
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api'
+const API_BASE_URL = (process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000') + '/api'
 
 interface JobData {
   id: string

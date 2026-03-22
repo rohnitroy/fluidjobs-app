@@ -15,7 +15,7 @@ interface Job {
 
 const DEFAULT_JOB_IMAGE = 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=400&h=250&fit=crop'
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api'
+const API_BASE_URL = (process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000') + '/api'
 
 const JobGridMobile: React.FC = () => {
   const [jobs, setJobs] = useState<Job[]>([])

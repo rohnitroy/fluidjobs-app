@@ -39,7 +39,7 @@ const BasicDetailsPage: React.FC<BasicDetailsPageProps> = ({ isOpen, onClose }) 
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+  const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
   useEffect(() => {
     if (isOpen) {

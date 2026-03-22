@@ -36,7 +36,7 @@ const ContactDetailsPage: React.FC<ContactDetailsPageProps> = ({ isOpen, onClose
   const [webLinkError, setWebLinkError] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+  const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
   useEffect(() => {
     if (isOpen) {
