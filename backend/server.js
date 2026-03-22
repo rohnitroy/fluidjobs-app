@@ -151,56 +151,53 @@ app.use('*', (req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-app.listen(PORT, async () => {
+const server = app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📱 Frontend URL: ${process.env.FRONTEND_URL}`);
   console.log(`🌍 Environment: ${process.env.NODE_ENV}`);
-
-  // Test database connection
-  const dbConnected = await testConnection();
-  if (dbConnected) {
-    console.log('🗄️ Database connection successful');
-    // Start audit log purge scheduler
-    startAuditLogPurgeScheduler();
-    // Run critical schema fixes on startup
-    try {
-      const pool = require('./config/database');
-      await pool.query(`ALTER TABLE job_applications ALTER COLUMN user_id DROP NOT NULL`).catch(() => {});
-      await pool.query(`ALTER TABLE job_applications DROP CONSTRAINT IF EXISTS job_applications_user_id_fkey`).catch(() => {});
-      await pool.query(`ALTER TABLE job_applications ALTER COLUMN user_id TYPE VARCHAR(50) USING COALESCE(user_id::VARCHAR, '')`).catch(() => {});
-      await pool.query(`ALTER TABLE job_applications ALTER COLUMN candidate_id TYPE VARCHAR(50) USING COALESCE(candidate_id::VARCHAR, '')`).catch(() => {});
-      await pool.query(`ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS resume_path VARCHAR(500)`).catch(() => {});
-      console.log('✅ Schema fixes applied');
-
-      // Backfill cover_image_id for jobs that have selected_image but no cover_image_id
-      // Uses JS decodeURIComponent to handle %20-encoded spaces in stored URLs
-      try {
-        const jobsToFix = await pool.query(
-          `SELECT id, selected_image FROM jobs_enhanced WHERE cover_image_id IS NULL AND selected_image IS NOT NULL`
-        );
-        const allImages = await pool.query(`SELECT id, image_url FROM job_cover_images`);
-        let backfillCount = 0;
-        for (const job of jobsToFix.rows) {
-          let decoded;
-          try { decoded = decodeURIComponent(job.selected_image); } catch(e) { decoded = job.selected_image; }
-          const match = allImages.rows.find(img => decoded.indexOf(img.image_url) !== -1);
-          if (match) {
-            await pool.query(`UPDATE jobs_enhanced SET cover_image_id = $1 WHERE id = $2`, [match.id, job.id]);
-            backfillCount++;
-          }
-        }
-        if (backfillCount > 0) {
-          console.log('✅ Backfilled cover_image_id for ' + backfillCount + ' jobs');
-        }
-      } catch (e) {
-        console.warn('⚠️ cover_image_id backfill warning (non-fatal):', e.message);
-      }
-    } catch (e) {
-      console.warn('⚠️ Schema fix warning (non-fatal):', e.message);
-    }
-    // Uncomment the next line to setup database schema on first run
-    // await setupDatabase();
-  }
 });
+
+// Run DB init after port is bound so Render's port scanner succeeds
+async function initDb() {
+  const dbConnected = await testConnection();
+  if (!dbConnected) return;
+
+  console.log('🗄️ Database connection successful');
+  startAuditLogPurgeScheduler();
+
+  try {
+    const pool = require('./config/database');
+    await pool.query(`ALTER TABLE job_applications ALTER COLUMN user_id DROP NOT NULL`).catch(() => {});
+    await pool.query(`ALTER TABLE job_applications DROP CONSTRAINT IF EXISTS job_applications_user_id_fkey`).catch(() => {});
+    await pool.query(`ALTER TABLE job_applications ALTER COLUMN user_id TYPE VARCHAR(50) USING COALESCE(user_id::VARCHAR, '')`).catch(() => {});
+    await pool.query(`ALTER TABLE job_applications ALTER COLUMN candidate_id TYPE VARCHAR(50) USING COALESCE(candidate_id::VARCHAR, '')`).catch(() => {});
+    await pool.query(`ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS resume_path VARCHAR(500)`).catch(() => {});
+    console.log('✅ Schema fixes applied');
+
+    try {
+      const jobsToFix = await pool.query(
+        `SELECT id, selected_image FROM jobs_enhanced WHERE cover_image_id IS NULL AND selected_image IS NOT NULL`
+      );
+      const allImages = await pool.query(`SELECT id, image_url FROM job_cover_images`);
+      let backfillCount = 0;
+      for (const job of jobsToFix.rows) {
+        let decoded;
+        try { decoded = decodeURIComponent(job.selected_image); } catch(e) { decoded = job.selected_image; }
+        const match = allImages.rows.find(img => decoded.indexOf(img.image_url) !== -1);
+        if (match) {
+          await pool.query(`UPDATE jobs_enhanced SET cover_image_id = $1 WHERE id = $2`, [match.id, job.id]);
+          backfillCount++;
+        }
+      }
+      if (backfillCount > 0) console.log('✅ Backfilled cover_image_id for ' + backfillCount + ' jobs');
+    } catch (e) {
+      console.warn('⚠️ cover_image_id backfill warning (non-fatal):', e.message);
+    }
+  } catch (e) {
+    console.warn('⚠️ Schema fix warning (non-fatal):', e.message);
+  }
+}
+
+initDb();
 
 module.exports = app;
