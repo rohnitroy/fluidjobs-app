@@ -4,16 +4,8 @@ const pool = require('../config/database');
 const multer = require('multer');
 const path = require('path');
 
-// Configure multer for file uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, 'uploads/resumes/');
-  },
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + '-' + file.originalname);
-  }
-});
-
+// Memory storage — resume is parsed in-memory, not stored permanently here
+const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
 // Resume parsing and scoring function

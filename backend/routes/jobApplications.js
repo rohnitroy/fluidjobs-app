@@ -1,29 +1,28 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
-// ── Multer setup for public CV uploads ────────────────────────────────────────
-const cvUploadDir = path.join(__dirname, '../uploads/applications');
-if (!fs.existsSync(cvUploadDir)) fs.mkdirSync(cvUploadDir, { recursive: true });
+// ── Multer setup for public CV uploads — memory storage → MinIO ───────────────
+const { minioClient, MINIO_BUCKET } = require('../config/storage');
 
 const cvUpload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, cvUploadDir),
-    filename: (req, file, cb) => {
-      const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-      cb(null, `${Date.now()}-${safe}`);
-    }
-  }),
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const ok = /pdf|doc|docx/.test(path.extname(file.originalname).toLowerCase());
     ok ? cb(null, true) : cb(new Error('Only PDF, DOC, DOCX files allowed'));
   }
 });
+
+async function uploadCvToMinio(file) {
+  const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const objectName = `applications/${Date.now()}-${safe}`;
+  await minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype });
+  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+}
 
 // ── CHECK REJECTED CANDIDATE (public, no auth) ────────────────────────────────
 // Called from careers page before form submission to warn about rejection cooldown
@@ -143,7 +142,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         );
         candidateId = newId;
       }
-      const resumePath = req.file ? `/uploads/applications/${req.file.filename}` : null;
+      const resumePath = req.file ? await uploadCvToMinio(req.file) : null;
       console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
       return res.json({ success: true, message: 'Application submitted successfully! We will review your profile and get in touch.', candidateId });
     }
@@ -231,7 +230,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     // 4. Store CV path if uploaded
-    const resumePath = req.file ? `/uploads/applications/${req.file.filename}` : null;
+    const resumePath = req.file ? await uploadCvToMinio(req.file) : null;
 
     // 5. Create the job application record
     // user_id is nullable for public applicants — pass NULL (requires user_id to be nullable)

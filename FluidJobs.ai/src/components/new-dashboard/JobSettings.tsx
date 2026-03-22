@@ -260,6 +260,20 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
             })
             // Filter out corrupted entries like "[object Object]"
             .filter(s => s.name && s.name !== '[object Object]' && s.name.trim() !== '');
+
+          // Apply canonical order so HM Review always precedes CV Shortlist
+          const CANONICAL_ORDER: Record<string, number> = {
+            'Screening': 1, 'HM Review': 2, 'CV Shortlist': 3,
+            'Assignment': 4, 'L1 Technical': 5, 'L2 Technical': 6,
+            'L3 Technical': 7, 'L4 Technical': 8, 'HR Round': 9, 'Management Round': 10,
+          };
+          loaded.sort((a, b) => {
+            const oa = CANONICAL_ORDER[a.name] ?? 99;
+            const ob = CANONICAL_ORDER[b.name] ?? 99;
+            return oa - ob;
+          });
+          loaded.forEach((s, i) => { s.order = i + 1; });
+
           setJobDetails(prev => ({ ...prev, interviewStages: loaded }));
           // Sync snapshot safely — don't crash if ref empty
           try {

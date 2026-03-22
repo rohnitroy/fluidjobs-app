@@ -40,11 +40,11 @@ app.use(session({
   resave: false,
   saveUninitialized: true,
   cookie: {
-    // Use secure cookies only when running on HTTPS (not localhost)
-    secure: process.env.NODE_ENV === 'production' && !process.env.BACKEND_URL?.includes('localhost'),
+    // Cross-domain (Vercel + Render): requires secure + sameSite none
+    secure: process.env.NODE_ENV === 'production',
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000,
-    sameSite: 'lax'
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
   }
 }));
 

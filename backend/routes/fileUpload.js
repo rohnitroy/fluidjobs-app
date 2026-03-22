@@ -1,112 +1,57 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 const router = express.Router();
+const { minioClient, MINIO_BUCKET } = require('../config/storage');
 
-// Create uploads directories if they don't exist
-const resumesDir = path.join(__dirname, '../uploads/resumes');
-const profileImagesDir = path.join(__dirname, '../uploads/profile-images');
+// Memory storage — files go straight to MinIO, never touch disk
+const memStorage = multer.memoryStorage();
 
-if (!fs.existsSync(resumesDir)) {
-  fs.mkdirSync(resumesDir, { recursive: true });
-}
-if (!fs.existsSync(profileImagesDir)) {
-  fs.mkdirSync(profileImagesDir, { recursive: true });
-}
-
-// Configure multer for resume uploads
 const uploadResume = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, resumesDir);
-    },
-    filename: (req, file, cb) => {
-      const uniqueName = `${Date.now()}-${file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-      cb(null, uniqueName);
-    }
-  }),
-  limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
-  },
+  storage: memStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const allowedTypes = /pdf|doc|docx/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    
-    if (mimetype && extname) {
-      return cb(null, true);
-    } else {
-      cb(new Error('Only PDF, DOC, and DOCX files are allowed'));
-    }
+    const ok = /pdf|doc|docx/.test(path.extname(file.originalname).toLowerCase());
+    ok ? cb(null, true) : cb(new Error('Only PDF, DOC, DOCX files are allowed'));
   }
 });
 
-// Configure multer for image uploads
 const uploadImage = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, profileImagesDir);
-    },
-    filename: (req, file, cb) => {
-      const uniqueName = `${Date.now()}-${file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-      cb(null, uniqueName);
-    }
-  }),
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
-  },
+  storage: memStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    
-    if (mimetype && extname) {
-      return cb(null, true);
-    } else {
-      cb(new Error('Only JPEG, PNG, GIF, and WebP images are allowed'));
-    }
+    const ok = /jpeg|jpg|png|gif|webp/.test(path.extname(file.originalname).toLowerCase());
+    ok ? cb(null, true) : cb(new Error('Only JPEG, PNG, GIF, WebP images are allowed'));
   }
 });
 
-// Upload resume endpoint
+async function uploadToMinio(file, folder) {
+  const safeName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const objectName = `${folder}/${Date.now()}-${safeName}`;
+  await minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype });
+  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+}
+
+// Upload resume
 router.post('/resume', uploadResume.single('resume'), async (req, res) => {
   try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No file uploaded' });
-    }
-
-    const fileUrl = `/uploads/resumes/${req.file.filename}`;
-    
-    res.json({
-      success: true,
-      fileUrl: fileUrl,
-      fileName: req.file.originalname
-    });
-    
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    const fileUrl = await uploadToMinio(req.file, 'resumes');
+    res.json({ success: true, fileUrl, fileName: req.file.originalname });
   } catch (error) {
-    console.error('Upload error:', error);
+    console.error('Resume upload error:', error);
     res.status(500).json({ error: 'Upload failed' });
   }
 });
 
-// Upload profile image endpoint
+// Upload profile image
 router.post('/profile-image', uploadImage.single('profileImage'), async (req, res) => {
   try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No file uploaded' });
-    }
-
-    const fileUrl = `/uploads/profile-images/${req.file.filename}`;
-    
-    res.json({
-      success: true,
-      fileUrl: fileUrl,
-      fileName: req.file.originalname
-    });
-    
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    const fileUrl = await uploadToMinio(req.file, 'profile-images');
+    res.json({ success: true, fileUrl, fileName: req.file.originalname });
   } catch (error) {
-    console.error('Upload error:', error);
+    console.error('Profile image upload error:', error);
     res.status(500).json({ error: 'Upload failed' });
   }
 });

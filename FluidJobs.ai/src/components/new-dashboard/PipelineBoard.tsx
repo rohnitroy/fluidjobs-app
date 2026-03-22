@@ -172,9 +172,29 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     if (jobStages && jobStages.length > 0) {
       const middleStages = jobStages.map(s => STAGE_ALIAS[s.name] || s.name);
 
+      // Canonical order for known stages — ensures HM Review always precedes CV Shortlist
+      // regardless of the order they were saved in the DB
+      const CANONICAL_ORDER: Record<string, number> = {
+        [InterviewStage.SCREENING]: 1,
+        [InterviewStage.HM_REVIEW]: 2,
+        [InterviewStage.CV_SHORTLIST]: 3,
+        [InterviewStage.ASSIGNMENT]: 4,
+        [InterviewStage.L1_TECHNICAL]: 5,
+        [InterviewStage.L2_TECHNICAL]: 6,
+        [InterviewStage.L3_TECHNICAL]: 7,
+        [InterviewStage.L4_TECHNICAL]: 8,
+        [InterviewStage.HR_ROUND]: 9,
+        [InterviewStage.MANAGEMENT_ROUND]: 10,
+      };
+      const sortedMiddle = [...middleStages].sort((a, b) => {
+        const oa = CANONICAL_ORDER[a] ?? 99;
+        const ob = CANONICAL_ORDER[b] ?? 99;
+        return oa - ob;
+      });
+
       const fullStages = [
         InterviewStage.APPLIED,
-        ...middleStages,
+        ...sortedMiddle,
         InterviewStage.SELECTED,
         InterviewStage.JOINED,
         InterviewStage.REJECTED,

@@ -272,11 +272,31 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   ];
 
   const BOARD_STAGES: string[] = React.useMemo(() => {
+    // Canonical order ensures HM Review always precedes CV Shortlist
+    // regardless of the order stages were saved in the DB
+    const CANONICAL_ORDER: Record<string, number> = {
+      [InterviewStage.SCREENING]: 1,
+      [InterviewStage.HM_REVIEW]: 2,
+      [InterviewStage.CV_SHORTLIST]: 3,
+      [InterviewStage.ASSIGNMENT]: 4,
+      [InterviewStage.L1_TECHNICAL]: 5,
+      [InterviewStage.L2_TECHNICAL]: 6,
+      [InterviewStage.L3_TECHNICAL]: 7,
+      [InterviewStage.L4_TECHNICAL]: 8,
+      [InterviewStage.HR_ROUND]: 9,
+      [InterviewStage.MANAGEMENT_ROUND]: 10,
+    };
+
     if (jobStages && jobStages.length > 0) {
       const middle = jobStages.map(s => s.name);
+      const sortedMiddle = [...middle].sort((a, b) => {
+        const oa = CANONICAL_ORDER[a] ?? 99;
+        const ob = CANONICAL_ORDER[b] ?? 99;
+        return oa - ob;
+      });
       return [
         InterviewStage.APPLIED,
-        ...middle,
+        ...sortedMiddle,
         InterviewStage.SELECTED,
         InterviewStage.JOINED,
         InterviewStage.REJECTED,

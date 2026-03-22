@@ -1,7 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const csv = require('csv-parser');
-const fs = require('fs');
+const { Readable } = require('stream');
 const crypto = require('crypto');
 const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
@@ -9,7 +9,8 @@ const { logAudit } = require('../middleware/auditLogger');
 
 const router = express.Router();
 
-const upload = multer({ dest: 'uploads/' });
+const { Readable } = require('stream');
+const upload = multer({ storage: multer.memoryStorage() });
 
 router.post('/candidates', authenticateToken, upload.single('csvFile'), async (req, res) => {
   if (!req.file) {
@@ -21,7 +22,8 @@ router.post('/candidates', authenticateToken, upload.single('csvFile'), async (r
   let processedCount = 0;
 
   try {
-    fs.createReadStream(req.file.path)
+    // Parse CSV from memory buffer
+    Readable.from(req.file.buffer.toString())
       .pipe(csv())
       .on('data', (data) => results.push(data))
       .on('end', async () => {
@@ -61,7 +63,6 @@ router.post('/candidates', authenticateToken, upload.single('csvFile'), async (r
           }
         }
 
-        fs.unlinkSync(req.file.path);
 
         await logAudit(req.user.id, req.user.name || req.user.email, 'BULK_IMPORT', `Imported ${processedCount} candidates`, 'bulk_import', null, req);
 

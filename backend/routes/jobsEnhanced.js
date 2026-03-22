@@ -33,32 +33,31 @@ async function getFreshImageUrl(storedUrl) {
   return storedUrl;
 }
 
-// Create uploads directory if it doesn't exist
-const uploadsDir = path.join(__dirname, '../uploads/job-descriptions');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
+// MinIO for JD uploads
+let minioClientJD, MINIO_BUCKET_JD;
+try {
+  const storage = require('../config/storage');
+  minioClientJD = storage.minioClient;
+  MINIO_BUCKET_JD = storage.MINIO_BUCKET;
+} catch(e) {
+  console.warn('[jobsEnhanced] MinIO not configured for JD uploads');
 }
 
-// Configure multer for disk storage
+// Memory storage — PDFs go straight to MinIO
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, uploadsDir);
-    },
-    filename: (req, file, cb) => {
-      const uniqueName = `JD_${Date.now()}_${file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-      cb(null, uniqueName);
-    }
-  }),
+  storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/pdf') {
-      cb(null, true);
-    } else {
-      cb(new Error('Only PDF files allowed'));
-    }
+    file.mimetype === 'application/pdf' ? cb(null, true) : cb(new Error('Only PDF files allowed'));
   },
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
+
+async function uploadJdToMinio(file) {
+  const safeName = `JD_${Date.now()}_${file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+  const objectName = `job-descriptions/${safeName}`;
+  await minioClientJD.putObject(MINIO_BUCKET_JD, objectName, file.buffer, file.buffer.length, { 'Content-Type': 'application/pdf' });
+  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET_JD}/${objectName}`;
+}
 
 // Get job counts
 router.get('/counts', async (req, res) => {
@@ -1314,23 +1313,16 @@ router.get('/draft/:userId', async (req, res) => {
   }
 });
 
-// Upload JD file to VPS filesystem
+// Upload JD file to MinIO
 router.post('/upload-jd', upload.single('jdFile'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'No file uploaded' });
     }
-
-    const fileUrl = `/uploads/job-descriptions/${req.file.filename}`;
-    console.log('✅ JD uploaded to VPS:', fileUrl);
-
+    const fileUrl = await uploadJdToMinio(req.file);
+    console.log('✅ JD uploaded to MinIO:', fileUrl);
     await logAudit(req.body.userId, req.body.userName || 'User', 'FILE_UPLOAD', `Uploaded JD file: ${req.file.originalname}`, 'file', null, req);
-
-    res.json({
-      success: true,
-      filename: fileUrl,
-      originalName: req.file.originalname
-    });
+    res.json({ success: true, filename: fileUrl, originalName: req.file.originalname });
   } catch (error) {
     console.error('Error uploading JD:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -1344,9 +1336,8 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
       return res.status(400).json({ success: false, error: 'No file uploaded' });
     }
 
-    // Extract text from PDF using pdf-parse (default export)
-    const fileBuffer = fs.readFileSync(req.file.path);
-    const pdfData = await pdfParse(fileBuffer);
+    // Extract text from PDF using pdf-parse (from memory buffer)
+    const pdfData = await pdfParse(req.file.buffer);
     const extractedText = pdfData.text;
 
     console.log('📄 Extracted text length:', extractedText.length);
