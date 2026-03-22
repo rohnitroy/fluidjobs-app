@@ -1,3 +1,4 @@
+// FluidJobs.ai Frontend
 import React, { useState } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Route, Navigate, RouterProvider, useNavigate } from 'react-router-dom';
 import LoginPage from './pages/auth/LoginPage';
