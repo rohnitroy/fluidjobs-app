@@ -9,7 +9,6 @@ const { logAudit } = require('../middleware/auditLogger');
 
 const router = express.Router();
 
-const { Readable } = require('stream');
 const upload = multer({ storage: multer.memoryStorage() });
 
 router.post('/candidates', authenticateToken, upload.single('csvFile'), async (req, res) => {
