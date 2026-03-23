@@ -43,6 +43,10 @@ router.post('/generate-jd', async (req, res) => {
             ? `\n<h3>Compensation</h3>\n<p>...</p>\n`
             : '';
 
+        const compensationInstruction = show_salary_to_candidate
+            ? `- Include a <h3>Compensation</h3> section showing: ${salaryLabel} ${salaryText}`
+            : `- Do NOT include any Compensation, Salary, CTC, Stipend, or Pay section anywhere in the output. The salary is confidential and must be completely omitted.`;
+
         const prompt = `You are an expert technical recruiter and HR professional. 
 Generate a comprehensive, professional, and engaging Job Description for the following role:
 
@@ -62,6 +66,7 @@ CRITICAL FORMATTING RULES:
 - Do NOT add empty paragraph tags (<p><br></p>) or line breaks (<br>) between list items or paragraphs.
 - Keep the content within each section compact. Spacing should only exist between different section headings (e.g., between </ul> and the next <h3>), but NOT within the content of a section itself.
 - Do NOT add <br> or empty lines inside <ul> or <ol> lists.
+- ${compensationInstruction}
 Please use the following structure and use appropriate HTML tags (<h3>, <p>, <ul>, <li>, <strong>, etc.):
 
 <h3>Position Overview</h3>
@@ -124,6 +129,11 @@ ${compensationHtmlTemplate}
 
         // Step 5: Collapse multiple blank lines / excessive newlines
         htmlContent = htmlContent.replace(/\n{3,}/g, '\n\n').trim();
+
+        // Step 6: If salary is confidential, strip any Compensation section the LLM may have hallucinated
+        if (!show_salary_to_candidate) {
+            htmlContent = htmlContent.replace(/<h3>\s*(Compensation|Salary|CTC|Stipend|Pay|Remuneration)[^<]*<\/h3>\s*(<p>[^<]*<\/p>|<ul>[\s\S]*?<\/ul>)?/gi, '');
+        }
 
         res.json({ success: true, description: htmlContent });
     } catch (error) {
@@ -248,6 +258,7 @@ ${roleCapabilities}
    Step 2: Select "Create Job Opening".
    Step 3: Fill in Basic Information: Job Title, Domain, Job Type, Location, Experience, Salary.
    Step 4: Use the "Generate with AI" button to auto-generate the Job Description, or type it manually.
+   Note on Salary Visibility: On the Compensation step, there is a "Show this to candidate" checkbox. If checked, the salary/CTC will appear in the generated Job Description and on the public Careers page. If unchecked, the salary is kept confidential — it will NOT appear in the generated description or on the Careers page.
    Step 5: Set Registration Opening and Closing dates.
    Step 6: Define the Hiring Pipeline — add stages like Screening, Interview, Offer.
    Step 7: Assign the Hiring Team (Recruiters, Interviewers, HR).
