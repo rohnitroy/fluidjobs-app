@@ -173,12 +173,6 @@ const JobDetails: React.FC = () => {
               <span className="job-info-value">{job.ctc}</span>
             </div>
           )}
-          {!job.showCtc && (
-            <div className="job-info-item">
-              <span className="job-info-label">CTC</span>
-              <span className="job-info-value">Confidential</span>
-            </div>
-          )}
           <div className="job-info-item">
             <span className="job-info-label">INDUSTRY</span>
             <span className="job-info-value">{job.industry}</span>
