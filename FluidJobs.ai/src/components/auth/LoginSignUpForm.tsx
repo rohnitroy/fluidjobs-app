@@ -55,8 +55,16 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [wakingUp, setWakingUp] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
+
+    // Fetch with a timeout — returns Response or throws on timeout
+    const fetchWithTimeout = (url: string, options: RequestInit, ms = 15000): Promise<Response> => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ms);
+        return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -65,10 +73,15 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
 
         setError('');
         setLoading(true);
+        setWakingUp(false);
+
+        // Show "waking up" hint after 4 seconds if still loading
+        const wakeTimer = setTimeout(() => setWakingUp(true), 4000);
+
         try {
             // Try superadmin login first
             try {
-                const superadminResponse = await fetch(`${API_BASE}/api/superadmin/login`, {
+                const superadminResponse = await fetchWithTimeout(`${API_BASE}/api/superadmin/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, password })
@@ -77,25 +90,24 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                 if (superadminResponse.ok) {
                     const data = await superadminResponse.json();
                     localStorage.setItem('superadmin_token', data.token);
-                    // Always include role so candidateService.ts never crashes on user.role.toString()
                     const adminData = { ...data.admin, role: data.admin?.role || 'superadmin' };
                     localStorage.setItem('superadmin', JSON.stringify(adminData));
                     navigate('/superadmin-dashboard');
                     return;
                 } else if (superadminResponse.status !== 401) {
-                    // 500 or other server error — log so it's visible in console
-                    superadminResponse.json().catch(() => null).then(d => 
+                    superadminResponse.json().catch(() => null).then(d =>
                         console.warn('[SuperAdmin login] Server error:', d?.error)
                     );
                 }
-            } catch (superadminError) {
+            } catch (superadminError: any) {
+                if (superadminError?.name === 'AbortError') throw new Error('Server is taking too long to respond. It may be waking up — please try again in 30 seconds.');
                 console.log('SuperAdmin login network error, trying other logins...');
             }
 
             // Force admin login for specific emails
             if (email === 'meetpandya@fluid.live') {
                 try {
-                    const adminResponse = await fetch(`${API_BASE}/api/auth/admin/login`, {
+                    const adminResponse = await fetchWithTimeout(`${API_BASE}/api/auth/admin/login`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ email, password })
@@ -107,43 +119,28 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                         localStorage.setItem('token', data.token);
                         sessionStorage.setItem('fluidjobs_token', data.token);
                         sessionStorage.setItem('fluidjobs_user', JSON.stringify(data.user));
-
-                        // Trigger user updated event to update AuthProvider
                         window.dispatchEvent(new Event('userUpdated'));
-
-                        // Route based on user role
                         const userRole = data.user?.role;
-                        let dashboardPath = '/admin-dashboard'; // default
-                        
-                        if (userRole === 'Interviewer') {
-                            dashboardPath = '/interviewer-dashboard';
-                        } else if (userRole === 'Recruiter') {
-                            dashboardPath = '/recruiter-dashboard';
-                        } else if (userRole === 'Sales') {
-                            dashboardPath = '/sales-dashboard';
-                        } else if (userRole === 'HR') {
-                            dashboardPath = '/hr-dashboard';
-                        } else if (userRole === 'Admin') {
-                            dashboardPath = '/admin-dashboard';
-                        }
-
-                        // Small delay to ensure AuthProvider updates
-                        setTimeout(() => {
-                            navigate(dashboardPath);
-                        }, 100);
+                        let dashboardPath = '/admin-dashboard';
+                        if (userRole === 'Interviewer') dashboardPath = '/interviewer-dashboard';
+                        else if (userRole === 'Recruiter') dashboardPath = '/recruiter-dashboard';
+                        else if (userRole === 'Sales') dashboardPath = '/sales-dashboard';
+                        else if (userRole === 'HR') dashboardPath = '/hr-dashboard';
+                        setTimeout(() => navigate(dashboardPath), 100);
                         return;
                     } else {
                         const errorData = await adminResponse.json().catch(() => ({ error: 'Invalid credentials' }));
                         throw new Error(errorData.error);
                     }
                 } catch (error: any) {
+                    if (error?.name === 'AbortError') throw new Error('Server is taking too long to respond. It may be waking up — please try again in 30 seconds.');
                     throw new Error(error.message || 'Admin login failed');
                 }
             }
 
-            // Try admin login first for other emails
+            // Try admin login for other emails
             try {
-                const adminResponse = await fetch(`${API_BASE}/api/auth/admin/login`, {
+                const adminResponse = await fetchWithTimeout(`${API_BASE}/api/auth/admin/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, password })
@@ -154,42 +151,28 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     localStorage.setItem('token', data.token);
                     sessionStorage.setItem('fluidjobs_token', data.token);
                     sessionStorage.setItem('fluidjobs_user', JSON.stringify(data.user));
-
-                    // Trigger user updated event to update AuthProvider
                     window.dispatchEvent(new Event('userUpdated'));
-
-                    // Route based on user role
                     const userRole = data.user?.role;
-                    let dashboardPath = '/admin-dashboard'; // default
-                    
-                    if (userRole === 'Interviewer') {
-                        dashboardPath = '/interviewer-dashboard';
-                    } else if (userRole === 'Recruiter') {
-                        dashboardPath = '/recruiter-dashboard';
-                    } else if (userRole === 'Sales') {
-                        dashboardPath = '/sales-dashboard';
-                    } else if (userRole === 'HR') {
-                        dashboardPath = '/hr-dashboard';
-                    } else if (userRole === 'Admin') {
-                        dashboardPath = '/admin-dashboard';
-                    }
-
-                    // Small delay to ensure AuthProvider updates
-                    setTimeout(() => {
-                        navigate(dashboardPath);
-                    }, 100);
+                    let dashboardPath = '/admin-dashboard';
+                    if (userRole === 'Interviewer') dashboardPath = '/interviewer-dashboard';
+                    else if (userRole === 'Recruiter') dashboardPath = '/recruiter-dashboard';
+                    else if (userRole === 'Sales') dashboardPath = '/sales-dashboard';
+                    else if (userRole === 'HR') dashboardPath = '/hr-dashboard';
+                    setTimeout(() => navigate(dashboardPath), 100);
                     return;
                 }
-            } catch (adminError) {
+            } catch (adminError: any) {
+                if (adminError?.name === 'AbortError') throw new Error('Server is taking too long to respond. It may be waking up — please try again in 30 seconds.');
                 console.log('❌ Admin login network error:', adminError);
             }
 
-            // No login succeeded — show error rather than silently redirecting
             throw new Error('Invalid email or password. Please check your credentials and try again.');
         } catch (err: any) {
             setError(err.message || 'Login failed');
         } finally {
+            clearTimeout(wakeTimer);
             setLoading(false);
+            setWakingUp(false);
         }
     };
 
@@ -272,6 +255,11 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     >
                         {loading ? <Loader themeState="light" /> : 'Log In'}
                     </button>
+                    {wakingUp && (
+                        <p className="text-xs text-center" style={{ color: 'rgba(96, 96, 96, 1)' }}>
+                            ⏳ Server is waking up, this may take up to 30 seconds...
+                        </p>
+                    )}
                 </form>
 
                 <div className="flex items-center space-x-3 my-6">
