@@ -1582,8 +1582,16 @@ router.post('/create-job', async (req, res) => {
     const accountResult = await pool.query('SELECT account_name FROM accounts WHERE account_id = $1', [account_id]);
     const company = accountResult.rows[0]?.account_name || 'Company';
 
-    const salary_range = `${min_salary}-${max_salary}`;
-    const experience_level = `${min_experience}-${max_experience} years`;
+    // Coerce numeric fields — empty string → null to avoid "invalid input syntax for type numeric"
+    const toNum = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+    const safeMinExp = toNum(min_experience);
+    const safeMaxExp = toNum(max_experience);
+    const safeMinSal = toNum(min_salary);
+    const safeMaxSal = toNum(max_salary);
+    const safeOpenings = parseInt(no_of_openings) || 1;
+
+    const salary_range = safeMinSal != null ? `${safeMinSal}-${safeMaxSal ?? ''}` : '';
+    const experience_level = safeMinExp != null ? `${safeMinExp}-${safeMaxExp ?? ''} years` : '';
 
     let finalUserId = created_by_user_id;
     if (!finalUserId) {
@@ -1617,12 +1625,12 @@ router.post('/create-job', async (req, res) => {
       [
         job_title, company, Array.isArray(locations) ? locations[0] : locations,
         job_description, job_type, salary_range, experience_level,
-        jd_attachment_name, job_domain, mode_of_job, min_experience,
-        max_experience, skills, min_salary, max_salary,
+        jd_attachment_name, job_domain, mode_of_job, safeMinExp,
+        safeMaxExp, skills, safeMinSal, safeMaxSal,
         show_salary_to_candidate, locations, selected_image,
         cover_image_id || null,
-        jd_attachment_name, registration_opening_date,
-        registration_closing_date, no_of_openings, account_id,
+        jd_attachment_name, registration_opening_date || null,
+        registration_closing_date || null, safeOpenings, account_id,
         finalUserId,
         interviewStagesArray,
         JSON.stringify(rawStages),
