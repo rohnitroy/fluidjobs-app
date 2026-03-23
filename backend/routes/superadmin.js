@@ -1594,6 +1594,11 @@ router.post('/create-job', async (req, res) => {
       finalUserId = userResult.rows[0]?.user_id || null;
     }
 
+    const rawStages = req.body.interview_stages || req.body.hiringStages || [];
+    const interviewStagesArray = Array.isArray(rawStages)
+      ? rawStages.map(s => (typeof s === 'string' ? s : s.name)).filter(Boolean)
+      : [];
+
     const result = await pool.query(
       `INSERT INTO jobs_enhanced (
         title, company, location, description, job_type,
@@ -1603,11 +1608,11 @@ router.post('/create-job', async (req, res) => {
         locations, selected_image, cover_image_id, jd_attachment_name,
         registration_opening_date, registration_closing_date,
         no_of_openings, account_id, created_by_user_id,
-        status, approved_at, created_at, posted_date, hiring_process, education
+        status, approved_at, created_at, posted_date, interview_stages, hiring_process, education
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-        $21, $22, $23, $24, $25, 'Published', NOW(), NOW(), NOW(), $26, $27
+        $21, $22, $23, $24, $25, 'Published', NOW(), NOW(), NOW(), $26, $27, $28
       ) RETURNING id`,
       [
         job_title, company, Array.isArray(locations) ? locations[0] : locations,
@@ -1619,7 +1624,8 @@ router.post('/create-job', async (req, res) => {
         jd_attachment_name, registration_opening_date,
         registration_closing_date, no_of_openings, account_id,
         finalUserId,
-        JSON.stringify(req.body.interview_stages || req.body.hiringStages || []),
+        interviewStagesArray,
+        JSON.stringify(rawStages),
         education || null
       ]
     );

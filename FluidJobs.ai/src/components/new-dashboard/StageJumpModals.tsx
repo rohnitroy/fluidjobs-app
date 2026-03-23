@@ -144,8 +144,8 @@ export const StageJumpModal: React.FC<StageJumpModalProps> = ({
                     {/* Inline interviewer picker — shown when 2+ users assigned to target stage */}
                     {hasMultipleAssignees && targetStage && (
                         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                            <p className="text-xs font-semibold text-blue-800 mb-2">
-                                Select interviewer(s) for {targetStage} <span className="text-red-500">*</span>
+                        <p className="text-xs font-semibold text-blue-800 mb-2">
+                                Select {['CV Shortlist', 'Screening', 'HM Review'].includes(targetStage) ? 'recruiter(s)' : 'interviewer(s)'} for {targetStage} <span className="text-red-500">*</span>
                             </p>
                             <div className="space-y-1.5">
                                 {stageAssignees.map(a => (

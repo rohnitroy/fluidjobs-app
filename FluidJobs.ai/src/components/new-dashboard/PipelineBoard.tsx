@@ -1165,8 +1165,8 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       }
     }
 
-    // Block forward move from Applied if no recruiter assigned
-    if (direction === 'forward' && candidate.stage === InterviewStage.APPLIED) {
+    // Block forward move if no recruiter assigned to this candidate
+    if (direction === 'forward') {
       const assigned = getAssignedRecruiters(candidate);
       if (assigned.length === 0) {
         alert('Please assign a recruiter to this candidate before moving them to the next stage.');
@@ -1320,9 +1320,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     const selectedCandidatesList = candidates.filter(c => selectedCandidates.has(c.id));
     if (selectedCandidatesList.length === 0) return { text: 'Move to Next Stage', disabled: true };
 
-    // Block bulk move if any Applied candidate has no recruiter
+    // Block bulk move if any candidate has no recruiter assigned
     const unassignedApplied = selectedCandidatesList.filter(
-      c => c.stage === InterviewStage.APPLIED && getAssignedRecruiters(c).length === 0
+      c => getAssignedRecruiters(c).length === 0
     );
     if (unassignedApplied.length > 0) {
       return {

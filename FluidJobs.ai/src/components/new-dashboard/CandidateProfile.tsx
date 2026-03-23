@@ -1025,7 +1025,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               {candidate.resumeUrl && (
                 <div className="space-y-2 mt-6">
                   <a
-                    href={`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
+                    href={candidate.resumeUrl.startsWith('http') ? candidate.resumeUrl : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
@@ -1033,7 +1033,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     <FileText className="w-4 h-4" /> View CV
                   </a>
                   <a
-                    href={`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
+                    href={candidate.resumeUrl.startsWith('http') ? candidate.resumeUrl : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
                     download
                     target="_blank"
                     rel="noopener noreferrer"
