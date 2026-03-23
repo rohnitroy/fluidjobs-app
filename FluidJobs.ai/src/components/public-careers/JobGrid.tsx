@@ -34,7 +34,7 @@ const JobGrid: React.FC = () => {
           const formatted: Job[] = data.jobs.map((job: any) => {
             const minSalary = (job.minSalary || job.min_salary) ? ((job.minSalary || job.min_salary) / 100000).toFixed(1) : null
             const maxSalary = (job.maxSalary || job.max_salary) ? ((job.maxSalary || job.max_salary) / 100000).toFixed(1) : null
-            const ctc = minSalary ? (maxSalary ? `₹${minSalary}L - ₹${maxSalary}L` : `₹${minSalary}L+`) : null
+            const ctc = minSalary ? (maxSalary ? `INR ${minSalary}LPA - INR ${maxSalary}LPA` : `INR ${minSalary}LPA+`) : null
 
             const rawLocations = job.locations || job.location
             const location = Array.isArray(rawLocations)

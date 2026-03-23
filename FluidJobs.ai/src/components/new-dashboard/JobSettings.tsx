@@ -2091,7 +2091,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Min CTC (₹ per annum) <span className="text-red-500">*</span>
+                      Min CTC (INR per annum) <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -2113,7 +2113,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Max CTC (₹ per annum) <span className="text-gray-400 text-xs">(optional)</span>
+                      Max CTC (INR per annum) <span className="text-gray-400 text-xs">(optional)</span>
                     </label>
                     <input
                       type="text"

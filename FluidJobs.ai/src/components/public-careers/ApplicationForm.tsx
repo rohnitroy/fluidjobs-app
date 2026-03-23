@@ -1,8 +1,9 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import CustomSelect from './CustomSelect'
 import CountryCodePicker from './CountryCodePicker'
 import { jobService } from '../../services/jobService'
+import { indianCities } from '../../data/indianCities'
 import './ApplicationForm.css'
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -25,6 +26,16 @@ const validatePhone = (phone: string): string => {
   return '';
 };
 
+// Format number as Indian currency (e.g. 350000 → 3,50,000)
+const formatIndianCurrency = (value: string): string => {
+  const digits = value.replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  const num = parseInt(digits, 10);
+  return num.toLocaleString('en-IN');
+};
+
+const parseIndianCurrency = (value: string): string => value.replace(/[^0-9]/g, '');
+
 interface RejectionWarning {
   candidateName: string;
   email: string;
@@ -45,6 +56,17 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const [rejectionWarning, setRejectionWarning] = useState<RejectionWarning | null>(null)
   const [countryCode, setCountryCode] = useState('+91')
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; phone?: string }>({})
+  const [cityInput, setCityInput] = useState('')
+  const [showCitySuggestions, setShowCitySuggestions] = useState(false)
+  const cityRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (cityRef.current && !cityRef.current.contains(e.target as Node)) setShowCitySuggestions(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -75,6 +97,12 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     if (name === 'email' || name === 'phone') {
       setFieldErrors(prev => ({ ...prev, [name]: '' }))
     }
+  }
+
+  const handleCTCChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
+    const formatted = formatIndianCurrency(value)
+    setFormData(prev => ({ ...prev, [name]: formatted }))
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,7 +161,13 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     try {
       // Combine country code + phone number for storage
       const fullPhone = `${countryCode}${formData.phone.replace(/\s/g, '')}`;
-      const response = await jobService.publicApply(routeJobId, { ...formData, phone: fullPhone })
+      const response = await jobService.publicApply(routeJobId, {
+        ...formData,
+        phone: fullPhone,
+        currentCTC: parseIndianCurrency(formData.currentCTC),
+        lastCTC: parseIndianCurrency(formData.lastCTC),
+        expectedCTC: parseIndianCurrency(formData.expectedCTC),
+      })
 
       if (response.success) {
         alert('Thank you! Your application has been submitted successfully.')
@@ -346,7 +380,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 </div>
                 <div className="form-group form-group-full">
                   <label htmlFor="currentCTC">What is your current Annual CTC package? *</label>
-                  <input type="text" id="currentCTC" name="currentCTC" value={formData.currentCTC} onChange={handleChange} required placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5" />
+                  <input type="text" id="currentCTC" name="currentCTC" value={formData.currentCTC} onChange={handleCTCChange} required placeholder="Full value CTC per year in INR e.g. 3,50,000 | Do not write 3.5" />
                 </div>
               </>
             )}
@@ -363,14 +397,14 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 </div>
                 <div className="form-group form-group-full">
                   <label htmlFor="lastCTC">What was your Annual CTC package in last job? *</label>
-                  <input type="text" id="lastCTC" name="lastCTC" value={formData.lastCTC} onChange={handleChange} required placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5" />
+                  <input type="text" id="lastCTC" name="lastCTC" value={formData.lastCTC} onChange={handleCTCChange} required placeholder="Full value CTC per year in INR e.g. 3,50,000 | Do not write 3.5" />
                 </div>
               </>
             )}
 
             <div className="form-group form-group-full">
               <label htmlFor="expectedCTC">What is your expected Annual CTC package in new job? *</label>
-              <input type="text" id="expectedCTC" name="expectedCTC" value={formData.expectedCTC} onChange={handleChange} required placeholder="Full value CTC per year in ₹ Rupees e.g. 3,50,000 | Do not write 3.5" />
+              <input type="text" id="expectedCTC" name="expectedCTC" value={formData.expectedCTC} onChange={handleCTCChange} required placeholder="Full value CTC per year in INR e.g. 3,50,000 | Do not write 3.5" />
             </div>
           </div>
         </div>
@@ -380,7 +414,50 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
           <div className="form-grid">
             <div className="form-group">
               <label htmlFor="currentCity">Which city are you currently in? *</label>
-              <input type="text" id="currentCity" name="currentCity" value={formData.currentCity} onChange={handleChange} required placeholder="Enter your current city" />
+              <div ref={cityRef} style={{ position: 'relative' }}>
+                <input
+                  type="text"
+                  id="currentCity"
+                  name="currentCity"
+                  value={formData.currentCity}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setFormData(prev => ({ ...prev, currentCity: val }))
+                    setCityInput(val)
+                    setShowCitySuggestions(true)
+                  }}
+                  onFocus={() => setShowCitySuggestions(true)}
+                  required
+                  placeholder="Enter your current city"
+                  autoComplete="off"
+                />
+                {showCitySuggestions && cityInput && (
+                  <div style={{
+                    position: 'absolute', zIndex: 50, width: '100%', background: '#fff',
+                    border: '1px solid #d1d5db', borderRadius: '6px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                    maxHeight: '200px', overflowY: 'auto', marginTop: '2px'
+                  }}>
+                    {indianCities
+                      .filter(c => c.toLowerCase().includes(cityInput.toLowerCase()))
+                      .slice(0, 10)
+                      .map(city => (
+                        <div
+                          key={city}
+                          onMouseDown={() => {
+                            setFormData(prev => ({ ...prev, currentCity: city }))
+                            setCityInput(city)
+                            setShowCitySuggestions(false)
+                          }}
+                          style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '14px' }}
+                          onMouseEnter={e => (e.currentTarget.style.background = '#f3f4f6')}
+                          onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+                        >
+                          {city}
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="form-group">
               <label htmlFor="workMode">Your Work Mode in your current job/last job *</label>

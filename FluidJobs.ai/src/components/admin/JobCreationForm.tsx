@@ -1666,7 +1666,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                         {/* Min CTC */}
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Min CTC (₹ per annum) <span className="text-red-500">*</span>
+                            Min CTC (INR per annum) <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"
@@ -1690,7 +1690,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                         {/* Max CTC */}
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Max CTC (₹ per annum) <span className="text-gray-400 text-xs font-normal">(Optional)</span>
+                            Max CTC (INR per annum) <span className="text-gray-400 text-xs font-normal">(Optional)</span>
                           </label>
                           <input
                             type="text"
