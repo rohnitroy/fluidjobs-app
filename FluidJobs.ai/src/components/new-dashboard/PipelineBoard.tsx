@@ -1076,15 +1076,27 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   // Get available forward stages (can skip multiple at once)
   const getAvailableForwardStages = (candidate: PipelineCandidate): string[] => {
     const currentIndex = activeStages.indexOf(candidate.stage);
+
+    // Stages visited so far (from stageHistory)
+    const visitedStages = new Set(
+      (candidate.stageHistory || []).map((e: any) => e.toStage || e.stage).filter(Boolean)
+    );
+    // Also mark current stage as visited
+    visitedStages.add(candidate.stage);
+
     const availableStages: string[] = [];
 
-    // Can skip to any stage ahead (excluding terminal outcomes initially)
-    for (let i = currentIndex + 1; i < activeStages.length; i++) {
+    // Include skipped stages (before current index, not yet visited)
+    for (let i = 1; i < currentIndex; i++) {
       const stage = activeStages[i];
-      // Exclude current stage
-      if (stage !== candidate.stage) {
+      if (!visitedStages.has(stage)) {
         availableStages.push(stage);
       }
+    }
+
+    // Include all stages after current
+    for (let i = currentIndex + 1; i < activeStages.length; i++) {
+      availableStages.push(activeStages[i]);
     }
 
     return availableStages;
