@@ -45,9 +45,9 @@ const JobGrid: React.FC = () => {
 
             return {
               id: job.id || job.job_id,
-              postedDate: job.created_at
+              postedDate: job.postedDate || (job.created_at
                 ? new Date(job.created_at).toLocaleDateString('en-GB')
-                : new Date().toLocaleDateString('en-GB'),
+                : ''),
               title: job.job_title || job.title,
               jobType: job.workplace || job.job_type || 'Full-Time',
               jobMode: job.modeOfJob || job.mode_of_job || 'On-site',

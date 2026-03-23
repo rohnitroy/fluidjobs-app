@@ -62,9 +62,9 @@ const JobDetails: React.FC = () => {
             setJob({
               id: String(found.id || found.job_id),
               title: found.job_title || found.title || 'Job Opening',
-              postedDate: found.created_at
+              postedDate: found.postedDate || (found.created_at
                 ? new Date(found.created_at).toLocaleDateString('en-GB')
-                : new Date().toLocaleDateString('en-GB'),
+                : ''),
               jobType: found.workplace || found.job_type || 'Full-Time',
               jobMode: found.mode_of_job || found.jobMode || 'On-site',
               location: locations,
