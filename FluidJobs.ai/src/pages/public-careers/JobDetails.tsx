@@ -48,7 +48,7 @@ const JobDetails: React.FC = () => {
 
             const minSalary = (found.minSalary || found.min_salary) ? ((found.minSalary || found.min_salary) / 100000).toFixed(1) : null
             const maxSalary = (found.maxSalary || found.max_salary) ? ((found.maxSalary || found.max_salary) / 100000).toFixed(1) : null
-            const ctc = minSalary ? (maxSalary ? `₹${minSalary}L - ₹${maxSalary}L` : `₹${minSalary}L+`) : 'Not Specified'
+            const ctc = minSalary ? (maxSalary ? `INR ${minSalary}LPA - INR ${maxSalary}LPA` : `INR ${minSalary}LPA+`) : 'Not Specified'
 
             // Parse description for skills
             const rawDesc = found.description || found.job_description || ''

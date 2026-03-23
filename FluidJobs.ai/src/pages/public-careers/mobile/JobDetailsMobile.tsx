@@ -48,7 +48,7 @@ const JobDetailsMobile: React.FC = () => {
 
             const minSalary = found.min_salary ? (found.min_salary / 100000).toFixed(1) : null
             const maxSalary = found.max_salary ? (found.max_salary / 100000).toFixed(1) : null
-            const ctc = minSalary && maxSalary ? `Rs.${minSalary}L-Rs.${maxSalary}L` : 'Not Specified'
+            const ctc = minSalary ? (maxSalary ? `INR ${minSalary}LPA - INR ${maxSalary}LPA` : `INR ${minSalary}LPA+`) : 'Not Specified'
 
             setJob({
               id: String(found.id || found.job_id),
