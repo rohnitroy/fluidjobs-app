@@ -193,7 +193,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     className={navItemClass('/superadmin-dashboard/recruiters')}
                 >
                     <TrendingUp size={20} className="flex-shrink-0" />
-                    {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiter Analytics</span>}
+                    {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
                 </button>
             </nav>
 

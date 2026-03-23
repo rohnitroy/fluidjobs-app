@@ -18,6 +18,7 @@ interface RecruiterRow {
     id: number;
     name: string;
     email: string;
+    role: string;
     jobs: number;
     rejected: number;
     onHold: number;
@@ -175,8 +176,8 @@ const RecruitersDashboard: React.FC = () => {
             <div className="bg-white border-b border-gray-100 sticky top-0 z-10">
                 <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
                     <div>
-                        <h1 className="text-lg font-semibold text-gray-900">Recruiter Dashboard</h1>
-                        <p className="text-xs text-gray-500 mt-0.5">Track recruiter activity and hiring pipeline performance</p>
+                        <h1 className="text-lg font-semibold text-gray-900">Recruiters Performance</h1>
+                        <p className="text-xs text-gray-500 mt-0.5">Global performance overview of all recruiters across jobs</p>
                     </div>
                     <div className="flex items-center gap-2">
                         {/* Period filter */}
@@ -250,7 +251,7 @@ const RecruitersDashboard: React.FC = () => {
                     {/* Table toolbar */}
                     <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-4 flex-wrap">
                         <div>
-                            <h2 className="text-sm font-semibold text-gray-900">Recruiter Performance</h2>
+                            <h2 className="text-sm font-semibold text-gray-900">Recruiters Performance</h2>
                             <p className="text-xs text-gray-400 mt-0.5">{filtered.length} recruiter{filtered.length !== 1 ? 's' : ''}</p>
                         </div>
                         <div className="relative">
@@ -271,6 +272,7 @@ const RecruitersDashboard: React.FC = () => {
                             <thead className="bg-gray-50/60 border-b border-gray-100">
                                 <tr>
                                     <Th col="name">Recruiter</Th>
+                                    <Th>Role</Th>
                                     <Th col="jobs" align="center">Jobs</Th>
                                     <Th col="rejected" align="center">Rejected</Th>
                                     <Th col="onHold" align="center">On Hold</Th>
@@ -284,13 +286,13 @@ const RecruitersDashboard: React.FC = () => {
                             <tbody className="divide-y divide-gray-50">
                                 {loading ? (
                                     <tr>
-                                        <td colSpan={9} className="py-16 text-center">
+                                        <td colSpan={10} className="py-16 text-center">
                                             <Loader2 className="w-5 h-5 text-gray-300 animate-spin mx-auto" />
                                         </td>
                                     </tr>
                                 ) : filtered.length === 0 ? (
                                     <tr>
-                                        <td colSpan={9} className="py-16 text-center text-sm text-gray-400">
+                                        <td colSpan={10} className="py-16 text-center text-sm text-gray-400">
                                             {search ? 'No recruiters match your search' : 'No recruiters found'}
                                         </td>
                                     </tr>
@@ -311,6 +313,12 @@ const RecruitersDashboard: React.FC = () => {
                                                     <p className="text-xs text-gray-400 truncate">{r.email}</p>
                                                 </div>
                                             </div>
+                                        </td>
+                                        {/* Role */}
+                                        <td className="px-4 py-3.5">
+                                            <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">
+                                                {r.role || 'Recruiter'}
+                                            </span>
                                         </td>
                                         {/* Jobs */}
                                         <td className="px-4 py-3.5 text-center">

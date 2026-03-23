@@ -116,6 +116,7 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
         u.id,
         u.name,
         u.email,
+        u.role,
         COUNT(DISTINCT rc.job_id)                                                          AS jobs,
         COUNT(DISTINCT CASE WHEN rc.current_stage = 'Rejected'  THEN rc.candidate_id END) AS rejected,
         COUNT(DISTINCT CASE WHEN rc.current_stage = 'On Hold'   THEN rc.candidate_id END) AS on_hold,
@@ -133,7 +134,7 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
       FROM users u
       LEFT JOIN recruiter_candidates rc ON rc.user_id = u.id
       WHERE LOWER(u.role) IN ('recruiter', 'hr', 'admin')
-      GROUP BY u.id, u.name, u.email
+      GROUP BY u.id, u.name, u.email, u.role
       ORDER BY placed DESC, joined DESC, selected DESC
     `);
 
@@ -149,6 +150,7 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
         id:                r.id,
         name:              r.name              || 'Unknown',
         email:             r.email             || '',
+        role:              r.role              || 'Recruiter',
         jobs:              parseInt(r.jobs)               || 0,
         rejected:          parseInt(r.rejected)           || 0,
         onHold:            parseInt(r.on_hold)            || 0,
@@ -163,6 +165,93 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
   } catch (error) {
     console.error('[recruiters-analytics] Error:', error.message, error.stack);
     res.status(500).json({ success: false, message: 'Failed to fetch recruiter analytics.', error: error.message });
+  }
+});
+
+// GET /api/recruiters-analytics/by-job/:jobId?period=week|month|all
+// Returns recruiters assigned to a specific job with their performance metrics for that job
+router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
+  try {
+    const { jobId } = req.params;
+    const { period } = req.query;
+
+    let cutoff = null;
+    if (period === 'week') cutoff = "NOW() - INTERVAL '7 days'";
+    else if (period === 'month') cutoff = "NOW() - INTERVAL '30 days'";
+
+    // Fetch team_assignments for this job
+    const jobRes = await pool.query(
+      'SELECT team_assignments FROM jobs_enhanced WHERE id = $1',
+      [jobId]
+    );
+    if (!jobRes.rows.length || !jobRes.rows[0].team_assignments) {
+      return res.json({ success: true, recruiters: [] });
+    }
+
+    const teamAssignments = jobRes.rows[0].team_assignments; // { userId: [responsibilities] }
+    const userIds = Object.keys(teamAssignments).map(Number).filter(Boolean);
+    if (!userIds.length) return res.json({ success: true, recruiters: [] });
+
+    // Fetch user details + per-job metrics in one query
+    const recruitersRes = await pool.query(`
+      WITH job_candidates AS (
+        SELECT
+          cps.candidate_id,
+          cps.current_stage,
+          cps.updated_at,
+          ja.applied_at
+        FROM candidate_pipeline_stages cps
+        LEFT JOIN job_applications ja
+          ON ja.candidate_id = cps.candidate_id AND ja.job_id = cps.job_id
+        WHERE cps.job_id = $1
+          ${cutoff ? `AND (cps.updated_at >= ${cutoff} OR ja.applied_at >= ${cutoff})` : ''}
+      )
+      SELECT
+        u.id,
+        u.name,
+        u.email,
+        u.role,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Rejected'  THEN jc.candidate_id END) AS rejected,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'On Hold'   THEN jc.candidate_id END) AS on_hold,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Dropped'   THEN jc.candidate_id END) AS dropped,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Selected'  THEN jc.candidate_id END) AS selected,
+        COUNT(DISTINCT CASE WHEN jc.current_stage IN ('Selected','Joined','Offer Extended') THEN jc.candidate_id END) AS placed,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Joined'    THEN jc.candidate_id END) AS joined,
+        COUNT(DISTINCT jc.candidate_id) AS total_managed,
+        COALESCE(
+          ROUND(AVG(
+            CASE WHEN jc.current_stage = 'Joined' AND jc.applied_at IS NOT NULL
+            THEN EXTRACT(EPOCH FROM (jc.updated_at - jc.applied_at)) / 86400
+            END
+          ))::int, 0
+        ) AS avg_hiring_time_days
+      FROM users u
+      LEFT JOIN job_candidates jc ON true
+      WHERE u.id = ANY($2::int[])
+      GROUP BY u.id, u.name, u.email, u.role
+      ORDER BY placed DESC, joined DESC, selected DESC
+    `, [jobId, userIds]);
+
+    const recruiters = recruitersRes.rows.map(r => ({
+      id:                r.id,
+      name:              r.name              || 'Unknown',
+      email:             r.email             || '',
+      role:              r.role              || 'Recruiter',
+      responsibilities:  teamAssignments[String(r.id)] || [],
+      totalManaged:      parseInt(r.total_managed)       || 0,
+      rejected:          parseInt(r.rejected)            || 0,
+      onHold:            parseInt(r.on_hold)             || 0,
+      dropped:           parseInt(r.dropped)             || 0,
+      selected:          parseInt(r.selected)            || 0,
+      placed:            parseInt(r.placed)              || 0,
+      joined:            parseInt(r.joined)              || 0,
+      avgHiringTimeDays: parseInt(r.avg_hiring_time_days) || 0,
+    }));
+
+    res.json({ success: true, recruiters });
+  } catch (error) {
+    console.error('[recruiters-analytics/by-job] Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch job recruiter analytics.', error: error.message });
   }
 });
 

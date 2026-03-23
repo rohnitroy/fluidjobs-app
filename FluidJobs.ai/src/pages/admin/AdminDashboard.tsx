@@ -366,7 +366,7 @@ const AdminDashboard: React.FC = () => {
                   }`}
               >
                 <BarChart3 size={20} className="flex-shrink-0" />
-                {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiters Analytics</span>}
+                {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
               </button>
             )}
           </nav>

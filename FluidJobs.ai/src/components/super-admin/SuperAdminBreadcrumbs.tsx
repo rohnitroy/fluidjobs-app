@@ -37,7 +37,7 @@ const SuperAdminBreadcrumbs: React.FC = () => {
         'approved': 'Approved',
         'declined': 'Declined',
         'hiring-pipeline': 'Hiring Pipeline',
-        'interview-analytics': 'Interview Analytics',
+        'interview-analytics': 'Recruiter Analytics',
         'executive-summary': 'Executive Summary',
         'candidate-tracker': 'Candidate Tracker',
 

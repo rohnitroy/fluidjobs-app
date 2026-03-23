@@ -6,7 +6,7 @@ import AnalyticsWidget from './AnalyticsWidget';
 import PipelineBoard from './PipelineBoard';
 import CandidateTracker from './CandidateTracker';
 import CandidateProfile from './CandidateProfile';
-import StageAnalytics from './StageAnalytics';
+import RecruiterAnalytics from './RecruiterAnalytics';
 import JobSettings from './JobSettings';
 import ErrorBoundary from './ErrorBoundary';
 import { ErrorToastContainer, useErrorHandler } from './ErrorHandler';
@@ -167,7 +167,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       { id: 'executive-summary', label: 'Executive Summary', icon: BarChart3 },
       { id: 'hiring-pipeline', label: 'Hiring Pipeline', icon: Kanban },
       { id: 'candidate-tracker', label: 'Candidate Tracker', icon: Users },
-      { id: 'interview-analytics', label: 'Interview Analytics', icon: TrendingUp },
+      { id: 'interview-analytics', label: 'Recruiter Analytics', icon: TrendingUp },
       { id: 'job-settings', label: 'Job Settings', icon: Settings }
     ]
   }, []);
@@ -564,7 +564,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'interview-analytics':
         return (
           <ErrorBoundary>
-            <StageAnalytics jobId={effectiveJobId} />
+            <RecruiterAnalytics jobId={effectiveJobId} teamAssignments={jobTeamAssignments} users={users} />
           </ErrorBoundary>
         );
       case 'job-settings':
