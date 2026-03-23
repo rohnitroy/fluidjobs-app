@@ -1836,10 +1836,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -1972,10 +1969,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2078,10 +2072,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2225,10 +2216,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2334,10 +2322,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2443,10 +2428,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2547,10 +2529,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2662,10 +2641,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2770,10 +2746,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2864,10 +2837,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -2948,10 +2918,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -3033,10 +3000,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       setShowFeedbackReviewModal(true);
                                     }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 </div>
                               </div>
@@ -3183,10 +3147,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     setShowFeedbackReviewModal(true);
                                   }}
                                     onStatusAction={handleStatusAction}
-                                    onMoveStage={(c) => {
-                                      setSelectedCandidatesForJump([c]);
-                                      setShowStageJumpModal(true);
-                                    }}
+                                    onMoveStage={(c) => handleStageJump(c, 'forward')}
                                   />
                                 <div className={`px-2 py-0.5 rounded text-xs font-medium ${candidate.aging > 15 ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
                                   {candidate.aging}d

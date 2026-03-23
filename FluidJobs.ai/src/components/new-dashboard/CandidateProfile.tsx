@@ -1024,23 +1024,36 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               {/* Resume Section - Explicit text labels */}
               {candidate.resumeUrl && (
                 <div className="space-y-2 mt-6">
-                  <a
-                    href={candidate.resumeUrl.startsWith('http') ? candidate.resumeUrl : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    onClick={async () => {
+                      try {
+                        const rawUrl = candidate.resumeUrl!.startsWith('http') ? candidate.resumeUrl! : `${BACKEND_URL}${candidate.resumeUrl}`;
+                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(rawUrl)}`);
+                        const data = await res.json();
+                        window.open(data.url || rawUrl, '_blank');
+                      } catch { window.open(candidate.resumeUrl!, '_blank'); }
+                    }}
                     className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
                   >
                     <FileText className="w-4 h-4" /> View CV
-                  </a>
-                  <a
-                    href={candidate.resumeUrl.startsWith('http') ? candidate.resumeUrl : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}${candidate.resumeUrl}`}
-                    download
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  </button>
+                  <button
+                    onClick={async () => {
+                      try {
+                        const rawUrl = candidate.resumeUrl!.startsWith('http') ? candidate.resumeUrl! : `${BACKEND_URL}${candidate.resumeUrl}`;
+                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(rawUrl)}`);
+                        const data = await res.json();
+                        const link = document.createElement('a');
+                        link.href = data.url || rawUrl;
+                        link.download = '';
+                        link.target = '_blank';
+                        link.click();
+                      } catch { window.open(candidate.resumeUrl!, '_blank'); }
+                    }}
                     className="w-full py-3 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
                   >
                     <Download className="w-4 h-4" /> Download CV
-                  </a>
+                  </button>
                 </div>
               )}
             </div>

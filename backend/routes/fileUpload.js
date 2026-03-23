@@ -56,4 +56,29 @@ router.post('/profile-image', uploadImage.single('profileImage'), async (req, re
   }
 });
 
+// GET /api/upload/presigned-url?url=<full-minio-url>
+// Returns a short-lived presigned URL for any private MinIO object
+router.get('/presigned-url', async (req, res) => {
+  try {
+    const { url } = req.query;
+    if (!url) return res.status(400).json({ error: 'url param required' });
+
+    // Extract object name from full URL: https://s3.fluidjobs.ai:9002/fluidjobsai/<objectName>
+    let objectName;
+    try {
+      const parsed = new URL(url);
+      // pathname = /fluidjobsai/applications/xxx.pdf  → strip leading /bucket/
+      objectName = decodeURIComponent(parsed.pathname.slice(1)).replace(new RegExp(`^${MINIO_BUCKET}/`), '');
+    } catch {
+      return res.status(400).json({ error: 'Invalid url' });
+    }
+
+    const signed = await minioClient.presignedGetObject(MINIO_BUCKET, objectName, 60 * 60); // 1 hour
+    res.json({ success: true, url: signed });
+  } catch (error) {
+    console.error('Presigned URL error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;
