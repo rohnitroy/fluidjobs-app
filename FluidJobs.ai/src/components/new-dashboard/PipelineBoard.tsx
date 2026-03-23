@@ -295,6 +295,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [stageSelections, setStageSelections] = useState<{ [key: string]: boolean }>({});
 
+  // Warning modal state (replaces browser alert())
+  const [warningModal, setWarningModal] = useState<{ show: boolean; type: 'recruiter' | 'hm' | 'generic'; message: string; candidateName?: string } | null>(null);
+
   // Modal states
 
   const [showBulkMoveModal, setShowBulkMoveModal] = useState(false);
@@ -484,14 +487,14 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     return list;
   }, [teamAssignments, users]);
 
-  // Helper to get a single primary owner for a stage (for card display)
+  // Helper to get all owners for a stage (for card display)
   const getStageOwner = useCallback((stage: string) => {
     const assignees = getStageAssignees(stage);
     if (assignees.length > 0) {
       return {
-        name: assignees[0].name,
+        name: assignees.map(a => a.name).join(', '),
         role: assignees[0].role,
-        label: assignees.length > 1 ? `One of ${assignees.length} Interviewers` : 'Interviewer'
+        label: 'Interviewer'
       };
     }
     return null;
@@ -1169,7 +1172,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     if (direction === 'forward') {
       const assigned = getAssignedRecruiters(candidate);
       if (assigned.length === 0) {
-        alert('Please assign a recruiter to this candidate before moving them to the next stage.');
+        setWarningModal({ show: true, type: 'recruiter', message: 'Please assign a recruiter to this candidate before moving them to the next stage.', candidateName: candidate.name });
         return;
       }
     }
@@ -1177,7 +1180,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     // Block forward move from HM Review without an Approve decision
     if (direction === 'forward' && candidate.stage === InterviewStage.HM_REVIEW) {
       if (!canMoveToNextStage(candidate)) {
-        alert('This candidate requires HM approval before moving to the next stage. Please submit a review first.');
+        setWarningModal({ show: true, type: 'hm', message: 'This candidate requires HM approval before moving to the next stage. Please submit a review first.', candidateName: candidate.name });
         return;
       }
     }
@@ -1230,8 +1233,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       const finalReason = feedbackToUse;
 
       // Resolve assignment score and assignee names for storage
-      const isAssignmentScoreMove = targetJumpStage === 'Assignment' ||
-        (targetJumpStage === 'L1 Technical' && selectedCandidatesForJump[0]?.stage === 'Assignment');
+      const isAssignmentScoreMove = selectedCandidatesForJump[0]?.stage === 'Assignment';
       const scoreToStore = isAssignmentScoreMove && jumpAssignmentScore.trim()
         ? Number(jumpAssignmentScore)
         : undefined;
@@ -1996,6 +1998,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </span>
                               </div>
 
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
+
                               {/* Stage Assignee */}
                               {(() => { const owner = getStageOwner(stage); return owner ? (
                                 <div className="mb-4">
@@ -2112,6 +2133,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   {candidate.aging}d
                                 </div>
                               </div>
+
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
 
                               {/* Stage Assignee */}
                               {(() => { const owner = getStageOwner(stage); return owner ? (
@@ -2250,6 +2290,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               )}
 
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
+
                               {/* Stage Assignee */}
                               {(() => { const owner = getStageOwner(stage); return owner ? (
                                 <div className="mb-4">
@@ -2362,6 +2421,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               )}
 
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
+
                               {/* Stage Assignee */}
                               {(() => { const owner = getStageOwner(stage); return owner ? (
                                 <div className="mb-4">
@@ -2471,6 +2549,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   </div>
                                 </div>
                               )}
+
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
 
                               {/* Action area */}
 
@@ -2585,6 +2682,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               )}
 
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
+
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
                             </div>
                           );
@@ -2695,6 +2811,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               )}
 
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
+
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
                             </div>
                           );
@@ -2788,6 +2923,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               )}
 
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
+
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
                             </div>
                           );
@@ -2869,6 +3023,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               ) : null; })()}
 
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
+
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
                             </div>
                           );
@@ -2949,6 +3122,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="font-medium text-purple-700">{owner.name}</span>
                                 </div>
                               ) : null; })()}
+
+                              {/* Persistent Recruiter Tag */}
+                              {(() => {
+                                const assigned = getAssignedRecruiters(candidate);
+                                if (assigned.length === 0) return null;
+                                return (
+                                  <div className="mb-3 flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+                                    <div className="flex -space-x-1 flex-shrink-0">
+                                      {assigned.slice(0, 2).map((r) => (
+                                        <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
+                                          {r.recruiterName.charAt(0).toUpperCase()}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                    <span className="font-medium text-green-700 truncate">{assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}</span>
+                                  </div>
+                                );
+                              })()}
 
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
                             </div>
@@ -3609,6 +3801,47 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
 
       {/* Bulk Move Confirmation Modal */}
+
+      {/* Pipeline Warning Modal */}
+      {warningModal?.show && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Gradient header */}
+            <div className={`px-6 py-5 ${warningModal.type === 'recruiter' ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-blue-600 to-indigo-600'}`}>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+                  {warningModal.type === 'recruiter' ? (
+                    <AlertCircle className="w-5 h-5 text-white" />
+                  ) : (
+                    <Users className="w-5 h-5 text-white" />
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">
+                    {warningModal.type === 'recruiter' ? 'Recruiter Required' : 'HM Approval Required'}
+                  </h3>
+                  {warningModal.candidateName && (
+                    <p className="text-xs text-white/80 mt-0.5">{warningModal.candidateName}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+            {/* Body */}
+            <div className="px-6 py-5">
+              <p className="text-sm text-gray-700 leading-relaxed">{warningModal.message}</p>
+            </div>
+            {/* Footer */}
+            <div className="px-6 pb-5 flex justify-end">
+              <button
+                onClick={() => setWarningModal(null)}
+                className={`px-5 py-2 rounded-lg text-sm font-medium text-white transition-all ${warningModal.type === 'recruiter' ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700'}`}
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* HM Review Modal - REPLACED WITH NEW COMPONENT */}
       <HMReviewModal

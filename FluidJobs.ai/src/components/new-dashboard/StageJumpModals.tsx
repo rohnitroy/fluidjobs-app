@@ -91,10 +91,9 @@ export const StageJumpModal: React.FC<StageJumpModalProps> = ({
     if (!show || !candidates || candidates.length === 0) return null;
 
     const isForward = direction === 'forward';
-    // Assignment score — shown when moving TO Assignment stage OR from Assignment to L1 Technical
-    const isAssignmentTarget = targetStage === 'Assignment';
-    const isFromAssignmentToL1 = candidates.length > 0 && candidates[0].stage === 'Assignment' && targetStage === 'L1 Technical';
-    const showAssignmentScore = (isAssignmentTarget || isFromAssignmentToL1) && isForward;
+    // Assignment score — shown when moving OUT of Assignment stage (to any next stage)
+    const isFromAssignment = candidates.length > 0 && candidates[0].stage === 'Assignment';
+    const showAssignmentScore = isFromAssignment && isForward;
 
     const hasMultipleAssignees = stageAssignees.length >= 2;
 
