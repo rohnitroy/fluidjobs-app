@@ -81,64 +81,92 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
     `);
 
     // ── Per-user performance ───────────────────────────────────────────────────
-    // Source ALL users from team_assignments (no role filter) so every assigned
-    // user appears regardless of their system role.
+    // Source ALL users from team_assignments (no role filter).
+    // Metrics are derived from candidate_stage_history (moved_by_user_id) so
+    // each metric reflects actions actually performed by that user, not just
+    // all candidates in their assigned jobs.
     const recruitersRes = await pool.query(`
       WITH recruiter_jobs AS (
+        -- All (user_id, job_id) pairs from team_assignments JSONB
         SELECT
-          (kv.key)::int          AS user_id,
-          j.id                   AS job_id,
-          j.title                AS job_title,
-          kv.value               AS responsibilities
+          (kv.key)::int   AS user_id,
+          j.id            AS job_id,
+          j.title         AS job_title,
+          kv.value        AS responsibilities
         FROM jobs_enhanced j,
              jsonb_each(j.team_assignments) AS kv
         WHERE j.team_assignments IS NOT NULL
           AND j.team_assignments != '{}'::jsonb
           ${accountFilter}
       ),
-      recruiter_candidates AS (
-        SELECT
-          rj.user_id,
-          rj.job_id,
+      -- Latest stage per candidate per job (current pipeline state)
+      latest_stage AS (
+        SELECT DISTINCT ON (cps.candidate_id, cps.job_id)
           cps.candidate_id,
+          cps.job_id,
           cps.current_stage,
           cps.updated_at,
           ja.applied_at
-        FROM recruiter_jobs rj
-        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = rj.job_id
+        FROM candidate_pipeline_stages cps
         LEFT JOIN job_applications ja
-          ON ja.candidate_id = cps.candidate_id AND ja.job_id = rj.job_id
-        WHERE cps.candidate_id IS NOT NULL
-          ${cutoff ? `AND (cps.updated_at >= ${cutoff} OR ja.applied_at >= ${cutoff})` : ''}
+          ON ja.candidate_id = cps.candidate_id AND ja.job_id = cps.job_id
+        ORDER BY cps.candidate_id, cps.job_id
+      ),
+      -- Stage movements made BY each user (from audit history)
+      user_moves AS (
+        SELECT
+          csh.moved_by_user_id  AS user_id,
+          csh.candidate_id,
+          csh.job_id,
+          csh.to_stage,
+          csh.moved_at
+        FROM candidate_stage_history csh
+        JOIN recruiter_jobs rj
+          ON rj.user_id = csh.moved_by_user_id AND rj.job_id = csh.job_id
+        WHERE csh.moved_by_user_id IS NOT NULL
+          ${cutoff ? `AND csh.moved_at >= ${cutoff}` : ''}
+      ),
+      -- Current stage of candidates that a user has touched
+      user_candidate_stages AS (
+        SELECT DISTINCT ON (um.user_id, um.candidate_id, um.job_id)
+          um.user_id,
+          um.candidate_id,
+          um.job_id,
+          ls.current_stage,
+          ls.applied_at,
+          ls.updated_at
+        FROM user_moves um
+        JOIN latest_stage ls
+          ON ls.candidate_id = um.candidate_id AND ls.job_id = um.job_id
+        ORDER BY um.user_id, um.candidate_id, um.job_id
       )
       SELECT
         u.id,
         u.name,
         u.email,
         u.role,
-        -- Aggregate job assignments with responsibilities as JSON array
         json_agg(DISTINCT jsonb_build_object(
-          'job_id',          rj.job_id,
-          'job_title',       rj.job_title,
+          'job_id',           rj.job_id,
+          'job_title',        rj.job_title,
           'responsibilities', rj.responsibilities
-        )) FILTER (WHERE rj.job_id IS NOT NULL)                            AS job_assignments,
-        COUNT(DISTINCT rc.job_id)                                          AS jobs,
-        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Rejected'  THEN rc.candidate_id END) AS rejected,
-        COUNT(DISTINCT CASE WHEN rc.current_stage = 'On Hold'   THEN rc.candidate_id END) AS on_hold,
-        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Dropped'   THEN rc.candidate_id END) AS dropped,
-        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Selected'  THEN rc.candidate_id END) AS selected,
-        COUNT(DISTINCT CASE WHEN rc.current_stage IN ('Selected','Joined','Offer Extended') THEN rc.candidate_id END) AS placed,
-        COUNT(DISTINCT CASE WHEN rc.current_stage = 'Joined'    THEN rc.candidate_id END) AS joined,
+        )) FILTER (WHERE rj.job_id IS NOT NULL)                             AS job_assignments,
+        COUNT(DISTINCT rj.job_id)                                           AS jobs,
+        COUNT(DISTINCT CASE WHEN ucs.current_stage = 'Rejected'   THEN ucs.candidate_id END) AS rejected,
+        COUNT(DISTINCT CASE WHEN ucs.current_stage = 'On Hold'    THEN ucs.candidate_id END) AS on_hold,
+        COUNT(DISTINCT CASE WHEN ucs.current_stage = 'Dropped'    THEN ucs.candidate_id END) AS dropped,
+        COUNT(DISTINCT CASE WHEN ucs.current_stage = 'Selected'   THEN ucs.candidate_id END) AS selected,
+        COUNT(DISTINCT CASE WHEN ucs.current_stage IN ('Selected','Joined','Offer Extended') THEN ucs.candidate_id END) AS placed,
+        COUNT(DISTINCT CASE WHEN ucs.current_stage = 'Joined'     THEN ucs.candidate_id END) AS joined,
         COALESCE(
           ROUND(AVG(
-            CASE WHEN rc.current_stage = 'Joined' AND rc.applied_at IS NOT NULL
-            THEN EXTRACT(EPOCH FROM (rc.updated_at - rc.applied_at)) / 86400
+            CASE WHEN ucs.current_stage = 'Joined' AND ucs.applied_at IS NOT NULL
+            THEN EXTRACT(EPOCH FROM (ucs.updated_at - ucs.applied_at)) / 86400
             END
           ))::int, 0
         ) AS avg_hiring_time_days
       FROM recruiter_jobs rj
       JOIN users u ON u.id = rj.user_id
-      LEFT JOIN recruiter_candidates rc ON rc.user_id = u.id
+      LEFT JOIN user_candidate_stages ucs ON ucs.user_id = u.id
       GROUP BY u.id, u.name, u.email, u.role
       ORDER BY placed DESC, joined DESC, selected DESC
     `);
@@ -198,10 +226,11 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
     const userIds = Object.keys(teamAssignments).map(Number).filter(Boolean);
     if (!userIds.length) return res.json({ success: true, recruiters: [] });
 
-    // Fetch user details + per-job metrics in one query
+    // Fetch user details + per-job metrics using stage history for accuracy
     const recruitersRes = await pool.query(`
       WITH job_candidates AS (
-        SELECT
+        -- Latest pipeline state for each candidate in this job
+        SELECT DISTINCT ON (cps.candidate_id)
           cps.candidate_id,
           cps.current_stage,
           cps.updated_at,
@@ -211,28 +240,40 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           ON ja.candidate_id = cps.candidate_id AND ja.job_id = cps.job_id
         WHERE cps.job_id = $1
           ${cutoff ? `AND (cps.updated_at >= ${cutoff} OR ja.applied_at >= ${cutoff})` : ''}
+        ORDER BY cps.candidate_id
+      ),
+      -- Candidates each user actually moved in this job
+      user_touched AS (
+        SELECT DISTINCT
+          csh.moved_by_user_id AS user_id,
+          csh.candidate_id
+        FROM candidate_stage_history csh
+        WHERE csh.job_id = $1
+          AND csh.moved_by_user_id = ANY($2::int[])
+          ${cutoff ? `AND csh.moved_at >= ${cutoff}` : ''}
       )
       SELECT
         u.id,
         u.name,
         u.email,
         u.role,
-        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Rejected'  THEN jc.candidate_id END) AS rejected,
-        COUNT(DISTINCT CASE WHEN jc.current_stage = 'On Hold'   THEN jc.candidate_id END) AS on_hold,
-        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Dropped'   THEN jc.candidate_id END) AS dropped,
-        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Selected'  THEN jc.candidate_id END) AS selected,
-        COUNT(DISTINCT CASE WHEN jc.current_stage IN ('Selected','Joined','Offer Extended') THEN jc.candidate_id END) AS placed,
-        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Joined'    THEN jc.candidate_id END) AS joined,
-        COUNT(DISTINCT jc.candidate_id) AS total_managed,
+        COUNT(DISTINCT ut.candidate_id)                                                                AS total_managed,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Rejected'  AND ut.candidate_id = jc.candidate_id THEN jc.candidate_id END) AS rejected,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'On Hold'   AND ut.candidate_id = jc.candidate_id THEN jc.candidate_id END) AS on_hold,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Dropped'   AND ut.candidate_id = jc.candidate_id THEN jc.candidate_id END) AS dropped,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Selected'  AND ut.candidate_id = jc.candidate_id THEN jc.candidate_id END) AS selected,
+        COUNT(DISTINCT CASE WHEN jc.current_stage IN ('Selected','Joined','Offer Extended') AND ut.candidate_id = jc.candidate_id THEN jc.candidate_id END) AS placed,
+        COUNT(DISTINCT CASE WHEN jc.current_stage = 'Joined'    AND ut.candidate_id = jc.candidate_id THEN jc.candidate_id END) AS joined,
         COALESCE(
           ROUND(AVG(
-            CASE WHEN jc.current_stage = 'Joined' AND jc.applied_at IS NOT NULL
+            CASE WHEN jc.current_stage = 'Joined' AND jc.applied_at IS NOT NULL AND ut.candidate_id = jc.candidate_id
             THEN EXTRACT(EPOCH FROM (jc.updated_at - jc.applied_at)) / 86400
             END
           ))::int, 0
         ) AS avg_hiring_time_days
       FROM users u
-      LEFT JOIN job_candidates jc ON true
+      LEFT JOIN user_touched ut ON ut.user_id = u.id
+      LEFT JOIN job_candidates jc ON jc.candidate_id = ut.candidate_id
       WHERE u.id = ANY($2::int[])
       GROUP BY u.id, u.name, u.email, u.role
       ORDER BY placed DESC, joined DESC, selected DESC
