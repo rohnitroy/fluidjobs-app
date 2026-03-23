@@ -18,14 +18,12 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
     const { period } = req.query;
     const isSuperAdmin = ['SuperAdmin', 'superadmin'].includes(req.user.role);
 
-    // Build date cutoff
     let cutoff = null;
     if (period === 'week') cutoff = "NOW() - INTERVAL '7 days'";
     else if (period === 'month') cutoff = "NOW() - INTERVAL '30 days'";
 
     // For Admin: scope to their account(s)
     let accountFilter = '';
-    let accountParams = [];
     if (!isSuperAdmin) {
       const acctRes = await pool.query(
         'SELECT account_id FROM account_users WHERE user_id = $1',
@@ -38,13 +36,16 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
     }
 
     // ── Summary ────────────────────────────────────────────────────────────────
-    // Total recruiters: users with role Recruiter, HR, Admin in scope
+    // Total assigned users: anyone in team_assignments across all jobs in scope
     const totalRecruitersRes = await pool.query(`
-      SELECT COUNT(*) AS cnt FROM users
-      WHERE LOWER(role) IN ('recruiter', 'hr', 'admin')
+      SELECT COUNT(DISTINCT (kv.key)::int) AS cnt
+      FROM jobs_enhanced j,
+           jsonb_each(j.team_assignments) AS kv
+      WHERE j.team_assignments IS NOT NULL
+        AND j.team_assignments != '{}'::jsonb
+        ${accountFilter}
     `);
 
-    // Assigned candidates: candidates that appear in job_candidate_assignments
     const assignedRes = await pool.query(`
       SELECT COUNT(DISTINCT jca.candidate_id) AS cnt
       FROM job_candidate_assignments jca
@@ -53,7 +54,6 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
       ${cutoff ? `AND jca.assigned_at >= ${cutoff}` : ''}
     `);
 
-    // Unassigned: in job_applications but no assignment row for that job
     const unassignedRes = await pool.query(`
       SELECT COUNT(DISTINCT ja.candidate_id) AS cnt
       FROM job_applications ja
@@ -66,7 +66,6 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
       ${cutoff ? `AND ja.applied_at >= ${cutoff}` : ''}
     `);
 
-    // Avg candidate aging: days since applied for candidates still in active stages
     const agingRes = await pool.query(`
       SELECT COALESCE(
         ROUND(AVG(EXTRACT(EPOCH FROM (NOW() - ja.applied_at)) / 86400))::int, 0
@@ -81,15 +80,16 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
       ${cutoff ? `AND ja.applied_at >= ${cutoff}` : ''}
     `);
 
-    // ── Per-recruiter performance ──────────────────────────────────────────────
-    // Source of truth: team_assignments JSONB on jobs_enhanced maps userId -> roles[]
-    // We join that with candidate_pipeline_stages to get stage outcomes per recruiter
+    // ── Per-user performance ───────────────────────────────────────────────────
+    // Source ALL users from team_assignments (no role filter) so every assigned
+    // user appears regardless of their system role.
     const recruitersRes = await pool.query(`
       WITH recruiter_jobs AS (
-        -- Expand team_assignments JSONB: one row per (user_id, job_id)
         SELECT
-          (kv.key)::int AS user_id,
-          j.id AS job_id
+          (kv.key)::int          AS user_id,
+          j.id                   AS job_id,
+          j.title                AS job_title,
+          kv.value               AS responsibilities
         FROM jobs_enhanced j,
              jsonb_each(j.team_assignments) AS kv
         WHERE j.team_assignments IS NOT NULL
@@ -97,7 +97,6 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
           ${accountFilter}
       ),
       recruiter_candidates AS (
-        -- All candidates in pipeline for jobs this recruiter is assigned to
         SELECT
           rj.user_id,
           rj.job_id,
@@ -117,7 +116,13 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
         u.name,
         u.email,
         u.role,
-        COUNT(DISTINCT rc.job_id)                                                          AS jobs,
+        -- Aggregate job assignments with responsibilities as JSON array
+        json_agg(DISTINCT jsonb_build_object(
+          'job_id',          rj.job_id,
+          'job_title',       rj.job_title,
+          'responsibilities', rj.responsibilities
+        )) FILTER (WHERE rj.job_id IS NOT NULL)                            AS job_assignments,
+        COUNT(DISTINCT rc.job_id)                                          AS jobs,
         COUNT(DISTINCT CASE WHEN rc.current_stage = 'Rejected'  THEN rc.candidate_id END) AS rejected,
         COUNT(DISTINCT CASE WHEN rc.current_stage = 'On Hold'   THEN rc.candidate_id END) AS on_hold,
         COUNT(DISTINCT CASE WHEN rc.current_stage = 'Dropped'   THEN rc.candidate_id END) AS dropped,
@@ -131,9 +136,9 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
             END
           ))::int, 0
         ) AS avg_hiring_time_days
-      FROM users u
+      FROM recruiter_jobs rj
+      JOIN users u ON u.id = rj.user_id
       LEFT JOIN recruiter_candidates rc ON rc.user_id = u.id
-      WHERE LOWER(u.role) IN ('recruiter', 'hr', 'admin')
       GROUP BY u.id, u.name, u.email, u.role
       ORDER BY placed DESC, joined DESC, selected DESC
     `);
@@ -150,7 +155,8 @@ router.get('/', authenticateToken, requireAdminOrAbove, async (req, res) => {
         id:                r.id,
         name:              r.name              || 'Unknown',
         email:             r.email             || '',
-        role:              r.role              || 'Recruiter',
+        role:              r.role              || 'User',
+        jobAssignments:    Array.isArray(r.job_assignments) ? r.job_assignments : [],
         jobs:              parseInt(r.jobs)               || 0,
         rejected:          parseInt(r.rejected)           || 0,
         onHold:            parseInt(r.on_hold)            || 0,
