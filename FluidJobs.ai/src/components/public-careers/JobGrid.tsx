@@ -43,11 +43,15 @@ const JobGrid: React.FC = () => {
                 ? rawLocations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).filter(Boolean).join(', ')
                 : ''
 
+            const rawDate = job.postedDate || job.created_at || '';
+            const parsedDate = rawDate ? new Date(rawDate) : null;
+            const formattedDate = parsedDate && !isNaN(parsedDate.getTime())
+              ? parsedDate.toLocaleDateString('en-GB') // DD/MM/YYYY
+              : '';
+
             return {
               id: job.id || job.job_id,
-              postedDate: job.postedDate || (job.created_at
-                ? new Date(job.created_at).toLocaleDateString('en-GB')
-                : ''),
+              postedDate: formattedDate,
               title: job.job_title || job.title,
               jobType: job.workplace || job.job_type || 'Full-Time',
               jobMode: job.modeOfJob || job.mode_of_job || 'On-site',
