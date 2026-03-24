@@ -1,12 +1,17 @@
 ﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
     Users, UserCheck, UserX, Clock, ChevronUp, ChevronDown,
-    ArrowUpDown, Search, Loader2, RefreshCw
+    ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight
 } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
-// ── Types ──────────────────────────────────────────────────────────────────────
+interface JobAssignment {
+    job_id: number;
+    job_title: string;
+    responsibilities: string | string[] | null;
+}
+
 interface Summary {
     totalRecruiters: number;
     totalAssignedCandidates: number;
@@ -19,6 +24,7 @@ interface RecruiterRow {
     name: string;
     email: string;
     role: string;
+    jobAssignments: JobAssignment[];
     jobs: number;
     rejected: number;
     onHold: number;
@@ -29,9 +35,20 @@ interface RecruiterRow {
     avgHiringTimeDays: number;
 }
 
-type SortKey = keyof Omit<RecruiterRow, 'email'>;
+type SortKey = keyof Omit<RecruiterRow, 'email' | 'jobAssignments'>;
 
-// ── Animated counter ───────────────────────────────────────────────────────────
+function parseResponsibilities(raw: string | string[] | null): string[] {
+    if (!raw) return [];
+    if (Array.isArray(raw)) return raw.filter(Boolean);
+    try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter(Boolean);
+        return [String(parsed)];
+    } catch {
+        return raw ? [String(raw)] : [];
+    }
+}
+
 const AnimatedNumber: React.FC<{ value: number; suffix?: string }> = ({ value, suffix = '' }) => {
     const [display, setDisplay] = useState(0);
     const prev = useRef(0);
@@ -53,24 +70,14 @@ const AnimatedNumber: React.FC<{ value: number; suffix?: string }> = ({ value, s
     return <>{display.toLocaleString()}{suffix}</>;
 };
 
-// ── Stat Card ──────────────────────────────────────────────────────────────────
 interface StatCardProps {
-    label: string;
-    value: number;
-    suffix?: string;
-    icon: React.ReactNode;
-    iconBg: string;
-    delay?: number;
-    mounted: boolean;
+    label: string; value: number; suffix?: string;
+    icon: React.ReactNode; iconBg: string; delay?: number; mounted: boolean;
 }
 const StatCard: React.FC<StatCardProps> = ({ label, value, suffix, icon, iconBg, delay = 0, mounted }) => (
-    <div
-        className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow duration-200"
-        style={{ animation: `fadeInUp 0.4s ease-out ${delay}ms both` }}
-    >
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>
-            {icon}
-        </div>
+    <div className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow duration-200"
+        style={{ animation: `fadeInUp 0.4s ease-out ${delay}ms both` }}>
+        <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>{icon}</div>
         <div className="min-w-0">
             <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">{label}</p>
             <p className="text-2xl font-semibold text-gray-900 tabular-nums leading-none">
@@ -80,14 +87,44 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, suffix, icon, iconBg,
     </div>
 );
 
-// ── Main Component ─────────────────────────────────────────────────────────────
+const JobAssignmentsPanel: React.FC<{ assignments: JobAssignment[] }> = ({ assignments }) => {
+    if (!assignments.length) {
+        return <div className="px-6 py-4 text-sm text-gray-400 italic">No job assignments found.</div>;
+    }
+    return (
+        <div className="px-6 py-4 bg-slate-50 border-t border-gray-100">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                Job Assignments &amp; Responsibilities
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {assignments.map((a) => {
+                    const tags = parseResponsibilities(a.responsibilities);
+                    return (
+                        <div key={a.job_id} className="bg-white border border-gray-100 rounded-lg p-3 shadow-sm">
+                            <p className="text-sm font-medium text-gray-800 mb-2 truncate" title={a.job_title}>
+                                {a.job_title || `Job #${a.job_id}`}
+                            </p>
+                            {tags.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {tags.map((tag, i) => (
+                                        <span key={i} className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                                            {tag}
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <span className="text-xs text-gray-400 italic">No responsibilities listed</span>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
 const RecruitersDashboard: React.FC = () => {
-    const [summary, setSummary] = useState<Summary>({
-        totalRecruiters: 0,
-        totalAssignedCandidates: 0,
-        totalUnassignedCandidates: 0,
-        avgCandidateAgingDays: 0
-    });
+    const [summary, setSummary] = useState<Summary>({ totalRecruiters: 0, totalAssignedCandidates: 0, totalUnassignedCandidates: 0, avgCandidateAgingDays: 0 });
     const [recruiters, setRecruiters] = useState<RecruiterRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [period, setPeriod] = useState<'all' | 'week' | 'month'>('all');
@@ -95,6 +132,7 @@ const RecruitersDashboard: React.FC = () => {
     const [sortKey, setSortKey] = useState<SortKey>('placed');
     const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
     const [mounted, setMounted] = useState(false);
+    const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
 
     const token = useCallback(() =>
         sessionStorage.getItem('fluidjobs_token') ||
@@ -103,6 +141,7 @@ const RecruitersDashboard: React.FC = () => {
 
     const fetchData = useCallback(async () => {
         setLoading(true);
+        setMounted(false);
         try {
             const params = period !== 'all' ? `?period=${period}` : '';
             const res = await fetch(`${API}/api/recruiters-analytics${params}`, {
@@ -123,7 +162,14 @@ const RecruitersDashboard: React.FC = () => {
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
-    // ── Sort / Filter ──────────────────────────────────────────────────────────
+    const toggleExpand = (id: number) => {
+        setExpandedRows(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+        });
+    };
+
     const toggleSort = (key: SortKey) => {
         if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
         else { setSortKey(key); setSortDir('desc'); }
@@ -132,7 +178,8 @@ const RecruitersDashboard: React.FC = () => {
     const filtered = React.useMemo(() => {
         const q = search.toLowerCase();
         const rows = recruiters.filter(r =>
-            r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q)
+            r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) ||
+            (r.role || '').toLowerCase().includes(q)
         );
         rows.sort((a, b) => {
             const av = a[sortKey] as number | string;
@@ -144,7 +191,6 @@ const RecruitersDashboard: React.FC = () => {
         return rows;
     }, [recruiters, search, sortKey, sortDir]);
 
-    // ── Sort icon ──────────────────────────────────────────────────────────────
     const SortIcon: React.FC<{ col: SortKey }> = ({ col }) => {
         if (sortKey !== col) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-40 transition-opacity inline" />;
         return sortDir === 'asc'
@@ -153,51 +199,41 @@ const RecruitersDashboard: React.FC = () => {
     };
 
     const Th: React.FC<{ col?: SortKey; children: React.ReactNode; align?: string }> = ({ col, children, align = 'left' }) => (
-        <th
-            onClick={() => col && toggleSort(col)}
-            className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}
-        >
-            {children}
-            {col && <SortIcon col={col} />}
+        <th onClick={() => col && toggleSort(col)}
+            className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}>
+            {children}{col && <SortIcon col={col} />}
         </th>
     );
 
     return (
         <div className="h-full bg-gray-50 overflow-y-auto">
             <style>{`
-                @keyframes fadeInUp {
-                    from { opacity: 0; transform: translateY(10px); }
-                    to   { opacity: 1; transform: translateY(0); }
-                }
+                @keyframes fadeInUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
                 .rd-row:hover { background-color: #f8fafc; }
+                .rd-expand-btn { display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; border:1px solid #e5e7eb; background:white; cursor:pointer; transition:background 0.15s,border-color 0.15s; flex-shrink:0; }
+                .rd-expand-btn:hover { background:#eff6ff; border-color:#bfdbfe; }
+                .rd-expand-btn.open { background:#eff6ff; border-color:#93c5fd; }
+                .rd-expand-btn svg { transition:transform 0.2s ease; }
+                .rd-expand-btn.open svg { transform:rotate(90deg); }
             `}</style>
 
-            {/* ── Header ──────────────────────────────────────────────────────── */}
             <div className="bg-white border-b border-gray-100 sticky top-0 z-10">
                 <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
                     <div>
                         <h1 className="text-lg font-semibold text-gray-900">Recruiters Performance</h1>
-                        <p className="text-xs text-gray-500 mt-0.5">Global performance overview of all recruiters across jobs</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Global performance overview of all assigned users across jobs</p>
                     </div>
                     <div className="flex items-center gap-2">
-                        {/* Period filter */}
                         <div className="flex items-center bg-gray-100 rounded-lg p-0.5 gap-0.5">
                             {(['all', 'week', 'month'] as const).map(p => (
-                                <button
-                                    key={p}
-                                    onClick={() => setPeriod(p)}
-                                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                                >
+                                <button key={p} onClick={() => setPeriod(p)}
+                                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
                                     {p === 'all' ? 'All Time' : p === 'week' ? 'This Week' : 'This Month'}
                                 </button>
                             ))}
                         </div>
-                        <button
-                            onClick={fetchData}
-                            disabled={loading}
-                            className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-                            title="Refresh"
-                        >
+                        <button onClick={fetchData} disabled={loading}
+                            className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50" title="Refresh">
                             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                         </button>
                     </div>
@@ -205,72 +241,31 @@ const RecruitersDashboard: React.FC = () => {
             </div>
 
             <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
-
-                {/* ── Summary Cards ────────────────────────────────────────────── */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard
-                        label="Total Recruiters"
-                        value={summary.totalRecruiters}
-                        icon={<Users className="w-5 h-5 text-blue-600" />}
-                        iconBg="bg-blue-50"
-                        delay={0}
-                        mounted={mounted}
-                    />
-                    <StatCard
-                        label="Assigned Candidates"
-                        value={summary.totalAssignedCandidates}
-                        icon={<UserCheck className="w-5 h-5 text-emerald-600" />}
-                        iconBg="bg-emerald-50"
-                        delay={60}
-                        mounted={mounted}
-                    />
-                    <StatCard
-                        label="Unassigned Candidates"
-                        value={summary.totalUnassignedCandidates}
-                        icon={<UserX className="w-5 h-5 text-amber-600" />}
-                        iconBg="bg-amber-50"
-                        delay={120}
-                        mounted={mounted}
-                    />
-                    <StatCard
-                        label="Avg Candidate Aging"
-                        value={summary.avgCandidateAgingDays}
-                        suffix=" days"
-                        icon={<Clock className="w-5 h-5 text-purple-600" />}
-                        iconBg="bg-purple-50"
-                        delay={180}
-                        mounted={mounted}
-                    />
+                    <StatCard label="Total Assigned Users" value={summary.totalRecruiters} icon={<Users className="w-5 h-5 text-blue-600" />} iconBg="bg-blue-50" delay={0} mounted={mounted} />
+                    <StatCard label="Assigned Candidates" value={summary.totalAssignedCandidates} icon={<UserCheck className="w-5 h-5 text-emerald-600" />} iconBg="bg-emerald-50" delay={60} mounted={mounted} />
+                    <StatCard label="Unassigned Candidates" value={summary.totalUnassignedCandidates} icon={<UserX className="w-5 h-5 text-amber-600" />} iconBg="bg-amber-50" delay={120} mounted={mounted} />
+                    <StatCard label="Avg Candidate Aging" value={summary.avgCandidateAgingDays} suffix=" days" icon={<Clock className="w-5 h-5 text-purple-600" />} iconBg="bg-purple-50" delay={180} mounted={mounted} />
                 </div>
 
-                {/* ── Performance Table ─────────────────────────────────────────── */}
-                <div
-                    className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden"
-                    style={{ animation: 'fadeInUp 0.4s ease-out 240ms both' }}
-                >
-                    {/* Table toolbar */}
+                <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden" style={{ animation: 'fadeInUp 0.4s ease-out 240ms both' }}>
                     <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-4 flex-wrap">
                         <div>
                             <h2 className="text-sm font-semibold text-gray-900">Recruiters Performance</h2>
-                            <p className="text-xs text-gray-400 mt-0.5">{filtered.length} recruiter{filtered.length !== 1 ? 's' : ''}</p>
+                            <p className="text-xs text-gray-400 mt-0.5">{filtered.length} user{filtered.length !== 1 ? 's' : ''} — click the arrow on any row to see job assignments</p>
                         </div>
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                            <input
-                                type="text"
-                                placeholder="Search recruiters…"
-                                value={search}
-                                onChange={e => setSearch(e.target.value)}
-                                className="h-8 pl-9 pr-3 w-52 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/10 transition-all"
-                            />
+                            <input type="text" placeholder="Search by name, email, role" value={search} onChange={e => setSearch(e.target.value)}
+                                className="h-8 pl-9 pr-3 w-60 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/10 transition-all" />
                         </div>
                     </div>
 
-                    {/* Table */}
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
                             <thead className="bg-gray-50/60 border-b border-gray-100">
                                 <tr>
+                                    <th className="px-4 py-3 w-10" />
                                     <Th col="name">Recruiter</Th>
                                     <Th>Role</Th>
                                     <Th col="jobs" align="center">Jobs</Th>
@@ -283,99 +278,62 @@ const RecruitersDashboard: React.FC = () => {
                                     <Th col="avgHiringTimeDays" align="center">Avg Hiring Time</Th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-50">
+                            <tbody>
                                 {loading ? (
-                                    <tr>
-                                        <td colSpan={10} className="py-16 text-center">
-                                            <Loader2 className="w-5 h-5 text-gray-300 animate-spin mx-auto" />
-                                        </td>
-                                    </tr>
+                                    <tr><td colSpan={11} className="py-16 text-center"><Loader2 className="w-5 h-5 text-gray-300 animate-spin mx-auto" /></td></tr>
                                 ) : filtered.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={10} className="py-16 text-center text-sm text-gray-400">
-                                            {search ? 'No recruiters match your search' : 'No recruiters found'}
-                                        </td>
-                                    </tr>
-                                ) : filtered.map((r, idx) => (
-                                    <tr
-                                        key={r.id}
-                                        className="rd-row transition-colors duration-100"
-                                        style={{ animation: `fadeInUp 0.3s ease-out ${idx * 30}ms both` }}
-                                    >
-                                        {/* Recruiter */}
-                                        <td className="px-4 py-3.5">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-semibold text-blue-700 flex-shrink-0">
-                                                    {r.name.charAt(0).toUpperCase()}
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-sm font-medium text-gray-900 truncate">{r.name}</p>
-                                                    <p className="text-xs text-gray-400 truncate">{r.email}</p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        {/* Role */}
-                                        <td className="px-4 py-3.5">
-                                            <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">
-                                                {r.role || 'Recruiter'}
-                                            </span>
-                                        </td>
-                                        {/* Jobs */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className="text-sm font-semibold text-gray-900 tabular-nums">{r.jobs}</span>
-                                        </td>
-                                        {/* Rejected */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.rejected > 0 ? 'bg-red-50 text-red-600' : 'text-gray-400'}`}>
-                                                {r.rejected}
-                                            </span>
-                                        </td>
-                                        {/* On Hold */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.onHold > 0 ? 'bg-amber-50 text-amber-600' : 'text-gray-400'}`}>
-                                                {r.onHold}
-                                            </span>
-                                        </td>
-                                        {/* Dropped */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.dropped > 0 ? 'bg-orange-50 text-orange-600' : 'text-gray-400'}`}>
-                                                {r.dropped}
-                                            </span>
-                                        </td>
-                                        {/* Selected */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>
-                                                {r.selected}
-                                            </span>
-                                        </td>
-                                        {/* Placed */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>
-                                                {r.placed}
-                                            </span>
-                                        </td>
-                                        {/* Joined */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>
-                                                {r.joined}
-                                            </span>
-                                        </td>
-                                        {/* Avg Hiring Time */}
-                                        <td className="px-4 py-3.5 text-center">
-                                            <span className="text-sm text-gray-600 tabular-nums">
-                                                {r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '—'}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                ))}
+                                    <tr><td colSpan={11} className="py-16 text-center text-sm text-gray-400">{search ? 'No users match your search' : 'No assigned users found'}</td></tr>
+                                ) : filtered.map((r, idx) => {
+                                    const isOpen = expandedRows.has(r.id);
+                                    return (
+                                        <React.Fragment key={r.id}>
+                                            <tr className="rd-row border-t border-gray-50 transition-colors duration-100"
+                                                style={{ animation: `fadeInUp 0.3s ease-out ${idx * 30}ms both` }}>
+                                                <td className="px-4 py-3.5">
+                                                    <button className={`rd-expand-btn${isOpen ? ' open' : ''}`} onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'View job assignments'}>
+                                                        <ChevronRight className="w-3.5 h-3.5 text-gray-500" />
+                                                    </button>
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-semibold text-blue-700 flex-shrink-0">
+                                                            {r.name.charAt(0).toUpperCase()}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-sm font-medium text-gray-900 truncate">{r.name}</p>
+                                                            <p className="text-xs text-gray-400 truncate">{r.email}</p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">{r.role || 'User'}</span>
+                                                </td>
+                                                <td className="px-4 py-3.5 text-center"><span className="text-sm font-semibold text-gray-900 tabular-nums">{r.jobs}</span></td>
+                                                <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.rejected > 0 ? 'bg-red-50 text-red-600' : 'text-gray-400'}`}>{r.rejected}</span></td>
+                                                <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.onHold > 0 ? 'bg-amber-50 text-amber-600' : 'text-gray-400'}`}>{r.onHold}</span></td>
+                                                <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.dropped > 0 ? 'bg-orange-50 text-orange-600' : 'text-gray-400'}`}>{r.dropped}</span></td>
+                                                <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>{r.selected}</span></td>
+                                                <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>{r.placed}</span></td>
+                                                <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>{r.joined}</span></td>
+                                                <td className="px-4 py-3.5 text-center"><span className="text-sm text-gray-600 tabular-nums">{r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '—'}</span></td>
+                                            </tr>
+                                            {isOpen && (
+                                                <tr>
+                                                    <td colSpan={11} className="p-0">
+                                                        <JobAssignmentsPanel assignments={r.jobAssignments} />
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </React.Fragment>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
 
-                    {/* Footer */}
                     {!loading && filtered.length > 0 && (
                         <div className="px-5 py-3 border-t border-gray-50 bg-gray-50/30 flex items-center justify-between text-xs text-gray-400">
-                            <span>Showing <span className="font-medium text-gray-600">{filtered.length}</span> of {recruiters.length} recruiters</span>
+                            <span>Showing <span className="font-medium text-gray-600">{filtered.length}</span> of {recruiters.length} users</span>
                             <div className="flex items-center gap-3">
                                 <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> Selected+Joined</span>
                                 <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-teal-400 inline-block" /> Joined</span>
