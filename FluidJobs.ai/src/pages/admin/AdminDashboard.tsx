@@ -189,6 +189,14 @@ const AdminDashboard: React.FC = () => {
     };
 
     initializeDashboard();
+
+    // Re-fetch jobs when status changes (e.g. from JobSettings)
+    const handleJobStatusChanged = () => {
+      fetchJobs();
+      fetchActiveJobs();
+    };
+    window.addEventListener('jobStatusChanged', handleJobStatusChanged);
+    return () => window.removeEventListener('jobStatusChanged', handleJobStatusChanged);
   }, []);
 
   const handleLogout = () => {

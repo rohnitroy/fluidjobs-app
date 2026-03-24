@@ -72,6 +72,13 @@ const JobGrid: React.FC = () => {
     }
 
     fetchPublishedJobs()
+
+    // Re-fetch when tab becomes visible (handles status changes from admin)
+    const handleVisibility = () => {
+      if (!document.hidden) fetchPublishedJobs()
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
   }, [])
 
   if (loading) {

@@ -4,11 +4,67 @@ import { Candidate, InterviewStage } from './types';
 import { STATUS_COLORS } from './constants';
 import { useDashboardHeader } from './NewDashboardContainer';
 import { CandidateService } from '../../services/candidateService';
-import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle } from 'lucide-react';
+import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const getToken = () => sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+
+// Custom animated dropdown component
+interface DropdownOption { value: string; label: string; }
+const CustomDropdown: React.FC<{
+  value: string;
+  onChange: (v: string) => void;
+  options: DropdownOption[];
+  placeholder: string;
+  icon?: React.ReactNode;
+  width?: string;
+}> = ({ value, onChange, options, placeholder, icon, width = 'w-40' }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = options.find(o => o.value === value);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} className={`relative ${width}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className={`w-full flex items-center gap-2 pl-2.5 pr-2 py-2 bg-white border rounded-lg text-sm transition-all duration-150 cursor-pointer
+          ${open ? 'border-blue-400 ring-2 ring-blue-400/10 text-gray-800' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+      >
+        {icon && <span className="text-gray-400 flex-shrink-0">{icon}</span>}
+        <span className={`flex-1 text-left truncate ${selected ? 'text-gray-800' : 'text-gray-400'}`}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown className={`w-3.5 h-3.5 text-gray-400 flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute z-50 top-full left-0 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"
+          style={{ animation: 'dropdownOpen 0.15s ease-out' }}>
+          {options.map(opt => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`w-full text-left px-3 py-2 text-sm transition-colors duration-100
+                ${opt.value === value ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface CandidateAssignment {
   candidate_id: number;
@@ -423,6 +479,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         .tracker-readonly input[type="checkbox"] {
           display: none;
         }
+        @keyframes dropdownOpen {
+          from { opacity: 0; transform: translateY(-6px) scaleY(0.95); }
+          to { opacity: 1; transform: translateY(0) scaleY(1); }
+        }
       `}</style>
 
       {/* Unified Filter Bar */}
@@ -444,57 +504,53 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
 
           {/* Job Filter — only shown in global (non-job-scoped) mode */}
           {!jobId && (
-            <div className="relative">
-              <Briefcase className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5 pointer-events-none" />
-              <select
-                className="pl-8 pr-8 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none cursor-pointer hover:border-gray-300 transition-colors"
-                value={activeFilters.jobId || 'all'}
-                onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, jobId: e.target.value }))}
-              >
-                <option value="all">All Jobs</option>
-                {availableJobs.map((job) => (
-                  <option key={job.job_id} value={job.job_id}>
-                    {job.job_title}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CustomDropdown
+              value={activeFilters.jobId || 'all'}
+              onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, jobId: v }))}
+              options={[
+                { value: 'all', label: 'All Jobs' },
+                ...availableJobs.map(j => ({ value: String(j.job_id), label: j.job_title }))
+              ]}
+              placeholder="All Jobs"
+              icon={<Briefcase className="w-3.5 h-3.5" />}
+              width="w-44"
+            />
           )}
 
           {/* Experience Filter */}
-          <div className="relative">
-            <Clock className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5 pointer-events-none" />
-            <select
-              className="pl-8 pr-8 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none cursor-pointer hover:border-gray-300 transition-colors"
-              value={activeFilters.experience || ''}
-              onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, experience: e.target.value }))}
-            >
-              <option value="">Experience</option>
-              <option value="0-2">0-2 Years</option>
-              <option value="3-5">3-5 Years</option>
-              <option value="5-8">5-8 Years</option>
-              <option value="8+">8+ Years</option>
-            </select>
-          </div>
+          <CustomDropdown
+            value={activeFilters.experience || ''}
+            onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, experience: v }))}
+            options={[
+              { value: '', label: 'Experience' },
+              { value: '0-2', label: '0-2 Years' },
+              { value: '3-5', label: '3-5 Years' },
+              { value: '5-8', label: '5-8 Years' },
+              { value: '8+', label: '8+ Years' },
+            ]}
+            placeholder="Experience"
+            icon={<Clock className="w-3.5 h-3.5" />}
+            width="w-36"
+          />
 
           {/* Source Filter */}
-          <div className="relative">
-            <User className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5 pointer-events-none" />
-            <select
-              className="pl-8 pr-8 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none cursor-pointer hover:border-gray-300 transition-colors"
-              value={activeFilters.source || ''}
-              onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, source: e.target.value }))}
-            >
-              <option value="">Source</option>
-              <option value="LinkedIn">LinkedIn</option>
-              <option value="Naukri">Naukri</option>
-              <option value="Indeed">Indeed</option>
-              <option value="Agency">Agency</option>
-              <option value="Referral">Referral</option>
-              <option value="Career Page">Career Page</option>
-              <option value="Database">Database</option>
-            </select>
-          </div>
+          <CustomDropdown
+            value={activeFilters.source || ''}
+            onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, source: v }))}
+            options={[
+              { value: '', label: 'Source' },
+              { value: 'LinkedIn', label: 'LinkedIn' },
+              { value: 'Naukri', label: 'Naukri' },
+              { value: 'Indeed', label: 'Indeed' },
+              { value: 'Agency', label: 'Agency' },
+              { value: 'Referral', label: 'Referral' },
+              { value: 'Career Page', label: 'Career Page' },
+              { value: 'Database', label: 'Database' },
+            ]}
+            placeholder="Source"
+            icon={<User className="w-3.5 h-3.5" />}
+            width="w-32"
+          />
 
           {/* Location Filter - Input style */}
           <div className="relative">
@@ -513,21 +569,18 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           <div className="h-6 w-px bg-gray-200 mx-1 hidden lg:block" />
 
           {/* Sort Filter */}
-          <div className="relative">
-            <select
-              className="pl-3 pr-8 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none cursor-pointer hover:border-gray-300 transition-colors"
-              onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, sort: e.target.value }))}
-              value={activeFilters.sort || 'newest'}
-            >
-              <option value="newest">Newest</option>
-              <option value="oldest">Oldest</option>
-              <option value="experience_high">Exp: High-Low</option>
-              <option value="experience_low">Exp: Low-High</option>
-            </select>
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-            </div>
-          </div>
+          <CustomDropdown
+            value={activeFilters.sort || 'newest'}
+            onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, sort: v }))}
+            options={[
+              { value: 'newest', label: 'Newest' },
+              { value: 'oldest', label: 'Oldest' },
+              { value: 'experience_high', label: 'Exp: High-Low' },
+              { value: 'experience_low', label: 'Exp: Low-High' },
+            ]}
+            placeholder="Sort"
+            width="w-36"
+          />
 
           {/* Clear Button */}
           {(activeFilters.query || (!jobId && activeFilters.jobId) || activeFilters.experience || activeFilters.source || activeFilters.location) && (

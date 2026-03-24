@@ -163,11 +163,17 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
       fetchJobs();
     };
 
+    const handleJobStatusChanged = () => {
+      fetchJobs();
+    };
+
     window.addEventListener('jobCreated', handleJobCreated);
     window.addEventListener('jobDeleted', handleJobDeleted);
+    window.addEventListener('jobStatusChanged', handleJobStatusChanged);
     return () => {
       window.removeEventListener('jobCreated', handleJobCreated);
       window.removeEventListener('jobDeleted', handleJobDeleted);
+      window.removeEventListener('jobStatusChanged', handleJobStatusChanged);
     };
   }, []);
 

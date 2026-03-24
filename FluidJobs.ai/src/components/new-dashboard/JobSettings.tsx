@@ -515,6 +515,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
         setShowStatusModal(false);
         if (onSaveSuccess) onSaveSuccess(); // Refresh parent dashboards
+        // Notify other components (jobs list, careers page) to re-fetch
+        window.dispatchEvent(new CustomEvent('jobStatusChanged', { detail: { jobId, status: displayStatus } }));
       } else {
         const err = await res.json().catch(() => ({}));
         alert(err.error || 'Failed to update job status');
@@ -743,6 +745,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       if (onDirtyChange) onDirtyChange(false);
       // Notify parent to refresh pipeline stages
       if (onSaveSuccess) onSaveSuccess();
+      // Notify jobs list to re-fetch
+      window.dispatchEvent(new CustomEvent('jobStatusChanged', { detail: { jobId } }));
 
       setIsSaving(false);
       setShowSaveModal(false);

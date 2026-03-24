@@ -1,4 +1,4 @@
-ï»¿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Users, UserCheck, UserX, Clock, ChevronUp, ChevronDown, ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
 import { useDashboardHeader } from './NewDashboardContainer';
 
@@ -121,7 +121,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
 
   const Th: React.FC<{ col?: SortKey; children: React.ReactNode; align?: string }> = ({ col, children, align = 'left' }) => (
     <th onClick={() => col && toggleSort(col)}
-      className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}>
+      className={`px-2 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}>
       {children}{col && <SortIcon col={col} />}
     </th>
   );
@@ -171,7 +171,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
           <div>
             <h2 className="text-sm font-semibold text-gray-900">Recruiter Analytics</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              {filtered.length} recruiter{filtered.length !== 1 ? 's' : ''} assigned to this job â€” click the arrow to see responsibilities
+              {filtered.length} recruiter{filtered.length !== 1 ? 's' : ''} assigned to this job — click the arrow to see responsibilities
             </p>
           </div>
           <div className="relative">
@@ -182,10 +182,23 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full text-left table-fixed">
+            <colgroup>
+              <col style={{ width: '32px' }} />
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '10%' }} />
+            </colgroup>
             <thead className="bg-gray-50/60 border-b border-gray-100">
               <tr>
-                <th className="px-4 py-3 w-10" />
+                <th className="px-2 py-3 w-8" />
                 <Th col="name">Recruiter</Th>
                 <Th>Role</Th>
                 <Th col="totalManaged" align="center">Managed</Th>
@@ -193,9 +206,9 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
                 <Th col="onHold" align="center">On Hold</Th>
                 <Th col="dropped" align="center">Dropped</Th>
                 <Th col="selected" align="center">Selected</Th>
-                <Th col="placed" align="center">Selected+Joined</Th>
+                <Th col="placed" align="center">Sel+Joined</Th>
                 <Th col="joined" align="center">Joined</Th>
-                <Th col="avgHiringTimeDays" align="center">Avg Hiring Time</Th>
+                <Th col="avgHiringTimeDays" align="center">Avg Time</Th>
               </tr>
             </thead>
             <tbody>
@@ -208,12 +221,12 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
                 return (
                   <React.Fragment key={r.id}>
                     <tr className="border-t border-gray-50 hover:bg-gray-50/60 transition-colors duration-100">
-                      <td className="px-4 py-3.5">
+                      <td className="px-2 py-3">
                         <button className={`ra-expand-btn${isOpen ? ' open' : ''}`} onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'View responsibilities'}>
                           <ChevronRight className="w-3.5 h-3.5 text-gray-500" />
                         </button>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2 py-3">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-semibold text-blue-700 flex-shrink-0">
                             {r.name.charAt(0).toUpperCase()}
@@ -224,17 +237,17 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2 py-3">
                         <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">{r.role}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-center"><span className="text-sm font-semibold text-gray-900 tabular-nums">{r.totalManaged}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.rejected > 0 ? 'bg-red-50 text-red-600' : 'text-gray-400'}`}>{r.rejected}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.onHold > 0 ? 'bg-amber-50 text-amber-600' : 'text-gray-400'}`}>{r.onHold}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.dropped > 0 ? 'bg-orange-50 text-orange-600' : 'text-gray-400'}`}>{r.dropped}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>{r.selected}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>{r.placed}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>{r.joined}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className="text-sm text-gray-600 tabular-nums">{r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : 'â€”'}</span></td>
+                      <td className="px-2 py-3 text-center"><span className="text-sm font-semibold text-gray-900 tabular-nums">{r.totalManaged}</span></td>
+                      <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.rejected > 0 ? 'bg-red-50 text-red-600' : 'text-gray-400'}`}>{r.rejected}</span></td>
+                      <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.onHold > 0 ? 'bg-amber-50 text-amber-600' : 'text-gray-400'}`}>{r.onHold}</span></td>
+                      <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.dropped > 0 ? 'bg-orange-50 text-orange-600' : 'text-gray-400'}`}>{r.dropped}</span></td>
+                      <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>{r.selected}</span></td>
+                      <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>{r.placed}</span></td>
+                      <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>{r.joined}</span></td>
+                      <td className="px-2 py-3 text-center"><span className="text-sm text-gray-600 tabular-nums">{r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '—'}</span></td>
                     </tr>
                     {isOpen && (
                       <tr>
