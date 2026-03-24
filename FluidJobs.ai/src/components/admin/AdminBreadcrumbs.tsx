@@ -47,7 +47,8 @@ const AdminBreadcrumbs: React.FC = () => {
         'hiring-pipeline': 'Hiring Pipeline',
         'executive-summary': 'Executive Summary',
         'interview-analytics': 'Recruiter Analytics',
-        'job-settings': 'Job Settings',,
+        'job-settings': 'Job Settings',
+        'all-jobs': 'All Jobs',
         'All jobs': 'All Jobs'
     };
 
