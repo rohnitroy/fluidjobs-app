@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Users, UserCheck, UserX, Clock, ChevronUp, ChevronDown, ArrowUpDown, Search, Loader2, RefreshCw, Download } from 'lucide-react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
+import { Users, UserCheck, UserX, Clock, ChevronUp, ChevronDown, ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight } from 'lucide-react';
 import { useDashboardHeader } from './NewDashboardContainer';
 
 const API = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -33,7 +33,6 @@ interface RecruiterAnalyticsProps {
   users?: any[];
 }
 
-// Format responsibility slug → readable label
 const formatResponsibility = (r: string) =>
   r.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
@@ -45,6 +44,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('placed');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
 
   const fetchData = useCallback(async () => {
     if (!jobId) { setLoading(false); return; }
@@ -65,32 +65,32 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // Header actions
   useEffect(() => {
     setHeaderActions(
       <div className="flex items-center gap-2">
         <div className="flex items-center bg-gray-100 rounded-lg p-0.5 gap-0.5">
           {(['all', 'week', 'month'] as const).map(p => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-            >
+            <button key={p} onClick={() => setPeriod(p)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
               {p === 'all' ? 'All Time' : p === 'week' ? 'This Week' : 'This Month'}
             </button>
           ))}
         </div>
-        <button
-          onClick={fetchData}
-          disabled={loading}
-          className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-          title="Refresh"
-        >
+        <button onClick={fetchData} disabled={loading}
+          className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50" title="Refresh">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
     );
   }, [period, loading, fetchData, setHeaderActions]);
+
+  const toggleExpand = (id: number) => {
+    setExpandedRows(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -120,12 +120,9 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
   };
 
   const Th: React.FC<{ col?: SortKey; children: React.ReactNode; align?: string }> = ({ col, children, align = 'left' }) => (
-    <th
-      onClick={() => col && toggleSort(col)}
-      className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}
-    >
-      {children}
-      {col && <SortIcon col={col} />}
+    <th onClick={() => col && toggleSort(col)}
+      className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}>
+      {children}{col && <SortIcon col={col} />}
     </th>
   );
 
@@ -138,8 +135,18 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
     );
   }
 
+  const COLS = 11;
+
   return (
     <div className="space-y-5">
+      <style>{`
+        .ra-expand-btn { display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:6px; border:1px solid #e5e7eb; background:white; cursor:pointer; transition:background 0.15s,border-color 0.15s; flex-shrink:0; }
+        .ra-expand-btn:hover { background:#eff6ff; border-color:#bfdbfe; }
+        .ra-expand-btn.open { background:#eff6ff; border-color:#93c5fd; }
+        .ra-expand-btn svg { transition:transform 0.2s ease; }
+        .ra-expand-btn.open svg { transform:rotate(90deg); }
+      `}</style>
+
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
@@ -149,9 +156,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
           { label: 'Avg Hiring Time', value: recruiters.length ? Math.round(recruiters.reduce((s, r) => s + r.avgHiringTimeDays, 0) / recruiters.length) : 0, icon: <Clock className="w-5 h-5 text-purple-600" />, bg: 'bg-purple-50', suffix: 'd' },
         ].map((card, i) => (
           <div key={i} className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 shadow-sm">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${card.bg}`}>
-              {card.icon}
-            </div>
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${card.bg}`}>{card.icon}</div>
             <div>
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">{card.label}</p>
               <p className="text-2xl font-semibold text-gray-900 tabular-nums">{card.value}{(card as any).suffix || ''}</p>
@@ -166,18 +171,13 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
           <div>
             <h2 className="text-sm font-semibold text-gray-900">Recruiter Analytics</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              {filtered.length} recruiter{filtered.length !== 1 ? 's' : ''} assigned to this job
+              {filtered.length} recruiter{filtered.length !== 1 ? 's' : ''} assigned to this job — click the arrow to see responsibilities
             </p>
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search recruiters…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="h-8 pl-9 pr-3 w-52 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/10 transition-all"
-            />
+            <input type="text" placeholder="Search recruiters" value={search} onChange={e => setSearch(e.target.value)}
+              className="h-8 pl-9 pr-3 w-52 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/10 transition-all" />
           </div>
         </div>
 
@@ -185,9 +185,9 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
           <table className="w-full text-left">
             <thead className="bg-gray-50/60 border-b border-gray-100">
               <tr>
+                <th className="px-4 py-3 w-10" />
                 <Th col="name">Recruiter</Th>
                 <Th>Role</Th>
-                <Th>Responsibilities</Th>
                 <Th col="totalManaged" align="center">Managed</Th>
                 <Th col="rejected" align="center">Rejected</Th>
                 <Th col="onHold" align="center">On Hold</Th>
@@ -198,88 +198,67 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
                 <Th col="avgHiringTimeDays" align="center">Avg Hiring Time</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={11} className="py-16 text-center">
-                    <Loader2 className="w-5 h-5 text-gray-300 animate-spin mx-auto" />
-                  </td>
-                </tr>
+                <tr><td colSpan={COLS} className="py-16 text-center"><Loader2 className="w-5 h-5 text-gray-300 animate-spin mx-auto" /></td></tr>
               ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="py-16 text-center text-sm text-gray-400">
-                    {search ? 'No recruiters match your search' : 'No recruiters assigned to this job yet'}
-                  </td>
-                </tr>
-              ) : filtered.map((r, idx) => (
-                <tr key={r.id} className="hover:bg-gray-50/60 transition-colors duration-100">
-                  {/* Recruiter */}
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-semibold text-blue-700 flex-shrink-0">
-                        {r.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-900 truncate">{r.name}</p>
-                        <p className="text-xs text-gray-400 truncate">{r.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  {/* Role */}
-                  <td className="px-4 py-3.5">
-                    <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">
-                      {r.role}
-                    </span>
-                  </td>
-                  {/* Responsibilities */}
-                  <td className="px-4 py-3.5">
-                    <div className="flex flex-wrap gap-1 max-w-[200px]">
-                      {r.responsibilities.length > 0
-                        ? r.responsibilities.map(resp => (
-                          <span key={resp} className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">
-                            {formatResponsibility(resp)}
-                          </span>
-                        ))
-                        : <span className="text-xs text-gray-400">—</span>
-                      }
-                    </div>
-                  </td>
-                  {/* Managed */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className="text-sm font-semibold text-gray-900 tabular-nums">{r.totalManaged}</span>
-                  </td>
-                  {/* Rejected */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.rejected > 0 ? 'bg-red-50 text-red-600' : 'text-gray-400'}`}>{r.rejected}</span>
-                  </td>
-                  {/* On Hold */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.onHold > 0 ? 'bg-amber-50 text-amber-600' : 'text-gray-400'}`}>{r.onHold}</span>
-                  </td>
-                  {/* Dropped */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.dropped > 0 ? 'bg-orange-50 text-orange-600' : 'text-gray-400'}`}>{r.dropped}</span>
-                  </td>
-                  {/* Selected */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>{r.selected}</span>
-                  </td>
-                  {/* Placed */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>{r.placed}</span>
-                  </td>
-                  {/* Joined */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>{r.joined}</span>
-                  </td>
-                  {/* Avg Hiring Time */}
-                  <td className="px-4 py-3.5 text-center">
-                    <span className="text-sm text-gray-600 tabular-nums">
-                      {r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '—'}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+                <tr><td colSpan={COLS} className="py-16 text-center text-sm text-gray-400">{search ? 'No recruiters match your search' : 'No recruiters assigned to this job yet'}</td></tr>
+              ) : filtered.map((r) => {
+                const isOpen = expandedRows.has(r.id);
+                return (
+                  <React.Fragment key={r.id}>
+                    <tr className="border-t border-gray-50 hover:bg-gray-50/60 transition-colors duration-100">
+                      <td className="px-4 py-3.5">
+                        <button className={`ra-expand-btn${isOpen ? ' open' : ''}`} onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'View responsibilities'}>
+                          <ChevronRight className="w-3.5 h-3.5 text-gray-500" />
+                        </button>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-semibold text-blue-700 flex-shrink-0">
+                            {r.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-gray-900 truncate">{r.name}</p>
+                            <p className="text-xs text-gray-400 truncate">{r.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">{r.role}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center"><span className="text-sm font-semibold text-gray-900 tabular-nums">{r.totalManaged}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.rejected > 0 ? 'bg-red-50 text-red-600' : 'text-gray-400'}`}>{r.rejected}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.onHold > 0 ? 'bg-amber-50 text-amber-600' : 'text-gray-400'}`}>{r.onHold}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.dropped > 0 ? 'bg-orange-50 text-orange-600' : 'text-gray-400'}`}>{r.dropped}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>{r.selected}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>{r.placed}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>{r.joined}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className="text-sm text-gray-600 tabular-nums">{r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '—'}</span></td>
+                    </tr>
+                    {isOpen && (
+                      <tr>
+                        <td colSpan={COLS} className="p-0">
+                          <div className="px-6 py-4 bg-slate-50 border-t border-gray-100">
+                            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Responsibilities</p>
+                            {r.responsibilities.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                {r.responsibilities.map((resp, i) => (
+                                  <span key={i} className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                                    {formatResponsibility(resp)}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-xs text-gray-400 italic">No responsibilities listed</span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
