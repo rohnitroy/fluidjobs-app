@@ -488,4 +488,78 @@ Reply with ONLY a JSON object in this exact format, with no markdown:
     }
 });
 
+// 4. Analyze resume: extract skills + score against JD
+// POST /api/ai/analyze-resume
+// Body: { resumeText, jobDescription, jobTitle }
+router.post('/analyze-resume', async (req, res) => {
+  try {
+    const { resumeText, jobDescription, jobTitle } = req.body;
+    if (!resumeText) return res.status(400).json({ success: false, error: 'resumeText is required' });
+
+    const prompt = `You are an expert technical recruiter. Analyze the following resume and job description.
+
+RESUME:
+${resumeText.slice(0, 4000)}
+
+JOB TITLE: ${jobTitle || 'Not specified'}
+JOB DESCRIPTION:
+${(jobDescription || '').slice(0, 2000)}
+
+Return ONLY a valid JSON object (no markdown, no explanation) in this exact format:
+{
+  "skills": ["skill1", "skill2", "skill3"],
+  "score": 75,
+  "matched_skills": ["skill1", "skill2"],
+  "missing_skills": ["skill3"],
+  "summary": "One sentence summary of fit"
+}
+
+Rules:
+- "skills": up to 15 key technical and professional skills extracted from the resume
+- "score": 0-100 match score of resume vs job description (0 if no JD provided, base on resume quality)
+- "matched_skills": skills from resume that match the JD requirements
+- "missing_skills": key JD requirements not found in resume
+- "summary": brief one-sentence assessment`;
+
+    const response = await axios.post(
+      SARVAM_API_URL,
+      {
+        model: 'sarvam-30b',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.1,
+        max_tokens: 1000
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${SARVAM_API_KEY}`
+        }
+      }
+    );
+
+    let raw = response.data?.choices?.[0]?.message?.content || '';
+    raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
+
+    let result;
+    try {
+      result = JSON.parse(raw);
+    } catch {
+      // Fallback: extract what we can
+      const scoreMatch = raw.match(/"score"\s*:\s*(\d+)/);
+      result = {
+        skills: [],
+        score: scoreMatch ? parseInt(scoreMatch[1]) : 0,
+        matched_skills: [],
+        missing_skills: [],
+        summary: 'Analysis completed'
+      };
+    }
+
+    res.json({ success: true, ...result });
+  } catch (error) {
+    console.error('[analyze-resume] Error:', error?.response?.data || error.message);
+    res.status(500).json({ success: false, error: 'Failed to analyze resume', details: error?.response?.data || error.message });
+  }
+});
+
 module.exports = router;
