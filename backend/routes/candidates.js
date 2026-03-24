@@ -199,15 +199,51 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// Whitelist of fields to track in edit history (field -> human label)
+const TRACKED_FIELDS = {
+  full_name:        'Full Name',
+  email:            'Email',
+  phone_number:     'Phone Number',
+  location:         'Current City',
+  current_company:  'Current Company',
+  current_ctc:      'Current CTC',
+  expected_ctc:     'Expected CTC',
+  experience_years: 'Experience (Years)',
+  notice_period:    'Notice Period',
+  job_title:        'Current Role',
+  previous_company: 'Previous Company',
+  gender:           'Gender',
+  marital_status:   'Marital Status',
+};
+
+// GET /api/candidates/:id/edit-history
+router.get('/:id/edit-history', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      `SELECT id, candidate_id, job_id, field_name, field_label,
+              old_value, new_value, edited_by, edited_by_role, edited_at
+       FROM candidate_edit_history
+       WHERE candidate_id = $1
+       ORDER BY edited_at DESC`,
+      [id]
+    );
+    res.json({ success: true, history: result.rows });
+  } catch (error) {
+    console.error('Error fetching edit history:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Update candidate by ID
 router.put('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const data = req.body;
 
-    // Check if candidate exists
+    // Check if candidate exists — fetch current values for diff
     const checkCandidate = await pool.query(
-      'SELECT candidate_id FROM public.candidates WHERE candidate_id = $1',
+      'SELECT * FROM public.candidates WHERE candidate_id = $1',
       [id]
     );
 
@@ -217,6 +253,8 @@ router.put('/:id', async (req, res) => {
         message: 'Candidate not found'
       });
     }
+
+    const oldRow = checkCandidate.rows[0];
 
     // Map frontend fields (camelCase) to DB columns (snake_case)
     // Also handle nested objects like ctc
@@ -264,6 +302,34 @@ router.put('/:id', async (req, res) => {
     const query = `UPDATE public.candidates SET ${setClause} WHERE candidate_id = $1 RETURNING *`;
 
     const result = await pool.query(query, [id, ...values]);
+
+    // Write edit history for tracked fields that actually changed
+    try {
+      const editorId   = String(req.user?.id || req.user?.adminId || data.updatedBy || '');
+      const editorName = req.user?.name || req.user?.email || data.updatedByName || 'System';
+      const editorRole = req.user?.role || '';
+      const jobId      = data.jobId ? parseInt(data.jobId) : null;
+
+      const historyInserts = [];
+      for (const [col, label] of Object.entries(TRACKED_FIELDS)) {
+        if (dbFields[col] === undefined) continue;
+        const oldVal = oldRow[col] !== null && oldRow[col] !== undefined ? String(oldRow[col]) : null;
+        const newVal = dbFields[col] !== null && dbFields[col] !== undefined ? String(dbFields[col]) : null;
+        if (oldVal !== newVal) {
+          historyInserts.push(
+            pool.query(
+              `INSERT INTO candidate_edit_history
+                 (candidate_id, job_id, field_name, field_label, old_value, new_value, edited_by_id, edited_by, edited_by_role)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+              [id, jobId, col, label, oldVal, newVal, editorId, editorName, editorRole]
+            )
+          );
+        }
+      }
+      if (historyInserts.length > 0) await Promise.all(historyInserts);
+    } catch (histErr) {
+      console.warn('Edit history write failed (non-fatal):', histErr.message);
+    }
 
     await logAudit(null, 'System', 'CANDIDATE_UPDATED', `Candidate updated: ${dbFields.full_name || id}`, 'candidate', id, req);
 

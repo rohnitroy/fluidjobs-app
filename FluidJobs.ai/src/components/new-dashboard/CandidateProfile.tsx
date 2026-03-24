@@ -1,11 +1,9 @@
 import React from 'react';
-import { ArrowLeft, Download, Mail, Phone, Linkedin, FileText, MapPin, Calendar, Building, DollarSign, User, Clock, Briefcase, Check, X, AlertCircle, MessageSquare, XCircle } from 'lucide-react';
+import { ArrowLeft, Download, Mail, Phone, Linkedin, FileText, MapPin, Calendar, Building, DollarSign, User, Clock, Briefcase, Check, X, AlertCircle, MessageSquare, XCircle, Lock } from 'lucide-react';
 import { Candidate, InterviewStage, CandidateStatus } from './types';
 import { CandidateService } from '../../services/candidateService';
 import { ValidationService } from '../../services';
 import { StageJumpModal } from './StageJumpModals';
-
-import { AuditAction, AuditLogEntry } from '../../services/auditService';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import SuccessModal from '../SuccessModal';
@@ -52,6 +50,24 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   const [newComment, setNewComment] = React.useState('');
   const [isPostingComment, setIsPostingComment] = React.useState(false);
 
+  // Edit history state (for "Old Data" PDF)
+  const [editHistory, setEditHistory] = React.useState<any[]>([]);
+
+  // Edit lock: disabled once candidate has passed through all 3 of Screening, CV Shortlist, HM Review.
+  // If any of those stages was jumped/skipped, editing stays open.
+  const isEditLocked = React.useMemo(() => {
+    const LOCK_STAGES = [InterviewStage.SCREENING, InterviewStage.CV_SHORTLIST, InterviewStage.HM_REVIEW];
+    const visitedStages = new Set((candidate.stageHistory || []).map((h: any) => h.toStage || h.stage));
+    const currentIdx = (candidate as any).BOARD_STAGES
+      ? (candidate as any).BOARD_STAGES.indexOf(candidate.currentStage)
+      : -1;
+    // All 3 must have been visited (not just passed)
+    const allThreeVisited = LOCK_STAGES.every(s => visitedStages.has(s));
+    // Also check: candidate is past HM Review stage
+    const hmReviewVisited = visitedStages.has(InterviewStage.HM_REVIEW);
+    return allThreeVisited && hmReviewVisited;
+  }, [candidate]);
+
   // Resolve current logged-in user for avatar display
   const currentUser = React.useMemo(() => {
     try {
@@ -71,6 +87,16 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
       .then(data => { if (data.success) setComments(data.comments); })
       .catch(() => {});
   }, [candidate.id, jobId]);
+
+  // Load edit history
+  React.useEffect(() => {
+    const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+    if (!token) return;
+    fetch(`${BACKEND_URL}/api/candidates/${candidate.id}/edit-history`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(data => { if (data.success) setEditHistory(data.history || []); })
+      .catch(() => {});
+  }, [candidate.id]);
 
   const handlePostComment = async () => {
     if (!newComment.trim()) return;
@@ -132,74 +158,177 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
 
   const handleExportHistory = async (stageName: string) => {
-    try {
-      // Show loading indicator usually, here just proceed
-      const { logs } = await CandidateService.getAuditLogs(candidate.id);
-
-      const doc = new jsPDF();
-      doc.setFontSize(16);
-      doc.text(`Candidate History Report: ${candidate.name}`, 14, 15);
-      doc.setFontSize(10);
-      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 22);
-      doc.text(`Stage Context: ${stageName}`, 14, 27);
-
-      const tableData = logs
-        .filter(log => (log.action === AuditAction.CANDIDATE_UPDATED || log.action === AuditAction.CANDIDATE_CREATED) && log.newValues)
-        .flatMap(log => {
-          const date = new Date(log.timestamp).toLocaleString();
-          const rows: any[] = [];
-
-          if (log.action === AuditAction.CANDIDATE_CREATED) {
-            rows.push([date, 'Creation', '-', 'Candidate Created']);
-            return rows;
-          }
-
-          // For updates, iterate keys
-          const newVals = log.newValues || {};
-          const oldVals = log.oldValues || {};
-
-          Object.keys(newVals).forEach(key => {
-            const oldVal = oldVals[key];
-            const newVal = newVals[key];
-
-            // Skip if no change (redundant check if service does it right, but safe)
-            // Also handle nested objects nicely if possible, or just stringify
-            const oldStr = typeof oldVal === 'object' ? JSON.stringify(oldVal) : String(oldVal !== undefined ? oldVal : '-');
-            const newStr = typeof newVal === 'object' ? JSON.stringify(newVal) : String(newVal);
-
-            if (oldStr !== newStr) {
-              rows.push([date, key, oldStr, newStr]);
-            }
-          });
-          return rows;
-        });
-
-      if (tableData.length === 0) {
-        alert('No history changes found for this candidate.');
-        return;
-      }
-
-      autoTable(doc, {
-        head: [['Date', 'Field', 'Old Value', 'New Value']],
-        body: tableData,
-        startY: 35,
-        styles: { fontSize: 9 },
-        headStyles: { fillColor: [41, 128, 185] },
-        alternateRowStyles: { fillColor: [245, 245, 245] },
-        columnStyles: {
-          0: { cellWidth: 40 },
-          1: { cellWidth: 40, fontStyle: 'bold' },
-          2: { cellWidth: 50, textColor: [200, 50, 50] }, // Red for old
-          3: { cellWidth: 50, textColor: [0, 100, 0], fontStyle: 'bold' } // Green/Bold for new
-        }
-      });
-
-      doc.save(`${candidate.name.replace(/\s+/g, '_')}_History.pdf`);
-
-    } catch (error) {
-      console.error('Failed to generate history PDF:', error);
-      alert('Failed to generate PDF. Please try again.');
+    // Only show if this stage was actually visited AND there's history
+    const visitedStages = new Set((candidate.stageHistory || []).map((h: any) => h.toStage || h.stage));
+    if (!visitedStages.has(stageName)) {
+      alert(`No edit history available — ${stageName} was not visited.`);
+      return;
     }
+    if (editHistory.length === 0) {
+      alert('No changes have been made to this candidate\'s details.');
+      return;
+    }
+
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageWidth  = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const brandBlue  = [66, 133, 244] as [number, number, number];   // #4285f4
+    const darkBlue   = [30,  64, 175] as [number, number, number];   // blue-800
+    const lightGray  = [248, 250, 252] as [number, number, number];
+    const textDark   = [15,  23,  42] as [number, number, number];   // slate-900
+
+    // ── Header bar ────────────────────────────────────────────────────────────
+    doc.setFillColor(...brandBlue);
+    doc.rect(0, 0, pageWidth, 22, 'F');
+
+    // Try to embed the logo PNG
+    try {
+      const logoUrl = `${window.location.origin}/images/FLuid Live Icon light theme.png`;
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const i = new Image();
+        i.crossOrigin = 'anonymous';
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = logoUrl;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width  = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      const b64 = canvas.toDataURL('image/png');
+      // Logo: 10mm tall, proportional width, left-aligned at x=12, vertically centred in 22mm bar
+      const logoH = 10;
+      const logoW = (img.naturalWidth / img.naturalHeight) * logoH;
+      doc.addImage(b64, 'PNG', 12, (22 - logoH) / 2, logoW, logoH);
+      // Brand name next to logo
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'normal');
+      doc.text('fluid.live', 12 + logoW + 2, 14);
+    } catch {
+      // Fallback: text-only brand
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'normal');
+      doc.text('fluid.live', 12, 14);
+    }
+
+    // Right side of header: document type label
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.text('CANDIDATE EDIT HISTORY', pageWidth - 12, 14, { align: 'right' });
+
+    // ── Thin accent line below header ─────────────────────────────────────────
+    doc.setDrawColor(...darkBlue);
+    doc.setLineWidth(0.5);
+    doc.line(0, 22, pageWidth, 22);
+
+    // ── Candidate info block ──────────────────────────────────────────────────
+    doc.setFillColor(...lightGray);
+    doc.rect(0, 22, pageWidth, 20, 'F');
+
+    doc.setTextColor(...textDark);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(candidate.name, 12, 31);
+
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139); // slate-500
+    doc.text(`ID: ${candidate.id}  ·  Stage Context: ${stageName}`, 12, 37);
+
+    // Right side: generated date
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Generated: ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, pageWidth - 12, 37, { align: 'right' });
+
+    // ── Section title ─────────────────────────────────────────────────────────
+    doc.setTextColor(...darkBlue);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text('FIELD CHANGE LOG', 12, 50);
+    doc.setDrawColor(...brandBlue);
+    doc.setLineWidth(0.3);
+    doc.line(12, 52, pageWidth - 12, 52);
+
+    // ── Build table rows grouped by edit session ──────────────────────────────
+    const sessions: Record<string, any[]> = {};
+    editHistory.forEach(row => {
+      const key = `${row.edited_at?.slice(0, 16)}__${row.edited_by}`;
+      if (!sessions[key]) sessions[key] = [];
+      sessions[key].push(row);
+    });
+
+    const tableRows: any[] = [];
+    Object.entries(sessions).forEach(([, rows]) => {
+      const first = rows[0];
+      const sessionLabel = `${new Date(first.edited_at).toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      })}  ·  Edited by: ${first.edited_by}${first.edited_by_role ? ` (${first.edited_by_role})` : ''}`;
+
+      // Session header spanning all 3 columns
+      tableRows.push([{
+        content: sessionLabel,
+        colSpan: 3,
+        styles: {
+          fillColor: [239, 246, 255],
+          textColor: darkBlue,
+          fontStyle: 'bold',
+          fontSize: 7.5,
+          cellPadding: { top: 3, bottom: 3, left: 4, right: 4 }
+        }
+      }]);
+
+      rows.forEach(r => {
+        tableRows.push([
+          r.field_label || r.field_name,
+          r.old_value ?? '—',
+          r.new_value ?? '—',
+        ]);
+      });
+    });
+
+    autoTable(doc, {
+      head: [['Field', 'Previous Value', 'New Value']],
+      body: tableRows,
+      startY: 55,
+      styles: { fontSize: 8.5, cellPadding: { top: 3, bottom: 3, left: 4, right: 4 }, font: 'helvetica' },
+      headStyles: {
+        fillColor: darkBlue,
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8.5,
+      },
+      alternateRowStyles: { fillColor: lightGray },
+      columnStyles: {
+        0: { cellWidth: 45, fontStyle: 'bold', textColor: textDark },
+        1: { cellWidth: 65, textColor: [185, 28, 28] },   // red — old value
+        2: { cellWidth: 65, textColor: [21, 128, 61], fontStyle: 'bold' }, // green — new value
+      },
+      margin: { left: 12, right: 12 },
+      tableLineColor: [226, 232, 240],
+      tableLineWidth: 0.2,
+    });
+
+    // ── Footer on every page ──────────────────────────────────────────────────
+    const totalPages = (doc as any).internal.getNumberOfPages();
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      // Footer line
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.3);
+      doc.line(12, pageHeight - 12, pageWidth - 12, pageHeight - 12);
+      // Copyright
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(148, 163, 184); // slate-400
+      doc.text(`© ${new Date().getFullYear()} fluid.live — Confidential. For internal use only.`, 12, pageHeight - 7);
+      // Page number
+      doc.text(`Page ${p} of ${totalPages}`, pageWidth - 12, pageHeight - 7, { align: 'right' });
+    }
+
+    doc.save(`${candidate.name.replace(/\s+/g, '_')}_EditHistory_${stageName.replace(/\s+/g, '_')}.pdf`);
   };
 
   const handleConfirmSave = async () => {
@@ -636,6 +765,13 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                       <Check className="w-4 h-4" />
                     )}
                   </button>
+                </div>
+              ) : isEditLocked ? (
+                <div
+                  className="p-2 text-white/50 bg-white/10 rounded-lg cursor-not-allowed"
+                  title="Editing locked — candidate has completed Screening, CV Shortlist, and HM Review"
+                >
+                  <Lock className="w-4 h-4" />
                 </div>
               ) : (
                 <button
@@ -1173,16 +1309,22 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                   {stageData.duration}d
                                 </span>
                               )}
-                              {(stage === 'Screening' || stage === 'CV Shortlist' || stage === 'HM Review') && (
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); handleExportHistory(stage); }}
-                                  className="flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded transition-colors border border-blue-200"
-                                  title="Export update history PDF"
-                                >
-                                  <FileText className="w-3 h-3" />
-                                  Old Data
-                                </button>
-                              )}
+                              {(stage === 'Screening' || stage === 'CV Shortlist' || stage === 'HM Review') && (() => {
+                                const visitedStages = new Set((candidate.stageHistory || []).map((h: any) => h.toStage || h.stage));
+                                const stageVisited = visitedStages.has(stage);
+                                const hasHistory = editHistory.length > 0;
+                                if (!stageVisited || !hasHistory) return null;
+                                return (
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); handleExportHistory(stage); }}
+                                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded transition-colors border border-blue-200"
+                                    title="Download candidate edit history PDF"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                    Old Data
+                                  </button>
+                                );
+                              })()}
                             </div>
                           </div>
 
