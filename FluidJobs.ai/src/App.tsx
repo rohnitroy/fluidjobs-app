@@ -159,6 +159,7 @@ const router = createBrowserRouter(
         {/* Job Dashboard Route within Super Admin */}
         <Route path="jobs/job-dashboard/:jobSlug" element={<SuperAdminDefaultView />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<SuperAdminDefaultView />} />
+        <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<SuperAdminDefaultView />} />
 
         <Route path="candidates" element={<SuperAdminDefaultView />} />
         <Route path="candidates/:candidateId" element={<SuperAdminDefaultView />} />
@@ -217,6 +218,7 @@ const router = createBrowserRouter(
         {/* Job Dashboard Routes for Admin/Recruiter */}
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
@@ -246,6 +248,7 @@ const router = createBrowserRouter(
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
@@ -274,6 +277,7 @@ const router = createBrowserRouter(
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
@@ -302,6 +306,7 @@ const router = createBrowserRouter(
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
@@ -330,6 +335,7 @@ const router = createBrowserRouter(
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />

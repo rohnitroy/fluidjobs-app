@@ -42,7 +42,12 @@ const AdminBreadcrumbs: React.FC = () => {
         'pending': 'Pending',
         'closed': 'Closed',
         'Closed': 'Closed',
-        'all-jobs': 'All Jobs',
+        'candidate-tracker': 'Candidate Tracker',
+        'candidate-details': 'Candidate Details',
+        'hiring-pipeline': 'Hiring Pipeline',
+        'executive-summary': 'Executive Summary',
+        'interview-analytics': 'Recruiter Analytics',
+        'job-settings': 'Job Settings',,
         'All jobs': 'All Jobs'
     };
 
@@ -61,7 +66,29 @@ const AdminBreadcrumbs: React.FC = () => {
             {pathnames.map((value, index) => {
                 const last = index === pathnames.length - 1;
                 const to = `/${pathnames.slice(0, index + 1).join('/')}`;
-                const name = routeNameMap[value] || value.charAt(0).toUpperCase() + value.slice(1).replace(/-/g, ' ');
+                let name = routeNameMap[value] || value.charAt(0).toUpperCase() + value.slice(1).replace(/-/g, ' ');
+                let isHidden = false;
+
+                // Handle dynamic segments
+                if (index > 0) {
+                    const prevSegment = pathnames[index - 1];
+                    if (value === 'job-dashboard') {
+                        isHidden = true;
+                    } else if (prevSegment === 'job-dashboard') {
+                        const match = value.match(/^\d+-(.+)$/);
+                        if (match) {
+                            name = match[1].split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                        } else {
+                            name = `#${value}`;
+                        }
+                    } else if (prevSegment === 'candidate-tracker' && /^\d+$/.test(value)) {
+                        name = 'Candidate Details';
+                    } else if (prevSegment === 'candidates' && /^\d+$/.test(value)) {
+                        name = 'Candidate Profile';
+                    }
+                }
+
+                if (isHidden) return null;
 
                 // Skip rendering "Home" text again if the first segment is a dashboard route
                 if ((value === 'admin-dashboard' || value === 'hr-dashboard' || value === 'sales-dashboard' || 

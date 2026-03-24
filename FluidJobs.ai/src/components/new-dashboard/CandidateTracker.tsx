@@ -760,11 +760,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                     {/* NAME Column */}
                     <td className="px-6 py-4" onClick={() => onViewProfile(c.id)}>
                       <div className="flex items-center gap-3">
-                        <img
-                          src={`https://picsum.photos/seed/${c.id}/32/32`}
-                          className="w-10 h-10 rounded-full ring-2 ring-gray-100 object-cover"
-                          alt={c.name}
-                        />
+                        <div className="w-10 h-10 rounded-full ring-2 ring-gray-100 bg-blue-50 border border-blue-100 flex items-center justify-center text-sm font-semibold text-blue-700 flex-shrink-0">
+                          {c.name ? c.name.charAt(0).toUpperCase() : '?'}
+                        </div>
                         <div className="flex flex-col min-w-0">
                           <span className="text-sm font-semibold text-gray-900 truncate" title={c.name}>{c.name}</span>
                           <span className="text-xs text-gray-500 truncate" title={c.jobTitle}>{c.jobTitle}</span>

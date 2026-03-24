@@ -40,6 +40,7 @@ const SuperAdminBreadcrumbs: React.FC = () => {
         'interview-analytics': 'Recruiter Analytics',
         'executive-summary': 'Executive Summary',
         'candidate-tracker': 'Candidate Tracker',
+        'candidate-details': 'Candidate Details',
 
     };
 
@@ -63,6 +64,8 @@ const SuperAdminBreadcrumbs: React.FC = () => {
                     const prevSegment = pathnames[index - 1];
                     if (prevSegment === 'candidates' && /^\d+$/.test(value)) {
                         displayName = 'Candidate Profile';
+                    } else if (prevSegment === 'candidate-tracker' && /^\d+$/.test(value)) {
+                        displayName = 'Candidate Details';
                     } else if (prevSegment === 'jobs' && /^\d+$/.test(value)) {
                         displayName = 'Job Details';
                     } else if (value === 'job-dashboard') {

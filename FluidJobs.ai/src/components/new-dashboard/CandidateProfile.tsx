@@ -651,7 +651,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
             <div className="h-24 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
             <div className="px-6 pb-8 -mt-12 text-center">
-              <img src={`https://picsum.photos/seed/${displayCandidate.id}/200/200`} alt={displayCandidate.name} className="w-24 h-24 rounded-2xl border-4 border-white mx-auto mb-4" />
+              <div className="w-24 h-24 rounded-2xl border-4 border-white mx-auto mb-4 bg-blue-50 flex items-center justify-center text-3xl font-bold text-blue-700 shadow-sm">
+                {displayCandidate.name ? displayCandidate.name.charAt(0).toUpperCase() : '?'}
+              </div>
               <h2 className="text-xl font-bold text-slate-900">{displayCandidate.name}</h2>
               <p className="text-sm font-medium text-slate-500 mb-4">{displayCandidate.position || displayCandidate.jobTitle}</p>
 

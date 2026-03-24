@@ -56,9 +56,9 @@ const MenuItem = memo(({
 MenuItem.displayName = 'MenuItem';
 
 const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, isSidebarExpanded = false, jobId: propJobId, jobTitle }) => {
-  const { view, jobSlug } = useParams<{ view: string; jobSlug: string }>();
+  const { view, jobSlug, candidateId: urlCandidateId } = useParams<{ view: string; jobSlug: string; candidateId: string }>();
   // If view is not present in URL, default to 'executive-summary'
-  const activeView = view || 'executive-summary';
+  const activeView = view || (urlCandidateId ? 'candidate-tracker' : 'executive-summary');
 
   // Role overriding logic
   const originalUser = useMemo(() => {
@@ -325,22 +325,24 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     if (candidate) {
       setSelectedCandidate(candidate);
       setSelectedCandidateId(candidateId);
-      // For profile view, we might want to keep the current view in URL or have a dedicated profile route.
-      // For now, keeping internal state for profile modal/overlay behavior if it was overlay,
-      // BUT properly we should navigate.
-      // However, looking at the code, 'profile' IS a view.
-      // So we should navigate to it. BUT wait, profile needs candidate ID.
-      // The current routing structure supports /job-dashboard/:jobId/:view
-      // It doesn't easily support /job-dashboard/:jobId/profile/:candidateId unless we add that route.
-      // Let's keep profile as internal state for now OR Use a consistent pattern.
-      // Given the requirement is about dashboard STAGES (Executive Summary, Pipeline etc), let's stick to those being URL driven.
-      // If 'profile' is just a view in the switch, we can map it to 'profile' view but we lose the ID in URL.
-      // Let's use query param for candidate? or just keep it internal for now as it wasn't explicitly requested to deep link CANDIDATES within JOB DASHBOARD (only global candidates).
-      // actually user asked for "stages like Executive summary , Hiring pipeline , canditate tracker".
-      // So let's focus on those.
-      // setActiveView('profile'); // Removed as effectiveView handles this via selectedCandidate
     }
-  }, [candidates]);
+    // Navigate to URL-based candidate profile route
+    let urlSlug = effectiveJobId || 'default';
+    if (!propJobId && jobSlug) {
+      urlSlug = jobSlug;
+    } else if (jobInfo.title && jobInfo.title !== 'Loading...') {
+      const titleSlug = jobInfo.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      if (titleSlug) urlSlug = `${effectiveJobId}-${titleSlug}`;
+    }
+    const currentPath = window.location.pathname;
+    let dashboardPrefix = '/admin-dashboard';
+    if (currentPath.includes('/superadmin-dashboard')) dashboardPrefix = '/superadmin-dashboard';
+    else if (currentPath.includes('/interviewer-dashboard')) dashboardPrefix = '/interviewer-dashboard';
+    else if (currentPath.includes('/recruiter-dashboard')) dashboardPrefix = '/recruiter-dashboard';
+    else if (currentPath.includes('/sales-dashboard')) dashboardPrefix = '/sales-dashboard';
+    else if (currentPath.includes('/hr-dashboard')) dashboardPrefix = '/hr-dashboard';
+    navigate(`${dashboardPrefix}/jobs/job-dashboard/${urlSlug}/candidate-tracker/${candidateId}`);
+  }, [candidates, effectiveJobId, jobInfo.title, jobSlug, propJobId, navigate]);
 
 
 
@@ -482,13 +484,12 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   }, [navigate, effectiveJobId, jobInfo.title, jobSlug, propJobId]);
 
   const handleBackFromProfile = useCallback(() => {
-    // This flips internal state (selectedCandidateId), so useBlocker WON'T see it.
-    // We must use manual protection.
     initiateManualNavigation(() => {
       setSelectedCandidateId(null);
       setSelectedCandidate(null);
+      handleMenuClick('candidate-tracker');
     });
-  }, [isProfileDirty]);
+  }, [isProfileDirty]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Main Back Button (Top Left)
   const handleMainBack = () => {
@@ -514,8 +515,8 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       );
     }
 
-    // Determine effective view - if a candidate is selected, show profile regardless of URL view (unless we want to deep link profile too, but for now this hybrid approach works)
-    const effectiveView = selectedCandidate ? 'profile' : activeView;
+    // Determine effective view - if a candidate is selected via URL, show profile
+    const effectiveView = (urlCandidateId || selectedCandidate) ? 'profile' : activeView;
 
     switch (effectiveView) {
       case 'executive-summary':
@@ -580,12 +581,32 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
           </ErrorBoundary>
         );
     }
-  }, [loading, activeView, selectedCandidate, handleViewProfile, pipelineCandidates, users, handleAddCandidate, handleBackFromProfile, handleStageUpdate, handleCandidateUpdate, handleDirtyChange, jobStages]);
+  }, [loading, activeView, urlCandidateId, selectedCandidate, handleViewProfile, pipelineCandidates, users, handleAddCandidate, handleBackFromProfile, handleStageUpdate, handleCandidateUpdate, handleDirtyChange, jobStages]);
 
   // Reset actions when view changes
   useEffect(() => {
     setHeaderActions(null);
   }, [activeView, selectedCandidate]);
+
+  // Sync URL candidateId param → selectedCandidate state
+  useEffect(() => {
+    if (!urlCandidateId) {
+      // No candidate in URL — clear selection if we're not on candidate-tracker
+      if (activeView !== 'candidate-tracker') {
+        setSelectedCandidate(null);
+        setSelectedCandidateId(null);
+      }
+      return;
+    }
+    // If candidates are loaded, find and set the selected one
+    if (candidates.length > 0) {
+      const found = candidates.find(c => c.id === urlCandidateId);
+      if (found) {
+        setSelectedCandidate(found);
+        setSelectedCandidateId(urlCandidateId);
+      }
+    }
+  }, [urlCandidateId, candidates]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clear selected candidate when user navigates to a different tab via URL
   useEffect(() => {
@@ -676,7 +697,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
         </div>
 
 
-        {activeView !== 'profile' && (
+        {activeView !== 'profile' && !urlCandidateId && (
           <div className="bg-white border-b border-gray-200 flex-shrink-0 flex flex-row justify-between items-center px-6 h-14">
             <div className="flex space-x-1 h-full">
               {menuItems.map((item) => (
