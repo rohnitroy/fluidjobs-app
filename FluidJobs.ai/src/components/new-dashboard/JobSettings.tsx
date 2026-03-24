@@ -232,6 +232,9 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   // Load real hiring stages AND selected image from DB for this job on mount
   useEffect(() => {
     if (!jobId) return;
+    // Reset status immediately so stale status from a previously-viewed job never bleeds through
+    setJobDetails(prev => ({ ...prev, status: 'Active', statusReason: '' }));
+    setJobActivityLog([]);
     const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
     fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${jobId}`, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
@@ -299,8 +302,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           skills: data.skills || prev.skills,
           requirements: Array.isArray(data.requirements) ? data.requirements : prev.requirements,
           education: data.education || prev.education,
-          status: data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : prev.status,
-          statusReason: data.status_reason || data.statusReason || prev.statusReason || '',
+          status: data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : 'Active',
+          statusReason: data.status_reason || data.statusReason || '',
           accountId: data.account_id || data.accountId || prev.accountId,
           salary: {
             ...prev.salary,

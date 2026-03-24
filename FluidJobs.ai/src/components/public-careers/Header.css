@@ -19,22 +19,6 @@
   text-decoration: none;
 }
 
-.logo-image {
-  height: 36px;
-  width: auto;
-}
-
-.logo-text {
-  font-size: 1.6rem;
-  font-weight: 400;
-  color: #4285f4;
-  letter-spacing: -0.5px;
-  line-height: 1;
-  font-family: 'Poppins', sans-serif;
-  transform: scaleY(1.2);
-  display: inline-block;
-}
-
 .nav {
   display: flex;
   gap: 2rem;
@@ -73,4 +57,11 @@
 
 .apply-unlisted-btn:hover {
   background: #2c4fb5;
+}
+
+.logo-image {
+  height: 40px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
 }

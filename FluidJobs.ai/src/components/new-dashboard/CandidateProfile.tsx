@@ -187,7 +187,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
     // Try to embed the logo PNG
     try {
-      const logoUrl = `${window.location.origin}/images/FLuid Live Icon light theme.png`;
+      const logoUrl = `${window.location.origin}/images/Rectange-Logo-1500px-Colored-Transparent.png`;
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const i = new Image();
         i.crossOrigin = 'anonymous';
@@ -201,14 +201,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(img, 0, 0);
       const b64 = canvas.toDataURL('image/png');
-      const logoH = 10;
+      const logoH = 12;
       const logoW = (img.naturalWidth / img.naturalHeight) * logoH;
       doc.addImage(b64, 'PNG', 12, (24 - logoH) / 2, logoW, logoH);
-      // Brand name in blue next to logo
-      doc.setTextColor(...brandBlue);
-      doc.setFontSize(16);
-      doc.setFont('helvetica', 'normal');
-      doc.text('fluid.live', 12 + logoW + 2, 15.5);
+      // No separate brand text — the rectangular logo already contains the name
     } catch {
       doc.setTextColor(...brandBlue);
       doc.setFontSize(16);

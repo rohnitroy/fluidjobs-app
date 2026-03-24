@@ -13,11 +13,10 @@ const Header: React.FC = () => {
         <div className="header-content">
           <div className="logo">
             <img
-              src="/images/FLuid Live Icon light theme.svg"
+              src="/images/Rectange-Logo-1500px-Colored-Transparent.png"
               alt="fluid.live"
               className="logo-image"
             />
-            <span className="logo-text">fluid.live</span>
           </div>
           <nav className="nav">
             <Link to="/careers" className={`nav-link ${location.pathname === '/careers' ? 'active' : ''}`}>View Openings</Link>
