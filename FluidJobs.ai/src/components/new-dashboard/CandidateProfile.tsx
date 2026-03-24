@@ -187,7 +187,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
     // Try to embed the logo PNG
     try {
-      const logoUrl = `${window.location.origin}/images/Rectange-Logo-1500px-Colored-Transparent.png`;
+      const logoUrl = `${window.location.origin}/images/FLuid Live Icon light theme.png`;
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const i = new Image();
         i.crossOrigin = 'anonymous';

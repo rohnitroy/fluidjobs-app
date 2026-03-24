@@ -235,9 +235,14 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     // Reset status immediately so stale status from a previously-viewed job never bleeds through
     setJobDetails(prev => ({ ...prev, status: 'Active', statusReason: '' }));
     setJobActivityLog([]);
+
+    const controller = new AbortController();
+    const signal = controller.signal;
+
     const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
     fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${jobId}`, {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      signal
     })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
@@ -352,23 +357,26 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           originalTeamAssignments.current = JSON.stringify(data.team_assignments);
         }
       })
-      .catch(err => { console.error('[JobSettings] Error loading stages:', err); });
+      .catch(err => { if (err.name !== 'AbortError') console.error('[JobSettings] Error loading stages:', err); });
 
     // Fetch job activity log
     const fetchActivityLog = async () => {
       try {
         const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${jobId}/activity`, {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+          signal
         });
         if (res.ok) {
           const logData = await res.json();
           setJobActivityLog(logData.activity || []);
         }
-      } catch (e) {
-        console.error('[JobSettings] Error fetching activity log:', e);
+      } catch (e: any) {
+        if (e.name !== 'AbortError') console.error('[JobSettings] Error fetching activity log:', e);
       }
     };
     fetchActivityLog();
+
+    return () => controller.abort();
   }, [jobId]); // run once on mount
 
   // Report dirty state to parent (NewDashboardContainer) for tab/route navigation protection
