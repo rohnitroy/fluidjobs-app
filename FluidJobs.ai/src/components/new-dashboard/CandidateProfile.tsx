@@ -177,9 +177,13 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     const lightGray  = [248, 250, 252] as [number, number, number];
     const textDark   = [15,  23,  42] as [number, number, number];   // slate-900
 
-    // ── Header bar ────────────────────────────────────────────────────────────
-    doc.setFillColor(...brandBlue);
-    doc.rect(0, 0, pageWidth, 22, 'F');
+    // ── Header: white background, blue logo + name ────────────────────────────
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, pageWidth, 24, 'F');
+    // Bottom border on header
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.4);
+    doc.line(0, 24, pageWidth, 24);
 
     // Try to embed the logo PNG
     try {
@@ -197,28 +201,26 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(img, 0, 0);
       const b64 = canvas.toDataURL('image/png');
-      // Logo: 10mm tall, proportional width, left-aligned at x=12, vertically centred in 22mm bar
       const logoH = 10;
       const logoW = (img.naturalWidth / img.naturalHeight) * logoH;
-      doc.addImage(b64, 'PNG', 12, (22 - logoH) / 2, logoW, logoH);
-      // Brand name next to logo
-      doc.setTextColor(255, 255, 255);
+      doc.addImage(b64, 'PNG', 12, (24 - logoH) / 2, logoW, logoH);
+      // Brand name in blue next to logo
+      doc.setTextColor(...brandBlue);
       doc.setFontSize(16);
       doc.setFont('helvetica', 'normal');
-      doc.text('fluid.live', 12 + logoW + 2, 14);
+      doc.text('fluid.live', 12 + logoW + 2, 15.5);
     } catch {
-      // Fallback: text-only brand
-      doc.setTextColor(255, 255, 255);
+      doc.setTextColor(...brandBlue);
       doc.setFontSize(16);
       doc.setFont('helvetica', 'normal');
-      doc.text('fluid.live', 12, 14);
+      doc.text('fluid.live', 12, 15.5);
     }
 
-    // Right side of header: document type label
-    doc.setTextColor(255, 255, 255);
+    // Right side of header: document type in dark text
+    doc.setTextColor(100, 116, 139); // slate-500
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text('CANDIDATE EDIT HISTORY', pageWidth - 12, 14, { align: 'right' });
+    doc.text('CANDIDATE EDIT HISTORY', pageWidth - 12, 15.5, { align: 'right' });
 
     // ── Thin accent line below header ─────────────────────────────────────────
     doc.setDrawColor(...darkBlue);
@@ -227,30 +229,30 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
     // ── Candidate info block ──────────────────────────────────────────────────
     doc.setFillColor(...lightGray);
-    doc.rect(0, 22, pageWidth, 20, 'F');
+    doc.rect(0, 24, pageWidth, 20, 'F');
 
     doc.setTextColor(...textDark);
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text(candidate.name, 12, 31);
+    doc.text(candidate.name, 12, 33);
 
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139); // slate-500
-    doc.text(`ID: ${candidate.id}  ·  Stage Context: ${stageName}`, 12, 37);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`ID: ${candidate.id}  ·  Stage Context: ${stageName}`, 12, 39);
 
     // Right side: generated date
     doc.setTextColor(100, 116, 139);
-    doc.text(`Generated: ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, pageWidth - 12, 37, { align: 'right' });
+    doc.text(`Generated: ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, pageWidth - 12, 39, { align: 'right' });
 
     // ── Section title ─────────────────────────────────────────────────────────
     doc.setTextColor(...darkBlue);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
-    doc.text('FIELD CHANGE LOG', 12, 50);
+    doc.text('FIELD CHANGE LOG', 12, 52);
     doc.setDrawColor(...brandBlue);
     doc.setLineWidth(0.3);
-    doc.line(12, 52, pageWidth - 12, 52);
+    doc.line(12, 54, pageWidth - 12, 54);
 
     // ── Build table rows grouped by edit session ──────────────────────────────
     const sessions: Record<string, any[]> = {};
@@ -292,7 +294,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     autoTable(doc, {
       head: [['Field', 'Previous Value', 'New Value']],
       body: tableRows,
-      startY: 55,
+      startY: 57,
       styles: { fontSize: 8.5, cellPadding: { top: 3, bottom: 3, left: 4, right: 4 }, font: 'helvetica' },
       headStyles: {
         fillColor: darkBlue,
@@ -311,21 +313,20 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
       tableLineWidth: 0.2,
     });
 
-    // ── Footer on every page ──────────────────────────────────────────────────
+    // ── Footer on every page: blue bar with white copyright ──────────────────
     const totalPages = (doc as any).internal.getNumberOfPages();
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
-      // Footer line
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.3);
-      doc.line(12, pageHeight - 12, pageWidth - 12, pageHeight - 12);
-      // Copyright
+      // Blue footer bar
+      doc.setFillColor(...brandBlue);
+      doc.rect(0, pageHeight - 14, pageWidth, 14, 'F');
+      // White copyright text
       doc.setFontSize(7);
       doc.setFont('helvetica', 'normal');
-      doc.setTextColor(148, 163, 184); // slate-400
-      doc.text(`© ${new Date().getFullYear()} fluid.live — Confidential. For internal use only.`, 12, pageHeight - 7);
-      // Page number
-      doc.text(`Page ${p} of ${totalPages}`, pageWidth - 12, pageHeight - 7, { align: 'right' });
+      doc.setTextColor(255, 255, 255);
+      doc.text(`© ${new Date().getFullYear()} fluid.live — Confidential. For internal use only.`, 12, pageHeight - 5.5);
+      // Page number right-aligned
+      doc.text(`Page ${p} of ${totalPages}`, pageWidth - 12, pageHeight - 5.5, { align: 'right' });
     }
 
     doc.save(`${candidate.name.replace(/\s+/g, '_')}_EditHistory_${stageName.replace(/\s+/g, '_')}.pdf`);
@@ -1071,7 +1072,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   <div className="space-y-2">
                     {candidate.hiringManager && (
                       <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-400 font-medium">Hiring Manager</span>
+                        <span className="text-slate-400 font-medium">Recruiter</span>
                         <span className="text-slate-900 font-bold flex items-center gap-1">
                           <Briefcase className="w-3 h-3 text-purple-600" />
                           {candidate.hiringManager}
@@ -1122,7 +1123,20 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   <div className="space-y-2">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-400 font-medium">Application Time</span>
-                      <span className="text-slate-500 text-xs font-medium">{candidate.applicationDate || candidate.appliedDate}</span>
+                      <span className="text-slate-500 text-xs font-medium">{(() => {
+                        const raw = candidate.applicationDate || candidate.appliedDate;
+                        if (!raw) return '—';
+                        try {
+                          const d = new Date(raw);
+                          const dd = String(d.getDate()).padStart(2, '0');
+                          const mm = String(d.getMonth() + 1).padStart(2, '0');
+                          const yyyy = d.getFullYear();
+                          const hh = String(d.getHours()).padStart(2, '0');
+                          const min = String(d.getMinutes()).padStart(2, '0');
+                          const ss = String(d.getSeconds()).padStart(2, '0');
+                          return `${dd}/${mm}/${yyyy} ${hh}:${min}:${ss} IST`;
+                        } catch { return raw; }
+                      })()}</span>
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-400 font-medium">Source</span>
