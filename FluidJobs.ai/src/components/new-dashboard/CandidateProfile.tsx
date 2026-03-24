@@ -450,7 +450,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
   // Helper function: Get stage status for timeline
   const getStageStatus = (stage: string):
-    'completed' | 'current' | 'pending' | 'skipped' | 'terminal' => {
+    'completed' | 'current' | 'pending' | 'skipped' | 'not-visited' | 'terminal' => {
     const currentStageIndex = BOARD_STAGES.indexOf(candidate.currentStage);
     const stageIndex = BOARD_STAGES.indexOf(stage);
 
@@ -459,10 +459,12 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     }
 
     if (stageIndex < currentStageIndex) {
-      // Check if stage was skipped
-      const skippedCheck = checkSkippedStages();
-      if (skippedCheck.skippedStages.includes(stage)) {
-        return 'skipped';
+      // Check if stage was actually visited
+      const visitedStages = new Set((candidate.stageHistory || []).map((h: any) => h.toStage || h.stage));
+      
+      // If not visited, it's "not-visited" (can still be visited later via stage jump)
+      if (!visitedStages.has(stage)) {
+        return 'not-visited';
       }
       return 'completed';
     }
@@ -1108,6 +1110,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <div className={`absolute left-[15px] top-8 bottom-0 w-0.5 ${stageStatus === 'completed' ? 'bg-green-300' :
                           stageStatus === 'current' ? 'bg-blue-300' :
                             stageStatus === 'skipped' ? 'bg-red-200' :
+                            stageStatus === 'not-visited' ? 'bg-amber-200' :
                               'bg-gray-200'
                           }`}></div>
                       )}
@@ -1122,11 +1125,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                             ? 'bg-blue-100 border-blue-400 text-blue-700 ring-4 ring-blue-100' :
                             stageStatus === 'skipped'
                               ? 'bg-red-50 border-red-300 text-red-600' :
+                            stageStatus === 'not-visited'
+                              ? 'bg-amber-50 border-amber-300 text-amber-600' :
                               'bg-gray-50 border-gray-300 text-gray-400'
                           }`}>
                           {stageStatus === 'completed' && <Check className="w-4 h-4" />}
                           {stageStatus === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></div>}
                           {stageStatus === 'skipped' && <X className="w-4 h-4" />}
+                          {stageStatus === 'not-visited' && <div className="w-2 h-2 rounded-full bg-amber-400"></div>}
                           {stageStatus === 'pending' && <div className="w-2 h-2 rounded-full bg-gray-300"></div>}
                         </div>
 
@@ -1139,6 +1145,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                               <h4 className={`text-sm font-semibold ${stageStatus === 'current' ? 'text-blue-900' :
                                 stageStatus === 'completed' ? 'text-gray-900' :
                                   stageStatus === 'skipped' ? 'text-red-700' :
+                                  stageStatus === 'not-visited' ? 'text-amber-700' :
                                     'text-gray-500'
                                 }`}>
                                 {stage}
@@ -1146,6 +1153,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                               {stageStatus === 'current' && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-medium rounded border border-blue-200 mt-1">
                                   Current Stage
+                                </span>
+                              )}
+                              {stageStatus === 'not-visited' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-medium rounded border border-amber-200 mt-1">
+                                  Not Visited Yet
                                 </span>
                               )}
                               {stageStatus === 'skipped' && (
@@ -1231,6 +1243,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           {/* Pending State Message */}
                           {stageStatus === 'pending' && (
                             <p className="text-xs text-gray-400 mt-1">Pending</p>
+                          )}
+
+                          {/* Not Visited State Message */}
+                          {stageStatus === 'not-visited' && (
+                            <p className="text-xs text-amber-600 mt-1">Not visited yet — can be visited later</p>
                           )}
 
                           {/* Skipped State Message */}
