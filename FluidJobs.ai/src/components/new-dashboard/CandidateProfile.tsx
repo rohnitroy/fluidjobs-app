@@ -1153,11 +1153,19 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 <div className="pb-4 border-b border-slate-100">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Key Skills</p>
                   <div className="flex flex-wrap gap-2">
-                    {candidate.skills?.map(tag => (
-                      <span key={tag} className="px-2 py-1 bg-slate-50 text-slate-600 text-[10px] font-bold rounded-lg border border-slate-200">
-                        {tag}
-                      </span>
-                    ))}
+                    {(() => {
+                      const skills = (candidate.skills && candidate.skills.length > 0)
+                        ? candidate.skills
+                        : ((candidate as any).extracted_skills || []);
+                      if (!skills || skills.length === 0) {
+                        return <span className="text-xs text-slate-400 italic">No skills extracted yet</span>;
+                      }
+                      return skills.map((tag: string) => (
+                        <span key={tag} className="px-2 py-1 bg-slate-50 text-slate-600 text-[10px] font-bold rounded-lg border border-slate-200">
+                          {tag}
+                        </span>
+                      ));
+                    })()}
                   </div>
                 </div>
 
@@ -1165,11 +1173,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 <div className="pb-4">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Resume Score</p>
                   <div className="flex justify-between items-center">
-                    <span className={`text-2xl font-bold ${(candidate.resumeScore || 0) >= 80 ? 'text-green-600' :
-                      (candidate.resumeScore || 0) >= 60 ? 'text-yellow-600' :
+                    <span className={`text-2xl font-bold ${((candidate as any).resumeScore || candidate.resumeScore || 0) >= 80 ? 'text-green-600' :
+                      ((candidate as any).resumeScore || candidate.resumeScore || 0) >= 60 ? 'text-yellow-600' :
                         'text-red-600'
                       }`}>
-                      {candidate.resumeScore || 0}/100
+                      {(candidate as any).resumeScore || candidate.resumeScore || 0}/100
                     </span>
                   </div>
                 </div>

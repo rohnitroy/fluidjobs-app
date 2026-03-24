@@ -3,7 +3,72 @@ const multer = require('multer');
 const path = require('path');
 const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
+const axios = require('axios');
+const pdfParse = require('pdf-parse');
 const router = express.Router();
+
+const SARVAM_API_KEY = process.env.SARVAM_API_KEY;
+const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
+
+async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
+  try {
+    // Extract text from PDF
+    const pdfData = await pdfParse(fileBuffer);
+    const resumeText = pdfData.text || '';
+    if (!resumeText.trim()) return;
+
+    // Fetch JD
+    const jobResult = await pool.query(
+      `SELECT title, description, skills FROM jobs_enhanced WHERE id = $1`,
+      [jobId]
+    );
+    const job = jobResult.rows[0] || {};
+    const jobDescription = job.description || '';
+    const jobTitle = job.title || '';
+
+    const prompt = `You are an expert technical recruiter. Analyze the following resume and job description.
+
+RESUME:
+${resumeText.slice(0, 4000)}
+
+JOB TITLE: ${jobTitle}
+JOB DESCRIPTION:
+${jobDescription.slice(0, 2000)}
+
+Return ONLY a valid JSON object (no markdown, no explanation) in this exact format:
+{"skills":["skill1","skill2"],"score":75,"matched_skills":["skill1"],"missing_skills":["skill2"],"summary":"One sentence summary"}
+
+Rules:
+- "skills": up to 15 key technical and professional skills extracted from the resume
+- "score": 0-100 match score of resume vs job description
+- "matched_skills": skills from resume that match the JD requirements
+- "missing_skills": key JD requirements not found in resume
+- "summary": brief one-sentence assessment`;
+
+    const response = await axios.post(
+      SARVAM_API_URL,
+      { model: 'sarvam-30b', messages: [{ role: 'user', content: prompt }], temperature: 0.1, max_tokens: 1000 },
+      { headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SARVAM_API_KEY}` } }
+    );
+
+    let raw = response.data?.choices?.[0]?.message?.content || '';
+    raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
+
+    let result;
+    try { result = JSON.parse(raw); } catch {
+      const scoreMatch = raw.match(/"score"\s*:\s*(\d+)/);
+      result = { skills: [], score: scoreMatch ? parseInt(scoreMatch[1]) : 0 };
+    }
+
+    await pool.query(
+      `UPDATE job_applications SET resume_score = $1, extracted_skills = $2 WHERE application_id = $3`,
+      [result.score || 0, JSON.stringify(result.skills || []), applicationId]
+    );
+    console.log(`✅ Resume analyzed for application #${applicationId}: score=${result.score}`);
+  } catch (err) {
+    console.warn(`⚠️ Resume analysis failed for application #${applicationId}:`, err.message);
+  }
+}
 
 // ── Multer setup for public CV uploads — memory storage → MinIO ───────────────
 const { minioClient, MINIO_BUCKET } = require('../config/storage');
@@ -257,7 +322,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       }
     }
 
-    console.log(`✅ Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] → app#${appResult.rows[0].application_id}`);
+    const newApplicationId = appResult.rows[0].application_id;
+    console.log(`✅ Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] → app#${newApplicationId}`);
 
     // 6. Create the initial pipeline stage entry so the candidate appears in 'Applied' column
     const initHistory = JSON.stringify([{
@@ -274,10 +340,15 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       [parseInt(jobId), candidateId, initHistory]
     ).catch(err => console.warn('[public-apply] Pipeline stage insert skipped:', err.message));
 
+    // Background: analyze resume and score it against the JD (non-blocking)
+    if (req.file && req.file.buffer) {
+      setImmediate(() => analyzeResumeInBackground(newApplicationId, req.file.buffer, parseInt(jobId)));
+    }
+
     return res.json({
       success: true,
       message: 'Application submitted successfully! We will review your profile and get in touch.',
-      applicationId: appResult.rows[0].application_id
+      applicationId: newApplicationId
     });
 
   } catch (error) {
@@ -521,6 +592,8 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           ja.application_id,
           ja.applied_at,
           ja.resume_path,
+          ja.resume_score,
+          ja.extracted_skills,
           COALESCE(cps.current_stage, 'Applied') as current_stage,
           COALESCE(cps.stage_history, '[]'::jsonb) as stage_history,
           'active' as pipeline_status,
@@ -567,6 +640,8 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       maritalStatus: row.marital_status || '',
       resumeUrl: row.resume_path || null,
       resume_path: row.resume_path,
+      resumeScore: row.resume_score || 0,
+      skills: Array.isArray(row.extracted_skills) ? row.extracted_skills : (row.extracted_skills ? row.extracted_skills : []),
       hiringManagerId: '',
       hiringManager: 'Not Assigned',
       jobTitle: '',

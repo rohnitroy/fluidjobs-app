@@ -182,6 +182,8 @@ async function initDb() {
     await pool.query(`ALTER TABLE job_applications ALTER COLUMN user_id TYPE VARCHAR(50) USING COALESCE(user_id::VARCHAR, '')`).catch(() => {});
     await pool.query(`ALTER TABLE job_applications ALTER COLUMN candidate_id TYPE VARCHAR(50) USING COALESCE(candidate_id::VARCHAR, '')`).catch(() => {});
     await pool.query(`ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS resume_path VARCHAR(500)`).catch(() => {});
+    await pool.query(`ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS resume_score INTEGER`).catch(() => {});
+    await pool.query(`ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS extracted_skills JSONB`).catch(() => {});
     await pool.query(`
       CREATE TABLE IF NOT EXISTS candidate_edit_history (
         id            SERIAL PRIMARY KEY,
