@@ -201,6 +201,13 @@ async function initDb() {
     `).catch(() => {});
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_ceh_candidate_id ON candidate_edit_history(candidate_id)`).catch(() => {});
     await pool.query(`ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS source VARCHAR(100) DEFAULT 'Database'`).catch(() => {});
+    // Backfill source for candidates with no job applications (they were bulk-imported or manually added)
+    await pool.query(`
+      UPDATE public.candidates
+      SET source = 'Bulk Import'
+      WHERE (source IS NULL OR source = 'Database')
+        AND candidate_id NOT IN (SELECT DISTINCT candidate_id FROM job_applications WHERE candidate_id IS NOT NULL)
+    `).catch(() => {});
     console.log('✅ Schema fixes applied');
 
     try {

@@ -26,6 +26,16 @@ async function ensureColumns() {
   for (const sql of alters) {
     try { await pool.query(sql); } catch (e) { /* ignore — column already exists */ }
   }
+  // Backfill: candidates with no job applications are bulk-imported (or manually added)
+  // Mark them as 'Bulk Import' so the source filter works correctly
+  try {
+    await pool.query(`
+      UPDATE public.candidates
+      SET source = 'Bulk Import'
+      WHERE (source IS NULL OR source = 'Database')
+        AND candidate_id NOT IN (SELECT DISTINCT candidate_id FROM job_applications WHERE candidate_id IS NOT NULL)
+    `);
+  } catch (e) { /* non-fatal */ }
 }
 
 // ── Comprehensive field mapping ───────────────────────────────────────────────

@@ -443,7 +443,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
           SELECT DISTINCT ON (c.candidate_id)
             c.candidate_id as id,
             ja.job_id,
-            COALESCE(cps.current_stage, ja.status, 'Bulk Import') as stage,
+            COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
             COALESCE(ja.applied_at, c.created_at) as date,
             COALESCE(c.source, 'Database') as source,
             c.candidate_id as candidate_id,
