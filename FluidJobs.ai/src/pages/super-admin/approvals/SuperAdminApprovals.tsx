@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { DateFilterDropdown } from '../../../components/DateFilterDropdown';
-import { Check, X, Eye, MapPin, Briefcase, DollarSign, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown } from 'lucide-react';
+import { Check, X, Eye, MapPin, Briefcase, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown, IndianRupee } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 
@@ -698,7 +698,7 @@ const SuperAdminApprovals: React.FC = () => {
                                                             <span className="truncate">{item.job_type || 'N/A'}</span>
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
-                                                            <DollarSign className="w-4 h-4 mr-2 text-gray-400" />
+                                                            <IndianRupee className="w-4 h-4 mr-2 text-gray-400" />
                                                             <span className="truncate">{formatSalary(item.salary_range)}</span>
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
@@ -887,7 +887,7 @@ const SuperAdminApprovals: React.FC = () => {
                                                             <span className="truncate">{item.job_type || 'N/A'}</span>
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
-                                                            <DollarSign className="w-4 h-4 mr-2 text-gray-400" />
+                                                            <IndianRupee className="w-4 h-4 mr-2 text-gray-400" />
                                                             <span className="truncate">{formatSalary(item.salary_range)}</span>
                                                         </div>
                                                         <div className="flex items-center text-gray-600">

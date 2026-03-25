@@ -111,7 +111,7 @@ const AdminCreateUser: React.FC = () => {
         setCreatingUser(true);
         try {
             const token = sessionStorage.getItem('fluidjobs_token');
-            const response = await axios.post('http://localhost:8000/api/admin/users', {
+            const response = await axios.post(`${API_BASE}/api/admin/users`, {
                 name: newUser.name,
                 email: newUser.email,
                 phone: newUser.phone,

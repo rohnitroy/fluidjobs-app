@@ -161,10 +161,12 @@ const AdminDashboard: React.FC = () => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
       if (!token) return;
-      const response = await axios.get<any>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/job-edit-requests/pending-count`, {
+      // Use superadmin edit-requests endpoint — count pending items
+      const response = await axios.get<any>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/superadmin/edit-requests?status=pending`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setPendingApprovalsCount(response.data?.count || 0);
+      const items = Array.isArray(response.data) ? response.data : [];
+      setPendingApprovalsCount(items.length);
     } catch {
       setPendingApprovalsCount(0);
     }
@@ -241,7 +243,7 @@ const AdminDashboard: React.FC = () => {
 
           <nav className="flex-1 px-4 overflow-hidden mt-4">
             {/* New Button with Dropdown - Only show if user has any create permissions */}
-            {(canCreateJobs || canSendInvites || canBulkImport) && (
+            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers) && (
               <div className="relative mb-3 new-dropdown-container">
                 <button
                   onClick={() => setIsNewDropdownOpen(!isNewDropdownOpen)}
@@ -280,6 +282,18 @@ const AdminDashboard: React.FC = () => {
                           <span className="text-sm font-medium">Create Candidate</span>
                         </button>
                       )}
+                      {canManageUsers && (
+                        <button
+                          onClick={() => {
+                            navigate('settings/user-management');
+                            setIsNewDropdownOpen(false);
+                          }}
+                          className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
+                        >
+                          <Users size={18} />
+                          <span className="text-sm font-medium">Create User</span>
+                        </button>
+                      )}
                     </nav>
                   </div>
                   </>
@@ -288,7 +302,7 @@ const AdminDashboard: React.FC = () => {
             )}
 
             {/* Separator line - Only show if Create button is visible */}
-            {(canCreateJobs || canSendInvites || canBulkImport) && (
+            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers) && (
               <div className="-mx-4 mb-3" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}></div>
             )}
 

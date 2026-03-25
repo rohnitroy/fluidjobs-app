@@ -214,7 +214,8 @@ export class CandidateService {
               current_company: app.current_company,
               notice_period: app.notice_period,
               expected_ctc: app.expected_ctc,
-              current_ctc: app.current_ctc
+              current_ctc: app.current_ctc,
+              resume_link: app.resume_path || null,
             }),
             id: app.candidate_id || app.id.toString(),
             name: app.name,
@@ -226,6 +227,7 @@ export class CandidateService {
             currentStage: currentStage,
             appliedDate: new Date(app.date || Date.now()).toISOString(),
             lastUpdateDate: new Date(app.date || Date.now()).toISOString(),
+            resumeUrl: app.resume_path || null,
             permissions: { canCreate: true, canBulkEdit: true }
           };
         });

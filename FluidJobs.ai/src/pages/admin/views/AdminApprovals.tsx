@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { DateFilterDropdown } from '../../../components/DateFilterDropdown';
-import { Check, X, Eye, MapPin, Briefcase, DollarSign, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown } from 'lucide-react';
+import { Check, X, Eye, MapPin, Briefcase, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown, IndianRupee } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -466,7 +466,7 @@ const AdminApprovals: React.FC = () => {
                                             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-600 mb-3">
                                                 {item.job_type && <span className="flex items-center gap-1.5"><Briefcase className="w-3.5 h-3.5 text-gray-400" />{item.job_type}</span>}
                                                 {(item.locations || item.location) && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-gray-400" />{Array.isArray(item.locations) ? item.locations.join(', ') : (item.locations || item.location)}</span>}
-                                                {item.salary_range && <span className="flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5 text-gray-400" />{formatSalary(item.salary_range)}</span>}
+                                                {item.salary_range && <span className="flex items-center gap-1.5"><IndianRupee className="w-3.5 h-3.5 text-gray-400" />{formatSalary(item.salary_range)}</span>}
                                                 {item.job_domain && <span className="flex items-center gap-1.5"><Building className="w-3.5 h-3.5 text-gray-400" />{item.job_domain}</span>}
                                             </div>
                                         )}

@@ -211,13 +211,16 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         }));
         setAvailableJobs(mapped);
         // Published jobs for "Add to Job" modal — filter by status
-        setPublishedJobs(res.data.jobs
+        const publishedOnly = res.data.jobs
           .filter((j: any) => ['published', 'active'].includes((j.status || '').toLowerCase()))
           .map((j: any) => ({
             job_id: j.job_id || j.id,
             job_title: j.job_title || j.title,
             locations: Array.isArray(j.locations) ? j.locations.join(', ') : (j.locations || j.location || '')
-          })));
+          }));
+        setPublishedJobs(publishedOnly);
+        // Job filter dropdown also only shows published jobs
+        setAvailableJobs(publishedOnly);
       }
     } catch (err) {
       // silently fail — filter just won't show job options
@@ -462,7 +465,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         return exp >= min && exp <= (max || 100);
       })();
 
-      const matchesLocation = !activeFilters.location || (c.location || c.currentCompany || '').toLowerCase().includes(activeFilters.location.toLowerCase());
+      const matchesLocation = !activeFilters.location || (c.location || '').toLowerCase().includes(activeFilters.location.toLowerCase());
 
       let matchesDate = true;
       if (activeFilters.fromDate) {

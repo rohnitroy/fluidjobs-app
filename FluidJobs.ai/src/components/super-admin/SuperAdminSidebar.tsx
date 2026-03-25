@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus,
-    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp, Bot
+    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp, Bot, CheckCircle, BarChart3
 } from 'lucide-react';
 
 interface SuperAdminSidebarProps {
@@ -144,7 +144,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     className={navItemClassJustified('/superadmin-dashboard/approvals')}
                 >
                     <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                        <Check size={20} className="flex-shrink-0" />
+                        <CheckCircle size={20} className="flex-shrink-0" />
                         {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Approvals</span>}
                     </div>
                     {isExpanded && stats.pendingApprovals > 0 && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{stats.pendingApprovals}</span>}
@@ -192,7 +192,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     onClick={() => navigate('/superadmin-dashboard/recruiters')}
                     className={navItemClass('/superadmin-dashboard/recruiters')}
                 >
-                    <TrendingUp size={20} className="flex-shrink-0" />
+                    <BarChart3 size={20} className="flex-shrink-0" />
                     {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
                 </button>
             </nav>

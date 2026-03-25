@@ -3,6 +3,8 @@ import { Search, Plus, Edit, Trash2, Shield, User, Check, X, Settings } from 'lu
 import SuccessModal from '../SuccessModal';
 import ErrorModal from '../ErrorModal';
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 interface User {
   id: number;
   name: string;
@@ -71,7 +73,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     try {
       setLoading(true);
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch('http://localhost:8000/api/admin/users', {
+      const response = await fetch('${API_BASE}/api/admin/users', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -102,7 +104,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     setCheckingEmail(true);
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      const endpoint = isCompanyDashboard ? 'http://localhost:8000/api/admin/users/check-email' : 'http://localhost:8000/api/auth/check-username';
+      const endpoint = isCompanyDashboard ? '${API_BASE}/api/admin/users/check-email' : '${API_BASE}/api/auth/check-username';
       
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -132,7 +134,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       console.log('Fetching available roles with token:', token ? 'Present' : 'Missing');
       
       // Use different endpoint based on dashboard type
-      const endpoint = isCompanyDashboard ? 'http://localhost:8000/api/auth/available-roles' : 'http://localhost:8000/api/admin/available-roles';
+      const endpoint = isCompanyDashboard ? `${API_BASE}/api/auth/available-roles' : `${API_BASE}/api/admin/available-roles';
       
       const response = await fetch(endpoint, {
         headers: {
@@ -184,7 +186,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       console.log('Fetching role permissions for:', role);
       
       // Use different endpoint based on dashboard type
-      const endpoint = isCompanyDashboard ? `http://localhost:8000/api/auth/roles/${role}/permissions` : `http://localhost:8000/api/admin/roles/${role}/permissions`;
+      const endpoint = isCompanyDashboard ? `${API_BASE}/api/auth/roles/${role}/permissions` : `${API_BASE}/api/admin/roles/${role}/permissions`;
       
       const response = await fetch(endpoint, {
         headers: {
@@ -249,7 +251,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
   const fetchUserPermissions = async (userId: number) => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch(`http://localhost:8000/api/admin/users/${userId}/permissions`, {
+      const response = await fetch(`${API_BASE}/api/admin/users/${userId}/permissions`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -270,7 +272,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       const token = sessionStorage.getItem('fluidjobs_token');
       
       // Use different endpoint based on dashboard type
-      const endpoint = isCompanyDashboard ? 'http://localhost:8000/api/auth/users' : 'http://localhost:8000/api/admin/users';
+      const endpoint = isCompanyDashboard ? '${API_BASE}/api/auth/users' : '${API_BASE}/api/admin/users';
       
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -308,7 +310,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
   const handleUpdateUser = async () => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch(`http://localhost:8000/api/admin/users/${selectedUser?.id}`, {
+      const response = await fetch(`${API_BASE}/api/admin/users/${selectedUser?.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -360,7 +362,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch(`http://localhost:8000/api/admin/users/${selectedUser.id}`, {
+      const response = await fetch(`${API_BASE}/api/admin/users/${selectedUser.id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -428,7 +430,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       }));
 
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch(`http://localhost:8000/api/admin/users/${selectedUser?.id}/permissions`, {
+      const response = await fetch(`${API_BASE}/api/admin/users/${selectedUser?.id}/permissions`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,

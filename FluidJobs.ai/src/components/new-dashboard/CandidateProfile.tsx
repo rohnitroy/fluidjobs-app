@@ -1184,12 +1184,20 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 <div className="space-y-2 mt-6">
                   <button
                     onClick={async () => {
-                      try {
-                        const rawUrl = candidate.resumeUrl!.startsWith('http') ? candidate.resumeUrl! : `${BACKEND_URL}${candidate.resumeUrl}`;
-                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(rawUrl)}`);
-                        const data = await res.json();
-                        window.open(data.url || rawUrl, '_blank');
-                      } catch { window.open(candidate.resumeUrl!, '_blank'); }
+                      const rawUrl = candidate.resumeUrl!.startsWith('http')
+                        ? candidate.resumeUrl!
+                        : `${BACKEND_URL}${candidate.resumeUrl}`;
+                      // For MinIO/internal URLs try presigned; for external links open directly
+                      const isInternal = rawUrl.includes(BACKEND_URL) || rawUrl.includes('s3.fluidjobs') || rawUrl.includes('minio');
+                      if (isInternal) {
+                        try {
+                          const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(rawUrl)}`);
+                          const data = await res.json();
+                          window.open(data.url || rawUrl, '_blank');
+                          return;
+                        } catch { /* fall through */ }
+                      }
+                      window.open(rawUrl, '_blank');
                     }}
                     className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
                   >
@@ -1197,16 +1205,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   </button>
                   <button
                     onClick={async () => {
-                      try {
-                        const rawUrl = candidate.resumeUrl!.startsWith('http') ? candidate.resumeUrl! : `${BACKEND_URL}${candidate.resumeUrl}`;
-                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(rawUrl)}`);
-                        const data = await res.json();
-                        const link = document.createElement('a');
-                        link.href = data.url || rawUrl;
-                        link.download = '';
-                        link.target = '_blank';
-                        link.click();
-                      } catch { window.open(candidate.resumeUrl!, '_blank'); }
+                      const rawUrl = candidate.resumeUrl!.startsWith('http')
+                        ? candidate.resumeUrl!
+                        : `${BACKEND_URL}${candidate.resumeUrl}`;
+                      const isInternal = rawUrl.includes(BACKEND_URL) || rawUrl.includes('s3.fluidjobs') || rawUrl.includes('minio');
+                      let finalUrl = rawUrl;
+                      if (isInternal) {
+                        try {
+                          const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(rawUrl)}`);
+                          const data = await res.json();
+                          finalUrl = data.url || rawUrl;
+                        } catch { /* use rawUrl */ }
+                      }
+                      const link = document.createElement('a');
+                      link.href = finalUrl;
+                      link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
+                      link.target = '_blank';
+                      link.click();
                     }}
                     className="w-full py-3 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
                   >

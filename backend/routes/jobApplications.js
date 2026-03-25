@@ -458,7 +458,8 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.current_company,
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
-            c.current_ctc::text as current_ctc
+            c.current_ctc::text as current_ctc,
+            COALESCE(ja.resume_path, c.resume_link) as resume_path
           FROM candidates c
           LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
@@ -520,7 +521,8 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.current_company,
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
-            c.current_ctc::text as current_ctc
+            c.current_ctc::text as current_ctc,
+            COALESCE(ja.resume_path, c.resume_link) as resume_path
           FROM candidates c
           LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
