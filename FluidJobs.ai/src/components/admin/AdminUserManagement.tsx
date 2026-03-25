@@ -73,7 +73,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     try {
       setLoading(true);
       const token = sessionStorage.getItem('fluidjobs_token');
-      const response = await fetch('${API_BASE}/api/admin/users', {
+      const response = await fetch(`${API_BASE}/api/admin/users`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -104,7 +104,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     setCheckingEmail(true);
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
-      const endpoint = isCompanyDashboard ? '${API_BASE}/api/admin/users/check-email' : '${API_BASE}/api/auth/check-username';
+      const endpoint = isCompanyDashboard ? `${API_BASE}/api/admin/users/check-email` : `${API_BASE}/api/auth/check-username`;
       
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -134,7 +134,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       console.log('Fetching available roles with token:', token ? 'Present' : 'Missing');
       
       // Use different endpoint based on dashboard type
-      const endpoint = isCompanyDashboard ? `${API_BASE}/api/auth/available-roles' : `${API_BASE}/api/admin/available-roles';
+      const endpoint = isCompanyDashboard ? `${API_BASE}/api/auth/available-roles` : `${API_BASE}/api/admin/available-roles`;
       
       const response = await fetch(endpoint, {
         headers: {
@@ -272,7 +272,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       const token = sessionStorage.getItem('fluidjobs_token');
       
       // Use different endpoint based on dashboard type
-      const endpoint = isCompanyDashboard ? '${API_BASE}/api/auth/users' : '${API_BASE}/api/admin/users';
+      const endpoint = isCompanyDashboard ? `${API_BASE}/api/auth/users` : `${API_BASE}/api/admin/users`;
       
       const response = await fetch(endpoint, {
         method: 'POST',
