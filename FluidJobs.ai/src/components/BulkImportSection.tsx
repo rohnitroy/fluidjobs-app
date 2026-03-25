@@ -10,16 +10,43 @@ const getToken = () =>
 
 interface PreviewRow { [key: string]: string }
 
+// All importable candidate fields (excludes auto-generated: candidate_id, resume_score, source, created_at)
 const TEMPLATE_HEADERS = [
-  'full_name', 'email', 'phone_number', 'gender', 'marital_status',
-  'current_company', 'previous_company', 'notice_period', 'current_ctc',
-  'expected_ctc', 'location', 'currently_employed', 'experience_years',
-  'job_title', 'skills', 'linkedin_url',
+  'full_name',
+  'email',
+  'phone_number',
+  'gender',
+  'marital_status',
+  'current_company',
+  'previous_company',
+  'currently_employed',
+  'notice_period',
+  'current_ctc',
+  'expected_ctc',
+  'location',
+  'experience_years',
+  'job_title',
+  'last_working_day',
+  'joining_date',
+  'mode_of_job',
+  'skills',
+  'linkedin_url',
+  'resume_link',
 ];
 
 const SAMPLE_ROWS = [
-  ['John Doe', 'john.doe@email.com', '+91 9876543210', 'Male', 'Single', 'Tech Corp', 'Old Corp', '30 Days', '800000', '1200000', 'Mumbai', 'Yes', '3.5', 'Software Engineer', 'React,Node.js', 'https://linkedin.com/in/johndoe'],
-  ['Jane Smith', 'jane.smith@email.com', '+91 9876543211', 'Female', 'Married', 'Software Inc', 'Prev Inc', '60 Days', '1200000', '1500000', 'Delhi', 'Yes', '5.2', 'Senior Developer', 'Python,Django', ''],
+  [
+    'John Doe', 'john.doe@email.com', '+91 9876543210', 'Male', 'Single',
+    'Tech Corp', 'Old Corp', 'Yes', '30 Days', '800000', '1200000',
+    'Mumbai', '3.5', 'Software Engineer', '', '2024-03-01',
+    'Hybrid', 'React,Node.js,TypeScript', 'https://linkedin.com/in/johndoe', '',
+  ],
+  [
+    'Jane Smith', 'jane.smith@email.com', '+91 9876543211', 'Female', 'Married',
+    '', 'EPAM Systems', 'No', '', '1200000', '1500000',
+    'Delhi', '5.2', 'Senior Developer', '2024-02-28', '2024-04-01',
+    'Remote', 'Python,Django,AWS', '', '',
+  ],
 ];
 
 const BulkImportSection: React.FC = () => {
@@ -242,7 +269,7 @@ const BulkImportSection: React.FC = () => {
         {/* Field info */}
         <div className="mt-3 bg-gray-50 rounded-lg p-3 text-xs text-gray-600">
           <span className="font-medium text-gray-700">Required:</span> full_name, email &nbsp;·&nbsp;
-          <span className="font-medium text-gray-700">Optional:</span> phone_number, gender, current_company, notice_period, current_ctc, expected_ctc, location, experience_years, job_title, skills, and more
+          <span className="font-medium text-gray-700">All other fields are optional</span> — phone_number, gender, marital_status, current_company, previous_company, currently_employed, notice_period, current_ctc, expected_ctc, location, experience_years, job_title, last_working_day, joining_date, mode_of_job, skills, linkedin_url, resume_link. Unmapped fields stay empty and can be filled later via candidate edit.
         </div>
 
         {/* Status */}
