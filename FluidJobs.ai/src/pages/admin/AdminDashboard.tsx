@@ -64,14 +64,16 @@ const AdminDashboard: React.FC = () => {
   const dashboardBasePath = getDashboardBasePath();
   
   // Permission-based access control (checks actual user permissions from database)
-  const canCreateJobs = userPermissions.includes('create_job');
-  const canManageUsers = userPermissions.includes('create_users');
-  const canViewPermissions = userPermissions.includes('manage_permissions') || userPermissions.includes('view_users');
-  const canViewAccounts = userPermissions.includes('view_accounts');
-  const canManageCandidates = userPermissions.includes('create_candidates') || userPermissions.includes('edit_candidates');
-  const canViewJobs = userPermissions.includes('view_jobs');
-  const canSendInvites = userPermissions.includes('send_invites');
-  const canBulkImport = userPermissions.includes('bulk_import');
+  // Admin role gets full access by default — permissions are additive for lower roles
+  const isAdminRole = normalizedRole === 'Admin';
+  const canCreateJobs = isAdminRole || userPermissions.includes('create_job') || ['Recruiter', 'Sales'].includes(normalizedRole);
+  const canManageUsers = isAdminRole || userPermissions.includes('create_users');
+  const canViewPermissions = isAdminRole || userPermissions.includes('manage_permissions') || userPermissions.includes('view_users');
+  const canViewAccounts = isAdminRole || userPermissions.includes('view_accounts');
+  const canManageCandidates = isAdminRole || userPermissions.includes('create_candidates') || userPermissions.includes('edit_candidates') || userPermissions.includes('view_candidates') || userPermissions.includes('manage_candidates') || ['Recruiter', 'HR'].includes(normalizedRole);
+  const canViewJobs = isAdminRole || userPermissions.includes('view_jobs') || ['Recruiter', 'Sales', 'HR', 'Interviewer'].includes(normalizedRole);
+  const canSendInvites = isAdminRole || userPermissions.includes('send_invites') || ['Recruiter', 'HR'].includes(normalizedRole);
+  const canBulkImport = isAdminRole || userPermissions.includes('bulk_import') || ['Recruiter', 'HR'].includes(normalizedRole);
 
   const handleStatsUpdate = (updatedStats: any) => {
     setStats(updatedStats);

@@ -90,7 +90,12 @@ const AdminJobs: React.FC = () => {
                 urlStatus = 'all-jobs';
         }
 
-        navigate(urlStatus);
+        // Use absolute path to avoid double-nesting (e.g. /jobs/published/pending)
+        // Derive base dashboard path from current location
+        const pathParts = window.location.pathname.split('/');
+        const dashboardIdx = pathParts.findIndex(p => p.endsWith('-dashboard'));
+        const basePath = dashboardIdx >= 0 ? pathParts.slice(0, dashboardIdx + 1).join('/') : '';
+        navigate(`${basePath}/jobs/${urlStatus}`);
     };
 
     return (

@@ -226,10 +226,11 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-// Get Pending Approvals (Jobs + Candidate Restrictions)
+// Get Pending Approvals (Jobs + Candidate Restrictions + Job Edits)
 router.get('/pending-approvals', async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
+    const userRole = req.user.role;
 
     let dateFilter = '';
     let params = ['pending'];
@@ -239,15 +240,23 @@ router.get('/pending-approvals', async (req, res) => {
       params.push(startDate, endDate);
     }
 
-    // Get pending job approvals
-    const jobsResult = await pool.query(
-      `SELECT j.*, u.name as created_by_name, 'job' as approval_type
-       FROM jobs_enhanced j 
-       LEFT JOIN users u ON j.created_by_user_id = u.id 
-       WHERE j.status = $1 ${dateFilter}
-       ORDER BY j.created_at DESC`,
-      params
-    );
+    // Get pending job approvals based on role hierarchy
+    let jobQuery = `
+      SELECT j.*, u.name as created_by_name, u.role as created_by_role, 'job' as approval_type
+      FROM jobs_enhanced j 
+      LEFT JOIN users u ON j.created_by_user_id = u.id 
+      WHERE j.status = $1 ${dateFilter}
+    `;
+
+    // Admin can only see jobs from lower roles (Recruiter, Sales, HR, Interviewer)
+    // SuperAdmin sees ALL pending jobs including Admin's
+    if (userRole === 'Admin') {
+      jobQuery += ` AND u.role IN ('Recruiter', 'Sales', 'HR', 'Interviewer')`;
+    }
+
+    jobQuery += ` ORDER BY j.created_at DESC`;
+
+    const jobsResult = await pool.query(jobQuery, params);
 
     // Reset params for candidate restrictions
     params = ['pending'];
@@ -259,16 +268,49 @@ router.get('/pending-approvals', async (req, res) => {
     }
 
     // Get pending candidate restriction approvals
-    const candidateResult = await pool.query(
-      `SELECT *, 'candidate_restriction' as approval_type
-       FROM candidate_restriction_approvals 
-       WHERE status = $1 ${dateFilter}
-       ORDER BY created_at DESC`,
-      params
-    );
+    // Admin can see restrictions from lower roles, SuperAdmin sees all
+    let restrictionQuery = `
+      SELECT *, 'candidate_restriction' as approval_type
+      FROM candidate_restriction_approvals 
+      WHERE status = $1 ${dateFilter}
+    `;
+
+    if (userRole === 'Admin') {
+      restrictionQuery += ` AND requested_by_role IN ('Recruiter', 'Sales', 'HR', 'Interviewer')`;
+    }
+
+    restrictionQuery += ` ORDER BY created_at DESC`;
+
+    const candidateResult = await pool.query(restrictionQuery, params);
+
+    // Get pending job edit requests
+    params = ['pending'];
+    if (startDate && endDate) {
+      dateFilter = 'AND jer.created_at >= $2 AND jer.created_at <= $3';
+      params.push(startDate, endDate);
+    } else {
+      dateFilter = '';
+    }
+
+    let editQuery = `
+      SELECT jer.*, j.title as job_title, u.name as created_by_name, u.role as created_by_role,
+             'job_edit' as approval_type
+      FROM job_edit_requests jer
+      JOIN jobs_enhanced j ON jer.job_id = j.id
+      LEFT JOIN users u ON jer.requested_by = u.id
+      WHERE jer.status = $1 ${dateFilter}
+    `;
+
+    if (userRole === 'Admin') {
+      editQuery += ` AND u.role IN ('Recruiter', 'Sales', 'HR', 'Interviewer')`;
+    }
+
+    editQuery += ` ORDER BY jer.created_at DESC`;
+
+    const editResult = await pool.query(editQuery, params);
 
     // Combine and sort by created_at
-    const combined = [...jobsResult.rows, ...candidateResult.rows]
+    const combined = [...jobsResult.rows, ...candidateResult.rows, ...editResult.rows]
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     res.json(combined);
@@ -380,12 +422,51 @@ router.get('/rejected-jobs', async (req, res) => {
 // Approve Job
 router.post('/approve-job/:id', async (req, res) => {
   try {
-    // Approver is already resolved from JWT by authenticateToken middleware
     const approverId = req.user.id || req.user.adminId;
     const approverName = req.user.name || 'SuperAdmin';
-    const jobResult = await pool.query('SELECT title FROM jobs_enhanced WHERE id = $1', [req.params.id]);
-    await pool.query('UPDATE jobs_enhanced SET status = $1, approved_at = NOW(), is_republish = false WHERE id = $2', ['Published', req.params.id]);
-    await logAudit(approverId, approverName, 'JOB_APPROVED', `Approved job: ${jobResult.rows[0]?.title}`, 'job', req.params.id, req);
+    const approverRole = req.user.role;
+
+    // Get job details including creator role
+    const jobResult = await pool.query(
+      `SELECT j.title, j.created_by_user_id, u.role as creator_role 
+       FROM jobs_enhanced j 
+       LEFT JOIN users u ON j.created_by_user_id = u.id 
+       WHERE j.id = $1`,
+      [req.params.id]
+    );
+
+    if (jobResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
+
+    const job = jobResult.rows[0];
+
+    // Check approval permissions based on hierarchy
+    if (approverRole === 'Admin') {
+      // Admin can only approve jobs from lower roles (Recruiter, Sales, HR, Interviewer)
+      if (!['Recruiter', 'Sales', 'HR', 'Interviewer'].includes(job.creator_role)) {
+        return res.status(403).json({ 
+          error: 'Admin can only approve jobs from Recruiter, Sales, HR, or Interviewer roles' 
+        });
+      }
+    }
+    // SuperAdmin can approve any job (no restriction)
+
+    await pool.query(
+      'UPDATE jobs_enhanced SET status = $1, approved_at = NOW(), is_republish = false WHERE id = $2', 
+      ['Published', req.params.id]
+    );
+
+    await logAudit(
+      approverId, 
+      approverName, 
+      'JOB_APPROVED', 
+      `Approved job: ${job.title}`, 
+      'job', 
+      req.params.id, 
+      req
+    );
+
     res.json({ message: 'Job approved' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -398,12 +479,49 @@ router.post('/reject-job/:id', async (req, res) => {
     const { reason } = req.body;
     const approverId = req.user.id || req.user.adminId;
     const approverName = req.user.name || 'SuperAdmin';
-    const jobResult = await pool.query('SELECT title FROM jobs_enhanced WHERE id = $1', [req.params.id]);
+    const approverRole = req.user.role;
+
+    // Get job details including creator role
+    const jobResult = await pool.query(
+      `SELECT j.title, j.created_by_user_id, u.role as creator_role 
+       FROM jobs_enhanced j 
+       LEFT JOIN users u ON j.created_by_user_id = u.id 
+       WHERE j.id = $1`,
+      [req.params.id]
+    );
+
+    if (jobResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
+
+    const job = jobResult.rows[0];
+
+    // Check rejection permissions based on hierarchy
+    if (approverRole === 'Admin') {
+      // Admin can only reject jobs from lower roles (Recruiter, Sales, HR, Interviewer)
+      if (!['Recruiter', 'Sales', 'HR', 'Interviewer'].includes(job.creator_role)) {
+        return res.status(403).json({ 
+          error: 'Admin can only reject jobs from Recruiter, Sales, HR, or Interviewer roles' 
+        });
+      }
+    }
+    // SuperAdmin can reject any job (no restriction)
+
     await pool.query(
       'UPDATE jobs_enhanced SET status = $1, approved_at = NOW(), rejection_reason = $2 WHERE id = $3',
       ['rejected', reason || null, req.params.id]
     );
-    await logAudit(approverId, approverName, 'JOB_REJECTED', `Rejected job: ${jobResult.rows[0]?.title}${reason ? ` - Reason: ${reason}` : ''}`, 'job', req.params.id, req);
+
+    await logAudit(
+      approverId, 
+      approverName, 
+      'JOB_REJECTED', 
+      `Rejected job: ${job.title}${reason ? ` - Reason: ${reason}` : ''}`, 
+      'job', 
+      req.params.id, 
+      req
+    );
+
     res.json({ message: 'Job rejected' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -511,18 +629,29 @@ router.post('/approve-candidate-restriction/:id', async (req, res) => {
     const approval = approvalResult.rows[0];
 
     // Approver resolved from JWT by authenticateToken middleware
-    const superAdmin = {
+    const approver = {
       id: req.user.id || req.user.adminId,
       name: req.user.name || 'SuperAdmin',
       role: req.user.role || 'SuperAdmin'
     };
+
+    // Check approval permissions based on hierarchy
+    if (approver.role === 'Admin') {
+      // Admin can only approve restrictions from lower roles (Recruiter, Sales, HR, Interviewer)
+      if (!['Recruiter', 'Sales', 'HR', 'Interviewer'].includes(approval.requested_by_role)) {
+        return res.status(403).json({ 
+          error: 'Admin can only approve candidate restrictions from Recruiter, Sales, HR, or Interviewer roles' 
+        });
+      }
+    }
+    // SuperAdmin can approve any restriction (no restriction)
 
     // Update approval status with actual approver info
     await pool.query(
       `UPDATE candidate_restriction_approvals 
        SET status = 'approved', approved_by_user_id = $1, approved_by_name = $2, approved_by_role = $3, approved_at = NOW() 
        WHERE id = $4`,
-      [superAdmin.id, superAdmin.name, superAdmin.role, id]
+      [approver.id, approver.name, approver.role, id]
     );
 
     // Actually restrict the candidate
@@ -532,7 +661,7 @@ router.post('/approve-candidate-restriction/:id', async (req, res) => {
       [approval.candidate_id, approval.requested_by_user_id, approval.restriction_reason]
     );
 
-    await logAudit(superAdmin.id, superAdmin.name, 'CANDIDATE_RESTRICTION_APPROVED',
+    await logAudit(approver.id, approver.name, 'CANDIDATE_RESTRICTION_APPROVED',
       `Approved restriction for candidate: ${approval.candidate_name}`, 'candidate', approval.candidate_id, req);
 
     res.json({ message: 'Candidate restriction approved' });
@@ -561,11 +690,22 @@ router.post('/reject-candidate-restriction/:id', async (req, res) => {
     const approval = approvalResult.rows[0];
 
     // Approver resolved from JWT by authenticateToken middleware
-    const superAdmin = {
+    const approver = {
       id: req.user.id || req.user.adminId,
       name: req.user.name || 'SuperAdmin',
       role: req.user.role || 'SuperAdmin'
     };
+
+    // Check rejection permissions based on hierarchy
+    if (approver.role === 'Admin') {
+      // Admin can only reject restrictions from lower roles (Recruiter, Sales, HR, Interviewer)
+      if (!['Recruiter', 'Sales', 'HR', 'Interviewer'].includes(approval.requested_by_role)) {
+        return res.status(403).json({ 
+          error: 'Admin can only reject candidate restrictions from Recruiter, Sales, HR, or Interviewer roles' 
+        });
+      }
+    }
+    // SuperAdmin can reject any restriction (no restriction)
 
     // Update approval status with actual approver info
     await pool.query(
@@ -573,10 +713,10 @@ router.post('/reject-candidate-restriction/:id', async (req, res) => {
        SET status = 'rejected', approved_by_user_id = $1, approved_by_name = $2, approved_by_role = $3,
            approved_at = NOW(), rejection_reason = $4 
        WHERE id = $5`,
-      [superAdmin.id, superAdmin.name, superAdmin.role, reason || null, id]
+      [approver.id, approver.name, approver.role, reason || null, id]
     );
 
-    await logAudit(superAdmin.id, superAdmin.name, 'CANDIDATE_RESTRICTION_REJECTED',
+    await logAudit(approver.id, approver.name, 'CANDIDATE_RESTRICTION_REJECTED',
       `Rejected restriction for candidate: ${approval.candidate_name}${reason ? ` - Reason: ${reason}` : ''}`, 'candidate', approval.candidate_id, req);
 
     res.json({ message: 'Candidate restriction rejected' });
@@ -997,10 +1137,15 @@ router.delete('/users/:id', async (req, res) => {
   }
 });
 
-// Create New Account
+// Create New Account - SUPERADMIN ONLY
 router.post('/accounts', async (req, res) => {
   const client = await pool.connect();
   try {
+    // Restrict to SuperAdmin only
+    if (req.user.role !== 'SuperAdmin') {
+      return res.status(403).json({ error: 'Only SuperAdmin can create accounts' });
+    }
+
     const { name, status, locations, assignedUsers } = req.body;
 
     console.log('Create Account Request:', { name, status, locations, assignedUsers });

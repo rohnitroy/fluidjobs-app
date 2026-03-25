@@ -25,8 +25,8 @@ router.post('/restrict', async (req, res) => {
         `INSERT INTO candidate_restriction_approvals (
           candidate_id, candidate_name, requested_by_user_id, 
           requested_by_name, requested_by_role, restriction_reason,
-          status, approved_by_user_id, approved_by_name, approved_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, 'approved', $3, $4, NOW())`,
+          status, approved_by_user_id, approved_by_name, approved_by_role, approved_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, 'approved', $3, $4, $5, NOW())`,
         [candidateId, candidateName, userId, userName, userRole, reason]
       );
 
@@ -37,7 +37,9 @@ router.post('/restrict', async (req, res) => {
       });
     }
 
-    // For Admin users, create approval request
+    // For Admin and lower roles, create approval request
+    // Admin requests go to SuperAdmin
+    // Lower roles (Recruiter, Sales, HR, Interviewer) go to both Admin and SuperAdmin
     const result = await pool.query(
       `INSERT INTO candidate_restriction_approvals (
         candidate_id, candidate_name, requested_by_user_id, 
@@ -46,10 +48,14 @@ router.post('/restrict', async (req, res) => {
       [candidateId, candidateName, userId, userName, userRole, reason]
     );
 
+    const approvalMessage = userRole === 'Admin' 
+      ? 'Restriction request submitted for SuperAdmin approval'
+      : 'Restriction request submitted for Admin/SuperAdmin approval';
+
     res.json({ 
       success: true, 
       approval_request: result.rows[0],
-      message: 'Restriction request submitted for SuperAdmin approval'
+      message: approvalMessage
     });
   } catch (error) {
     console.error('Error restricting candidate:', error);
