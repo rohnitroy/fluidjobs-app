@@ -171,7 +171,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
           <div>
             <h2 className="text-sm font-semibold text-gray-900">Recruiter Analytics</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              {filtered.length} recruiter{filtered.length !== 1 ? 's' : ''} assigned to this job � click the arrow to see responsibilities
+              {filtered.length} recruiter{filtered.length !== 1 ? 's' : ''} assigned to this job — click the arrow to see responsibilities
             </p>
           </div>
           <div className="relative">
@@ -247,7 +247,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>{r.selected}</span></td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>{r.placed}</span></td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>{r.joined}</span></td>
-                      <td className="px-2 py-3 text-center"><span className="text-sm text-gray-600 tabular-nums">{r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '�'}</span></td>
+                      <td className="px-2 py-3 text-center"><span className="text-sm text-gray-600 tabular-nums">{r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '—'}</span></td>
                     </tr>
                     {isOpen && (
                       <tr>

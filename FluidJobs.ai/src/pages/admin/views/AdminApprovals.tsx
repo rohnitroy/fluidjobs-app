@@ -431,66 +431,118 @@ const AdminApprovals: React.FC = () => {
 
                             return (
                                 <div key={`${item.approval_type || 'job'}-${item.id}-${idx}`}
-                                    className={`bg-white rounded-xl border ${borderColor} shadow-sm hover:shadow-md transition-all duration-200 relative overflow-hidden`}>
-                                    <div className={`absolute top-0 left-0 w-1 h-full ${accentColor}`} />
+                                    className={`bg-white rounded-xl border ${borderColor} shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden`}>
+                                    <div className={`absolute top-0 left-0 w-1 h-full ${accentColor} rounded-l-xl`} />
 
-                                    <div className="p-5 pl-6">
+                                    <div className="p-6">
                                         {/* Card Header */}
                                         <div className="flex items-start justify-between gap-4 mb-4">
                                             <div className="flex items-center gap-3">
                                                 <div className={`p-2 rounded-lg ${iconBg} flex-shrink-0`}>
-                                                    {isEdit ? <Edit3 className="w-4 h-4" /> : isCandidate ? <User className="w-4 h-4" /> : <Briefcase className="w-4 h-4" />}
+                                                    {isEdit ? <Edit3 className="w-5 h-5" /> : isCandidate ? <User className="w-5 h-5" /> : <Briefcase className="w-5 h-5" />}
                                                 </div>
                                                 <div>
-                                                    <h4 className="text-base font-semibold text-gray-900 leading-tight">
-                                                        {isEdit ? `Edit Request — ${item.job_title || item.title || 'Job'}` :
-                                                         isCandidate ? `Restriction — ${item.candidate_name || 'Candidate'}` :
+                                                    <h4 className="text-lg font-bold text-gray-900 leading-tight">
+                                                        {isEdit ? `Job Edit Request` :
+                                                         isCandidate ? `Restricted Candidate` :
                                                          (item.title || 'Untitled Job')}
                                                     </h4>
                                                     <div className="flex items-center gap-2 mt-1">
-                                                        {isEdit && <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-medium rounded-full">Job Edit</span>}
-                                                        {isCandidate && <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-xs font-medium rounded-full">Restriction</span>}
-                                                        {!isEdit && !isCandidate && <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">Job Opening</span>}
-                                                        {statusBadge(item.status || approvalTab)}
+                                                        {isEdit && (
+                                                            <>
+                                                                <span className="text-gray-600 text-sm font-medium">Job: {item.job_title || item.title}</span>
+                                                                <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-medium rounded-full">Job Edit</span>
+                                                            </>
+                                                        )}
+                                                        {isCandidate && <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-full">Restriction Request</span>}
+                                                        {!isEdit && !isCandidate && statusBadge(item.status || approvalTab)}
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="text-right text-xs text-gray-500 flex-shrink-0 hidden sm:block">
-                                                <div>Submitted by <span className="font-medium text-gray-700">{item.created_by_name || item.requested_by_name || 'Unknown'}</span></div>
-                                                <div className="mt-0.5">{new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                                            <div className="text-sm text-gray-500 text-right hidden sm:block">
+                                                {isEdit ? (
+                                                    <>
+                                                        <div>Requested by <span className="font-medium text-gray-900">{item.requested_by_name || 'Unknown'}</span></div>
+                                                        <div className="mt-0.5">{new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <div>Submitted by <span className="font-medium text-gray-700">{item.created_by_name || item.requested_by_name || 'Unknown'}</span></div>
+                                                        <div className="mt-0.5">{new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
 
                                         {/* Job details row */}
                                         {!isEdit && !isCandidate && (
-                                            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-600 mb-3">
-                                                {item.job_type && <span className="flex items-center gap-1.5"><Briefcase className="w-3.5 h-3.5 text-gray-400" />{item.job_type}</span>}
-                                                {(item.locations || item.location) && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-gray-400" />{Array.isArray(item.locations) ? item.locations.join(', ') : (item.locations || item.location)}</span>}
-                                                {item.salary_range && <span className="flex items-center gap-1.5">{formatSalary(item.salary_range)}</span>}
-                                                {item.job_domain && <span className="flex items-center gap-1.5"><Building className="w-3.5 h-3.5 text-gray-400" />{item.job_domain}</span>}
-                                            </div>
-                                        )}
-
-                                        {/* Skills */}
-                                        {!isEdit && !isCandidate && item.skills && item.skills.length > 0 && (
-                                            <div className="flex flex-wrap gap-1.5 mb-3">
-                                                {item.skills.slice(0, 4).map((s: string, i: number) => (
-                                                    <span key={i} className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">{s}</span>
-                                                ))}
-                                                {item.skills.length > 4 && <span className="px-2 py-0.5 bg-gray-50 text-gray-400 rounded text-xs">+{item.skills.length - 4} more</span>}
-                                            </div>
+                                            <>
+                                                <div className="mb-4">
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {item.skills && item.skills.slice(0, 3).map((skill: string, i: number) => (
+                                                            <span key={i} className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">{skill}</span>
+                                                        ))}
+                                                        {item.skills && item.skills.length > 3 && (
+                                                            <span className="px-2 py-0.5 bg-gray-50 text-gray-400 rounded text-xs">+{item.skills.length - 3} more</span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-3 gap-x-6 text-sm">
+                                                    {item.job_type && (
+                                                        <div className="flex items-center text-gray-600">
+                                                            <Briefcase className="w-4 h-4 mr-2 text-gray-400" />
+                                                            <span className="truncate">{item.job_type}</span>
+                                                        </div>
+                                                    )}
+                                                    {item.salary_range && (
+                                                        <div className="flex items-center text-gray-600">
+                                                            <span className="truncate">{formatSalary(item.salary_range)}</span>
+                                                        </div>
+                                                    )}
+                                                    {(item.locations || item.location) && (
+                                                        <div className="flex items-center text-gray-600">
+                                                            <MapPin className="w-4 h-4 mr-2 text-gray-400" />
+                                                            <span className="truncate">{Array.isArray(item.locations) ? item.locations.join(', ') : (item.locations || item.location)}</span>
+                                                        </div>
+                                                    )}
+                                                    {item.job_domain && (
+                                                        <div className="flex items-center text-gray-600">
+                                                            <Building className="w-4 h-4 mr-2 text-gray-400" />
+                                                            <span className="truncate">{item.job_domain}</span>
+                                                        </div>
+                                                    )}
+                                                    <div className="flex items-center text-gray-600">
+                                                        <User className="w-4 h-4 mr-2 text-gray-400" />
+                                                        <span className="truncate">Posted by {item.created_by_name || 'Unknown'}</span>
+                                                    </div>
+                                                </div>
+                                            </>
                                         )}
 
                                         {/* Candidate restriction details */}
                                         {isCandidate && (
-                                            <div className="grid grid-cols-2 gap-3 text-sm text-gray-600 mb-3">
-                                                <div><span className="font-medium text-gray-700">Requested by:</span> {item.requested_by_name || 'N/A'}</div>
-                                                <div><span className="font-medium text-gray-700">Role:</span> {item.requested_by_role || 'N/A'}</div>
-                                                {item.restriction_reason && (
-                                                    <div className="col-span-2 p-2.5 bg-orange-50 rounded-lg border border-orange-100 text-orange-800 text-xs">
-                                                        <span className="font-medium">Reason:</span> {item.restriction_reason}
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                                <div className="space-y-3">
+                                                    <div className="flex items-center text-sm text-gray-600">
+                                                        <User className="w-4 h-4 mr-2 text-gray-400" />
+                                                        <span className="font-medium mr-2">Candidate:</span>
+                                                        <span className="text-gray-900">{item.candidate_name}</span>
                                                     </div>
-                                                )}
+                                                    <div className="flex items-center text-sm text-gray-600">
+                                                        <User className="w-4 h-4 mr-2 text-gray-400" />
+                                                        <span className="font-medium mr-2">Requested By:</span>
+                                                        <span className="text-gray-900">{item.requested_by_name}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-3">
+                                                    {item.restriction_reason && (
+                                                        <div className="flex items-start text-sm text-gray-600">
+                                                            <AlertCircle className="w-4 h-4 mr-2 text-gray-400 mt-0.5" />
+                                                            <span className="font-medium mr-2 whitespace-nowrap">Reason:</span>
+                                                            <span className="text-gray-900 italic">"{item.restriction_reason}"</span>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         )}
 
@@ -515,29 +567,29 @@ const AdminApprovals: React.FC = () => {
 
                                         {/* Action buttons — only for pending + canApprove */}
                                         {isPending && canApprove && (
-                                            <div className="mt-4 pt-4 border-t border-gray-100 flex items-center gap-2 justify-end">
+                                            <div className="mt-6 flex flex-wrap gap-3 justify-end border-t border-gray-100 pt-4">
+                                                <button
+                                                    onClick={() => handleApprove(item.id, item.approval_type || 'job')}
+                                                    className="flex-1 sm:flex-none flex items-center justify-center px-6 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm"
+                                                >
+                                                    <Check className="w-4 h-4 mr-1.5" /> {isEdit ? 'Approve Changes' : 'Approve'}
+                                                </button>
+                                                <button
+                                                    onClick={() => handleReject(item)}
+                                                    className="flex-1 sm:flex-none flex items-center justify-center px-6 py-2 bg-white text-red-600 text-sm font-medium rounded-lg border border-red-200 hover:bg-red-50 transition-colors"
+                                                >
+                                                    <X className="w-4 h-4 mr-1.5" /> Reject
+                                                </button>
                                                 {!isCandidate && (
                                                     <button
                                                         onClick={() => navigate(isEdit
                                                             ? `/admin-dashboard/jobs/job-dashboard/${item.job_id}/settings`
                                                             : `/admin-dashboard/jobs/job-dashboard/${item.id}/settings`)}
-                                                        className="flex items-center gap-1.5 px-3 py-1.5 text-gray-600 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
+                                                        className="flex-1 sm:flex-none flex items-center justify-center px-4 py-2 text-gray-600 text-sm font-medium hover:text-blue-600 transition-colors"
                                                     >
-                                                        <Eye className="w-3.5 h-3.5" /> View
+                                                        <Eye className="w-4 h-4 mr-1.5" /> View
                                                     </button>
                                                 )}
-                                                <button
-                                                    onClick={() => handleReject(item)}
-                                                    className="flex items-center gap-1.5 px-4 py-1.5 text-red-600 text-sm font-medium rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 transition-colors"
-                                                >
-                                                    <X className="w-3.5 h-3.5" /> Reject
-                                                </button>
-                                                <button
-                                                    onClick={() => handleApprove(item.id, item.approval_type || 'job')}
-                                                    className="flex items-center gap-1.5 px-4 py-1.5 text-white text-sm font-medium rounded-lg bg-green-600 hover:bg-green-700 transition-colors shadow-sm"
-                                                >
-                                                    <Check className="w-3.5 h-3.5" /> Approve
-                                                </button>
                                             </div>
                                         )}
                                     </div>

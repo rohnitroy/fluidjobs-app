@@ -22,7 +22,6 @@ const AdminJobs: React.FC = () => {
     useEffect(() => {
         if (status) {
             // Map URL status to internal tab names if they differ
-            // Assuming "All jobs" in URL maps to 'all' tab, etc.
             // The user requested: /All jobs, /published, /Unpublished, /pending, /Closed
 
             let tabToSet = 'all';
@@ -40,7 +39,8 @@ const AdminJobs: React.FC = () => {
                     break;
                 case 'unpublished':
                 case 'draft':
-                    tabToSet = 'unpublished';
+                case 'paused':
+                    tabToSet = 'paused';
                     break;
                 case 'pending':
                     tabToSet = 'pending';
@@ -78,7 +78,8 @@ const AdminJobs: React.FC = () => {
                 break;
             case 'unpublished':
             case 'draft':
-                urlStatus = 'unpublished';
+            case 'paused':
+                urlStatus = 'paused';
                 break;
             case 'pending':
                 urlStatus = 'pending';
@@ -95,7 +96,7 @@ const AdminJobs: React.FC = () => {
         const pathParts = window.location.pathname.split('/');
         const dashboardIdx = pathParts.findIndex(p => p.endsWith('-dashboard'));
         const basePath = dashboardIdx >= 0 ? pathParts.slice(0, dashboardIdx + 1).join('/') : '';
-        navigate(`${basePath}/jobs/${urlStatus}`);
+        navigate(`${basePath}/jobs/${urlStatus}`, { replace: true });
     };
 
     return (
