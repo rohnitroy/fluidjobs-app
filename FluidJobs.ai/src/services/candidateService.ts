@@ -194,13 +194,12 @@ export class CandidateService {
             rawStatus === 'new' ||
             rawStatus === 'applied' ||
             rawStatus === 'pending' ||
+            rawStatus === 'bulk import' ||
             rawStatus === ''
           ) {
-            // All fresh / unprocessed applications → APPLIED (first stage)
+            // Fresh / unprocessed / bulk-imported candidates → APPLIED stage
             currentStage = InterviewStage.APPLIED;
           } else {
-            // Unknown status: default to APPLIED rather than randomising
-            console.warn(`[CandidateService] Unknown application status "${app.stage || app.status}" — defaulting to APPLIED`);
             currentStage = InterviewStage.APPLIED;
           }
 

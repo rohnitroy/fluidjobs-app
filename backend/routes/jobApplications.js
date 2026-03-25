@@ -438,12 +438,13 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
         `;
         params.push(filterJobId);
       } else {
+        // No job filter — return ALL candidates (including bulk-imported with no applications)
         query = `
           SELECT DISTINCT ON (c.candidate_id)
             c.candidate_id as id,
             ja.job_id,
-            COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
-            ja.applied_at as date,
+            COALESCE(cps.current_stage, ja.status, 'Bulk Import') as stage,
+            COALESCE(ja.applied_at, c.created_at) as date,
             COALESCE(c.source, 'Database') as source,
             c.candidate_id as candidate_id,
             c.full_name as name,
@@ -459,11 +460,11 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc
           FROM candidates c
-          INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+          LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
           LEFT JOIN accounts a ON j.account_id = a.account_id
           LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
-          ORDER BY c.candidate_id, ja.applied_at DESC
+          ORDER BY c.candidate_id, ja.applied_at DESC NULLS LAST
         `;
       }
     } else {
@@ -504,8 +505,8 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
           SELECT
             c.candidate_id as id,
             ja.job_id,
-            COALESCE(cps.current_stage, ja.status, 'Applied') as stage,
-            ja.applied_at as date,
+            COALESCE(cps.current_stage, ja.status, 'Bulk Import') as stage,
+            COALESCE(ja.applied_at, c.created_at) as date,
             COALESCE(c.source, 'Database') as source,
             c.candidate_id as candidate_id,
             c.full_name as name,
@@ -521,14 +522,13 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc
           FROM candidates c
-          INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+          LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
           LEFT JOIN accounts a ON j.account_id = a.account_id
           LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
-          WHERE j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1)
-          ORDER BY ja.applied_at DESC
+          ORDER BY COALESCE(ja.applied_at, c.created_at) DESC
         `;
-        params.push(userId);
+        // No params needed — LEFT JOIN shows all candidates regardless of account
       }
     }
 
