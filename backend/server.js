@@ -200,6 +200,7 @@ async function initDb() {
       )
     `).catch(() => {});
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_ceh_candidate_id ON candidate_edit_history(candidate_id)`).catch(() => {});
+    await pool.query(`ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS source VARCHAR(100) DEFAULT 'Database'`).catch(() => {});
     console.log('✅ Schema fixes applied');
 
     try {

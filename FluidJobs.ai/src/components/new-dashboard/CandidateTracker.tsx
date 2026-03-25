@@ -4,7 +4,7 @@ import { Candidate, InterviewStage } from './types';
 import { STATUS_COLORS } from './constants';
 import { useDashboardHeader } from './NewDashboardContainer';
 import { CandidateService } from '../../services/candidateService';
-import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle } from 'lucide-react';
+import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle, PlusCircle } from 'lucide-react';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -116,6 +116,14 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   // ── Batch-select / Claim state (Recruiter role) ────────────────────────
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [assignments, setAssignments] = useState<CandidateAssignment[]>([]);
+
+  // ── Add to Job state (Admin/all roles for bulk-imported candidates) ────
+  const [bulkSelectedIds, setBulkSelectedIds] = useState<Set<string>>(new Set());
+  const [showAddToJobModal, setShowAddToJobModal] = useState(false);
+  const [addToJobId, setAddToJobId] = useState('');
+  const [addToJobBusy, setAddToJobBusy] = useState(false);
+  const [addToJobToast, setAddToJobToast] = useState('');
+  const [publishedJobs, setPublishedJobs] = useState<{ job_id: number; job_title: string; locations: string }[]>([]);
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimToast, setClaimToast] = useState('');
 
@@ -196,14 +204,65 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data?.jobs) {
-        setAvailableJobs(res.data.jobs.map((j: any) => ({
+        const mapped = res.data.jobs.map((j: any) => ({
           job_id: j.job_id || j.id,
           job_title: j.job_title || j.title,
           locations: Array.isArray(j.locations) ? j.locations.join(', ') : (j.locations || j.location || '')
-        })));
+        }));
+        setAvailableJobs(mapped);
+        // Published jobs for "Add to Job" modal — filter by status
+        setPublishedJobs(res.data.jobs
+          .filter((j: any) => ['published', 'active'].includes((j.status || '').toLowerCase()))
+          .map((j: any) => ({
+            job_id: j.job_id || j.id,
+            job_title: j.job_title || j.title,
+            locations: Array.isArray(j.locations) ? j.locations.join(', ') : (j.locations || j.location || '')
+          })));
       }
     } catch (err) {
       // silently fail — filter just won't show job options
+    }
+  };
+
+  // Toggle bulk-select for "Add to Job" (works for all roles)
+  const toggleBulkSelect = (id: string) => {
+    setBulkSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleBulkSelectAll = (pageIds: string[]) => {
+    const allSelected = pageIds.every(id => bulkSelectedIds.has(id));
+    setBulkSelectedIds(prev => {
+      const next = new Set(prev);
+      if (allSelected) pageIds.forEach(id => next.delete(id));
+      else pageIds.forEach(id => next.add(id));
+      return next;
+    });
+  };
+
+  const handleAddToJob = async () => {
+    if (!addToJobId || bulkSelectedIds.size === 0) return;
+    setAddToJobBusy(true);
+    try {
+      const res = await axios.post<{ added: number; alreadyApplied: number; jobTitle: string; errors: string[] }>(
+        `${API_URL}/api/bulk-import/add-to-job`,
+        { candidateIds: Array.from(bulkSelectedIds), jobId: parseInt(addToJobId) },
+        { headers: { Authorization: `Bearer ${getToken()}` } }
+      );
+      const d = res.data;
+      setAddToJobToast(`${d.added} candidate${d.added !== 1 ? 's' : ''} added to "${d.jobTitle}"${d.alreadyApplied > 0 ? ` (${d.alreadyApplied} already applied)` : ''}`);
+      setTimeout(() => setAddToJobToast(''), 4000);
+      setBulkSelectedIds(new Set());
+      setShowAddToJobModal(false);
+      setAddToJobId('');
+    } catch {
+      setAddToJobToast('Failed to add candidates to job. Please try again.');
+      setTimeout(() => setAddToJobToast(''), 3000);
+    } finally {
+      setAddToJobBusy(false);
     }
   };
 
@@ -546,6 +605,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
               { value: 'Referral', label: 'Referral' },
               { value: 'Career Page', label: 'Career Page' },
               { value: 'Database', label: 'Database' },
+              { value: 'Bulk Import', label: 'Bulk Import' },
             ]}
             placeholder="Source"
             icon={<User className="w-3.5 h-3.5" />}
@@ -709,6 +769,42 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         </div>
       )}
 
+      {/* Floating Add to Job Action Bar */}
+      {bulkSelectedIds.size > 0 && (
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-white border border-green-200 rounded-2xl shadow-2xl px-5 py-3"
+          style={{ bottom: isRecruiter && activeJobId && selectedIds.size > 0 ? '80px' : '32px' }}>
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-full bg-green-600 flex items-center justify-center">
+              <span className="text-white text-xs font-bold">{bulkSelectedIds.size}</span>
+            </div>
+            <span className="text-sm font-medium text-slate-700">
+              {bulkSelectedIds.size} candidate{bulkSelectedIds.size > 1 ? 's' : ''} selected
+            </span>
+          </div>
+          <div className="w-px h-5 bg-slate-200" />
+          <button
+            onClick={() => setShowAddToJobModal(true)}
+            className="flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-xl transition-colors"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            Add to Job
+          </button>
+          <button
+            onClick={() => setBulkSelectedIds(new Set())}
+            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Add to Job Toast */}
+      {addToJobToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-medium px-5 py-2.5 rounded-lg shadow-lg">
+          {addToJobToast}
+        </div>
+      )}
+
       {/* Recruiter Assignment Info Banner */}
       {(isRecruiter || isAdminLike) && activeJobId && assignments.length > 0 && (
         <div className="bg-blue-50/60 border border-blue-100 rounded-xl px-4 py-3 flex items-center gap-3">
@@ -726,15 +822,27 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50/50 border-b border-gray-100">
+                {/* Bulk-select checkbox for "Add to Job" — shown when source filter is Bulk Import OR always for admins */}
+                <th className="pl-4 pr-2 py-3 bg-gray-50 w-10">
+                  <button
+                    onClick={() => toggleBulkSelectAll(paginatedCandidates.map(c => c.id))}
+                    className="text-gray-400 hover:text-blue-600 transition-colors"
+                    title="Select all on this page"
+                  >
+                    {paginatedCandidates.length > 0 && paginatedCandidates.every(c => bulkSelectedIds.has(c.id))
+                      ? <CheckSquare className="w-4 h-4 text-blue-600" />
+                      : <Square className="w-4 h-4" />}
+                  </button>
+                </th>
                 {isRecruiter && activeJobId && (
                   <th className="pl-4 pr-2 py-3 bg-gray-50 w-10">
                     <button
                       onClick={() => toggleSelectAll(paginatedCandidates.map(c => c.id))}
                       className="text-gray-400 hover:text-blue-600 transition-colors"
-                      title="Select all on this page"
+                      title="Claim select all on this page"
                     >
                       {paginatedCandidates.length > 0 && paginatedCandidates.every(c => selectedIds.has(c.id))
-                        ? <CheckSquare className="w-4 h-4 text-blue-600" />
+                        ? <CheckSquare className="w-4 h-4 text-purple-600" />
                         : <Square className="w-4 h-4" />}
                     </button>
                   </th>
@@ -788,17 +896,24 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                 const isClaimedByMe = assignment && currentUserId && assignment.recruiter_id === currentUserId;
                 const isClaimedByOther = assignment && (!currentUserId || assignment.recruiter_id !== currentUserId);
                 const isChecked = selectedIds.has(c.id);
+                const isBulkChecked = bulkSelectedIds.has(c.id);
                 const isBlocked = isRecruiter && !!isClaimedByOther;
 
                 return (
                   <tr
                     key={c.id}
                     className={`group transition-all duration-200 cursor-pointer ${isBlocked ? 'opacity-60' : 'hover:bg-gray-50/50'
-                      } ${index !== paginatedCandidates.length - 1 ? 'border-b border-gray-50' : ''} ${isChecked ? 'bg-blue-50/40' : ''
+                      } ${index !== paginatedCandidates.length - 1 ? 'border-b border-gray-50' : ''} ${isBulkChecked ? 'bg-green-50/40' : isChecked ? 'bg-blue-50/40' : ''
                       }`}
                     onClick={() => !isRecruiter && onViewProfile(c.id)}
                   >
-                    {/* CHECKBOX (Recruiter only) */}
+                    {/* BULK-SELECT CHECKBOX (Add to Job — all roles) */}
+                    <td className="pl-4 pr-2 py-4" onClick={(e) => { e.stopPropagation(); toggleBulkSelect(c.id); }}>
+                      <button className={`transition-colors ${isBulkChecked ? 'text-green-600' : 'text-gray-300 hover:text-green-400'}`}>
+                        {isBulkChecked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                      </button>
+                    </td>
+                    {/* CHECKBOX (Recruiter claim only) */}
                     {isRecruiter && activeJobId && (
                       <td className="pl-4 pr-2 py-4" onClick={(e) => { e.stopPropagation(); toggleSelect(c.id, isBlocked); }}>
                         {isClaimedByOther ? (
@@ -1127,6 +1242,78 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                 className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Send Notification
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add to Job Modal */}
+      {showAddToJobModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">Add Candidates to Job</h2>
+                <p className="text-sm text-gray-500 mt-0.5">{bulkSelectedIds.size} candidate{bulkSelectedIds.size !== 1 ? 's' : ''} selected</p>
+              </div>
+              <button
+                onClick={() => { setShowAddToJobModal(false); setAddToJobId(''); }}
+                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Select Published Job</label>
+              {publishedJobs.length === 0 ? (
+                <div className="text-sm text-gray-500 bg-gray-50 rounded-lg p-4 text-center">
+                  No published jobs found. Please publish a job first.
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {publishedJobs.map((job) => (
+                    <label
+                      key={job.job_id}
+                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${addToJobId === String(job.job_id) ? 'border-green-400 bg-green-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}
+                    >
+                      <input
+                        type="radio"
+                        name="addToJob"
+                        value={String(job.job_id)}
+                        checked={addToJobId === String(job.job_id)}
+                        onChange={(e) => setAddToJobId(e.target.value)}
+                        className="text-green-600"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">{job.job_title}</p>
+                        {job.locations && <p className="text-xs text-gray-500 truncate">{job.locations}</p>}
+                      </div>
+                      {addToJobId === String(job.job_id) && <CheckSquare className="w-4 h-4 text-green-600 flex-shrink-0" />}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <div className="mt-4 bg-blue-50 border border-blue-100 rounded-lg p-3 text-xs text-blue-700">
+                Selected candidates will be added to the <strong>Applied</strong> stage of the chosen job and will appear in the job pipeline board.
+              </div>
+            </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button
+                onClick={() => { setShowAddToJobModal(false); setAddToJobId(''); }}
+                className="flex-1 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleAddToJob}
+                disabled={!addToJobId || addToJobBusy}
+                className="flex-1 py-2.5 text-sm font-semibold text-white bg-green-600 rounded-xl hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {addToJobBusy
+                  ? <><Loader2 className="w-4 h-4 animate-spin" /> Adding...</>
+                  : <><PlusCircle className="w-4 h-4" /> Add Candidates</>
+                }
               </button>
             </div>
           </div>
