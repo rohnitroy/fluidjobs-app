@@ -261,7 +261,7 @@ const RecruitersDashboard: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
+                    <div className="w-full">
                         <table className="w-full text-left">
                             <thead className="bg-gray-50/60 border-b border-gray-100">
                                 <tr>

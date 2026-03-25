@@ -90,7 +90,7 @@ const AdminJobs: React.FC = () => {
                 urlStatus = 'all-jobs';
         }
 
-        navigate(`jobs/${urlStatus}`);
+        navigate(urlStatus);
     };
 
     return (

@@ -243,7 +243,7 @@ const AdminDashboard: React.FC = () => {
 
           <nav className="flex-1 px-4 overflow-hidden mt-4">
             {/* New Button with Dropdown - Only show if user has any create permissions */}
-            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers) && (
+            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers || canManageCandidates) && (
               <div className="relative mb-3 new-dropdown-container">
                 <button
                   onClick={() => setIsNewDropdownOpen(!isNewDropdownOpen)}
@@ -270,7 +270,7 @@ const AdminDashboard: React.FC = () => {
                           <span className="text-sm font-medium">Create Job</span>
                         </button>
                       )}
-                      {(canSendInvites || canBulkImport) && (
+                      {(canSendInvites || canBulkImport || canManageCandidates) && (
                         <button
                           onClick={() => {
                             navigate('create-candidate');
@@ -302,7 +302,7 @@ const AdminDashboard: React.FC = () => {
             )}
 
             {/* Separator line - Only show if Create button is visible */}
-            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers) && (
+            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers || canManageCandidates) && (
               <div className="-mx-4 mb-3" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}></div>
             )}
 

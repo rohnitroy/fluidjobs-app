@@ -133,8 +133,8 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       const token = sessionStorage.getItem('fluidjobs_token');
       console.log('Fetching available roles with token:', token ? 'Present' : 'Missing');
       
-      // Use different endpoint based on dashboard type
-      const endpoint = isCompanyDashboard ? `${API_BASE}/api/auth/available-roles` : `${API_BASE}/api/admin/available-roles`;
+      // Always use admin endpoint — /api/auth/available-roles does not exist
+      const endpoint = `${API_BASE}/api/admin/available-roles`;
       
       const response = await fetch(endpoint, {
         headers: {
