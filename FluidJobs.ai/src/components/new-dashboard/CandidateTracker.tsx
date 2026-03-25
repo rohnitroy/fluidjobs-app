@@ -334,6 +334,20 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     fetchAvailableJobs();
   }, [fetchCandidates]);
 
+  // Listen for bulk import completion — refresh list and show toast
+  useEffect(() => {
+    const handleBulkImport = (e: CustomEvent) => {
+      const { processed, total } = e.detail || {};
+      if (processed > 0) {
+        setAddToJobToast(`✓ ${processed} candidate${processed !== 1 ? 's' : ''} imported successfully! Refreshing list...`);
+        setTimeout(() => setAddToJobToast(''), 5000);
+        fetchCandidates();
+      }
+    };
+    window.addEventListener('bulkImportComplete', handleBulkImport as EventListener);
+    return () => window.removeEventListener('bulkImportComplete', handleBulkImport as EventListener);
+  }, [fetchCandidates]);
+
   // Re-fetch assignments when job filter changes
   useEffect(() => {
     if (activeJobId) fetchAssignments(activeJobId);
@@ -798,9 +812,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         </div>
       )}
 
-      {/* Add to Job Toast */}
+      {/* Add to Job / Bulk Import Toast */}
       {addToJobToast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-medium px-5 py-2.5 rounded-lg shadow-lg">
+        <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-xl flex items-center gap-2 ${addToJobToast.startsWith('✓') ? 'bg-green-600' : 'bg-slate-900'}`}>
           {addToJobToast}
         </div>
       )}

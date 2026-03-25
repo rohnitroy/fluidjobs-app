@@ -139,6 +139,7 @@ const BulkImportSection: React.FC = () => {
   const handleStartImport = async () => {
     if (!selectedFile) return;
     setIsImporting(true);
+    setImportResult(null);
     setStatusType('idle');
     setStatusMessage('Uploading and processing...');
 
@@ -157,24 +158,44 @@ const BulkImportSection: React.FC = () => {
       if (!response.ok) {
         setStatusType('error');
         setStatusMessage(data.error || 'Import failed. Please check your file.');
+        setIsImporting(false);
         return;
       }
 
-      setImportResult({
-        processed: data.processed,
-        duplicates: data.duplicates,
+      // Show result FIRST, then clear the file — order matters
+      const result = {
+        processed: data.processed ?? 0,
+        duplicates: data.duplicates ?? 0,
         errors: data.errors || [],
-        total: data.total,
-      });
-      setStatusType('success');
+        total: data.total ?? 0,
+      };
+      setImportResult(result);
+      setStatusType(result.processed > 0 ? 'success' : result.errors.length > 0 ? 'error' : 'idle');
       setStatusMessage(
-        `Import complete — ${data.processed} added, ${data.duplicates} duplicates skipped` +
-        (data.errors?.length ? `, ${data.errors.length} errors` : '')
+        result.processed > 0
+          ? `✓ ${result.processed} candidate${result.processed !== 1 ? 's' : ''} imported successfully!` +
+            (result.duplicates > 0 ? ` ${result.duplicates} duplicate${result.duplicates !== 1 ? 's' : ''} skipped.` : '') +
+            (result.errors.length > 0 ? ` ${result.errors.length} row${result.errors.length !== 1 ? 's' : ''} had errors.` : '')
+          : result.duplicates > 0 && result.errors.length === 0
+          ? `All ${result.duplicates} candidates already exist — no new records added.`
+          : `Import finished — 0 candidates added. Check errors below.`
       );
-      clearFile();
-    } catch {
+
+      // Clear file selection but keep result visible
+      setSelectedFile(null);
+      setPreviewRows([]);
+      setPreviewHeaders([]);
+      setShowPreview(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+
+      // Notify manage candidates page to refresh
+      window.dispatchEvent(new CustomEvent('bulkImportComplete', {
+        detail: { processed: result.processed, total: result.total }
+      }));
+
+    } catch (err) {
       setStatusType('error');
-      setStatusMessage('Network error. Please try again.');
+      setStatusMessage('Network error — could not reach the server. Please try again.');
     } finally {
       setIsImporting(false);
     }

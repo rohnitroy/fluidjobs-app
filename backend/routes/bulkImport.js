@@ -10,11 +10,22 @@ const { logAudit } = require('../middleware/auditLogger');
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-// ── Ensure source column exists (safe to run every time) ─────────────────────
-async function ensureSourceColumn() {
-  try {
-    await pool.query(`ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS source VARCHAR(100) DEFAULT 'Database'`);
-  } catch (e) { /* ignore */ }
+// ── Ensure required columns exist (safe to run every time) ───────────────────
+async function ensureColumns() {
+  const alters = [
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS source VARCHAR(100) DEFAULT 'Database'`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS joining_date VARCHAR(100)`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS mode_of_job VARCHAR(50)`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS job_title VARCHAR(255)`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS last_working_day VARCHAR(255)`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS linkedin_url TEXT`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS skills TEXT`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS previous_company VARCHAR(255)`,
+    `ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS currently_employed VARCHAR(10)`,
+  ];
+  for (const sql of alters) {
+    try { await pool.query(sql); } catch (e) { /* ignore — column already exists */ }
+  }
 }
 
 // ── Comprehensive field mapping ───────────────────────────────────────────────
@@ -144,8 +155,8 @@ async function parseCsv(buffer) {
 
 // ── POST /api/bulk-import/candidates ─────────────────────────────────────────
 router.post('/candidates', authenticateToken, upload.single('file'), async (req, res) => {
-  // Ensure source column exists on live DB before any inserts
-  await ensureSourceColumn();
+  // Ensure all required columns exist on live DB before any inserts
+  await ensureColumns();
 
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
