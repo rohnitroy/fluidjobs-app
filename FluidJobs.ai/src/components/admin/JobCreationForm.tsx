@@ -6,7 +6,8 @@ import {
   Italic,
   Underline,
   Strikethrough,
-  Check
+  Check,
+  X
 } from 'lucide-react';
 import { indianCities } from '../../data/indianCities';
 import './JobCreationForm.css';
@@ -1425,7 +1426,26 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                         {isUploadingPdf && <p className="text-sm text-gray-500 mt-1">🔄 Uploading PDF...</p>}
-                        {pdfFileName && <p className="text-sm text-green-600 mt-1">✓ {pdfFileName} uploaded. Click "Generate Description" to extract text.</p>}
+                        {pdfFileName && (
+                          <div className="flex items-center gap-2 mt-1">
+                            <p className="text-sm text-green-600">✓ {pdfFileName} uploaded. Click "Generate from PDF" to extract text.</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUploadedPdfFile(null);
+                                setUploadedPdfUrl('');
+                                setPdfFileName('');
+                                // Reset the file input
+                                const input = document.querySelector('input[accept=".pdf"]') as HTMLInputElement;
+                                if (input) input.value = '';
+                              }}
+                              className="flex-shrink-0 p-0.5 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                              title="Remove PDF"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="rich-text-editor">
