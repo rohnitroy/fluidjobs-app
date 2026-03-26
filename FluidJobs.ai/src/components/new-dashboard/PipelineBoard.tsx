@@ -1885,18 +1885,19 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();
+                                        if (isSalesRole) return; // Sales: view only
                                         setAssignModalCandidate(candidate);
                                         setAssignDropdownRecruiterId('');
                                         setShowAssignModal(true);
                                       }}
-                                      className="w-full text-left"
-                                      title="Click to assign / change recruiter"
+                                      className={`w-full text-left ${isSalesRole ? 'cursor-default' : ''}`}
+                                      title={isSalesRole ? 'View only' : 'Click to assign / change recruiter'}
                                     >
                                       {assigned.length === 0 ? (
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
                                           <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                           <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                          <span className="ml-auto text-amber-500 text-[10px]">Click to assign</span>
+                                          {!isSalesRole && <span className="ml-auto text-amber-500 text-[10px]">Click to assign</span>}
                                         </div>
                                       ) : (
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">

@@ -1088,7 +1088,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
               className="fixed z-[9999] w-40 bg-white border border-gray-200 rounded-xl shadow-xl py-1"
               style={{ top: menuPosition.top, right: menuPosition.right }}
             >
-              {!candidate.isRestricted && (
+              {!candidate.isRestricted && !isSalesRole && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -1105,7 +1105,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                   Restrict
                 </button>
               )}
-              {candidate.isRestricted && (
+              {candidate.isRestricted && !isSalesRole && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();

@@ -454,11 +454,19 @@ const AdminApprovals: React.FC = () => {
                             const isPending = approvalTab === 'pending';
                             const isEdit = item.approval_type === 'job_edit';
                             const isCandidate = item.approval_type === 'candidate_restriction';
+                            // my-approvals returns 'job_posting'; treat it same as job
+                            const isJobPosting = !isEdit && !isCandidate;
+                            // Normalise title — my-approvals uses job_title, admin view uses title
+                            const jobTitle = item.title || item.job_title || 'Untitled Job';
+                            // Normalise submitter name
+                            const submitterName = item.created_by_name || item.requested_by_name || 'You';
+                            // Normalise status for display
+                            const itemStatus = item.status === 'Published' ? 'approved' : (item.status || approvalTab);
 
                             // Color accent per type
                             const accentColor = isEdit ? 'bg-purple-500' : isCandidate ? 'bg-orange-500' : 'bg-blue-500';
-                            const borderColor = isEdit ? 'border-purple-200' : isCandidate ? 'border-orange-200' : approvalTab === 'approved' ? 'border-green-200' : approvalTab === 'declined' ? 'border-red-200' : 'border-gray-200';
-                            const iconBg = isEdit ? 'bg-purple-50 text-purple-600' : isCandidate ? 'bg-orange-50 text-orange-600' : approvalTab === 'approved' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600';
+                            const borderColor = isEdit ? 'border-purple-200' : isCandidate ? 'border-orange-200' : itemStatus === 'approved' || itemStatus === 'Published' ? 'border-green-200' : itemStatus === 'rejected' ? 'border-red-200' : 'border-gray-200';
+                            const iconBg = isEdit ? 'bg-purple-50 text-purple-600' : isCandidate ? 'bg-orange-50 text-orange-600' : itemStatus === 'approved' || itemStatus === 'Published' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600';
 
                             return (
                                 <div key={`${item.approval_type || 'job'}-${item.id}-${idx}`}
@@ -476,7 +484,7 @@ const AdminApprovals: React.FC = () => {
                                                     <h4 className="text-lg font-bold text-gray-900 leading-tight">
                                                         {isEdit ? `Job Edit Request` :
                                                          isCandidate ? `Restricted Candidate` :
-                                                         (item.title || 'Untitled Job')}
+                                                         jobTitle}
                                                     </h4>
                                                     <div className="flex items-center gap-2 mt-1">
                                                         {isEdit && (
@@ -486,7 +494,7 @@ const AdminApprovals: React.FC = () => {
                                                             </>
                                                         )}
                                                         {isCandidate && <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-full">Restriction Request</span>}
-                                                        {!isEdit && !isCandidate && statusBadge(item.status || approvalTab)}
+                                                        {!isEdit && !isCandidate && statusBadge(itemStatus)}
                                                     </div>
                                                 </div>
                                             </div>
@@ -498,7 +506,7 @@ const AdminApprovals: React.FC = () => {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <div>Submitted by <span className="font-medium text-gray-700">{item.created_by_name || item.requested_by_name || 'Unknown'}</span></div>
+                                                        <div>Submitted by <span className="font-medium text-gray-700">{submitterName}</span></div>
                                                         <div className="mt-0.5">{new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                                                     </>
                                                 )}
@@ -506,7 +514,7 @@ const AdminApprovals: React.FC = () => {
                                         </div>
 
                                         {/* Job details row */}
-                                        {!isEdit && !isCandidate && (
+                                        {isJobPosting && (
                                             <>
                                                 <div className="mb-4">
                                                     <div className="flex flex-wrap gap-2">
@@ -542,10 +550,18 @@ const AdminApprovals: React.FC = () => {
                                                             <span className="truncate">{item.job_domain}</span>
                                                         </div>
                                                     )}
-                                                    <div className="flex items-center text-gray-600">
-                                                        <User className="w-4 h-4 mr-2 text-gray-400" />
-                                                        <span className="truncate">Posted by {item.created_by_name || 'Unknown'}</span>
-                                                    </div>
+                                                    {item.account_name && (
+                                                        <div className="flex items-center text-gray-600">
+                                                            <Building className="w-4 h-4 mr-2 text-gray-400" />
+                                                            <span className="truncate">Account: {item.account_name}</span>
+                                                        </div>
+                                                    )}
+                                                    {!isSubmitter && (
+                                                        <div className="flex items-center text-gray-600">
+                                                            <User className="w-4 h-4 mr-2 text-gray-400" />
+                                                            <span className="truncate">Posted by {item.created_by_name || 'Unknown'}</span>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </>
                                         )}
@@ -588,7 +604,7 @@ const AdminApprovals: React.FC = () => {
                                         )}
 
                                         {/* Approved by info */}
-                                        {approvalTab === 'approved' && item.approved_by_name && (
+                                        {(approvalTab === 'approved' || itemStatus === 'approved' || itemStatus === 'Published') && item.approved_by_name && (
                                             <div className="mt-3 flex items-center gap-1.5 text-xs text-gray-500">
                                                 <Check className="w-3.5 h-3.5 text-green-500" />
                                                 Approved by <span className="font-medium text-gray-700">{item.approved_by_name}</span>
