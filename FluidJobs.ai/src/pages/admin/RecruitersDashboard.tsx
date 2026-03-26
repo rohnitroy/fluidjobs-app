@@ -198,9 +198,10 @@ const RecruitersDashboard: React.FC = () => {
             : <ChevronDown className="w-3 h-3 ml-1 text-blue-600 inline" />;
     };
 
-    const Th: React.FC<{ col?: SortKey; children: React.ReactNode; align?: string }> = ({ col, children, align = 'left' }) => (
+    const Th: React.FC<{ col?: SortKey; children: React.ReactNode; align?: string; minWidth?: string }> = ({ col, children, align = 'left', minWidth }) => (
         <th onClick={() => col && toggleSort(col)}
-            className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}>
+            className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}
+            style={minWidth ? { minWidth } : undefined}>
             {children}{col && <SortIcon col={col} />}
         </th>
     );
@@ -240,8 +241,8 @@ const RecruitersDashboard: React.FC = () => {
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="w-full px-6 py-6 space-y-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-full">
                     <StatCard label="Total Assigned Users" value={summary.totalRecruiters} icon={<Users className="w-5 h-5 text-blue-600" />} iconBg="bg-blue-50" delay={0} mounted={mounted} />
                     <StatCard label="Assigned Candidates" value={summary.totalAssignedCandidates} icon={<UserCheck className="w-5 h-5 text-emerald-600" />} iconBg="bg-emerald-50" delay={60} mounted={mounted} />
                     <StatCard label="Unassigned Candidates" value={summary.totalUnassignedCandidates} icon={<UserX className="w-5 h-5 text-amber-600" />} iconBg="bg-amber-50" delay={120} mounted={mounted} />
@@ -261,21 +262,21 @@ const RecruitersDashboard: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="w-full">
-                        <table className="w-full text-left">
+                    <div className="w-full overflow-x-auto">
+                        <table className="w-full text-left min-w-[1200px]">
                             <thead className="bg-gray-50/60 border-b border-gray-100">
                                 <tr>
                                     <th className="px-4 py-3 w-10" />
-                                    <Th col="name">Recruiter</Th>
-                                    <Th>Role</Th>
-                                    <Th col="jobs" align="center">Jobs</Th>
-                                    <Th col="rejected" align="center">Rejected</Th>
-                                    <Th col="onHold" align="center">On Hold</Th>
-                                    <Th col="dropped" align="center">Dropped</Th>
-                                    <Th col="selected" align="center">Selected</Th>
-                                    <Th col="placed" align="center">Selected+Joined</Th>
-                                    <Th col="joined" align="center">Joined</Th>
-                                    <Th col="avgHiringTimeDays" align="center">Avg Hiring Time</Th>
+                                    <Th col="name" minWidth="200px">Recruiter</Th>
+                                    <Th minWidth="100px">Role</Th>
+                                    <Th col="jobs" align="center" minWidth="70px">Jobs</Th>
+                                    <Th col="rejected" align="center" minWidth="90px">Rejected</Th>
+                                    <Th col="onHold" align="center" minWidth="90px">On Hold</Th>
+                                    <Th col="dropped" align="center" minWidth="90px">Dropped</Th>
+                                    <Th col="selected" align="center" minWidth="90px">Selected</Th>
+                                    <Th col="placed" align="center" minWidth="140px">Selected+Joined</Th>
+                                    <Th col="joined" align="center" minWidth="80px">Joined</Th>
+                                    <Th col="avgHiringTimeDays" align="center" minWidth="130px">Avg Hiring Time</Th>
                                 </tr>
                             </thead>
                             <tbody>
