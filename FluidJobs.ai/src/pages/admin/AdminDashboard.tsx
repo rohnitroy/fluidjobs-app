@@ -365,8 +365,8 @@ const AdminDashboard: React.FC = () => {
               {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>}
             </button>
 
-            {/* Approvals - visible to all roles always */}
-            {(['Recruiter', 'Admin', 'HR', 'Sales', 'Interviewer'].includes(normalizedRole)) && (
+            {/* Approvals - not shown to Interviewer */}
+            {(['Recruiter', 'Admin', 'HR', 'Sales'].includes(normalizedRole)) && (
               <button
                 onClick={() => navigate('approvals')}
                 className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/approvals') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'

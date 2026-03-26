@@ -148,61 +148,83 @@ router.get('/edit-requests/my-requests', authenticateToken, async (req, res) => 
 router.get('/my-approvals', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
-    const { status } = req.query; // optional: 'pending', 'approved', 'rejected'
+    const userRole = req.user.role; // 'Recruiter', 'Sales', 'HR', 'Interviewer'
+    const { status } = req.query;
 
-    // Job postings created by this user
-    let jobsQuery = `
-      SELECT 
-        j.id, j.title as job_title, j.status, j.created_at, j.approved_at,
-        j.rejection_reason, j.created_by_user_id,
-        a.account_name,
-        'job_posting' as approval_type
-      FROM jobs_enhanced j
-      LEFT JOIN accounts a ON j.account_id = a.account_id
-      WHERE j.created_by_user_id = $1
-        AND j.status IN ('pending', 'Published', 'rejected')
-    `;
-    const jobsParams = [userId];
+    const queries = [];
 
-    if (status === 'pending') {
-      jobsQuery += ` AND j.status = 'pending'`;
-    } else if (status === 'approved') {
-      jobsQuery += ` AND j.status = 'Published'`;
-    } else if (status === 'rejected') {
-      jobsQuery += ` AND j.status = 'rejected'`;
+    // --- Job postings (Recruiter, Sales can create jobs) ---
+    const canCreateJobs = ['Recruiter', 'Sales', 'Admin', 'SuperAdmin'].includes(userRole);
+    if (canCreateJobs) {
+      let jobsQuery = `
+        SELECT 
+          j.id, j.title as job_title, j.status, j.created_at, j.approved_at,
+          j.rejection_reason, j.created_by_user_id,
+          a.account_name,
+          'job_posting' as approval_type
+        FROM jobs_enhanced j
+        LEFT JOIN accounts a ON j.account_id = a.account_id
+        WHERE j.created_by_user_id = $1
+          AND j.status IN ('pending', 'Published', 'rejected')
+      `;
+      if (status === 'pending') jobsQuery += ` AND j.status = 'pending'`;
+      else if (status === 'approved') jobsQuery += ` AND j.status = 'Published'`;
+      else if (status === 'rejected') jobsQuery += ` AND j.status = 'rejected'`;
+      jobsQuery += ` ORDER BY j.created_at DESC`;
+      queries.push(pool.query(jobsQuery, [userId]));
+    } else {
+      queries.push(Promise.resolve({ rows: [] }));
     }
-    jobsQuery += ` ORDER BY j.created_at DESC`;
 
-    // Edit requests submitted by this user
-    let editsQuery = `
-      SELECT 
-        jer.id, j.title as job_title, jer.status, jer.created_at,
-        jer.reviewed_at as approved_at, jer.review_notes as rejection_reason,
-        jer.requested_by as created_by_user_id, jer.changes_json, jer.original_values_json,
-        u.name as reviewed_by_name,
-        'job_edit' as approval_type
-      FROM job_edit_requests jer
-      JOIN jobs_enhanced j ON jer.job_id = j.id
-      LEFT JOIN users u ON jer.reviewed_by = u.id
-      WHERE jer.requested_by = $1
-    `;
-    const editsParams = [userId];
-
-    if (status === 'pending') {
-      editsQuery += ` AND jer.status = 'pending'`;
-    } else if (status === 'approved') {
-      editsQuery += ` AND jer.status = 'approved'`;
-    } else if (status === 'rejected') {
-      editsQuery += ` AND jer.status = 'rejected'`;
+    // --- Edit requests (Recruiter, HR, Sales can submit edits) ---
+    const canEditJobs = ['Recruiter', 'Sales', 'HR', 'Admin', 'SuperAdmin'].includes(userRole);
+    if (canEditJobs) {
+      let editsQuery = `
+        SELECT 
+          jer.id, j.title as job_title, jer.status, jer.created_at,
+          jer.reviewed_at as approved_at, jer.review_notes as rejection_reason,
+          jer.requested_by as created_by_user_id, jer.changes_json, jer.original_values_json,
+          u.name as reviewed_by_name,
+          'job_edit' as approval_type
+        FROM job_edit_requests jer
+        JOIN jobs_enhanced j ON jer.job_id = j.id
+        LEFT JOIN users u ON jer.reviewed_by = u.id
+        WHERE jer.requested_by = $1
+      `;
+      if (status === 'pending') editsQuery += ` AND jer.status = 'pending'`;
+      else if (status === 'approved') editsQuery += ` AND jer.status = 'approved'`;
+      else if (status === 'rejected') editsQuery += ` AND jer.status = 'rejected'`;
+      editsQuery += ` ORDER BY jer.created_at DESC`;
+      queries.push(pool.query(editsQuery, [userId]));
+    } else {
+      queries.push(Promise.resolve({ rows: [] }));
     }
-    editsQuery += ` ORDER BY jer.created_at DESC`;
 
-    const [jobsResult, editsResult] = await Promise.all([
-      pool.query(jobsQuery, jobsParams),
-      pool.query(editsQuery, editsParams)
-    ]);
+    // --- Candidate restrictions (Recruiter, HR can restrict candidates) ---
+    const canRestrictCandidates = ['Recruiter', 'HR', 'Admin', 'SuperAdmin'].includes(userRole);
+    if (canRestrictCandidates) {
+      let restrictQuery = `
+        SELECT 
+          cra.id, cra.candidate_name, cra.status, cra.created_at,
+          cra.approved_at, cra.rejection_reason,
+          cra.requested_by as created_by_user_id,
+          cra.restriction_reason, cra.requested_by_name, cra.requested_by_role,
+          'candidate_restriction' as approval_type
+        FROM candidate_restriction_approvals cra
+        WHERE cra.requested_by = $1
+      `;
+      if (status === 'pending') restrictQuery += ` AND cra.status = 'pending'`;
+      else if (status === 'approved') restrictQuery += ` AND cra.status = 'approved'`;
+      else if (status === 'rejected') restrictQuery += ` AND cra.status = 'rejected'`;
+      restrictQuery += ` ORDER BY cra.created_at DESC`;
+      queries.push(pool.query(restrictQuery, [userId]));
+    } else {
+      queries.push(Promise.resolve({ rows: [] }));
+    }
 
-    const combined = [...jobsResult.rows, ...editsResult.rows]
+    const [jobsResult, editsResult, restrictResult] = await Promise.all(queries);
+
+    const combined = [...jobsResult.rows, ...editsResult.rows, ...restrictResult.rows]
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
     res.json({ success: true, approvals: combined });

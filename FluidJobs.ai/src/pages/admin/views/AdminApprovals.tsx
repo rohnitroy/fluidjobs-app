@@ -18,6 +18,25 @@ const AdminApprovals: React.FC = () => {
     // Roles that only see their own submissions
     const isSubmitter = ['recruiter', 'sales', 'hr', 'interviewer'].includes(userRole);
 
+    // Per-role allowed approval types for submitters
+    // Recruiter: all 3 types | Sales: job_posting + job_edit only | HR: job_edit + candidate_restriction only
+    const allowedTypesForRole = (): string[] => {
+        if (userRole === 'sales') return ['job_posting', 'job_edit'];
+        if (userRole === 'hr') return ['job_edit', 'candidate_restriction'];
+        // recruiter sees all 3
+        return ['job_posting', 'job_edit', 'candidate_restriction'];
+    };
+
+    // Filter items by what this role is allowed to see
+    const filterByAllowedTypes = (items: any[]) => {
+        if (!isSubmitter) return items; // admin/superadmin see everything
+        const allowed = allowedTypesForRole();
+        return items.filter(item => {
+            const t = item.approval_type || 'job_posting';
+            return allowed.includes(t);
+        });
+    };
+
     const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
     const [approvedJobs, setApprovedJobs] = useState<any[]>([]);
     const [rejectedJobs, setRejectedJobs] = useState<any[]>([]);
@@ -244,10 +263,27 @@ const AdminApprovals: React.FC = () => {
         else if (approvalTab === 'declined') data = rejectedJobs;
         else data = pendingApprovals;
 
+        // Apply role-based type filter first (for submitters)
+        data = filterByAllowedTypes(data);
+
+        // Then apply the user-selected filter dropdown
         if (approvalFilter === 'jobs') return data.filter(i => i.approval_type !== 'job_edit' && i.approval_type !== 'candidate_restriction');
         if (approvalFilter === 'edits') return data.filter(i => i.approval_type === 'job_edit');
         if (approvalFilter === 'candidates') return data.filter(i => i.approval_type === 'candidate_restriction');
         return data;
+    };
+
+    // Build filter options based on what this role can see
+    const getFilterOptions = () => {
+        const all = { value: 'all', label: 'All Types' };
+        const jobs = { value: 'jobs', label: 'Job Approvals' };
+        const edits = { value: 'edits', label: 'Job Edits' };
+        const candidates = { value: 'candidates', label: 'Candidates' };
+
+        if (!isSubmitter) return [all, jobs, edits, candidates]; // admin/superadmin see all filters
+        if (userRole === 'sales') return [all, jobs, edits];
+        if (userRole === 'hr') return [all, edits, candidates];
+        return [all, jobs, edits, candidates]; // recruiter
     };
 
     const formatSalary = (range: string) => {
@@ -384,12 +420,7 @@ const AdminApprovals: React.FC = () => {
                                 <>
                                     <div className="fixed inset-0 z-10" onClick={() => setShowFilterDropdown(false)} />
                                     <div className="absolute right-0 mt-1 w-44 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
-                                        {[
-                                            { value: 'all', label: 'All Types' },
-                                            { value: 'jobs', label: 'Job Approvals' },
-                                            { value: 'edits', label: 'Job Edits' },
-                                            { value: 'candidates', label: 'Candidates' }
-                                        ].map(f => (
+                                        {getFilterOptions().map(f => (
                                             <button key={f.value} onClick={() => { setApprovalFilter(f.value); setShowFilterDropdown(false); }}
                                                 className={`w-full text-left px-4 py-2 text-sm transition-colors ${approvalFilter === f.value ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}>
                                                 {f.label}

@@ -235,24 +235,15 @@ const router = createBrowserRouter(
         <Route path="overview" element={<AdminOverview />} />
         <Route path="jobs" element={<AdminJobs />} />
         <Route path="jobs/:status" element={<AdminJobs />} />
-        <Route path="create-job" element={<AdminCreateJob />} />
         <Route path="candidates" element={<AdminCandidates />} />
         <Route path="candidates/:candidateId" element={<AdminCandidates />} />
-        <Route path="create-candidate">
-          <Route index element={<AdminCreateCandidate />} />
-          <Route path="send-invitation" element={<AdminSendInvite />} />
-          <Route path="bulk-import" element={<AdminBulkImport />} />
-        </Route>
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="approvals" element={<AdminApprovals />} />
-        <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
-        <Route path="create-user" element={<AdminCreateUser />} />
         <Route path="ai-mentor" element={<AIMentor />} />
       </Route>
       </Route>{/* end RoleRoute Interviewer */}
