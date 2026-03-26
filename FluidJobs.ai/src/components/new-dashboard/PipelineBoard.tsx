@@ -142,7 +142,13 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const currentUserData = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
   const isSalesRole = currentUserData.role?.toLowerCase() === 'sales';
   const isInterviewerRole = currentUserData.role?.toLowerCase() === 'interviewer';
-  // assignedStages: null = no restriction, [] = no stages assigned, [...] = specific stages
+  const isHRRole = currentUserData.role?.toLowerCase() === 'hr';
+
+  // Roles that are fully read-only (no move, no actions): Sales
+  // Roles that can move from assigned stages only but NO Hold/Drop/Reject: Interviewer, HR
+  const isFullyReadOnly = isReadOnly || isSalesRole;
+  // Actions (Hold/Drop/Reject/HM Review) disabled for Sales, HR, Interviewer
+  const isActionsDisabled = isFullyReadOnly || isInterviewerRole || isHRRole;
   // Use candidates from props instead of hardcoded ones
   const [candidates, setCandidates] = useState<PipelineCandidate[]>(propCandidates || []);
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
@@ -409,6 +415,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
   // Handle status action (Reject / Drop / Hold) - opens reason modal
   const handleStatusAction = (candidate: PipelineCandidate, action: 'Reject' | 'Drop' | 'Hold') => {
+    if (isActionsDisabled) return; // Sales, HR, Interviewer cannot perform status actions
     setActionCandidate(candidate);
     setActionType(action);
     setActionReason('');
@@ -1172,13 +1179,16 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
     const resolvedTarget = targetStage || null;
 
-    // Interviewer stage restriction: can only move candidates from their assigned stage
-    if (isInterviewerRole && assignedStages !== null) {
+    // Interviewer/HR stage restriction: can only move candidates from their assigned stage
+    if ((isInterviewerRole || isHRRole) && assignedStages !== null) {
       if (!assignedStages.includes(candidate.stage)) {
         alert(`You are only assigned to move candidates from: ${assignedStages.length > 0 ? assignedStages.join(', ') : 'no stages'}. This candidate is currently in "${candidate.stage}".`);
         return;
       }
     }
+
+    // Sales: fully blocked from moving
+    if (isSalesRole) return;
 
     // Block forward move if no recruiter assigned to this candidate
     if (direction === 'forward') {
@@ -1405,6 +1415,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
   // HM Review handlers
   const handleHMReview = (candidate: PipelineCandidate) => {
+    if (isActionsDisabled) return; // Sales, HR, Interviewer cannot perform HM Review
     setSelectedCandidateForHMReview(candidate);
     setHmDecision('Approve');
     setHmFeedback('');
@@ -1599,12 +1610,23 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   };
 
   return (
-    <div className={`h-[calc(100vh-140px)] flex flex-col gap-6 animate-in fade-in duration-500 ${(isReadOnly || isSalesRole) ? 'pipeline-readonly' : ''}`}>
+    <div className={`h-[calc(100vh-140px)] flex flex-col gap-6 animate-in fade-in duration-500 ${isFullyReadOnly ? 'pipeline-readonly' : ''}`}>
       {/* View Only Banner for Sales */}
-      {(isReadOnly || isSalesRole) && (
+      {isFullyReadOnly && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 flex items-center gap-2">
           <AlertCircle className="w-5 h-5 text-yellow-600" />
           <span className="text-sm text-yellow-800 font-medium">View Only Mode - You cannot move candidates or edit pipeline</span>
+        </div>
+      )}
+      {/* Partial read-only banner for HR/Interviewer with assigned stages */}
+      {!isFullyReadOnly && isActionsDisabled && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 text-blue-500" />
+          <span className="text-sm text-blue-800 font-medium">
+            {assignedStages && assignedStages.length > 0
+              ? `You can only move candidates from your assigned stage${assignedStages.length > 1 ? 's' : ''}: ${assignedStages.join(', ')}`
+              : 'You are not assigned to any stage on this job. Pipeline is view-only.'}
+          </span>
         </div>
       )}
       
@@ -1621,7 +1643,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       `}</style>
 
       {/* Bulk Action Bar */}
-      {selectedCandidates.size > 0 && !isReadOnly && !isSalesRole && (
+      {selectedCandidates.size > 0 && !isFullyReadOnly && (
         <div className="sticky top-0 z-10 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex items-center justify-between animate-in slide-in-from-top duration-200">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-blue-900">
@@ -1634,7 +1656,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
             )}
           </div>
           <div className="flex items-center gap-2">
-            {!isReadOnly && !isSalesRole && (
+            {!isFullyReadOnly && (
               <>
                 <button
                   onClick={handleBulkMove}
@@ -1691,7 +1713,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                       {/* Actions (Checkbox + Menu) */}
                       <div className="flex items-center gap-1">
-                        {!isReadOnly && !isSalesRole && (
+                        {!isFullyReadOnly && (
                           <label className="flex items-center justify-center w-6 h-6 rounded hover:bg-gray-100 cursor-pointer transition-colors duration-200 group" title="Select all in column">
                             <input
                               type="checkbox"
@@ -1851,6 +1873,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -1985,6 +2008,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -2107,6 +2131,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -2270,6 +2295,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -2395,6 +2421,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -2520,6 +2547,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -2640,6 +2668,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -2771,6 +2800,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -2895,6 +2925,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -3005,6 +3036,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -3105,6 +3137,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -3206,6 +3239,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 </div>
                               </div>
@@ -3353,6 +3387,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    isReadOnly={isActionsDisabled}
                                   />
                                 <div className={`px-2 py-0.5 rounded text-xs font-medium ${candidate.aging > 15 ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
                                   {candidate.aging}d

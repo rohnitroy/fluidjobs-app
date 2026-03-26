@@ -34,13 +34,15 @@ interface CandidateCardActionsProps {
     onViewFeedback: (candidate: PipelineCandidate, stage: string) => void;
     onStatusAction?: (candidate: PipelineCandidate, action: 'Reject' | 'Drop' | 'Hold') => void;
     onMoveStage?: (candidate: PipelineCandidate) => void;
+    isReadOnly?: boolean; // hides all action buttons except View Feedback
 }
 
 export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
     candidate,
     onViewFeedback,
     onStatusAction,
-    onMoveStage
+    onMoveStage,
+    isReadOnly = false
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -59,7 +61,7 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
 
     return (
         <div className="flex items-center gap-1">
-            {/* View Feedback button */}
+            {/* View Feedback button — always visible */}
             <button
                 onClick={(e) => {
                     e.stopPropagation();
@@ -73,8 +75,8 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
                 </svg>
             </button>
 
-            {/* Quick Actions Menu */}
-            {!isTerminal && onStatusAction && (
+            {/* Quick Actions Menu — hidden for read-only roles */}
+            {!isReadOnly && !isTerminal && onStatusAction && (
                 <div className="relative" ref={menuRef}>
                     <button
                         onClick={(e) => {

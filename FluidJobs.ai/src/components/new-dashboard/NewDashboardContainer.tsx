@@ -108,10 +108,11 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   const [jobTeamAssignments, setJobTeamAssignments] = useState<Record<string, string[]>>({});
   // IDs of recruiters assigned to this job (from assigned_recruiters column)
 
-  // For interviewers: compute which stages they are assigned to in this job
+  // For interviewers and HR: compute which stages they are assigned to in this job
   // teamAssignments keys are userIds, values are arrays of stage slugs
   const interviewerAssignedStages = useMemo(() => {
-    if (originalRole !== 'interviewer') return null; // null = no restriction
+    // null = no restriction (Admin, Recruiter, SuperAdmin)
+    if (!['interviewer', 'hr'].includes(originalRole)) return null;
     const userId = String(originalUser?.id || '');
     if (!userId) return [];
     return jobTeamAssignments[userId] || [];
