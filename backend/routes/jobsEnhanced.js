@@ -1,10 +1,10 @@
 const express = require('express');
 const pool = require('../config/database');
 const multer = require('multer');
+const axios = require('axios');
 const path = require('path');
 const fs = require('fs');
 const pdfParse = require('pdf-parse');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
@@ -1329,7 +1329,7 @@ router.post('/upload-jd', upload.single('jdFile'), async (req, res) => {
   }
 });
 
-// Extract text from PDF and generate job description using Gemini
+// Extract text from PDF and generate job description using Sarvam AI
 router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) => {
   try {
     if (!req.file) {
@@ -1338,13 +1338,11 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
 
     console.log('📄 Processing PDF:', req.file.originalname, 'Size:', req.file.size, 'bytes');
 
-    // Validate file buffer exists
     if (!req.file.buffer || req.file.buffer.length === 0) {
-      console.error('❌ File buffer is empty');
       return res.status(400).json({ success: false, error: 'File buffer is empty' });
     }
 
-    // Extract text from PDF using pdf-parse (from memory buffer)
+    // Extract text from PDF
     let pdfData;
     try {
       pdfData = await pdfParse(req.file.buffer);
@@ -1357,65 +1355,68 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
     }
 
     const extractedText = pdfData.text;
-
     console.log('📄 Extracted text length:', extractedText.length);
 
     if (!extractedText || extractedText.trim().length === 0) {
-      console.error('❌ No text extracted from PDF');
       return res.status(400).json({ 
         success: false, 
         error: 'No text could be extracted from the PDF. The file may be image-based or empty.' 
       });
     }
 
-    // Generate job description using Gemini
-    if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'your-gemini-api-key') {
-      console.log('⚠️ Gemini API not configured, returning raw text');
-      return res.json({
-        success: true,
-        jobDescription: extractedText,
-        message: 'Gemini API not configured. Returning extracted text.'
-      });
+    // Use Sarvam AI to format the extracted text into a proper JD
+    const SARVAM_API_KEY = process.env.SARVAM_API_KEY;
+    const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
+
+    if (!SARVAM_API_KEY) {
+      // No AI key — return raw extracted text as-is
+      console.log('⚠️ Sarvam API not configured, returning raw extracted text');
+      return res.json({ success: true, jobDescription: extractedText });
     }
 
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    // Use gemini-1.5-flash (gemini-pro is deprecated)
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const prompt = `You are an expert HR professional. The following text was extracted from a Job Description PDF. 
+Convert it into a clean, well-structured HTML job description suitable for a rich text editor.
 
-    const prompt = `You are a professional HR assistant. Convert the following job description text into a well-formatted, professional job description. 
+RULES:
+- Use HTML tags: <h3>, <p>, <ul>, <li>, <strong>
+- Do NOT use markdown or code blocks
+- Structure with sections: Position Overview, Roles and Responsibilities, Requirements, Skills
+- Remove any headers/footers/page numbers from the extracted text
+- Keep the content professional and concise
+- Do NOT add any company "About Us" section
 
-Format it with:
-- Clear sections (Overview, Key Responsibilities, Requirements, What We Offer)
-- Bullet points for lists
-- Professional tone
-- Remove any unnecessary information
+Extracted Text:
+${extractedText.slice(0, 6000)}
 
-Job Description Text:
-${extractedText}
+Return ONLY the HTML content, nothing else.`;
 
-Provide only the formatted job description without any additional commentary.`;
-
-    // Wrap Gemini call with a 30-second timeout to prevent the browser message channel from closing
-    const GEMINI_TIMEOUT_MS = 30000;
-    const geminiPromise = model.generateContent(prompt);
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Gemini API timeout after 30 seconds')), GEMINI_TIMEOUT_MS)
+    const sarvamRes = await axios.post(
+      SARVAM_API_URL,
+      {
+        model: 'sarvam-30b',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.3,
+        max_tokens: 3000
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${SARVAM_API_KEY}`
+        },
+        timeout: 30000
+      }
     );
 
-    const result = await Promise.race([geminiPromise, timeoutPromise]);
-    const response = await result.response;
-    const generatedDescription = response.text();
+    let generatedDescription = sarvamRes.data?.choices?.[0]?.message?.content || extractedText;
+    // Strip any accidental markdown code fences
+    generatedDescription = generatedDescription.replace(/```html/gi, '').replace(/```/g, '').trim();
 
-    console.log('✅ Job description generated');
+    console.log('✅ Job description generated via Sarvam AI');
 
-    res.json({
-      success: true,
-      jobDescription: generatedDescription,
-      extractedText: extractedText
-    });
+    res.json({ success: true, jobDescription: generatedDescription, extractedText });
 
   } catch (error) {
-    console.error('❌ Error generating JD from PDF:', error);
+    console.error('❌ Error generating JD from PDF:', error?.response?.data || error.message);
     res.status(500).json({ 
       success: false, 
       error: error.message || 'Failed to process PDF' 
