@@ -1,6 +1,10 @@
 .header-mobile {
   background-color: white;
   padding: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
 .header-mobile-content {
