@@ -1336,14 +1336,41 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
       return res.status(400).json({ success: false, error: 'No file uploaded' });
     }
 
+    console.log('📄 Processing PDF:', req.file.originalname, 'Size:', req.file.size, 'bytes');
+
+    // Validate file buffer exists
+    if (!req.file.buffer || req.file.buffer.length === 0) {
+      console.error('❌ File buffer is empty');
+      return res.status(400).json({ success: false, error: 'File buffer is empty' });
+    }
+
     // Extract text from PDF using pdf-parse (from memory buffer)
-    const pdfData = await pdfParse(req.file.buffer);
+    let pdfData;
+    try {
+      pdfData = await pdfParse(req.file.buffer);
+    } catch (pdfError) {
+      console.error('❌ PDF parsing error:', pdfError);
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Failed to parse PDF. The file may be corrupted or password-protected.' 
+      });
+    }
+
     const extractedText = pdfData.text;
 
     console.log('📄 Extracted text length:', extractedText.length);
 
+    if (!extractedText || extractedText.trim().length === 0) {
+      console.error('❌ No text extracted from PDF');
+      return res.status(400).json({ 
+        success: false, 
+        error: 'No text could be extracted from the PDF. The file may be image-based or empty.' 
+      });
+    }
+
     // Generate job description using Gemini
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'your-gemini-api-key') {
+      console.log('⚠️ Gemini API not configured, returning raw text');
       return res.json({
         success: true,
         jobDescription: extractedText,
@@ -1388,8 +1415,11 @@ Provide only the formatted job description without any additional commentary.`;
     });
 
   } catch (error) {
-    console.error('Error generating JD from PDF:', error);
-    res.status(500).json({ success: false, error: error.message });
+    console.error('❌ Error generating JD from PDF:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message || 'Failed to process PDF' 
+    });
   }
 });
 
