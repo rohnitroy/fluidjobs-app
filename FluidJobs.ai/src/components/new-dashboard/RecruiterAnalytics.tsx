@@ -23,6 +23,10 @@ interface RecruiterRow {
   placed: number;
   joined: number;
   avgHiringTimeDays: number;
+  // Calculated fields
+  currentWorkload?: number;
+  conversionRate?: number;
+  successRate?: number;
 }
 
 type SortKey = keyof Omit<RecruiterRow, 'email' | 'responsibilities'>;
@@ -55,7 +59,32 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
         headers: { Authorization: `Bearer ${getToken()}` }
       });
       const data = await res.json();
-      if (data.success) setRecruiters(data.recruiters || []);
+      if (data.success) {
+        // Calculate additional metrics
+        const enrichedRecruiters = (data.recruiters || []).map((r: RecruiterRow) => {
+          // Current workload = candidates not in terminal states (Selected, Joined, Rejected, Dropped, No Show)
+          const currentWorkload = r.totalManaged - r.selected - r.joined - r.rejected - r.dropped;
+          
+          // Conversion rate = (Selected + Joined) / Total Managed * 100
+          const conversionRate = r.totalManaged > 0 
+            ? Math.round((r.placed / r.totalManaged) * 100) 
+            : 0;
+          
+          // Success rate = Joined / (Selected + Joined) * 100 (how many selected actually joined)
+          const successRate = r.placed > 0
+            ? Math.round((r.joined / r.placed) * 100)
+            : 0;
+          
+          return {
+            ...r,
+            currentWorkload: Math.max(0, currentWorkload),
+            conversionRate,
+            successRate
+          };
+        });
+        
+        setRecruiters(enrichedRecruiters);
+      }
     } catch (err) {
       console.error('Failed to fetch job recruiter analytics:', err);
     } finally {
@@ -119,9 +148,11 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
       : <ChevronDown className="w-3 h-3 ml-1 text-blue-600 inline" />;
   };
 
-  const Th: React.FC<{ col?: SortKey; children: React.ReactNode; align?: string }> = ({ col, children, align = 'left' }) => (
+  const Th: React.FC<{ col?: SortKey; children: React.ReactNode; align?: string; title?: string }> = ({ col, children, align = 'left', title }) => (
     <th onClick={() => col && toggleSort(col)}
-      className={`px-2 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}>
+      className={`px-2 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide select-none ${col ? 'cursor-pointer group hover:text-gray-700' : ''} text-${align}`}
+      title={title}
+    >
       {children}{col && <SortIcon col={col} />}
     </th>
   );
@@ -135,7 +166,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
     );
   }
 
-  const COLS = 11;
+  const COLS = 14;
 
   return (
     <div className="space-y-5">
@@ -148,14 +179,16 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
       `}</style>
 
       {/* Summary KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
         {[
           { label: 'Assigned Recruiters', value: recruiters.length, icon: <Users className="w-5 h-5 text-blue-600" />, bg: 'bg-blue-50' },
           { label: 'Total Managed', value: recruiters.reduce((s, r) => s + r.totalManaged, 0), icon: <UserCheck className="w-5 h-5 text-emerald-600" />, bg: 'bg-emerald-50' },
+          { label: 'Current Workload', value: recruiters.reduce((s, r) => s + (r.currentWorkload || 0), 0), icon: <Clock className="w-5 h-5 text-amber-600" />, bg: 'bg-amber-50', tooltip: 'Active candidates (not yet selected/joined/rejected)' },
           { label: 'Selected + Joined', value: recruiters.reduce((s, r) => s + r.placed, 0), icon: <UserX className="w-5 h-5 text-indigo-600" />, bg: 'bg-indigo-50' },
+          { label: 'Avg Conversion', value: recruiters.length ? Math.round(recruiters.reduce((s, r) => s + (r.conversionRate || 0), 0) / recruiters.length) : 0, icon: <ChevronUp className="w-5 h-5 text-green-600" />, bg: 'bg-green-50', suffix: '%', tooltip: 'Average conversion rate across all recruiters' },
           { label: 'Avg Hiring Time', value: recruiters.length ? Math.round(recruiters.reduce((s, r) => s + r.avgHiringTimeDays, 0) / recruiters.length) : 0, icon: <Clock className="w-5 h-5 text-purple-600" />, bg: 'bg-purple-50', suffix: 'd' },
         ].map((card, i) => (
-          <div key={i} className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 shadow-sm">
+          <div key={i} className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 shadow-sm" title={(card as any).tooltip}>
             <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${card.bg}`}>{card.icon}</div>
             <div>
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">{card.label}</p>
@@ -185,16 +218,19 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
           <table className="w-full text-left">
             <colgroup>
               <col style={{ width: '32px' }} />
-              <col style={{ width: '24%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '9%' }} />
+              <col style={{ width: '20%' }} />
               <col style={{ width: '8%' }} />
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '10%' }} />
               <col style={{ width: '7%' }} />
               <col style={{ width: '7%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '6%' }} />
             </colgroup>
             <thead className="bg-gray-50/60 border-b border-gray-100">
               <tr>
@@ -202,12 +238,15 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
                 <Th col="name">Recruiter</Th>
                 <Th>Role</Th>
                 <Th col="totalManaged" align="center">Managed</Th>
+                <Th align="center" title="Active candidates (not yet in terminal state)">Workload</Th>
                 <Th col="rejected" align="center">Rejected</Th>
                 <Th col="onHold" align="center">On Hold</Th>
                 <Th col="dropped" align="center">Dropped</Th>
                 <Th col="selected" align="center">Selected</Th>
                 <Th col="placed" align="center">Sel+Joined</Th>
                 <Th col="joined" align="center">Joined</Th>
+                <Th align="center" title="Conversion rate: (Selected + Joined) / Total Managed">Conv %</Th>
+                <Th align="center" title="Success rate: Joined / (Selected + Joined)">Success %</Th>
                 <Th col="avgHiringTimeDays" align="center">Avg Time</Th>
               </tr>
             </thead>
@@ -241,12 +280,39 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
                         <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">{r.role}</span>
                       </td>
                       <td className="px-2 py-3 text-center"><span className="text-sm font-semibold text-gray-900 tabular-nums">{r.totalManaged}</span></td>
+                      <td className="px-2 py-3 text-center">
+                        <span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${
+                          (r.currentWorkload || 0) > 10 ? 'bg-red-50 text-red-600' : 
+                          (r.currentWorkload || 0) > 5 ? 'bg-amber-50 text-amber-600' : 
+                          'bg-green-50 text-green-600'
+                        }`}>
+                          {r.currentWorkload || 0}
+                        </span>
+                      </td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.rejected > 0 ? 'bg-red-50 text-red-600' : 'text-gray-400'}`}>{r.rejected}</span></td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.onHold > 0 ? 'bg-amber-50 text-amber-600' : 'text-gray-400'}`}>{r.onHold}</span></td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.dropped > 0 ? 'bg-orange-50 text-orange-600' : 'text-gray-400'}`}>{r.dropped}</span></td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.selected > 0 ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`}>{r.selected}</span></td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.placed > 0 ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400'}`}>{r.placed}</span></td>
                       <td className="px-2 py-3 text-center"><span className={`inline-block min-w-[28px] text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${r.joined > 0 ? 'bg-teal-50 text-teal-600' : 'text-gray-400'}`}>{r.joined}</span></td>
+                      <td className="px-2 py-3 text-center">
+                        <span className={`text-sm font-semibold tabular-nums ${
+                          (r.conversionRate || 0) >= 50 ? 'text-green-600' : 
+                          (r.conversionRate || 0) >= 25 ? 'text-amber-600' : 
+                          'text-red-600'
+                        }`}>
+                          {r.conversionRate || 0}%
+                        </span>
+                      </td>
+                      <td className="px-2 py-3 text-center">
+                        <span className={`text-sm font-semibold tabular-nums ${
+                          (r.successRate || 0) >= 80 ? 'text-green-600' : 
+                          (r.successRate || 0) >= 50 ? 'text-amber-600' : 
+                          'text-gray-600'
+                        }`}>
+                          {r.successRate || 0}%
+                        </span>
+                      </td>
                       <td className="px-2 py-3 text-center"><span className="text-sm text-gray-600 tabular-nums">{r.avgHiringTimeDays > 0 ? `${r.avgHiringTimeDays}d` : '—'}</span></td>
                     </tr>
                     {isOpen && (
