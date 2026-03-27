@@ -539,7 +539,20 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
   // Build real stage history from candidate.stageHistory (DB-loaded JSONB array)
   const buildRealStageHistory = () => {
-    const history: { stage: string; movedBy: string; timestamp: string; feedback: string; hasFeedback: boolean; score: number | null; duration: number }[] = [];
+    const history: { 
+      stage: string; 
+      movedBy: string; 
+      timestamp: string; 
+      feedback: string; 
+      hasFeedback: boolean; 
+      score: number | null; 
+      duration: number;
+      recruiterName?: string;
+      recruiterChanged?: boolean;
+      newRecruiterName?: string;
+      assignmentMethod?: string;
+      assignees?: string[];
+    }[] = [];
     const rawHistory: any[] = (candidate as any).stageHistory || [];
 
     // Group all entries by toStage — stack feedback for same stage
@@ -560,14 +573,20 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         .map(e => e.reason || e.feedback || '')
         .filter(Boolean)
         .join(' | ');
+      
       history.push({
         stage,
         movedBy: latest.changedBy || latest.movedBy || 'System',
         timestamp: latest.timestamp || new Date().toISOString(),
         feedback: allFeedback || '',
         hasFeedback: allFeedback.length > 0,
-        score: null,
+        score: latest.assignmentScore || null,
         duration: 0,
+        recruiterName: latest.recruiterName,
+        recruiterChanged: latest.recruiterChanged || false,
+        newRecruiterName: latest.newRecruiterName,
+        assignmentMethod: latest.recruiterAssignmentMethod,
+        assignees: latest.assignees
       });
     });
 
@@ -1392,6 +1411,54 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                     }`}>
                                     {stageData.score}%
                                   </span>
+                                </div>
+                              )}
+
+                              {/* Recruiter Information */}
+                              {stageData.recruiterName && (
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs text-gray-500">Recruiter:</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700 border border-green-200">
+                                      <User className="w-3 h-3" />
+                                      {stageData.recruiterName}
+                                    </span>
+                                    {stageData.assignmentMethod && (
+                                      <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${
+                                        stageData.assignmentMethod === 'self' 
+                                          ? 'bg-blue-100 text-blue-700' 
+                                          : 'bg-purple-100 text-purple-700'
+                                      }`}>
+                                        {stageData.assignmentMethod === 'self' ? 'Self-assigned' : 'Assigned by Admin'}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Recruiter Change Indicator */}
+                              {stageData.recruiterChanged && stageData.newRecruiterName && (
+                                <div className="p-2 bg-purple-50 rounded-lg border border-purple-200">
+                                  <div className="flex items-center gap-1.5 text-xs text-purple-700">
+                                    <AlertCircle className="w-3 h-3" />
+                                    <span className="font-medium">Recruiter Changed:</span>
+                                    <span>{stageData.newRecruiterName}</span>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Stage Assigned Users */}
+                              {stageData.assignees && stageData.assignees.length > 0 && (
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs text-gray-500">Assigned to:</span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {stageData.assignees.map((assignee, idx) => (
+                                      <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        <User className="w-3 h-3" />
+                                        {assignee}
+                                      </span>
+                                    ))}
+                                  </div>
                                 </div>
                               )}
 
