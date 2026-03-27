@@ -572,23 +572,7 @@ router.post('/update', authenticateToken, async (req, res) => {
         }
 
         // ═══════════════════════════════════════════════════════════════════════
-        // PREVENT MOVING FROM APPLIED WITHOUT RECRUITER
-        // ═══════════════════════════════════════════════════════════════════════
-        
-        if (currentStage === 'Applied' && newStage !== 'Applied') {
-            const currentRecruiter = await getCurrentRecruiter(candidateId, jobId);
-            
-            // If no recruiter assigned and not assigning one now, block the move
-            if (!currentRecruiter && !newRecruiterId) {
-                return res.status(400).json({
-                    success: false,
-                    error: 'Cannot move candidate from Applied stage without assigning a recruiter first.'
-                });
-            }
-        }
-
-        // ═══════════════════════════════════════════════════════════════════════
-        // RECRUITER ASSIGNMENT
+        // RECRUITER ASSIGNMENT (Do this FIRST before validation)
         // ═══════════════════════════════════════════════════════════════════════
         
         let recruiterInfo = null;
@@ -597,7 +581,7 @@ router.post('/update', authenticateToken, async (req, res) => {
                 candidateId, jobId, newRecruiterId, newRecruiterName, newRecruiterRole,
                 recruiterAssignmentMethod || 'admin',
                 userId, updatedBy || req.user?.name || req.user?.full_name,
-                newStage
+                currentStage // Use current stage, not new stage
             );
             recruiterInfo = {
                 recruiterId: newRecruiterId,
@@ -605,6 +589,22 @@ router.post('/update', authenticateToken, async (req, res) => {
                 assignmentMethod: recruiterAssignmentMethod || 'admin',
                 isChange: !!assignmentResult.previousRecruiter
             };
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // PREVENT MOVING FROM APPLIED WITHOUT RECRUITER
+        // ═══════════════════════════════════════════════════════════════════════
+        
+        if (currentStage === 'Applied' && newStage !== 'Applied') {
+            const currentRecruiter = await getCurrentRecruiter(candidateId, jobId);
+            
+            // If no recruiter assigned (even after trying to assign above), block the move
+            if (!currentRecruiter) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Cannot move candidate from Applied stage without assigning a recruiter first.'
+                });
+            }
         }
 
         // Get current recruiter for history entry

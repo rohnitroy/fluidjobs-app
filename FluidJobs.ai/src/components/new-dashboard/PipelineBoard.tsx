@@ -4578,19 +4578,20 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           if (!jobId || !currentUser?.id) return;
           setAssigningInProgress(true);
           try {
-            const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
-            const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidate-assignments/claim`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
-              body: JSON.stringify({ jobId: Number(jobId), candidateIds: [assignModalCandidate.id] })
-            });
-            const data = await res.json();
-            if (data.success) {
+            const success = await assignRecruiterToCandidate(
+              assignModalCandidate.id,
+              Number(currentUser.id),
+              currentUser.name || currentUser.email || 'Unknown',
+              currentUser.role || 'Recruiter',
+              'self'
+            );
+            
+            if (success) {
               onAssignmentChange?.();
               setShowAssignModal(false);
               setAssignModalCandidate(null);
             } else {
-              alert(data.message || 'Failed to assign.');
+              alert('Failed to assign recruiter. Please try again.');
             }
           } catch (e) {
             alert('Network error. Please try again.');
@@ -4603,20 +4604,31 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           if (!jobId || !assignDropdownRecruiterId) return;
           setAssigningInProgress(true);
           try {
-            const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
-            const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidate-assignments/reassign`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
-              body: JSON.stringify({ jobId: Number(jobId), candidateId: assignModalCandidate.id, newRecruiterId: Number(assignDropdownRecruiterId) })
-            });
-            const data = await res.json();
-            if (data.success) {
+            const selectedRecruiter = jobRecruiters.find(r => String(r.id) === assignDropdownRecruiterId);
+            if (!selectedRecruiter) {
+              alert('Please select a valid recruiter.');
+              setAssigningInProgress(false);
+              return;
+            }
+
+            // Determine assignment method: if admin is assigning themselves, it's 'self', otherwise 'admin'
+            const assignmentMethod = Number(currentUser?.id) === selectedRecruiter.id ? 'self' : 'admin';
+
+            const success = await assignRecruiterToCandidate(
+              assignModalCandidate.id,
+              selectedRecruiter.id,
+              selectedRecruiter.name,
+              'Recruiter',
+              assignmentMethod
+            );
+            
+            if (success) {
               onAssignmentChange?.();
               setShowAssignModal(false);
               setAssignModalCandidate(null);
               setAssignDropdownRecruiterId('');
             } else {
-              alert(data.message || 'Failed to assign.');
+              alert('Failed to assign recruiter. Please try again.');
             }
           } catch (e) {
             alert('Network error. Please try again.');
