@@ -1542,10 +1542,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       
       // Build assignees array with both ID and name
       const assigneesWithIds = selectedAssigneeIds.length > 0
-        ? selectedAssigneeIds.map(id => {
-            const assignee = stageAssignees.find(a => a.id === id);
-            return assignee ? { id: Number(assignee.id), name: assignee.name } : null;
-          }).filter(Boolean)
+        ? selectedAssigneeIds
+            .map(id => {
+              const assignee = stageAssignees.find(a => a.id === id);
+              return assignee ? { id: Number(assignee.id), name: assignee.name } : null;
+            })
+            .filter((a): a is { id: number; name: string } => a !== null)
         : undefined;
 
       // Use direct pipeline-stages update (bypasses complex validation chain)
