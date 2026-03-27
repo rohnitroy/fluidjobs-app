@@ -272,7 +272,7 @@ const AdminDashboard: React.FC = () => {
                           <span className="text-sm font-medium">Create Job</span>
                         </button>
                       )}
-                      {(canSendInvites || canBulkImport || canManageCandidates) && normalizedRole !== 'Sales' && (
+                      {(canSendInvites || canBulkImport || canManageCandidates) && !['Sales', 'Interviewer'].includes(normalizedRole) && (
                         <button
                           onClick={() => {
                             navigate('create-candidate');

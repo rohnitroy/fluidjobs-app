@@ -34,7 +34,8 @@ interface CandidateCardActionsProps {
     onViewFeedback: (candidate: PipelineCandidate, stage: string) => void;
     onStatusAction?: (candidate: PipelineCandidate, action: 'Reject' | 'Drop' | 'Hold') => void;
     onMoveStage?: (candidate: PipelineCandidate) => void;
-    isReadOnly?: boolean; // hides all action buttons except View Feedback
+    isReadOnly?: boolean;       // hides entire actions menu (Sales)
+    isStatusLocked?: boolean;   // hides Hold/Drop/Reject but keeps Move Stage (HR/Interviewer)
 }
 
 export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
@@ -42,7 +43,8 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
     onViewFeedback,
     onStatusAction,
     onMoveStage,
-    isReadOnly = false
+    isReadOnly = false,
+    isStatusLocked = false,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -58,6 +60,10 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
     }, []);
 
     const isTerminal = ['Rejected', 'Dropped', 'No Show'].includes(candidate.stage);
+    // If fully read-only (Sales) OR no actions available at all, hide the menu
+    const hideMenu = isReadOnly || isTerminal || (!onStatusAction && !onMoveStage);
+    // When status is locked (HR/Interviewer), only show Move Stage in the menu
+    const showStatusActions = !isStatusLocked && !!onStatusAction;
 
     return (
         <div className="flex items-center gap-1">
@@ -75,8 +81,8 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
                 </svg>
             </button>
 
-            {/* Quick Actions Menu — hidden for read-only roles */}
-            {!isReadOnly && !isTerminal && onStatusAction && (
+            {/* Quick Actions Menu */}
+            {!hideMenu && (onMoveStage || showStatusActions) && (
                 <div className="relative" ref={menuRef}>
                     <button
                         onClick={(e) => {
@@ -104,40 +110,44 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
                                     Move Stage
                                 </button>
                             )}
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsOpen(false);
-                                    onStatusAction(candidate, 'Reject');
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                            >
-                                <XCircle className="w-4 h-4" />
-                                Reject
-                            </button>
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsOpen(false);
-                                    onStatusAction(candidate, 'Drop');
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                            >
-                                <MinusCircle className="w-4 h-4" />
-                                Drop
-                            </button>
-                            {candidate.stage !== 'On Hold' && (
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsOpen(false);
-                                        onStatusAction(candidate, 'Hold');
-                                    }}
-                                    className="w-full text-left px-4 py-2 text-sm text-amber-600 hover:bg-amber-50 flex items-center gap-2"
-                                >
-                                    <Clock className="w-4 h-4" />
-                                    Hold
-                                </button>
+                            {showStatusActions && (
+                                <>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setIsOpen(false);
+                                            onStatusAction!(candidate, 'Reject');
+                                        }}
+                                        className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                    >
+                                        <XCircle className="w-4 h-4" />
+                                        Reject
+                                    </button>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setIsOpen(false);
+                                            onStatusAction!(candidate, 'Drop');
+                                        }}
+                                        className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                    >
+                                        <MinusCircle className="w-4 h-4" />
+                                        Drop
+                                    </button>
+                                    {candidate.stage !== 'On Hold' && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setIsOpen(false);
+                                                onStatusAction!(candidate, 'Hold');
+                                            }}
+                                            className="w-full text-left px-4 py-2 text-sm text-amber-600 hover:bg-amber-50 flex items-center gap-2"
+                                        >
+                                            <Clock className="w-4 h-4" />
+                                            Hold
+                                        </button>
+                                    )}
+                                </>
                             )}
                         </div>
                     )}

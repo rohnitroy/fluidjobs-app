@@ -115,7 +115,37 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     if (!['interviewer', 'hr'].includes(originalRole)) return null;
     const userId = String(originalUser?.id || '');
     if (!userId) return [];
-    return jobTeamAssignments[userId] || [];
+    
+    const responsibilitySlugs = jobTeamAssignments[userId] || [];
+    
+    // Map responsibility slugs back to actual stage names
+    const RESPONSIBILITY_TO_STAGE: Record<string, string> = {
+      'cv_shortlist_reviewer': 'CV Shortlist',
+      'cv_shortlist': 'CV Shortlist',
+      'hiring_manager': 'HM Review',
+      'hm_review': 'HM Review',
+      'assignment_reviewer': 'Assignment',
+      'assignment': 'Assignment',
+      'l1_technical_interviewer': 'L1 Technical',
+      'l1_technical': 'L1 Technical',
+      'l2_technical_interviewer': 'L2 Technical',
+      'l2_technical': 'L2 Technical',
+      'l3_technical_interviewer': 'L3 Technical',
+      'l3_technical': 'L3 Technical',
+      'l4_technical_interviewer': 'L4 Technical',
+      'l4_technical': 'L4 Technical',
+      'hr_round': 'HR Round',
+      'management_round': 'Management Round',
+      'final_decision_maker': 'Management Round',
+      'screening': 'Screening',
+    };
+    
+    // Convert slugs to stage names and remove duplicates
+    const stageNames = responsibilitySlugs
+      .map(slug => RESPONSIBILITY_TO_STAGE[slug])
+      .filter(Boolean);
+    
+    return Array.from(new Set(stageNames));
   }, [originalRole, originalUser, jobTeamAssignments]);
   const [jobAssignedRecruiterIds, setJobAssignedRecruiterIds] = useState<number[]>([]);
   // Recruiter assignments per candidate: { [candidateId]: [{recruiterId, recruiterName}] }

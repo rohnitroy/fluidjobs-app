@@ -93,6 +93,11 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   const { setHeaderActions } = useDashboardHeader();
   const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
   const isSalesRole = currentUser.role?.toLowerCase() === 'sales';
+  const isInterviewerRole = currentUser.role?.toLowerCase() === 'interviewer';
+  
+  // Only SuperAdmin, Admin, Recruiter, and HR can create candidates and use Add to Job
+  const canCreateCandidate = ['superadmin', 'admin', 'recruiter', 'hr'].includes(currentUser.role?.toLowerCase() || '');
+  
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilters, setActiveFilters] = useState<any>({});
@@ -359,8 +364,8 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   }, [activeJobId, fetchAssignments]);
 
   useEffect(() => {
-    // Don't show Add Candidate button for Sales role (read-only)
-    if (isReadOnly || isSalesRole) {
+    // Don't show Add Candidate button for Sales and Interviewer roles (read-only) or roles without create permission
+    if (isReadOnly || isSalesRole || !canCreateCandidate) {
       setHeaderActions(null);
       return;
     }
@@ -374,7 +379,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       </button>
     );
     return () => setHeaderActions(null);
-  }, [setHeaderActions, onAddCandidate, isReadOnly, isSalesRole]);
+  }, [setHeaderActions, onAddCandidate, isReadOnly, isSalesRole, canCreateCandidate]);
 
   const reviewResume = async (candidateId: string) => {
     console.log('AI Resume Review for candidate:', candidateId);
@@ -787,7 +792,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       )}
 
       {/* Floating Add to Job Action Bar */}
-      {bulkSelectedIds.size > 0 && (
+      {canCreateCandidate && bulkSelectedIds.size > 0 && (
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-white border border-green-200 rounded-2xl shadow-2xl px-5 py-3"
           style={{ bottom: isRecruiter && activeJobId && selectedIds.size > 0 ? '80px' : '32px' }}>
           <div className="flex items-center gap-2">
@@ -839,18 +844,20 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50/50 border-b border-gray-100">
-                {/* Bulk-select checkbox for "Add to Job" — shown when source filter is Bulk Import OR always for admins */}
-                <th className="pl-4 pr-2 py-3 bg-gray-50 w-10">
-                  <button
-                    onClick={() => toggleBulkSelectAll(paginatedCandidates.map(c => c.id))}
-                    className="text-gray-400 hover:text-blue-600 transition-colors"
-                    title="Select all on this page"
-                  >
-                    {paginatedCandidates.length > 0 && paginatedCandidates.every(c => bulkSelectedIds.has(c.id))
-                      ? <CheckSquare className="w-4 h-4 text-blue-600" />
-                      : <Square className="w-4 h-4" />}
-                  </button>
-                </th>
+                {/* Bulk-select checkbox for "Add to Job" — only shown for roles that can create candidates */}
+                {canCreateCandidate && (
+                  <th className="pl-4 pr-2 py-3 bg-gray-50 w-10">
+                    <button
+                      onClick={() => toggleBulkSelectAll(paginatedCandidates.map(c => c.id))}
+                      className="text-gray-400 hover:text-blue-600 transition-colors"
+                      title="Select all on this page"
+                    >
+                      {paginatedCandidates.length > 0 && paginatedCandidates.every(c => bulkSelectedIds.has(c.id))
+                        ? <CheckSquare className="w-4 h-4 text-blue-600" />
+                        : <Square className="w-4 h-4" />}
+                    </button>
+                  </th>
+                )}
                 {isRecruiter && activeJobId && (
                   <th className="pl-4 pr-2 py-3 bg-gray-50 w-10">
                     <button
@@ -924,12 +931,14 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                       }`}
                     onClick={() => !isRecruiter && onViewProfile(c.id)}
                   >
-                    {/* BULK-SELECT CHECKBOX (Add to Job — all roles) */}
-                    <td className="pl-4 pr-2 py-4" onClick={(e) => { e.stopPropagation(); toggleBulkSelect(c.id); }}>
-                      <button className={`transition-colors ${isBulkChecked ? 'text-green-600' : 'text-gray-300 hover:text-green-400'}`}>
-                        {isBulkChecked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-                      </button>
-                    </td>
+                    {/* BULK-SELECT CHECKBOX (Add to Job — only for roles that can create candidates) */}
+                    {canCreateCandidate && (
+                      <td className="pl-4 pr-2 py-4" onClick={(e) => { e.stopPropagation(); toggleBulkSelect(c.id); }}>
+                        <button className={`transition-colors ${isBulkChecked ? 'text-green-600' : 'text-gray-300 hover:text-green-400'}`}>
+                          {isBulkChecked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                        </button>
+                      </td>
+                    )}
                     {/* CHECKBOX (Recruiter claim only) */}
                     {isRecruiter && activeJobId && (
                       <td className="pl-4 pr-2 py-4" onClick={(e) => { e.stopPropagation(); toggleSelect(c.id, isBlocked); }}>
