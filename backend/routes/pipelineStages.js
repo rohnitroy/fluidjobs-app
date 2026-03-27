@@ -161,6 +161,8 @@ router.post('/assign-recruiter', authenticateToken, async (req, res) => {
     try {
         const { jobId, candidateId, recruiterId, recruiterName, recruiterRole, assignmentMethod } = req.body;
         
+        console.log('[assign-recruiter] Request:', { jobId, candidateId, recruiterId, recruiterName, recruiterRole, assignmentMethod });
+        
         if (!jobId || !candidateId || !recruiterId) {
             return res.status(400).json({ 
                 success: false, 
@@ -174,6 +176,8 @@ router.post('/assign-recruiter', authenticateToken, async (req, res) => {
             [jobId, candidateId]
         );
         const currentStage = stageRes.rows[0]?.current_stage || 'Applied';
+        
+        console.log('[assign-recruiter] Current stage:', currentStage);
 
         // Assign recruiter
         const result = await assignRecruiter(
@@ -182,6 +186,12 @@ router.post('/assign-recruiter', authenticateToken, async (req, res) => {
             req.user?.id, req.user?.name || req.user?.full_name,
             currentStage
         );
+        
+        console.log('[assign-recruiter] Assignment successful:', { 
+            candidateId, 
+            recruiterId, 
+            hadPreviousRecruiter: !!result.previousRecruiter 
+        });
 
         res.json({ 
             success: true, 
@@ -529,6 +539,12 @@ router.post('/update', authenticateToken, async (req, res) => {
             assignmentScore, assignees, 
             newRecruiterId, newRecruiterName, newRecruiterRole, recruiterAssignmentMethod 
         } = req.body;
+        
+        console.log('[update] Request:', { 
+            jobId, candidateId, newStage, 
+            hasRecruiterInfo: !!newRecruiterId,
+            newRecruiterId, newRecruiterName 
+        });
 
         if (!jobId || !candidateId || !newStage) {
             return res.status(400).json({ success: false, error: 'jobId, candidateId, and newStage are required' });
@@ -536,6 +552,8 @@ router.post('/update', authenticateToken, async (req, res) => {
 
         const userId = req.user?.id;
         const userRole = (req.user?.role || '').toLowerCase();
+        
+        console.log('[update] User:', { userId, userRole });
 
         // Get existing record
         const existing = await pool.query(
@@ -544,6 +562,8 @@ router.post('/update', authenticateToken, async (req, res) => {
         );
 
         const currentStage = existing.rows[0]?.current_stage || 'Applied';
+        
+        console.log('[update] Current stage:', currentStage);
 
         // ═══════════════════════════════════════════════════════════════════════
         // ACCESS CONTROL CHECK
@@ -600,9 +620,23 @@ router.post('/update', authenticateToken, async (req, res) => {
             
             // If no recruiter assigned (even after trying to assign above), block the move
             if (!currentRecruiter) {
+                console.error('[update] Recruiter check failed:', {
+                    candidateId,
+                    jobId,
+                    currentStage,
+                    newStage,
+                    newRecruiterId,
+                    recruiterInfoAssigned: !!recruiterInfo
+                });
                 return res.status(400).json({
                     success: false,
-                    error: 'Cannot move candidate from Applied stage without assigning a recruiter first.'
+                    error: 'Cannot move candidate from Applied stage without assigning a recruiter first.',
+                    debug: {
+                        candidateId,
+                        jobId,
+                        attemptedRecruiterAssignment: !!newRecruiterId,
+                        recruiterAssignmentSuccess: !!recruiterInfo
+                    }
                 });
             }
         }
