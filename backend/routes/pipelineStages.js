@@ -94,6 +94,8 @@ async function assignRecruiter(candidateId, jobId, recruiterId, recruiterName, r
         // Get previous recruiter
         const prevRecruiter = await getCurrentRecruiter(candidateId, jobId);
         
+        console.log('[assignRecruiter] Assigning:', { candidateId, jobId, recruiterId, recruiterName, hadPrevious: !!prevRecruiter });
+        
         // Insert into recruiter history
         await client.query(
             `INSERT INTO candidate_recruiter_history 
@@ -110,6 +112,13 @@ async function assignRecruiter(candidateId, jobId, recruiterId, recruiterName, r
         );
 
         await client.query('COMMIT');
+        
+        console.log('[assignRecruiter] Committed successfully');
+        
+        // Verify the assignment was saved
+        const verification = await getCurrentRecruiter(candidateId, jobId);
+        console.log('[assignRecruiter] Verification:', { found: !!verification, recruiterId: verification?.recruiter_id });
+        
         return { success: true, previousRecruiter: prevRecruiter };
     } catch (error) {
         await client.query('ROLLBACK');
