@@ -1361,7 +1361,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   };
 
   // Handle opening stage jump modal
-  const handleStageJump = (candidate: PipelineCandidate, direction: 'forward' | 'backward', targetStage?: InterviewStage) => {
+  const handleStageJump = async (candidate: PipelineCandidate, direction: 'forward' | 'backward', targetStage?: InterviewStage) => {
 
     const resolvedTarget = targetStage || null;
 
