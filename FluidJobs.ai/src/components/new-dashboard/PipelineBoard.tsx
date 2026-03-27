@@ -584,6 +584,38 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     return { canMove: true };
   };
 
+  /**
+   * Render enhanced recruiter tag with badge
+   */
+  const renderRecruiterTag = (candidate: PipelineCandidate, isClickable: boolean = false) => {
+    const recruiterInfo = getRecruiterDisplay(candidate);
+    
+    if (!recruiterInfo.hasRecruiter) return null;
+
+    const content = (
+      <div className="space-y-1">
+        <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200">
+          <div className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700 flex-shrink-0">
+            {recruiterInfo.recruiterName.charAt(0).toUpperCase()}
+          </div>
+          <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+          <span className="font-medium text-green-700 truncate">
+            {recruiterInfo.recruiterName.split(' ')[0]}
+          </span>
+        </div>
+        {recruiterInfo.badgeText && (
+          <div className="flex justify-end">
+            <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${recruiterInfo.badgeColor}`}>
+              {recruiterInfo.badgeText}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+
+    return <div className="mb-3">{content}</div>;
+  };
+
   // Get all recruiter users on this job (for assign modal dropdown)
   // Only Admin, SuperAdmin, and Recruiter roles can be assigned as recruiters
   // If jobAssignedRecruiterIds is populated, only show those recruiters.
@@ -2099,7 +2131,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                               {/* Recruiter Assignment Tag — clickable, shows assigned recruiter(s) or amber prompt */}
                               {(() => {
-                                const assigned = getAssignedRecruiters(candidate);
+                                const recruiterInfo = getRecruiterDisplay(candidate);
                                 // Only Admin, SuperAdmin, and Recruiter can assign recruiters
                                 const canAssignRecruiter = ['admin', 'superadmin', 'recruiter'].includes(currentUserData.role?.toLowerCase() || '');
                                 return (
@@ -2115,26 +2147,31 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                       className={`w-full text-left ${!canAssignRecruiter ? 'cursor-default' : ''}`}
                                       title={!canAssignRecruiter ? 'View only' : 'Click to assign / change recruiter'}
                                     >
-                                      {assigned.length === 0 ? (
+                                      {!recruiterInfo.hasRecruiter ? (
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
                                           <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                           <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
                                           {!isSalesRole && <span className="ml-auto text-amber-500 text-[10px]">Click to assign</span>}
                                         </div>
                                       ) : (
-                                        <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
-                                          <div className="flex -space-x-1 flex-shrink-0">
-                                            {assigned.slice(0, 2).map((r) => (
-                                              <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
-                                                {r.recruiterName.charAt(0).toUpperCase()}
-                                              </div>
-                                            ))}
+                                        <div className="space-y-1.5">
+                                          <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
+                                            <div className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700 flex-shrink-0">
+                                              {recruiterInfo.recruiterName.charAt(0).toUpperCase()}
+                                            </div>
+                                            <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
+                                            <span className="font-medium text-green-700 truncate">
+                                              {recruiterInfo.recruiterName.split(' ')[0]}
+                                            </span>
+                                            <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Edit</span>
                                           </div>
-                                          <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
-                                          <span className="font-medium text-green-700 truncate">
-                                            {assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}
-                                          </span>
-                                          <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Edit</span>
+                                          {recruiterInfo.badgeText && (
+                                            <div className="flex justify-end">
+                                              <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${recruiterInfo.badgeColor}`}>
+                                                {recruiterInfo.badgeText}
+                                              </span>
+                                            </div>
+                                          )}
                                         </div>
                                       )}
                                     </button>
