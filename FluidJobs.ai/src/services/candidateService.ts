@@ -345,7 +345,7 @@ export class CandidateService {
     newStage: string,
     reason?: string,
     assignmentScore?: number | null,
-    assignees?: string[],
+    assignees?: Array<{ id: number; name: string }> | string[],
     newRecruiterId?: number,
     newRecruiterName?: string,
     newRecruiterRole?: string,

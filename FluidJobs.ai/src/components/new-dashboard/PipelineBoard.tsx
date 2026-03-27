@@ -1539,14 +1539,19 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       const scoreToStore = isAssignmentScoreMove && jumpAssignmentScore.trim()
         ? Number(jumpAssignmentScore)
         : undefined;
-      const assigneeNames = selectedAssigneeIds.length > 0
-        ? selectedAssigneeIds.map(id => stageAssignees.find(a => a.id === id)?.name).filter(Boolean) as string[]
+      
+      // Build assignees array with both ID and name
+      const assigneesWithIds = selectedAssigneeIds.length > 0
+        ? selectedAssigneeIds.map(id => {
+            const assignee = stageAssignees.find(a => a.id === id);
+            return assignee ? { id: Number(assignee.id), name: assignee.name } : null;
+          }).filter(Boolean)
         : undefined;
 
       // Use direct pipeline-stages update (bypasses complex validation chain)
       const results = await Promise.all(
         selectedCandidatesForJump.map(c =>
-          CandidateService.updateJobCandidateStage(jobId || c.jobId || '', c.id, targetJumpStage, finalReason, scoreToStore, assigneeNames)
+          CandidateService.updateJobCandidateStage(jobId || c.jobId || '', c.id, targetJumpStage, finalReason, scoreToStore, assigneesWithIds)
         )
       );
 
@@ -1579,7 +1584,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 userName: currentUser?.name || 'Admin',
                 reason: finalReason,
                 ...(scoreToStore !== undefined && { assignmentScore: scoreToStore }),
-                ...(assigneeNames && { assignees: assigneeNames }),
+                ...(assigneesWithIds && { assignees: assigneesWithIds.map(a => a.name) }),
               } as any,
             ],
           } : c

@@ -610,7 +610,10 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               isReadOnly={isPipelineReadOnly}
               teamAssignments={jobTeamAssignments}
               jobId={effectiveJobId}
-              onAssignmentChange={fetchAssignments}
+              onAssignmentChange={() => {
+                fetchAssignments();
+                fetchCandidates(); // Also refresh candidates to get updated recruiter info
+              }}
               jobAssignedRecruiterIds={jobAssignedRecruiterIds}
               assignedStages={interviewerAssignedStages}
             />

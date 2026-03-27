@@ -678,16 +678,44 @@ router.post('/update', authenticateToken, async (req, res) => {
         // ═══════════════════════════════════════════════════════════════════════
         
         if (assignees && Array.isArray(assignees) && assignees.length > 0) {
-            // Extract user IDs and names from assignees array
-            // Assuming assignees is array of objects: [{ id, name }, ...]
-            const assignedUserIds = assignees.map(a => a.id || a);
-            const assignedUserNames = assignees.map(a => a.name || a);
+            // assignees can be either:
+            // 1. Array of strings (names) - legacy format
+            // 2. Array of objects with id and name - new format
+            // 3. Array of numbers (IDs) - direct format
             
-            await trackStageUserAssignment(
-                candidateId, jobId, newStage,
-                assignedUserIds, assignedUserNames,
-                userId, updatedBy || req.user?.name || req.user?.full_name
-            );
+            let assignedUserIds = [];
+            let assignedUserNames = [];
+            
+            assignees.forEach(assignee => {
+                if (typeof assignee === 'object' && assignee.id && assignee.name) {
+                    // New format: { id, name }
+                    assignedUserIds.push(assignee.id);
+                    assignedUserNames.push(assignee.name);
+                } else if (typeof assignee === 'number') {
+                    // Direct ID format
+                    assignedUserIds.push(assignee);
+                    assignedUserNames.push(`User ${assignee}`);
+                } else if (typeof assignee === 'string') {
+                    // Legacy format: just names - try to look up user ID
+                    // For now, skip tracking if we only have names
+                    console.warn('[update] Received assignee name without ID:', assignee);
+                    assignedUserNames.push(assignee);
+                }
+            });
+            
+            // Only track if we have valid user IDs
+            if (assignedUserIds.length > 0) {
+                try {
+                    await trackStageUserAssignment(
+                        candidateId, jobId, newStage,
+                        assignedUserIds, assignedUserNames,
+                        userId, updatedBy || req.user?.name || req.user?.full_name
+                    );
+                } catch (trackError) {
+                    console.error('[update] Error tracking stage user assignment:', trackError.message);
+                    // Don't fail the whole request if tracking fails
+                }
+            }
         }
 
         // ═══════════════════════════════════════════════════════════════════════
