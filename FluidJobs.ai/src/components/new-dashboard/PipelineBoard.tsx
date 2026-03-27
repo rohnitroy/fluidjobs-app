@@ -1494,10 +1494,13 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       const effectiveUser = currentUser || { id: 'admin', name: 'Admin', role: 'superadmin', email: 'admin@fluidjobs.ai' };
 
       // Check if moving from Applied stage - require recruiter assignment
+      // Use the LATEST candidate state from the candidates array, not the stale selectedCandidatesForJump
       const candidatesFromApplied = selectedCandidatesForJump.filter(c => c.stage === InterviewStage.APPLIED);
       if (candidatesFromApplied.length > 0) {
         const candidatesWithoutRecruiter = candidatesFromApplied.filter(c => {
-          const recruiterInfo = getRecruiterDisplay(c);
+          // Get the LATEST candidate state from the candidates array
+          const latestCandidate = candidates.find(candidate => candidate.id === c.id);
+          const recruiterInfo = getRecruiterDisplay(latestCandidate || c);
           return !recruiterInfo.hasRecruiter;
         });
         

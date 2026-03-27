@@ -1791,7 +1791,9 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                             </div>
                           ) : (
                             <div className="space-y-3">
-                              {users.map(user => {
+                              {users
+                                .filter(user => user.role?.toLowerCase() !== 'sales') // Exclude Sales role
+                                .map(user => {
                                 const userAssignments = teamAssignments[user.id] || [];
                                 const hasAssignments = userAssignments.length > 0;
 
@@ -1872,13 +1874,42 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                                 stageResponsibilities.push({ value: val, label: stage.name + ' Interviewer' });
                                               });
 
+                                              // Filter responsibilities based on user role
+                                              const userRole = user.role?.toLowerCase() || '';
+                                              let filteredResponsibilities = stageResponsibilities;
+                                              
+                                              if (userRole === 'interviewer') {
+                                                // Interviewers: Only interview stages (L1-L4, HR Round, Management Round)
+                                                filteredResponsibilities = stageResponsibilities.filter(r => 
+                                                  r.value.includes('l1_technical') || 
+                                                  r.value.includes('l2_technical') || 
+                                                  r.value.includes('l3_technical') || 
+                                                  r.value.includes('l4_technical') || 
+                                                  r.value.includes('hr_round') || 
+                                                  r.value.includes('management_round')
+                                                );
+                                              } else if (userRole === 'hr') {
+                                                // HR: Screening, HR Round, and HM Review stages
+                                                filteredResponsibilities = stageResponsibilities.filter(r => 
+                                                  r.value.includes('screening') || 
+                                                  r.value.includes('hr_round') || 
+                                                  r.value.includes('hm_review')
+                                                );
+                                              } else if (userRole === 'recruiter') {
+                                                // Recruiters: All stages except final decision stages
+                                                filteredResponsibilities = stageResponsibilities.filter(r => 
+                                                  !r.value.includes('management_round')
+                                                );
+                                              }
+                                              // Admin and SuperAdmin get all responsibilities (no filter)
+
                                               const isAdminOrSuperAdmin = user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'superadmin';
-                                              const allResponsibilityValues = stageResponsibilities.map(r => r.value);
+                                              const allResponsibilityValues = filteredResponsibilities.map(r => r.value);
                                               const hasAllResponsibilities = allResponsibilityValues.length > 0 && allResponsibilityValues.every(value => userAssignments.includes(value));
 
-                                              if (stageResponsibilities.length === 0) {
+                                              if (filteredResponsibilities.length === 0) {
                                                 return (
-                                                  <p className="px-3 py-2 text-xs text-gray-400 italic">No hiring stages defined yet. Add stages in the Hiring Process section first.</p>
+                                                  <p className="px-3 py-2 text-xs text-gray-400 italic">No applicable stages for this role. Add relevant stages in the Hiring Process section first.</p>
                                                 );
                                               }
 
@@ -1908,7 +1939,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                                       <div className="border-t border-gray-200 my-1"></div>
                                                     </>
                                                   )}
-                                                  {stageResponsibilities.map(option => {
+                                                  {filteredResponsibilities.map(option => {
                                                     const isSelected = userAssignments.includes(option.value);
                                                     return (
                                                       <button

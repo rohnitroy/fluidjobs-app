@@ -881,7 +881,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                 {(isRecruiter || isAdminLike) && activeJobId && (
                   <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Assigned To</th>
                 )}
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50 text-right">Actions</th>
+                {/* Hide Actions column for Sales and Interviewer */}
+                {!['Sales', 'Interviewer'].includes(userRole) && (
+                  <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50 text-right">Actions</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -1036,33 +1039,35 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                       </td>
                     )}
 
-                    {/* ACTIONS Column — 3-dot menu (portal-rendered to escape overflow clipping) */}
-                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (openMenuId === c.id) {
-                              setOpenMenuId(null);
-                              setMenuPosition(null);
-                            } else {
-                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              setMenuPosition({
-                                top: rect.bottom + window.scrollY + 4,
-                                right: window.innerWidth - rect.right,
-                              });
-                              setOpenMenuId(c.id);
-                            }
-                          }}
-                          className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all"
-                          title="Actions"
-                        >
-                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                          </svg>
-                        </button>
-                      </div>
-                    </td>
+                    {/* ACTIONS Column — 3-dot menu (portal-rendered to escape overflow clipping) - Hidden for Sales and Interviewer */}
+                    {!['Sales', 'Interviewer'].includes(userRole) && (
+                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (openMenuId === c.id) {
+                                setOpenMenuId(null);
+                                setMenuPosition(null);
+                              } else {
+                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                setMenuPosition({
+                                  top: rect.bottom + window.scrollY + 4,
+                                  right: window.innerWidth - rect.right,
+                                });
+                                setOpenMenuId(c.id);
+                              }
+                            }}
+                            className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all"
+                            title="Actions"
+                          >
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                            </svg>
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })}

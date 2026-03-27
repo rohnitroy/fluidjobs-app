@@ -284,8 +284,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     try {
       const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
       
-      // Fetch from NEW recruiter tracking system (candidate_recruiter_history)
-      // This gets the current recruiter for each candidate
+      // Fetch pipeline stages which includes recruiter info in stage_history
       const pipelineRes = await fetch(
         `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/pipeline-stages/${effectiveJobId}`,
         { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
@@ -294,32 +293,32 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       if (pipelineRes.ok) {
         const pipelineData = await pipelineRes.json();
         if (pipelineData.success && Array.isArray(pipelineData.stages)) {
-          // Build assignment map from pipeline data which includes recruiter info
+          // Build assignment map from stage history which includes recruiter info
           const map: Record<string, { recruiterId: number; recruiterName: string }[]> = {};
           
-          // For each candidate, fetch their current recruiter
-          await Promise.all(
-            pipelineData.stages.map(async (stage: any) => {
-              const candidateId = String(stage.candidate_id);
-              try {
-                const recruiterRes = await fetch(
-                  `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/pipeline-stages/recruiter/${effectiveJobId}/${candidateId}`,
-                  { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
-                );
-                if (recruiterRes.ok) {
-                  const recruiterData = await recruiterRes.json();
-                  if (recruiterData.success && recruiterData.recruiter) {
-                    map[candidateId] = [{
-                      recruiterId: recruiterData.recruiter.recruiter_id,
-                      recruiterName: recruiterData.recruiter.recruiter_name
-                    }];
-                  }
+          pipelineData.stages.forEach((stage: any) => {
+            const candidateId = String(stage.candidate_id);
+            
+            // Check stage_history for recruiter info (most recent entry)
+            if (stage.stage_history && Array.isArray(stage.stage_history) && stage.stage_history.length > 0) {
+              // Find the most recent history entry with recruiter info
+              const historyWithRecruiter = [...stage.stage_history]
+                .reverse()
+                .find((h: any) => h.recruiterId || h.recruiter_id);
+              
+              if (historyWithRecruiter) {
+                const recruiterId = historyWithRecruiter.recruiterId || historyWithRecruiter.recruiter_id;
+                const recruiterName = historyWithRecruiter.recruiterName || historyWithRecruiter.recruiter_name;
+                
+                if (recruiterId && recruiterName) {
+                  map[candidateId] = [{
+                    recruiterId: Number(recruiterId),
+                    recruiterName: String(recruiterName)
+                  }];
                 }
-              } catch (e) {
-                console.error(`Error fetching recruiter for candidate ${candidateId}:`, e);
               }
-            })
-          );
+            }
+          });
           
           setCandidateAssignments(map);
           return;
