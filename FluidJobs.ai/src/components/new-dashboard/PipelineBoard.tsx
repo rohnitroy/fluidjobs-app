@@ -1493,6 +1493,20 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     try {
       const effectiveUser = currentUser || { id: 'admin', name: 'Admin', role: 'superadmin', email: 'admin@fluidjobs.ai' };
 
+      // Check if moving from Applied stage - require recruiter assignment
+      const candidatesFromApplied = selectedCandidatesForJump.filter(c => c.stage === InterviewStage.APPLIED);
+      if (candidatesFromApplied.length > 0) {
+        const candidatesWithoutRecruiter = candidatesFromApplied.filter(c => {
+          const recruiterInfo = getRecruiterDisplay(c);
+          return !recruiterInfo.hasRecruiter;
+        });
+        
+        if (candidatesWithoutRecruiter.length > 0) {
+          alert(`Cannot move ${candidatesWithoutRecruiter.length} candidate(s) from Applied stage without assigning a recruiter first. Please assign a recruiter to all selected candidates before moving.`);
+          return;
+        }
+      }
+
       // Validate the transition (We validate the first candidate as rep for bulk for now)
       const validationResult = ValidationService.validateStageTransition(
         selectedCandidatesForJump[0],
@@ -1533,7 +1547,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         )
       );
 
-      // Check for permission errors � if any 403, show the error message
+      // Check for permission errors – if any 403, show the error message
       const permissionError = results.find(r => !r.success && r.error);
       if (permissionError) {
         alert(permissionError.error);

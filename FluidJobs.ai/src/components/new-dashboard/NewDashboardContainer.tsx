@@ -283,6 +283,50 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     if (!effectiveJobId) return;
     try {
       const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+      
+      // Fetch from NEW recruiter tracking system (candidate_recruiter_history)
+      // This gets the current recruiter for each candidate
+      const pipelineRes = await fetch(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/pipeline-stages/${effectiveJobId}`,
+        { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
+      );
+      
+      if (pipelineRes.ok) {
+        const pipelineData = await pipelineRes.json();
+        if (pipelineData.success && Array.isArray(pipelineData.stages)) {
+          // Build assignment map from pipeline data which includes recruiter info
+          const map: Record<string, { recruiterId: number; recruiterName: string }[]> = {};
+          
+          // For each candidate, fetch their current recruiter
+          await Promise.all(
+            pipelineData.stages.map(async (stage: any) => {
+              const candidateId = String(stage.candidate_id);
+              try {
+                const recruiterRes = await fetch(
+                  `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/pipeline-stages/recruiter/${effectiveJobId}/${candidateId}`,
+                  { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
+                );
+                if (recruiterRes.ok) {
+                  const recruiterData = await recruiterRes.json();
+                  if (recruiterData.success && recruiterData.recruiter) {
+                    map[candidateId] = [{
+                      recruiterId: recruiterData.recruiter.recruiter_id,
+                      recruiterName: recruiterData.recruiter.recruiter_name
+                    }];
+                  }
+                }
+              } catch (e) {
+                console.error(`Error fetching recruiter for candidate ${candidateId}:`, e);
+              }
+            })
+          );
+          
+          setCandidateAssignments(map);
+          return;
+        }
+      }
+      
+      // Fallback to old system if new system fails
       const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidate-assignments/${effectiveJobId}`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
