@@ -639,13 +639,19 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     }
   }, [urlCandidateId, candidates]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Clear selected candidate when user navigates to a different tab via URL
+  // Clear selected candidate when user navigates to a different tab via URL (but not when navigating TO profile)
   useEffect(() => {
+    // Don't clear if we're navigating to a view that shows the profile
+    if (activeView === 'profile' || urlCandidateId) {
+      return;
+    }
+    
+    // Clear selection when navigating away from profile
     if (selectedCandidate || selectedCandidateId) {
       setSelectedCandidate(null);
       setSelectedCandidateId(null);
     }
-  }, [activeView]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeView, urlCandidateId]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   const showModal = blocker.state === 'blocked' || showNavigationWarning;
