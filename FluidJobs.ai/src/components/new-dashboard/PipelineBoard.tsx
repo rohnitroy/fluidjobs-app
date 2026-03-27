@@ -145,12 +145,16 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const isHRRole = currentUserData.role?.toLowerCase() === 'hr';
 
   // Roles that are fully read-only (no move, no actions): Sales
-  // Roles that can move from assigned stages only but NO Hold/Drop/Reject: Interviewer, HR
+  // HR and Interviewer can move and perform actions ONLY on their assigned stages
   const isFullyReadOnly = isReadOnly || isSalesRole;
-  // Actions (Hold/Drop/Reject/HM Review) disabled for Sales, HR, Interviewer
-  const isActionsDisabled = isFullyReadOnly || isInterviewerRole || isHRRole;
-  // Status actions (Hold/Drop/Reject) locked for HR/Interviewer — they can still move stage
-  const isStatusLocked = isInterviewerRole || isHRRole;
+  // Actions (Hold/Drop/Reject/HM Review) disabled for Sales only
+  // HR and Interviewer can perform these actions on their assigned stages
+  const isActionsDisabled = isFullyReadOnly;
+  // Status actions are now allowed for HR/Interviewer on their assigned stages
+  // This flag is kept for backward compatibility but no longer locks status actions
+  const isStatusLocked = false;
+  // Hide selection checkboxes for Sales, HR, and Interviewer
+  const canSelectCandidates = !isSalesRole && !isHRRole && !isInterviewerRole;
   // Use candidates from props instead of hardcoded ones
   const [candidates, setCandidates] = useState<PipelineCandidate[]>(propCandidates || []);
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
@@ -349,6 +353,11 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [assigningInProgress, setAssigningInProgress] = useState(false);
   const [assignDropdownRecruiterId, setAssignDropdownRecruiterId] = useState<string>('');
 
+  // Enhanced Recruiter Tracking State
+  const [candidateRecruiterMap, setCandidateRecruiterMap] = useState<Map<string, any>>(new Map());
+  const [candidateAccessMap, setCandidateAccessMap] = useState<Map<string, boolean>>(new Map());
+  const [loadingRecruiterData, setLoadingRecruiterData] = useState(false);
+
 
   // Configuration: Define which stages allow skipping
   const SKIPPABLE_STAGES: string[] = [
@@ -401,17 +410,192 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     return candidate.assignedRecruiters || [];
   };
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ENHANCED RECRUITER TRACKING FUNCTIONS
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Fetch current recruiter for a candidate
+   */
+  const fetchCurrentRecruiter = async (candidateId: string) => {
+    if (!jobId) return null;
+    try {
+      const result = await CandidateService.getCurrentRecruiter(parseInt(jobId), candidateId);
+      if (result.success && result.recruiter) {
+        setCandidateRecruiterMap(prev => new Map(prev).set(candidateId, result.recruiter));
+        return result.recruiter;
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching recruiter:', error);
+      return null;
+    }
+  };
+
+  /**
+   * Check if current user can act on a candidate
+   */
+  const checkCandidateAccess = async (candidateId: string, currentStage: string): Promise<boolean> => {
+    if (!jobId) return false;
+    
+    // SuperAdmin and Admin always have access
+    const userRole = currentUserData.role?.toLowerCase();
+    if (userRole === 'superadmin' || userRole === 'admin') {
+      return true;
+    }
+
+    // Sales has no access
+    if (userRole === 'sales') {
+      return false;
+    }
+
+    try {
+      const result = await CandidateService.checkAccess(parseInt(jobId), candidateId, currentStage);
+      const hasAccess = result.success && result.canAct === true;
+      setCandidateAccessMap(prev => new Map(prev).set(candidateId, hasAccess));
+      return hasAccess;
+    } catch (error) {
+      console.error('Error checking access:', error);
+      return false;
+    }
+  };
+
+  /**
+   * Assign recruiter to a candidate
+   */
+  const assignRecruiterToCandidate = async (
+    candidateId: string,
+    recruiterId: number,
+    recruiterName: string,
+    recruiterRole: string,
+    assignmentMethod: 'self' | 'admin'
+  ): Promise<boolean> => {
+    if (!jobId) return false;
+    
+    try {
+      const result = await CandidateService.assignRecruiter(
+        parseInt(jobId),
+        candidateId,
+        recruiterId,
+        recruiterName,
+        recruiterRole,
+        assignmentMethod
+      );
+
+      if (result.success) {
+        // Update local state
+        await fetchCurrentRecruiter(candidateId);
+        
+        // Update candidate in list
+        setCandidates(prev => prev.map(c => 
+          c.id === candidateId 
+            ? { 
+                ...c, 
+                currentRecruiter: {
+                  recruiterId,
+                  recruiterName,
+                  assignmentMethod
+                },
+                assignedRecruiters: [{ recruiterId, recruiterName }]
+              }
+            : c
+        ));
+
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error assigning recruiter:', error);
+      return false;
+    }
+  };
+
+  /**
+   * Get recruiter display info for a candidate
+   */
+  const getRecruiterDisplay = (candidate: PipelineCandidate): {
+    hasRecruiter: boolean;
+    recruiterName: string;
+    assignmentMethod?: 'self' | 'admin' | 'system';
+    badgeText?: string;
+    badgeColor?: string;
+  } => {
+    // Check currentRecruiter first (enhanced tracking)
+    if (candidate.currentRecruiter) {
+      const method = candidate.currentRecruiter.assignmentMethod;
+      return {
+        hasRecruiter: true,
+        recruiterName: candidate.currentRecruiter.recruiterName,
+        assignmentMethod: method,
+        badgeText: method === 'self' ? 'Self-assigned' : 'Assigned by Admin',
+        badgeColor: method === 'self' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'
+      };
+    }
+
+    // Fallback to assignedRecruiters (legacy)
+    const assigned = getAssignedRecruiters(candidate);
+    if (assigned.length > 0) {
+      return {
+        hasRecruiter: true,
+        recruiterName: assigned.map(r => r.recruiterName).join(', '),
+        assignmentMethod: undefined
+      };
+    }
+
+    return {
+      hasRecruiter: false,
+      recruiterName: ''
+    };
+  };
+
+  /**
+   * Check if user can move candidate from current stage
+   */
+  const canMoveCandidate = async (candidate: PipelineCandidate): Promise<{ canMove: boolean; reason?: string }> => {
+    const userRole = currentUserData.role?.toLowerCase();
+    
+    // SuperAdmin and Admin always can move
+    if (userRole === 'superadmin' || userRole === 'admin') {
+      return { canMove: true };
+    }
+
+    // Sales cannot move
+    if (userRole === 'sales') {
+      return { canMove: false, reason: 'Sales role does not have permission to move candidates.' };
+    }
+
+    // Check if recruiter assigned (required for moving from Applied)
+    if (candidate.stage === InterviewStage.APPLIED) {
+      const recruiterInfo = getRecruiterDisplay(candidate);
+      if (!recruiterInfo.hasRecruiter) {
+        return { canMove: false, reason: 'Please assign a recruiter before moving from Applied stage.' };
+      }
+    }
+
+    // Check access control
+    const hasAccess = await checkCandidateAccess(candidate.id, candidate.stage);
+    if (!hasAccess) {
+      return { 
+        canMove: false, 
+        reason: 'You do not have permission to move this candidate. You must be assigned as recruiter or assigned to this stage.' 
+      };
+    }
+
+    return { canMove: true };
+  };
+
   // Get all recruiter users on this job (for assign modal dropdown)
+  // Only Admin, SuperAdmin, and Recruiter roles can be assigned as recruiters
   // If jobAssignedRecruiterIds is populated, only show those recruiters.
   // Falls back to all recruiter-role users if no specific assignment list exists.
   const getJobRecruiters = (): { id: number; name: string }[] => {
     if (jobAssignedRecruiterIds.length > 0) {
       return users
-        .filter(u => jobAssignedRecruiterIds.includes(Number(u.id)))
+        .filter(u => jobAssignedRecruiterIds.includes(Number(u.id)) && ['Recruiter', 'Admin', 'SuperAdmin'].includes(u.role))
         .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown' }));
     }
     return users
-      .filter(u => ['Recruiter', 'Admin', 'SuperAdmin', 'HR'].includes(u.role))
+      .filter(u => ['Recruiter', 'Admin', 'SuperAdmin'].includes(u.role))
       .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown' }));
   };
 
@@ -1192,13 +1376,16 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     // Sales: fully blocked from moving
     if (isSalesRole) return;
 
-    // Block forward move if no recruiter assigned to this candidate
-    if (direction === 'forward') {
-      const assigned = getAssignedRecruiters(candidate);
-      if (assigned.length === 0) {
-        setWarningModal({ show: true, type: 'recruiter', message: 'Please assign a recruiter to this candidate before moving them to the next stage.', candidateName: candidate.name });
-        return;
-      }
+    // Enhanced access control check
+    const accessCheck = await canMoveCandidate(candidate);
+    if (!accessCheck.canMove) {
+      setWarningModal({ 
+        show: true, 
+        type: 'generic', 
+        message: accessCheck.reason || 'You do not have permission to move this candidate.', 
+        candidateName: candidate.name 
+      });
+      return;
     }
 
     // Block forward move from HM Review without an Approve decision
@@ -1557,8 +1744,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const getHMReviewActionButton = (candidate: PipelineCandidate) => {
     if (candidate.stage !== 'HM Review') return null;
     
-    // HR and Interviewer cannot perform HM Review actions
-    if (isActionsDisabled) return null;
+    // HR can perform HM Review if assigned to HM Review stage
+    // Interviewer and Sales cannot perform HM Review
+    const canPerformHMReview = !isSalesRole && !isInterviewerRole && 
+      (!isHRRole || (assignedStages && assignedStages.includes('HM Review')));
+    
+    if (!canPerformHMReview) return null;
 
     const review = candidate.hmReview;
     const isPending = !review || review.reviewStatus === 'Pending Review';
@@ -1647,8 +1838,8 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }
       `}</style>
 
-      {/* Bulk Action Bar */}
-      {selectedCandidates.size > 0 && !isFullyReadOnly && (
+      {/* Bulk Action Bar - Hidden for HR and Interviewer */}
+      {selectedCandidates.size > 0 && !isFullyReadOnly && !isHRRole && !isInterviewerRole && (
         <div className="sticky top-0 z-10 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex items-center justify-between animate-in slide-in-from-top duration-200">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-blue-900">
@@ -1847,12 +2038,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -1879,7 +2070,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -1909,18 +2100,20 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Recruiter Assignment Tag — clickable, shows assigned recruiter(s) or amber prompt */}
                               {(() => {
                                 const assigned = getAssignedRecruiters(candidate);
+                                // Only Admin, SuperAdmin, and Recruiter can assign recruiters
+                                const canAssignRecruiter = ['admin', 'superadmin', 'recruiter'].includes(currentUserData.role?.toLowerCase() || '');
                                 return (
                                   <div className="mb-3">
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        if (isSalesRole) return; // Sales: view only
+                                        if (!canAssignRecruiter) return; // Sales, HR, Interviewer: view only
                                         setAssignModalCandidate(candidate);
                                         setAssignDropdownRecruiterId('');
                                         setShowAssignModal(true);
                                       }}
-                                      className={`w-full text-left ${isSalesRole ? 'cursor-default' : ''}`}
-                                      title={isSalesRole ? 'View only' : 'Click to assign / change recruiter'}
+                                      className={`w-full text-left ${!canAssignRecruiter ? 'cursor-default' : ''}`}
+                                      title={!canAssignRecruiter ? 'View only' : 'Click to assign / change recruiter'}
                                     >
                                       {assigned.length === 0 ? (
                                         <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
@@ -1983,12 +2176,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2015,7 +2208,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -2107,12 +2300,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2139,7 +2332,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -2272,12 +2465,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2304,7 +2497,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -2401,12 +2594,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2431,7 +2624,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -2526,12 +2719,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2558,7 +2751,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -2650,12 +2843,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2680,7 +2873,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -2783,12 +2976,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2813,7 +3006,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -2909,12 +3102,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -2939,7 +3132,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -3021,12 +3214,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -3051,7 +3244,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -3123,12 +3316,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -3153,7 +3346,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -3226,12 +3419,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Top row: checkbox + candidate name + action buttons */}
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-start gap-3 flex-1">
-                                  <input
+                                  {canSelectCandidates && <input
                                     type="checkbox"
                                     checked={selectedCandidates.has(candidate.id)}
                                     onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                                  />
+                                  />}
                                   <div className="flex-1">
                                     <button
                                       onClick={() => onViewProfile(candidate.id)}
@@ -3256,7 +3449,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 </div>
                               </div>
@@ -3375,12 +3568,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               }`}
                           >
                             <div className="flex items-start gap-3 mb-3">
-                              <input
+                              {canSelectCandidates && <input
                                 type="checkbox"
                                 checked={selectedCandidates.has(candidate.id)}
                                 onChange={(e) => handleCandidateSelect(candidate.id, e.target.checked)}
                                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-                              />
+                              />}
                               <div className="flex-1">
                                 <button
                                   onClick={() => onViewProfile(candidate.id)}
@@ -3405,7 +3598,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
                                     isReadOnly={isFullyReadOnly}
-                                    isStatusLocked={isStatusLocked}
+                                    isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
                                 <div className={`px-2 py-0.5 rounded text-xs font-medium ${candidate.aging > 15 ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
                                   {candidate.aging}d
@@ -4585,4 +4778,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 };
 
 export default PipelineBoard;
+
+
 
