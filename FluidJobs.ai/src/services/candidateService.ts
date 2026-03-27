@@ -345,8 +345,12 @@ export class CandidateService {
     newStage: string,
     reason?: string,
     assignmentScore?: number | null,
-    assignees?: string[]
-  ): Promise<{ success: boolean; error?: string }> {
+    assignees?: string[],
+    newRecruiterId?: number,
+    newRecruiterName?: string,
+    newRecruiterRole?: string,
+    recruiterAssignmentMethod?: 'self' | 'admin' | 'system'
+  ): Promise<{ success: boolean; error?: string; recruiterAssigned?: boolean; recruiterChanged?: boolean }> {
     try {
       const user = this.getCurrentUser();
       const body: any = {
@@ -358,6 +362,14 @@ export class CandidateService {
       };
       if (assignmentScore !== undefined && assignmentScore !== null) body.assignmentScore = assignmentScore;
       if (assignees && assignees.length > 0) body.assignees = assignees;
+      
+      // Add recruiter assignment if provided
+      if (newRecruiterId && newRecruiterName) {
+        body.newRecruiterId = newRecruiterId;
+        body.newRecruiterName = newRecruiterName;
+        body.newRecruiterRole = newRecruiterRole || 'Recruiter';
+        body.recruiterAssignmentMethod = recruiterAssignmentMethod || 'admin';
+      }
 
       const response = await fetch(`${this.baseUrl}/api/pipeline-stages/update`, {
         method: 'POST',
@@ -370,7 +382,17 @@ export class CandidateService {
         return { success: false, error: data.error || 'You do not have permission to move candidates to this stage.' };
       }
 
-      return { success: response.ok };
+      if (response.status === 400) {
+        const data = await response.json().catch(() => ({}));
+        return { success: false, error: data.error || 'Invalid request.' };
+      }
+
+      const data = await response.json().catch(() => ({ success: response.ok }));
+      return { 
+        success: response.ok,
+        recruiterAssigned: data.recruiterAssigned,
+        recruiterChanged: data.recruiterChanged
+      };
     } catch (error) {
       console.error('Error updating job candidate stage:', error);
       return { success: false, error: 'Network error. Please try again.' };
@@ -907,5 +929,138 @@ export class CandidateService {
     }
 
     return { oldValues, newValues, affectedFields };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ENHANCED RECRUITER ASSIGNMENT METHODS
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Assign recruiter to a candidate
+   */
+  static async assignRecruiter(
+    jobId: number,
+    candidateId: string,
+    recruiterId: number,
+    recruiterName: string,
+    recruiterRole: string,
+    assignmentMethod: 'self' | 'admin' | 'system'
+  ): Promise<{ success: boolean; error?: string; previousRecruiter?: any }> {
+    try {
+      const response = await this.apiCall<any>('/api/pipeline-stages/assign-recruiter', {
+        method: 'POST',
+        body: JSON.stringify({
+          jobId,
+          candidateId,
+          recruiterId,
+          recruiterName,
+          recruiterRole,
+          assignmentMethod
+        }),
+      });
+
+      return {
+        success: response.success,
+        previousRecruiter: response.previousRecruiter
+      };
+    } catch (error: any) {
+      console.error('Error assigning recruiter:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Get current recruiter for a candidate
+   */
+  static async getCurrentRecruiter(
+    jobId: number,
+    candidateId: string
+  ): Promise<{ success: boolean; recruiter?: any; error?: string }> {
+    try {
+      const response = await this.apiCall<any>(`/api/pipeline-stages/recruiter/${jobId}/${candidateId}`, {
+        method: 'GET',
+      });
+
+      return {
+        success: response.success,
+        recruiter: response.recruiter
+      };
+    } catch (error: any) {
+      console.error('Error getting current recruiter:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Get recruiter history for a candidate
+   */
+  static async getRecruiterHistory(
+    jobId: number,
+    candidateId: string
+  ): Promise<{ success: boolean; history?: any[]; error?: string }> {
+    try {
+      const response = await this.apiCall<any>(`/api/pipeline-stages/recruiter-history/${jobId}/${candidateId}`, {
+        method: 'GET',
+      });
+
+      return {
+        success: response.success,
+        history: response.history || []
+      };
+    } catch (error: any) {
+      console.error('Error getting recruiter history:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Get stage user assignments for a candidate
+   */
+  static async getStageAssignments(
+    jobId: number,
+    candidateId: string
+  ): Promise<{ success: boolean; assignments?: any[]; error?: string }> {
+    try {
+      const response = await this.apiCall<any>(`/api/pipeline-stages/stage-assignments/${jobId}/${candidateId}`, {
+        method: 'GET',
+      });
+
+      return {
+        success: response.success,
+        assignments: response.assignments || []
+      };
+    } catch (error: any) {
+      console.error('Error getting stage assignments:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Check if user can act on a candidate
+   */
+  static async checkAccess(
+    jobId: number,
+    candidateId: string,
+    currentStage: string
+  ): Promise<{ success: boolean; canAct?: boolean; reason?: string; error?: string }> {
+    try {
+      const response = await this.apiCall<any>('/api/pipeline-stages/check-access', {
+        method: 'POST',
+        body: JSON.stringify({
+          jobId,
+          candidateId,
+          currentStage
+        }),
+      });
+
+      return {
+        success: response.success,
+        canAct: response.canAct,
+        reason: response.reason
+      };
+    } catch (error: any) {
+      console.error('Error checking access:', error);
+      return { success: false, error: error.message };
+    }
   }
 }

@@ -51,6 +51,16 @@ export interface StageTransition {
   userName: string;
   reason?: string;
   approvals?: Approval[];
+  // Enhanced recruiter tracking
+  recruiterId?: number;
+  recruiterName?: string;
+  recruiterAssignmentMethod?: 'self' | 'admin' | 'system';
+  recruiterChanged?: boolean;
+  newRecruiterId?: number;
+  newRecruiterName?: string;
+  // Stage user assignments
+  assignees?: string[];
+  assignmentScore?: number;
 }
 
 export interface Approval {
@@ -225,6 +235,50 @@ export interface AuditFlag {
   details?: string;
 }
 
+// Recruiter assignment information
+export interface RecruiterAssignment {
+  recruiterId: number;
+  recruiterName: string;
+  recruiterRole: string;
+  assignmentMethod: 'self' | 'admin' | 'system';
+  assignedAt: string;
+  assignedByUserId?: number;
+  assignedByName?: string;
+  previousRecruiterId?: number;
+  previousRecruiterName?: string;
+  isChange: boolean;
+  stageAtAssignment: string;
+}
+
+// Stage user assignment information
+export interface StageUserAssignment {
+  id: number;
+  candidateId: string;
+  jobId: number;
+  stageName: string;
+  assignedUserIds: number[];
+  assignedUserNames: string[];
+  assignedByUserId?: number;
+  assignedByName?: string;
+  assignedAt: string;
+  stageEnteredAt?: string;
+  stageExitedAt?: string;
+  isActive: boolean;
+}
+
+// Current recruiter info for a candidate
+export interface CurrentRecruiter {
+  recruiterId: number;
+  recruiterName: string;
+  assignmentMethod: 'self' | 'admin' | 'system';
+}
+
+// Access control result
+export interface AccessControlResult {
+  canAct: boolean;
+  reason: 'assigned_recruiter' | 'stage_responsibility' | 'no_access' | 'error';
+}
+
 export interface PipelineCandidate extends Candidate {
   stage: string;
   aging: number;
@@ -232,4 +286,10 @@ export interface PipelineCandidate extends Candidate {
   interviewNote: string | null;
   // Recruiter assignment — populated from job_candidate_assignments
   assignedRecruiters?: { recruiterId: number; recruiterName: string }[];
+  // Enhanced recruiter tracking
+  currentRecruiter?: CurrentRecruiter;
+  recruiterHistory?: RecruiterAssignment[];
+  stageAssignments?: StageUserAssignment[];
+  // Stage-specific assigned users (for current stage)
+  stageAssignedUsers?: { userId: number; userName: string }[];
 }
