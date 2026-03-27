@@ -3,6 +3,274 @@ const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
+// ═══════════════════════════════════════════════════════════════════════════
+// HELPER FUNCTIONS - Access Control & Recruiter Management
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Check if user can act on a candidate
+ * User can act if:
+ * 1. They are the assigned recruiter for this candidate (full access), OR
+ * 2. They are assigned to the current stage via team_assignments (stage-specific access)
+ */
+async function canUserActOnCandidate(userId, candidateId, jobId, currentStage) {
+    try {
+        // Check if user is the assigned recruiter
+        const recruiterCheck = await pool.query(
+            `SELECT recruiter_id FROM candidate_recruiter_history 
+             WHERE candidate_id = $1 AND job_id = $2 
+             ORDER BY assigned_at DESC LIMIT 1`,
+            [candidateId, jobId]
+        );
+        
+        if (recruiterCheck.rows.length > 0 && recruiterCheck.rows[0].recruiter_id === userId) {
+            return { canAct: true, reason: 'assigned_recruiter' };
+        }
+
+        // Check if user is assigned to current stage
+        const jobRes = await pool.query(
+            `SELECT team_assignments FROM jobs_enhanced WHERE id = $1`,
+            [parseInt(jobId)]
+        );
+        
+        const teamAssignments = jobRes.rows[0]?.team_assignments || {};
+        const userResponsibilities = teamAssignments[String(userId)] || [];
+        
+        // Map stage name to responsibility slug
+        const stageSlugMap = {
+            'Screening': ['screening'],
+            'CV Shortlist': ['cv_shortlist', 'cv_shortlist_reviewer'],
+            'HM Review': ['hm_review', 'hiring_manager'],
+            'Assignment': ['assignment', 'assignment_reviewer'],
+            'L1 Technical': ['l1_technical', 'l1_technical_interviewer'],
+            'L2 Technical': ['l2_technical', 'l2_technical_interviewer'],
+            'L3 Technical': ['l3_technical', 'l3_technical_interviewer'],
+            'L4 Technical': ['l4_technical', 'l4_technical_interviewer'],
+            'HR Round': ['hr_round'],
+            'Management Round': ['management_round', 'final_decision_maker'],
+        };
+        
+        const stageSlugs = stageSlugMap[currentStage] || [];
+        const isAssignedToStage = stageSlugs.some(slug => userResponsibilities.includes(slug));
+        
+        if (isAssignedToStage) {
+            return { canAct: true, reason: 'stage_responsibility' };
+        }
+
+        return { canAct: false, reason: 'no_access' };
+    } catch (error) {
+        console.error('[canUserActOnCandidate] Error:', error);
+        return { canAct: false, reason: 'error' };
+    }
+}
+
+/**
+ * Get current recruiter for a candidate
+ */
+async function getCurrentRecruiter(candidateId, jobId) {
+    try {
+        const result = await pool.query(
+            `SELECT recruiter_id, recruiter_name, assignment_method 
+             FROM candidate_recruiter_history 
+             WHERE candidate_id = $1 AND job_id = $2 
+             ORDER BY assigned_at DESC LIMIT 1`,
+            [candidateId, jobId]
+        );
+        return result.rows[0] || null;
+    } catch (error) {
+        console.error('[getCurrentRecruiter] Error:', error);
+        return null;
+    }
+}
+
+/**
+ * Assign or change recruiter for a candidate
+ */
+async function assignRecruiter(candidateId, jobId, recruiterId, recruiterName, recruiterRole, assignmentMethod, assignedByUserId, assignedByName, currentStage) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        // Get previous recruiter
+        const prevRecruiter = await getCurrentRecruiter(candidateId, jobId);
+        
+        // Insert into recruiter history
+        await client.query(
+            `INSERT INTO candidate_recruiter_history 
+             (candidate_id, job_id, recruiter_id, recruiter_name, recruiter_role, 
+              assignment_method, assigned_by_user_id, assigned_by_name, 
+              previous_recruiter_id, previous_recruiter_name, is_change, stage_at_assignment)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+            [
+                candidateId, jobId, recruiterId, recruiterName, recruiterRole,
+                assignmentMethod, assignedByUserId, assignedByName,
+                prevRecruiter?.recruiter_id || null, prevRecruiter?.recruiter_name || null,
+                !!prevRecruiter, currentStage
+            ]
+        );
+
+        await client.query('COMMIT');
+        return { success: true, previousRecruiter: prevRecruiter };
+    } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('[assignRecruiter] Error:', error);
+        throw error;
+    } finally {
+        client.release();
+    }
+}
+
+/**
+ * Track stage user assignments
+ */
+async function trackStageUserAssignment(candidateId, jobId, stageName, assignedUserIds, assignedUserNames, assignedByUserId, assignedByName) {
+    try {
+        // Deactivate previous assignments for this stage
+        await pool.query(
+            `UPDATE candidate_stage_user_assignments 
+             SET is_active = FALSE, stage_exited_at = NOW()
+             WHERE candidate_id = $1 AND job_id = $2 AND stage_name = $3 AND is_active = TRUE`,
+            [candidateId, jobId, stageName]
+        );
+
+        // Insert new assignment
+        if (assignedUserIds && assignedUserIds.length > 0) {
+            await pool.query(
+                `INSERT INTO candidate_stage_user_assignments 
+                 (candidate_id, job_id, stage_name, assigned_user_ids, assigned_user_names,
+                  assigned_by_user_id, assigned_by_name, stage_entered_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+                [candidateId, jobId, stageName, assignedUserIds, assignedUserNames,
+                 assignedByUserId, assignedByName]
+            );
+        }
+
+        return { success: true };
+    } catch (error) {
+        console.error('[trackStageUserAssignment] Error:', error);
+        throw error;
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RECRUITER MANAGEMENT ENDPOINTS
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Assign recruiter to a candidate
+router.post('/assign-recruiter', authenticateToken, async (req, res) => {
+    try {
+        const { jobId, candidateId, recruiterId, recruiterName, recruiterRole, assignmentMethod } = req.body;
+        
+        if (!jobId || !candidateId || !recruiterId) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'jobId, candidateId, and recruiterId are required' 
+            });
+        }
+
+        // Get current stage
+        const stageRes = await pool.query(
+            `SELECT current_stage FROM candidate_pipeline_stages WHERE job_id = $1 AND candidate_id = $2`,
+            [jobId, candidateId]
+        );
+        const currentStage = stageRes.rows[0]?.current_stage || 'Applied';
+
+        // Assign recruiter
+        const result = await assignRecruiter(
+            candidateId, jobId, recruiterId, recruiterName, recruiterRole,
+            assignmentMethod || 'admin',
+            req.user?.id, req.user?.name || req.user?.full_name,
+            currentStage
+        );
+
+        res.json({ 
+            success: true, 
+            message: 'Recruiter assigned successfully',
+            previousRecruiter: result.previousRecruiter
+        });
+    } catch (error) {
+        console.error('[assign-recruiter] Error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// Get recruiter for a candidate
+router.get('/recruiter/:jobId/:candidateId', authenticateToken, async (req, res) => {
+    try {
+        const { jobId, candidateId } = req.params;
+        const recruiter = await getCurrentRecruiter(candidateId, jobId);
+        
+        res.json({ success: true, recruiter });
+    } catch (error) {
+        console.error('[get-recruiter] Error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// Get recruiter history for a candidate
+router.get('/recruiter-history/:jobId/:candidateId', authenticateToken, async (req, res) => {
+    try {
+        const { jobId, candidateId } = req.params;
+        
+        const result = await pool.query(
+            `SELECT * FROM candidate_recruiter_history 
+             WHERE candidate_id = $1 AND job_id = $2 
+             ORDER BY assigned_at DESC`,
+            [candidateId, jobId]
+        );
+        
+        res.json({ success: true, history: result.rows });
+    } catch (error) {
+        console.error('[recruiter-history] Error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// Get stage user assignments for a candidate
+router.get('/stage-assignments/:jobId/:candidateId', authenticateToken, async (req, res) => {
+    try {
+        const { jobId, candidateId } = req.params;
+        
+        const result = await pool.query(
+            `SELECT * FROM candidate_stage_user_assignments 
+             WHERE candidate_id = $1 AND job_id = $2 
+             ORDER BY assigned_at DESC`,
+            [candidateId, jobId]
+        );
+        
+        res.json({ success: true, assignments: result.rows });
+    } catch (error) {
+        console.error('[stage-assignments] Error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// Check if user can act on candidate
+router.post('/check-access', authenticateToken, async (req, res) => {
+    try {
+        const { jobId, candidateId, currentStage } = req.body;
+        const userId = req.user?.id;
+        
+        if (!userId || !jobId || !candidateId) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Missing required parameters' 
+            });
+        }
+
+        const accessCheck = await canUserActOnCandidate(userId, candidateId, jobId, currentStage);
+        
+        res.json({ success: true, ...accessCheck });
+    } catch (error) {
+        console.error('[check-access] Error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EXISTING ENDPOINTS (Enhanced with Access Control)
+// ═══════════════════════════════════════════════════════════════════════════
+
 // Get all pipeline stages for a candidate across all jobs (for Manage Candidates profile view)
 router.get('/by-candidate/:candidateId', authenticateToken, async (req, res) => {
     try {
@@ -256,50 +524,18 @@ router.get('/:jobId', authenticateToken, async (req, res) => {
 // Update candidate pipeline stage for a specific job
 router.post('/update', authenticateToken, async (req, res) => {
     try {
-        const { jobId, candidateId, newStage, reason, updatedBy, assignmentScore, assignees } = req.body;
+        const { 
+            jobId, candidateId, newStage, reason, updatedBy, 
+            assignmentScore, assignees, 
+            newRecruiterId, newRecruiterName, newRecruiterRole, recruiterAssignmentMethod 
+        } = req.body;
 
         if (!jobId || !candidateId || !newStage) {
             return res.status(400).json({ success: false, error: 'jobId, candidateId, and newStage are required' });
         }
 
-        // ── Interview stage permission check ──────────────────────────────────
-        // Stages that require the caller to be either superadmin/admin/recruiter
-        // OR explicitly assigned as that stage's interviewer in team_assignments
-        const INTERVIEW_STAGES = {
-            'L1 Technical': 'l1_technical_interviewer',
-            'L2 Technical': 'l2_technical_interviewer',
-            'L3 Technical': 'l3_technical_interviewer',
-            'L4 Technical': 'l4_technical_interviewer',
-        };
-
-        const requiredResponsibility = INTERVIEW_STAGES[newStage];
-        if (requiredResponsibility) {
-            const callerRole = (req.user?.role || '').toLowerCase();
-            const callerId = req.user?.id;
-
-            // Superadmin, admin, recruiter always allowed
-            const privilegedRoles = ['superadmin', 'admin', 'recruiter'];
-            if (!privilegedRoles.includes(callerRole)) {
-                // Check if this user is assigned as interviewer for this stage on this job
-                const jobRes = await pool.query(
-                    `SELECT team_assignments FROM jobs_enhanced WHERE id = $1`,
-                    [parseInt(jobId)]
-                );
-                const teamAssignments = jobRes.rows[0]?.team_assignments || {};
-
-                // team_assignments is { [userId]: string[] }
-                // Check if callerId has the required responsibility
-                const callerResponsibilities = teamAssignments[String(callerId)] || [];
-                const isAssignedInterviewer = callerResponsibilities.includes(requiredResponsibility);
-
-                if (!isAssignedInterviewer) {
-                    return res.status(403).json({
-                        success: false,
-                        error: `Only admins, recruiters, or the assigned ${newStage} interviewer can move candidates to this stage.`
-                    });
-                }
-            }
-        }
+        const userId = req.user?.id;
+        const userRole = (req.user?.role || '').toLowerCase();
 
         // Get existing record
         const existing = await pool.query(
@@ -307,20 +543,132 @@ router.post('/update', authenticateToken, async (req, res) => {
             [jobId, candidateId]
         );
 
+        const currentStage = existing.rows[0]?.current_stage || 'Applied';
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // ACCESS CONTROL CHECK
+        // ═══════════════════════════════════════════════════════════════════════
+        
+        // Sales role has NO access
+        if (userRole === 'sales') {
+            return res.status(403).json({
+                success: false,
+                error: 'Sales role does not have permission to move candidates.'
+            });
+        }
+
+        // SuperAdmin and Admin always have access
+        const privilegedRoles = ['superadmin', 'admin'];
+        if (!privilegedRoles.includes(userRole)) {
+            // For other roles, check access
+            const accessCheck = await canUserActOnCandidate(userId, candidateId, jobId, currentStage);
+            
+            if (!accessCheck.canAct) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'You do not have permission to move this candidate. You must be assigned as recruiter or assigned to the current stage.'
+                });
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // PREVENT MOVING FROM APPLIED WITHOUT RECRUITER
+        // ═══════════════════════════════════════════════════════════════════════
+        
+        if (currentStage === 'Applied' && newStage !== 'Applied') {
+            const currentRecruiter = await getCurrentRecruiter(candidateId, jobId);
+            
+            // If no recruiter assigned and not assigning one now, block the move
+            if (!currentRecruiter && !newRecruiterId) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Cannot move candidate from Applied stage without assigning a recruiter first.'
+                });
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // RECRUITER ASSIGNMENT
+        // ═══════════════════════════════════════════════════════════════════════
+        
+        let recruiterInfo = null;
+        if (newRecruiterId) {
+            const assignmentResult = await assignRecruiter(
+                candidateId, jobId, newRecruiterId, newRecruiterName, newRecruiterRole,
+                recruiterAssignmentMethod || 'admin',
+                userId, updatedBy || req.user?.name || req.user?.full_name,
+                newStage
+            );
+            recruiterInfo = {
+                recruiterId: newRecruiterId,
+                recruiterName: newRecruiterName,
+                assignmentMethod: recruiterAssignmentMethod || 'admin',
+                isChange: !!assignmentResult.previousRecruiter
+            };
+        }
+
+        // Get current recruiter for history entry
+        const currentRecruiter = await getCurrentRecruiter(candidateId, jobId);
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // STAGE USER ASSIGNMENT TRACKING
+        // ═══════════════════════════════════════════════════════════════════════
+        
+        if (assignees && Array.isArray(assignees) && assignees.length > 0) {
+            // Extract user IDs and names from assignees array
+            // Assuming assignees is array of objects: [{ id, name }, ...]
+            const assignedUserIds = assignees.map(a => a.id || a);
+            const assignedUserNames = assignees.map(a => a.name || a);
+            
+            await trackStageUserAssignment(
+                candidateId, jobId, newStage,
+                assignedUserIds, assignedUserNames,
+                userId, updatedBy || req.user?.name || req.user?.full_name
+            );
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // BUILD HISTORY ENTRY
+        // ═══════════════════════════════════════════════════════════════════════
+        
         const historyEntry = {
-            fromStage: existing.rows[0]?.current_stage || 'Applied',
+            fromStage: currentStage,
             toStage: newStage,
             timestamp: new Date().toISOString(),
             changedBy: updatedBy || 'Admin',
             reason: reason || '',
-            ...(assignmentScore !== undefined && assignmentScore !== null && assignmentScore !== '' && { assignmentScore: Number(assignmentScore) }),
-            ...(assignees && Array.isArray(assignees) && assignees.length > 0 && { assignees }),
+            ...(assignmentScore !== undefined && assignmentScore !== null && assignmentScore !== '' && { 
+                assignmentScore: Number(assignmentScore) 
+            }),
+            ...(assignees && Array.isArray(assignees) && assignees.length > 0 && { 
+                assignees: assignees.map(a => a.name || a) 
+            }),
+            ...(currentRecruiter && {
+                recruiterId: currentRecruiter.recruiter_id,
+                recruiterName: currentRecruiter.recruiter_name,
+                recruiterAssignmentMethod: currentRecruiter.assignment_method
+            }),
+            ...(recruiterInfo && recruiterInfo.isChange && {
+                recruiterChanged: true,
+                newRecruiterId: recruiterInfo.recruiterId,
+                newRecruiterName: recruiterInfo.recruiterName
+            })
         };
 
+        // ═══════════════════════════════════════════════════════════════════════
+        // UPDATE DATABASE
+        // ═══════════════════════════════════════════════════════════════════════
+        
         if (existing.rows.length === 0) {
             // Create new record
             const initHistory = [
-                { fromStage: 'Applied', toStage: 'Applied', timestamp: new Date().toISOString(), changedBy: 'System', reason: 'Application submitted' },
+                { 
+                    fromStage: 'Applied', 
+                    toStage: 'Applied', 
+                    timestamp: new Date().toISOString(), 
+                    changedBy: 'System', 
+                    reason: 'Application submitted' 
+                },
                 historyEntry
             ];
             await pool.query(
@@ -340,7 +688,13 @@ router.post('/update', authenticateToken, async (req, res) => {
             );
         }
 
-        res.json({ success: true, stage: newStage, message: 'Stage updated successfully' });
+        res.json({ 
+            success: true, 
+            stage: newStage, 
+            message: 'Stage updated successfully',
+            recruiterAssigned: !!recruiterInfo,
+            recruiterChanged: recruiterInfo?.isChange || false
+        });
     } catch (error) {
         console.error('Error updating pipeline stage:', error);
         res.status(500).json({ success: false, error: error.message });
@@ -350,12 +704,13 @@ router.post('/update', authenticateToken, async (req, res) => {
 // Initialize pipeline stage for a newly applied candidate
 router.post('/init', async (req, res) => {
     try {
-        const { jobId, candidateId } = req.body;
+        const { jobId, candidateId, recruiterId, recruiterName, recruiterRole, assignmentMethod } = req.body;
 
         if (!jobId || !candidateId) {
             return res.status(400).json({ success: false, error: 'jobId and candidateId are required' });
         }
 
+        // Insert pipeline stage
         await pool.query(`
             INSERT INTO candidate_pipeline_stages (job_id, candidate_id, current_stage, stage_history, updated_at)
             VALUES ($1, $2, 'Applied', $3::jsonb, NOW())
@@ -368,7 +723,22 @@ router.post('/init', async (req, res) => {
             reason: 'Application submitted'
         }])]);
 
-        res.json({ success: true, stage: 'Applied' });
+        // If recruiter info provided, assign recruiter
+        if (recruiterId && recruiterName) {
+            try {
+                await assignRecruiter(
+                    candidateId, jobId, recruiterId, recruiterName, recruiterRole || 'Recruiter',
+                    assignmentMethod || 'system',
+                    null, 'System',
+                    'Applied'
+                );
+            } catch (error) {
+                console.error('[init] Error assigning recruiter:', error);
+                // Don't fail the init if recruiter assignment fails
+            }
+        }
+
+        res.json({ success: true, stage: 'Applied', recruiterAssigned: !!recruiterId });
     } catch (error) {
         console.error('Error initializing pipeline stage:', error);
         res.status(500).json({ success: false, error: error.message });
