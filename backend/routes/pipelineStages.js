@@ -96,13 +96,25 @@ async function assignRecruiter(candidateId, jobId, recruiterId, recruiterName, r
         
         console.log('[assignRecruiter] Assigning:', { candidateId, jobId, recruiterId, recruiterName, hadPrevious: !!prevRecruiter });
         
+        // Verify candidate exists
+        const candidateCheck = await client.query(
+            `SELECT candidate_id FROM candidates WHERE candidate_id = $1`,
+            [candidateId]
+        );
+        
+        if (candidateCheck.rows.length === 0) {
+            console.error('[assignRecruiter] ERROR: Candidate not found in candidates table:', candidateId);
+            throw new Error(`Candidate ${candidateId} not found in database`);
+        }
+        
         // Insert into recruiter history
-        await client.query(
+        const insertResult = await client.query(
             `INSERT INTO candidate_recruiter_history 
              (candidate_id, job_id, recruiter_id, recruiter_name, recruiter_role, 
               assignment_method, assigned_by_user_id, assigned_by_name, 
               previous_recruiter_id, previous_recruiter_name, is_change, stage_at_assignment)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+             RETURNING id`,
             [
                 candidateId, jobId, recruiterId, recruiterName, recruiterRole,
                 assignmentMethod, assignedByUserId, assignedByName,
@@ -110,6 +122,8 @@ async function assignRecruiter(candidateId, jobId, recruiterId, recruiterName, r
                 !!prevRecruiter, currentStage
             ]
         );
+        
+        console.log('[assignRecruiter] Insert successful, ID:', insertResult.rows[0].id);
 
         await client.query('COMMIT');
         
@@ -119,10 +133,15 @@ async function assignRecruiter(candidateId, jobId, recruiterId, recruiterName, r
         const verification = await getCurrentRecruiter(candidateId, jobId);
         console.log('[assignRecruiter] Verification:', { found: !!verification, recruiterId: verification?.recruiter_id });
         
+        if (!verification) {
+            console.error('[assignRecruiter] CRITICAL: Assignment committed but verification failed!');
+        }
+        
         return { success: true, previousRecruiter: prevRecruiter };
     } catch (error) {
         await client.query('ROLLBACK');
-        console.error('[assignRecruiter] Error:', error);
+        console.error('[assignRecruiter] Error:', error.message);
+        console.error('[assignRecruiter] Stack:', error.stack);
         throw error;
     } finally {
         client.release();
@@ -208,7 +227,8 @@ router.post('/assign-recruiter', authenticateToken, async (req, res) => {
             previousRecruiter: result.previousRecruiter
         });
     } catch (error) {
-        console.error('[assign-recruiter] Error:', error);
+        console.error('[assign-recruiter] Error:', error.message);
+        console.error('[assign-recruiter] Stack:', error.stack);
         res.status(500).json({ success: false, error: error.message });
     }
 });
