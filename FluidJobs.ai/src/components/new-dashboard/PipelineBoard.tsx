@@ -353,6 +353,11 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [assigningInProgress, setAssigningInProgress] = useState(false);
   const [assignDropdownRecruiterId, setAssignDropdownRecruiterId] = useState<string>('');
 
+  // Bulk Recruiter Assignment Modal state
+  const [showBulkAssignRecruiterModal, setShowBulkAssignRecruiterModal] = useState(false);
+  const [bulkAssignRecruiterId, setBulkAssignRecruiterId] = useState<string>('');
+  const [bulkAssigningInProgress, setBulkAssigningInProgress] = useState(false);
+
   // Enhanced Recruiter Tracking State
   const [candidateRecruiterMap, setCandidateRecruiterMap] = useState<Map<string, any>>(new Map());
   const [candidateAccessMap, setCandidateAccessMap] = useState<Map<string, boolean>>(new Map());
@@ -1595,6 +1600,15 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     setShowStageJumpModal(true);
   };
 
+  // Handle bulk recruiter assignment
+  const handleBulkAssignRecruiter = () => {
+    const selectedCandidatesList = candidates.filter(c => selectedCandidates.has(c.id));
+    if (selectedCandidatesList.length === 0) return;
+    
+    // Open a special bulk assign modal
+    setShowBulkAssignRecruiterModal(true);
+  };
+
   // Get bulk action button text and check if action is allowed
   const getBulkActionInfo = (): { text: string; disabled: boolean; reason?: string } => {
     if (selectedCandidates.size === 0) return { text: 'Move to Next Stage', disabled: true };
@@ -1923,6 +1937,14 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           <div className="flex items-center gap-2">
             {!isFullyReadOnly && (
               <>
+                <button
+                  onClick={handleBulkAssignRecruiter}
+                  className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-all flex items-center gap-2"
+                  title="Assign recruiter to selected candidates"
+                >
+                  <LucideUser className="w-4 h-4" />
+                  Assign Recruiter
+                </button>
                 <button
                   onClick={handleBulkMove}
                   disabled={getBulkActionInfo().disabled}
@@ -4614,6 +4636,140 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                         <Check className="w-4 h-4" />
                       )}
                       Assign
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ████ Bulk Recruiter Assign Modal ████████████████████████████████████████████████████████████ */}
+      {showBulkAssignRecruiterModal && (() => {
+        const selectedCandidatesList = candidates.filter(c => selectedCandidates.has(c.id));
+        const isAdminOrSuper = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(currentUser?.role || '');
+        const jobRecruiters = getJobRecruiters();
+
+        const handleBulkAssign = async () => {
+          if (!jobId || !bulkAssignRecruiterId || selectedCandidatesList.length === 0) return;
+          
+          setBulkAssigningInProgress(true);
+          try {
+            const selectedRecruiter = jobRecruiters.find(r => String(r.id) === bulkAssignRecruiterId);
+            if (!selectedRecruiter) {
+              alert('Please select a valid recruiter.');
+              setBulkAssigningInProgress(false);
+              return;
+            }
+
+            // Determine assignment method
+            const assignmentMethod = Number(currentUser?.id) === selectedRecruiter.id ? 'self' : 'admin';
+
+            // Assign recruiter to all selected candidates
+            const results = await Promise.all(
+              selectedCandidatesList.map(candidate =>
+                assignRecruiterToCandidate(
+                  candidate.id,
+                  selectedRecruiter.id,
+                  selectedRecruiter.name,
+                  'Recruiter',
+                  assignmentMethod
+                )
+              )
+            );
+
+            const successCount = results.filter(r => r).length;
+            
+            if (successCount > 0) {
+              onAssignmentChange?.();
+              setShowBulkAssignRecruiterModal(false);
+              setBulkAssignRecruiterId('');
+              clearSelection();
+              alert(`Successfully assigned recruiter to ${successCount} candidate${successCount > 1 ? 's' : ''}`);
+            } else {
+              alert('Failed to assign recruiter. Please try again.');
+            }
+          } catch (e) {
+            alert('Network error. Please try again.');
+          } finally {
+            setBulkAssigningInProgress(false);
+          }
+        };
+
+        return (
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-in zoom-in-95 duration-200">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900">Bulk Assign Recruiter</h2>
+                  <p className="text-sm text-gray-500 mt-0.5">
+                    {selectedCandidatesList.length} candidate{selectedCandidatesList.length > 1 ? 's' : ''} selected
+                  </p>
+                </div>
+                <button 
+                  onClick={() => { setShowBulkAssignRecruiterModal(false); setBulkAssignRecruiterId(''); }} 
+                  className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Selected candidates preview */}
+              <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-xl max-h-32 overflow-y-auto">
+                <p className="text-xs font-semibold text-blue-700 mb-2">Selected Candidates</p>
+                <div className="space-y-1">
+                  {selectedCandidatesList.slice(0, 5).map(c => (
+                    <div key={c.id} className="text-xs text-blue-800 flex items-center gap-2">
+                      <div className="w-4 h-4 rounded-full bg-blue-200 flex items-center justify-center text-[9px] font-bold">
+                        {c.name.charAt(0).toUpperCase()}
+                      </div>
+                      {c.name}
+                    </div>
+                  ))}
+                  {selectedCandidatesList.length > 5 && (
+                    <p className="text-xs text-blue-600 italic">
+                      +{selectedCandidatesList.length - 5} more...
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Recruiter selection */}
+              {isAdminOrSuper && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Select Recruiter</label>
+                    <select
+                      value={bulkAssignRecruiterId}
+                      onChange={e => setBulkAssignRecruiterId(e.target.value)}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    >
+                      <option value="">-- Choose a recruiter --</option>
+                      {jobRecruiters.map(r => (
+                        <option key={r.id} value={String(r.id)}>{r.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => { setShowBulkAssignRecruiterModal(false); setBulkAssignRecruiterId(''); }}
+                      className="flex-1 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleBulkAssign}
+                      disabled={bulkAssigningInProgress || !bulkAssignRecruiterId}
+                      className="flex-1 py-2.5 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm flex items-center justify-center gap-2"
+                    >
+                      {bulkAssigningInProgress ? (
+                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                      ) : (
+                        <Check className="w-4 h-4" />
+                      )}
+                      Assign to All
                     </button>
                   </div>
                 </div>
