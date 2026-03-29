@@ -21,6 +21,25 @@ const JobGridMobile: React.FC = () => {
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [heroImage, setHeroImage] = useState<string>('')
+
+  useEffect(() => {
+    // Fetch random office/workspace image from Unsplash
+    const fetchHeroImage = async () => {
+      try {
+        const topics = ['office', 'workspace', 'coworking', 'business', 'desk']
+        const randomTopic = topics[Math.floor(Math.random() * topics.length)]
+        const response = await fetch(
+          `https://source.unsplash.com/800x300/?${randomTopic},professional`
+        )
+        setHeroImage(response.url)
+      } catch (err) {
+        setHeroImage('https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&h=300&fit=crop')
+      }
+    }
+
+    fetchHeroImage()
+  }, [])
 
   useEffect(() => {
     const fetchPublishedJobs = async () => {
@@ -88,23 +107,21 @@ const JobGridMobile: React.FC = () => {
 
   return (
     <>
-      {/* Modern Hero Section - Mobile */}
+      {/* Simplified Hero Section - Mobile */}
       <div className="careers-hero-mobile">
         <div className="hero-background-mobile">
-          <img 
-            src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&h=400&fit=crop" 
-            alt="Join our team"
-            className="hero-image-mobile"
-          />
+          {heroImage && (
+            <img 
+              src={heroImage}
+              alt="Office workspace"
+              className="hero-image-mobile"
+              loading="eager"
+            />
+          )}
           <div className="hero-overlay-mobile"></div>
         </div>
         <div className="hero-content-mobile">
-          <h1 className="hero-title-mobile">Join Our Team</h1>
-          <p className="hero-subtitle-mobile">Build the future with FluidJobs.ai</p>
-          <div className="hero-badge-mobile">
-            <span className="badge-number">{jobs.length}+</span>
-            <span className="badge-text">Open Positions</span>
-          </div>
+          <h1 className="hero-title-simple-mobile">JOIN FLUID.LIVE</h1>
         </div>
       </div>
 

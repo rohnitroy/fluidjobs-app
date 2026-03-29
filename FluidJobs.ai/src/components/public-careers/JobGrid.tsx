@@ -22,6 +22,26 @@ const JobGrid: React.FC = () => {
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [heroImage, setHeroImage] = useState<string>('')
+
+  useEffect(() => {
+    // Fetch random office/workspace image from Unsplash
+    const fetchHeroImage = async () => {
+      try {
+        const topics = ['office', 'workspace', 'coworking', 'business-office', 'modern-office']
+        const randomTopic = topics[Math.floor(Math.random() * topics.length)]
+        const response = await fetch(
+          `https://source.unsplash.com/1920x400/?${randomTopic},professional`
+        )
+        setHeroImage(response.url)
+      } catch (err) {
+        // Fallback to a default image if API fails
+        setHeroImage('https://images.unsplash.com/photo-1497366216548-37526070297c?w=1920&h=400&fit=crop')
+      }
+    }
+
+    fetchHeroImage()
+  }, [])
 
   useEffect(() => {
     const fetchPublishedJobs = async () => {
@@ -118,35 +138,21 @@ const JobGrid: React.FC = () => {
 
   return (
     <div className="job-grid-container">
-      {/* Modern Hero Section */}
+      {/* Simplified Hero Section */}
       <div className="careers-hero">
         <div className="hero-background">
-          <img 
-            src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&h=600&fit=crop" 
-            alt="Join our team"
-            className="hero-image"
-          />
+          {heroImage && (
+            <img 
+              src={heroImage}
+              alt="Office workspace"
+              className="hero-image"
+              loading="eager"
+            />
+          )}
           <div className="hero-overlay"></div>
         </div>
         <div className="hero-content">
-          <h1 className="hero-title">Join Our Team</h1>
-          <p className="hero-subtitle">Build the future of work with FluidJobs.ai</p>
-          <div className="hero-stats">
-            <div className="stat-item">
-              <div className="stat-number">{jobs.length}+</div>
-              <div className="stat-label">Open Positions</div>
-            </div>
-            <div className="stat-divider"></div>
-            <div className="stat-item">
-              <div className="stat-number">Remote</div>
-              <div className="stat-label">Work Options</div>
-            </div>
-            <div className="stat-divider"></div>
-            <div className="stat-item">
-              <div className="stat-number">Global</div>
-              <div className="stat-label">Opportunities</div>
-            </div>
-          </div>
+          <h1 className="hero-title-simple">JOIN FLUID.LIVE</h1>
         </div>
       </div>
 

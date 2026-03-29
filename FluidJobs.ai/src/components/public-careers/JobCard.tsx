@@ -26,6 +26,7 @@ const JobCard: React.FC<JobCardProps> = ({ job }) => {
           src={job.image || DEFAULT_IMAGE}
           alt={job.title}
           onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_IMAGE }}
+          loading="lazy"
         />
       </div>
       <div className="job-content">
