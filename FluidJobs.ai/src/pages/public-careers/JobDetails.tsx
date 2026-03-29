@@ -29,6 +29,24 @@ const JobDetails: React.FC = () => {
   const [showForm, setShowForm] = useState(false)
   const [job, setJob] = useState<JobData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [showStickyButton, setShowStickyButton] = useState(false)
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const heroSection = document.querySelector('.job-hero')
+      if (heroSection) {
+        const heroBottom = heroSection.getBoundingClientRect().bottom
+        const applySection = document.querySelector('.apply-button')
+        const applySectionTop = applySection?.getBoundingClientRect().top || Infinity
+        
+        // Show sticky button when scrolled past hero and before apply section
+        setShowStickyButton(heroBottom < 0 && applySectionTop > window.innerHeight)
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   useEffect(() => {
     const fetchJob = async () => {
@@ -127,6 +145,20 @@ const JobDetails: React.FC = () => {
   return (
     <div className="job-details-page">
       <Header />
+      
+      {/* Sticky Apply Button */}
+      {!showForm && (
+        <button 
+          className={`sticky-apply-button ${showStickyButton ? 'visible' : ''}`}
+          onClick={handleApplyClick}
+        >
+          Apply Now
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 4L18 10L12 16M18 10H2" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+      
       <div className="job-details-container">
         <div className="breadcrumb">
           <Link to="/careers" className="breadcrumb-link">
