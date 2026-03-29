@@ -2288,6 +2288,10 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                         }
 
                         if (stage === 'CV Shortlist') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
+                          
                           return (
                             <div
                               key={candidate.id}
@@ -2358,8 +2362,16 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Recruiter Assignment Tag - clickable on all stages */}
                               {renderRecruiterTag(candidate, true)}
 
-                              {/* Stage Assignee */}
-                              {(() => { const owner = getStageOwner(stage); return owner ? (
+                              {/* Stage Assignee from stageHistory */}
+                              {stageAssigneeNames && stageAssigneeNames.length > 0 ? (
+                                <div className="mb-3 flex items-center gap-2 text-xs">
+                                  <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                    <LucideUser className="w-2 h-2 text-indigo-600" />
+                                  </div>
+                                  <span className="text-gray-600">Interviewer:</span>
+                                  <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
+                                </div>
+                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
                                     <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
@@ -2378,6 +2390,10 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                         }
 
                         if (stage === 'HM Review') {
+                          // Read real data from stageHistory
+                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageAssigneeNames = stageEntry?.assignees ?? null;
+                          
                           const review = candidate.hmReview;
                           const isPending = !review || review.reviewStatus === 'Pending Review';
                           const isReviewed = review?.reviewStatus === 'Reviewed';
