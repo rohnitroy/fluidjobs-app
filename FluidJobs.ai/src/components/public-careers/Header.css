@@ -1,11 +1,12 @@
-/* Dark Editorial Theme - Header */
+/* Balanced Theme - Header with Dark Gradient */
 .header {
-  background: #0A0E1A;
-  border-bottom: 1px solid #1F2937;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-bottom: 1px solid #334155;
   position: sticky;
   top: 0;
   z-index: 100;
   transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .header-content {
@@ -107,7 +108,7 @@
   .nav {
     position: fixed;
     inset: 0;
-    background: #0A0E1A;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     z-index: 999;
     flex-direction: column;
     justify-content: center;

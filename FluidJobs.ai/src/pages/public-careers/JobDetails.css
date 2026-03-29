@@ -1,6 +1,6 @@
-/* Dark Editorial Theme - Job Details */
+/* Balanced Theme - Job Details with Light Background */
 .job-details-page {
-  background: #0A0E1A;
+  background: #f8fafc;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -59,14 +59,14 @@
   color: #6B7280;
 }
 
-/* Hero Section with Image */
+/* Hero Section with Image and Dark Gradient Overlay */
 .job-hero {
-  background: #111827;
-  border: 1px solid #1F2937;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 60px 40px;
   margin-bottom: 32px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   position: relative;
   overflow: hidden;
 }
@@ -103,15 +103,15 @@
 
 /* Job Info Bar */
 .job-info-bar {
-  background: #111827;
-  border: 1px solid #1F2937;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 24px;
   margin-bottom: 32px;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 24px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .job-info-item {
@@ -131,16 +131,16 @@
 .job-info-value {
   font-size: 14px;
   font-weight: 500;
-  color: #E5E7EB;
+  color: #475569;
 }
 
 /* Description Section */
 .job-description-section {
-  background: #111827;
-  border: 1px solid #1F2937;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 40px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .section-title {
@@ -153,7 +153,7 @@
 }
 
 .description-content {
-  color: #E5E7EB;
+  color: #475569;
   line-height: 1.8;
   font-size: 15px;
 }
@@ -165,7 +165,7 @@
 .job-description-html h4,
 .job-description-html h5,
 .job-description-html h6 {
-  color: #F9FAFB;
+  color: #1e293b;
   font-weight: 600;
   margin: 24px 0 12px 0;
   line-height: 1.3;
@@ -177,7 +177,7 @@
 
 .job-description-html p {
   margin: 0 0 16px 0;
-  color: #E5E7EB;
+  color: #475569;
 }
 
 .job-description-html ul,
@@ -188,18 +188,18 @@
 
 .job-description-html li {
   margin-bottom: 8px;
-  color: #E5E7EB;
+  color: #475569;
 }
 
 .job-description-html strong {
-  color: #F9FAFB;
+  color: #1e293b;
   font-weight: 600;
 }
 
 .subsection-title {
   font-size: 18px;
   font-weight: 600;
-  color: #F9FAFB;
+  color: #1e293b;
   margin: 32px 0 16px 0;
 }
 
@@ -213,7 +213,7 @@
   padding-left: 24px;
   margin-bottom: 12px;
   position: relative;
-  color: #E5E7EB;
+  color: #475569;
 }
 
 .description-list li::before {

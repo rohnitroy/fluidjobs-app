@@ -1,11 +1,12 @@
-/* Dark Editorial Theme - Footer */
+/* Balanced Theme - Footer with Dark Gradient */
 .footer {
-  background: #0A0E1A;
-  border-top: 1px solid #1F2937;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-top: 1px solid #334155;
   min-height: 80px;
   display: flex;
   align-items: center;
   margin-top: 80px;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .footer-content {
