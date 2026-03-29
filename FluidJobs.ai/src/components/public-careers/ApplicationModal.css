@@ -7,15 +7,15 @@
   background: #f8fafc;
   z-index: 9999;
   overflow-y: auto;
-  animation: fadeIn 0.3s ease;
+  animation: slideInFromBottom 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes fadeIn {
+@keyframes slideInFromBottom {
   from {
-    opacity: 0;
+    transform: translateY(100%);
   }
   to {
-    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -24,18 +24,6 @@
   width: 100%;
   min-height: 100vh;
   position: relative;
-  animation: slideInFromRight 0.4s ease-out;
-}
-
-@keyframes slideInFromRight {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
 }
 
 .modal-close {

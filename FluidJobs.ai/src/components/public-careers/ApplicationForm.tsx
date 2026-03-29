@@ -59,6 +59,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const [cityInput, setCityInput] = useState('')
   const [showCitySuggestions, setShowCitySuggestions] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
+  const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('right')
   const cityRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -69,27 +70,28 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Track which step user is viewing based on scroll position
-  useEffect(() => {
-    const handleScroll = () => {
-      const sections = document.querySelectorAll('.form-section')
-      const scrollPosition = window.scrollY + window.innerHeight / 2
-
-      sections.forEach((section, index) => {
-        const rect = section.getBoundingClientRect()
-        const sectionTop = rect.top + window.scrollY
-        const sectionBottom = sectionTop + rect.height
-
-        if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
-          setCurrentStep(index + 1)
-        }
-      })
+  const goToStep = (step: number) => {
+    if (step < currentStep) {
+      setSlideDirection('left')
+    } else {
+      setSlideDirection('right')
     }
+    setCurrentStep(step)
+  }
 
-    window.addEventListener('scroll', handleScroll)
-    handleScroll() // Initial check
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  const handleNext = () => {
+    if (currentStep < 3) {
+      setSlideDirection('right')
+      setCurrentStep(currentStep + 1)
+    }
+  }
+
+  const handlePrevious = () => {
+    if (currentStep > 1) {
+      setSlideDirection('left')
+      setCurrentStep(currentStep - 1)
+    }
+  }
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -237,17 +239,29 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     <div className="application-form-container">
       {/* 3-Step Progress Indicator */}
       <div className="form-progress">
-        <div className={`progress-step ${currentStep >= 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}>
+        <div 
+          className={`progress-step ${currentStep >= 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}
+          onClick={() => goToStep(1)}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="progress-dot">{currentStep > 1 ? '✓' : '1'}</div>
           <span className="progress-label">Personal Information</span>
         </div>
         <div className={`progress-connector ${currentStep > 1 ? 'completed' : ''}`}></div>
-        <div className={`progress-step ${currentStep >= 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}>
+        <div 
+          className={`progress-step ${currentStep >= 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}
+          onClick={() => currentStep > 1 && goToStep(2)}
+          style={{ cursor: currentStep > 1 ? 'pointer' : 'not-allowed', opacity: currentStep > 1 ? 1 : 0.5 }}
+        >
           <div className="progress-dot">{currentStep > 2 ? '✓' : '2'}</div>
           <span className="progress-label">Experience Details</span>
         </div>
         <div className={`progress-connector ${currentStep > 2 ? 'completed' : ''}`}></div>
-        <div className={`progress-step ${currentStep >= 3 ? 'active' : ''}`}>
+        <div 
+          className={`progress-step ${currentStep >= 3 ? 'active' : ''}`}
+          onClick={() => currentStep > 2 && goToStep(3)}
+          style={{ cursor: currentStep > 2 ? 'pointer' : 'not-allowed', opacity: currentStep > 2 ? 1 : 0.5 }}
+        >
           <div className="progress-dot">3</div>
           <span className="progress-label">Workability Assessment</span>
         </div>
@@ -280,9 +294,12 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
       )}
 
       <form className="application-form" onSubmit={handleSubmit}>
-        <div className="form-section">
-          <h3 className="form-section-title">1. Personal Information</h3>
-          <div className="form-grid">
+        <div className={`form-step-container slide-${slideDirection}`} key={currentStep}>
+          {/* Step 1: Personal Information */}
+          {currentStep === 1 && (
+            <div className="form-section">
+              <h3 className="form-section-title">1. Personal Information</h3>
+              <div className="form-grid">
             <div className="form-group">
               <label htmlFor="fullName">Full Name *</label>
               <input
@@ -362,11 +379,14 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
               />
             </div>
           </div>
-        </div>
+            </div>
+          )}
 
-        <div className="form-section">
-          <h3 className="form-section-title">2. Experience Details</h3>
-          <div className="form-grid">
+          {/* Step 2: Experience Details */}
+          {currentStep === 2 && (
+            <div className="form-section">
+              <h3 className="form-section-title">2. Experience Details</h3>
+              <div className="form-grid">
             {isGeneralApplication && (
               <div className="form-group form-group-full">
                 <label htmlFor="jobProfile">Job Profile Applying for? *</label>
@@ -448,11 +468,14 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
               <input type="text" id="expectedCTC" name="expectedCTC" value={formData.expectedCTC} onChange={handleCTCChange} required placeholder="Full value CTC per year in INR e.g. 3,50,000 | Do not write 3.5" />
             </div>
           </div>
-        </div>
+            </div>
+          )}
 
-        <div className="form-section">
-          <h3 className="form-section-title">3. Workability Assessment</h3>
-          <div className="form-grid">
+          {/* Step 3: Workability Assessment */}
+          {currentStep === 3 && (
+            <div className="form-section">
+              <h3 className="form-section-title">3. Workability Assessment</h3>
+              <div className="form-grid">
             <div className="form-group">
               <label htmlFor="currentCity">Which city are you currently in? *</label>
               <div ref={cityRef} style={{ position: 'relative' }}>
@@ -510,13 +533,36 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
               {formData.cv && <span className="file-name">{formData.cv.name}</span>}
             </div>
           </div>
+            </div>
+          )}
         </div>
 
-        <div className="form-actions">
+        {/* Navigation Buttons */}
+        <div className="form-navigation">
+          {currentStep > 1 && (
+            <button type="button" className="nav-button prev-button" onClick={handlePrevious}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 16L6 10L12 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Previous
+            </button>
+          )}
+          {currentStep < 3 ? (
+            <button type="button" className="nav-button next-button" onClick={handleNext}>
+              Next
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 4L14 10L8 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ) : (
+            <button type="submit" className="nav-button submit-button" disabled={isSubmitting || !!rejectionWarning}>
+              {isSubmitting ? 'Submitting...' : 'Submit Application'}
+            </button>
+          )}
+        </div>
+
+        <div className="form-actions-mobile">
           <button type="button" className="cancel-button" onClick={onClose} disabled={isSubmitting}>Cancel</button>
-          <button type="submit" className="submit-button" disabled={isSubmitting || !!rejectionWarning}>
-            {isSubmitting ? 'Submitting...' : 'Submit Application'}
-          </button>
         </div>
       </form>
     </div>
