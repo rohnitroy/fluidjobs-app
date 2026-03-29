@@ -1964,10 +1964,18 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 <button
                   onClick={handleBulkAssignRecruiter}
                   className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-all flex items-center gap-2"
-                  title="Assign recruiter to selected candidates"
+                  title={(() => {
+                    const selectedList = candidates.filter(c => selectedCandidates.has(c.id));
+                    const allHaveRecruiters = selectedList.every(c => getRecruiterDisplay(c).hasRecruiter);
+                    return allHaveRecruiters ? "Edit recruiter for selected candidates" : "Assign recruiter to selected candidates";
+                  })()}
                 >
                   <LucideUser className="w-4 h-4" />
-                  Assign Recruiter
+                  {(() => {
+                    const selectedList = candidates.filter(c => selectedCandidates.has(c.id));
+                    const allHaveRecruiters = selectedList.every(c => getRecruiterDisplay(c).hasRecruiter);
+                    return allHaveRecruiters ? "Edit Recruiter" : "Assign Recruiter";
+                  })()}
                 </button>
                 <button
                   onClick={handleBulkMove}
@@ -4608,7 +4616,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">Assign Recruiter</h2>
+                  <h2 className="text-lg font-bold text-gray-900">
+                    {getRecruiterDisplay(assignModalCandidate).hasRecruiter ? "Edit Recruiter" : "Assign Recruiter"}
+                  </h2>
                   <p className="text-sm text-gray-500 mt-0.5">{assignModalCandidate.name}</p>
                 </div>
                 <button onClick={() => { setShowAssignModal(false); setAssignModalCandidate(null); }} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
@@ -4769,7 +4779,11 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">Bulk Assign Recruiter</h2>
+                  <h2 className="text-lg font-bold text-gray-900">
+                    {selectedCandidatesList.every(c => getRecruiterDisplay(c).hasRecruiter) 
+                      ? "Edit Recruiter" 
+                      : "Bulk Assign Recruiter"}
+                  </h2>
                   <p className="text-sm text-gray-500 mt-0.5">
                     {selectedCandidatesList.length} candidate{selectedCandidatesList.length > 1 ? 's' : ''} selected
                   </p>
