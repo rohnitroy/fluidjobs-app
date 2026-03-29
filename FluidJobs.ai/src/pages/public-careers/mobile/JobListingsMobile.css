@@ -1,6 +1,7 @@
+/* Balanced Theme - Mobile Job Listings Page */
 .app-mobile {
   min-height: 100vh;
-  background-color: #f5f5f5;
+  background-color: #f8fafc;
   display: flex;
   flex-direction: column;
 }

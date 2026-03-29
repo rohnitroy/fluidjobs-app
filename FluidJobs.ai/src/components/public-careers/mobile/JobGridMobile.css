@@ -1,8 +1,70 @@
+/* Balanced Theme - Mobile Job Grid with Light Background */
 .job-grid-container-mobile {
+  background: #f8fafc;
+  min-height: calc(100vh - 200px);
   padding: 1rem;
+}
+
+/* Hero Section for Mobile */
+.job-grid-hero-mobile {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  padding: 40px 20px;
+  text-align: center;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.job-grid-hero-mobile h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #F9FAFB;
+  margin: 0 0 12px 0;
+  letter-spacing: -0.02em;
+}
+
+.job-grid-hero-mobile p {
+  font-size: 15px;
+  color: #9CA3AF;
+  margin: 0;
+  line-height: 1.6;
 }
 
 .job-grid-mobile {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+/* Loading State */
+.job-grid-loading-mobile {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+}
+
+.spinner-mobile {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #e2e8f0;
+  border-top: 3px solid #2563EB;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Empty State */
+.job-grid-empty-mobile {
+  text-align: center;
+  padding: 60px 20px;
+  color: #64748b;
+}
+
+.job-grid-empty-mobile p {
+  font-size: 15px;
+  margin: 0;
 }

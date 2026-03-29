@@ -1,10 +1,11 @@
+/* Balanced Theme - Mobile Header with Dark Gradient */
 .header-mobile {
-  background-color: white;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
   padding: 1rem;
   position: sticky;
   top: 0;
   z-index: 1000;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .header-mobile-content {
@@ -23,6 +24,11 @@
   width: auto;
   max-width: 140px;
   object-fit: contain;
+  transition: transform 0.2s ease;
+}
+
+.logo-image-mobile:active {
+  transform: scale(0.95);
 }
 
 .menu-toggle {
@@ -38,8 +44,20 @@
 .menu-toggle span {
   width: 24px;
   height: 2px;
-  background-color: #333;
-  transition: all 0.3s;
+  background-color: #F9FAFB;
+  transition: all 0.3s ease;
+}
+
+.menu-toggle.open span:nth-child(1) {
+  transform: rotate(45deg) translate(6px, 6px);
+}
+
+.menu-toggle.open span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle.open span:nth-child(3) {
+  transform: rotate(-45deg) translate(6px, -6px);
 }
 
 .nav-mobile {
@@ -48,41 +66,63 @@
   gap: 1rem;
   padding: 1rem 0;
   margin-top: 1rem;
-  border-top: 1px solid #eee;
+  border-top: 1px solid #334155;
 }
 
 .nav-link-mobile {
   text-decoration: none;
-  color: #999;
+  color: #9CA3AF;
   font-size: 1rem;
   padding: 0.5rem 0;
-  transition: color 0.2s;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.nav-link-mobile::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: #2563EB;
+  transition: width 0.3s ease;
 }
 
 .nav-link-mobile:hover {
-  color: #333;
+  color: #F9FAFB;
+}
+
+.nav-link-mobile:hover::after {
+  width: 100%;
 }
 
 .nav-link-mobile.active {
-  color: #333;
-  font-weight: 500;
+  color: #F9FAFB;
+  font-weight: 600;
+}
+
+.nav-link-mobile.active::after {
+  width: 100%;
 }
 
 .apply-unlisted-btn-mobile {
-  background: #4169e1;
-  color: white;
+  background: #2563EB;
+  color: #F9FAFB;
   border: none;
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 500;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s ease;
   font-family: 'Poppins', sans-serif;
   text-align: center;
   margin-top: 0.5rem;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
 }
 
-.apply-unlisted-btn-mobile:hover {
-  background: #2c4fb5;
+.apply-unlisted-btn-mobile:active {
+  background: #1D4ED8;
+  transform: scale(0.98);
 }

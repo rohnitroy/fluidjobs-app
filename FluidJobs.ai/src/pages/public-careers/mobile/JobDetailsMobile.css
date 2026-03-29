@@ -1,6 +1,7 @@
+/* Balanced Theme - Mobile Job Details Page */
 .job-details-page-mobile {
   min-height: 100vh;
-  background-color: #f5f5f5;
+  background-color: #f8fafc;
   display: flex;
   flex-direction: column;
 }
@@ -15,112 +16,187 @@
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 1rem;
-  font-size: 0.8rem;
+  font-size: 14px;
 }
 
 .breadcrumb-link-mobile {
-  color: #4169e1;
+  color: #2563EB;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  position: relative;
 }
 
-.breadcrumb-link-mobile:hover {
-  color: #2c4fb5;
+.breadcrumb-link-mobile::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: #2563EB;
+  transition: width 0.3s ease;
+}
+
+.breadcrumb-link-mobile:active {
+  color: #1D4ED8;
+}
+
+.breadcrumb-link-mobile:active::after {
+  width: 100%;
 }
 
 .breadcrumb-separator-mobile {
-  color: #999;
+  color: #64748b;
 }
 
 .breadcrumb-current-mobile {
-  color: #666;
-  font-size: 0.75rem;
+  color: #64748b;
+  font-size: 13px;
 }
 
 .job-hero-mobile {
-  background: linear-gradient(135deg, #d3d3d3, #c0c0c0);
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
   border-radius: 12px;
   padding: 2rem 1rem;
   margin-bottom: 1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.job-hero-mobile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(10,14,26,0.3), rgba(10,14,26,0.85));
+  z-index: 1;
 }
 
 .job-hero-content-mobile {
   text-align: center;
+  position: relative;
+  z-index: 2;
 }
 
 .job-posted-date-mobile {
-  font-size: 0.75rem;
-  color: #666;
+  font-size: 12px;
+  color: #9CA3AF;
   margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .job-details-title-mobile {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #333;
+  font-size: 24px;
+  font-weight: 700;
+  color: #F9FAFB;
   line-height: 1.3;
+  letter-spacing: -0.02em;
 }
 
 .job-info-bar-mobile {
-  background: white;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 1rem;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
   margin-bottom: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .job-info-item-mobile {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 
 .job-info-label-mobile {
-  font-size: 0.65rem;
-  color: #999;
+  font-size: 11px;
+  color: #6B7280;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.08em;
   font-weight: 500;
 }
 
 .job-info-value-mobile {
-  font-size: 0.8rem;
-  color: #333;
+  font-size: 14px;
+  color: #475569;
   font-weight: 500;
 }
 
 .job-description-section-mobile {
-  background: white;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 1.5rem 1rem;
   margin-bottom: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .section-title-mobile {
-  font-size: 0.8rem;
-  color: #333;
+  font-size: 11px;
+  color: #6B7280;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-weight: 500;
   margin-bottom: 1rem;
 }
 
 .description-content-mobile {
-  color: #666;
-  line-height: 1.6;
+  color: #475569;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+/* HTML Content Styling for Mobile */
+.description-content-mobile h1,
+.description-content-mobile h2,
+.description-content-mobile h3,
+.description-content-mobile h4,
+.description-content-mobile h5,
+.description-content-mobile h6 {
+  color: #1e293b;
+  font-weight: 600;
+  margin: 20px 0 12px 0;
+  line-height: 1.3;
+}
+
+.description-content-mobile h3 {
+  font-size: 18px;
+}
+
+.description-content-mobile p {
+  margin: 0 0 16px 0;
+  color: #475569;
+}
+
+.description-content-mobile ul,
+.description-content-mobile ol {
+  margin: 16px 0;
+  padding-left: 20px;
+}
+
+.description-content-mobile li {
+  margin-bottom: 8px;
+  color: #475569;
+}
+
+.description-content-mobile strong {
+  color: #1e293b;
+  font-weight: 600;
 }
 
 .subsection-title-mobile {
-  font-size: 0.95rem;
-  color: #333;
+  font-size: 17px;
+  color: #1e293b;
   font-weight: 600;
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .description-list-mobile {
@@ -130,39 +206,50 @@
 }
 
 .description-list-mobile li {
-  padding-left: 1.25rem;
+  padding-left: 1.5rem;
   position: relative;
-  margin-bottom: 0.5rem;
-  color: #666;
-  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+  color: #475569;
+  font-size: 15px;
 }
 
 .description-list-mobile li::before {
-  content: "•";
+  content: "→";
   position: absolute;
-  left: 0.5rem;
-  color: #333;
+  left: 0;
+  color: #2563EB;
+  font-weight: 600;
 }
 
 .apply-button-mobile {
-  background: #4169e1;
-  color: white;
+  background: #2563EB;
+  color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 0.875rem 1.5rem;
-  font-size: 0.95rem;
-  font-weight: 500;
+  border-radius: 10px;
+  padding: 14px 24px;
+  font-size: 16px;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  transition: background 0.2s;
+  gap: 8px;
+  transition: all 0.2s ease;
   font-family: 'Poppins', sans-serif;
   width: 100%;
   margin-top: 1.5rem;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
 }
 
-.apply-button-mobile:hover {
-  background: #2c4fb5;
+.apply-button-mobile:active {
+  background: #1D4ED8;
+  transform: scale(0.98);
+}
+
+.apply-button-mobile svg {
+  transition: transform 0.2s ease;
+}
+
+.apply-button-mobile:active svg {
+  transform: translateX(4px);
 }

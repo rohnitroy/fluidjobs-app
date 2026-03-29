@@ -1,7 +1,10 @@
+/* Balanced Theme - Mobile Footer with Dark Gradient */
 .footer-mobile {
-  background-color: white;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
   padding: 1.5rem 1rem;
   margin-top: auto;
+  border-top: 1px solid #334155;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .footer-content-mobile {
@@ -9,8 +12,40 @@
 }
 
 .footer-content-mobile p {
-  color: #666;
+  color: #9CA3AF;
   font-size: 0.75rem;
   margin: 0;
   line-height: 1.5;
+}
+
+.footer-social-mobile {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.social-icon-mobile {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9CA3AF;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.social-icon-mobile:active {
+  background: #334155;
+  color: #F9FAFB;
+  transform: scale(0.95);
+}
+
+.social-icon-mobile svg {
+  width: 16px;
+  height: 16px;
 }
