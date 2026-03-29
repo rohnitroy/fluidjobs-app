@@ -601,12 +601,21 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           'active' as pipeline_status,
           -- Recruiter assignment for this candidate on this job
           jca.assigned_recruiter_id,
-          u.name as assigned_recruiter_name
+          u.name as assigned_recruiter_name,
+          -- Enhanced recruiter tracking with assignment method
+          crh.assignment_method as recruiter_assignment_method
        FROM job_applications ja
        JOIN candidates c ON c.candidate_id = ja.candidate_id
        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = ja.candidate_id
        LEFT JOIN job_candidate_assignments jca ON jca.job_id = ja.job_id AND jca.candidate_id = ja.candidate_id
        LEFT JOIN users u ON u.id = jca.assigned_recruiter_id
+       LEFT JOIN LATERAL (
+         SELECT assignment_method 
+         FROM candidate_recruiter_history 
+         WHERE candidate_id = ja.candidate_id AND job_id = ja.job_id 
+         ORDER BY assigned_at DESC 
+         LIMIT 1
+       ) crh ON true
        WHERE ja.job_id = $1
        ORDER BY ja.applied_at DESC`,
       [parseInt(jobId)]
@@ -669,6 +678,14 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       assignedRecruiters: row.assigned_recruiter_id
         ? [{ recruiterId: row.assigned_recruiter_id, recruiterName: row.assigned_recruiter_name || 'Recruiter' }]
         : [],
+      // Enhanced recruiter tracking with assignment method
+      currentRecruiter: row.assigned_recruiter_id
+        ? {
+            recruiterId: row.assigned_recruiter_id,
+            recruiterName: row.assigned_recruiter_name || 'Recruiter',
+            assignmentMethod: row.recruiter_assignment_method || 'admin'
+          }
+        : null,
       comments: []
     }));
 
