@@ -722,6 +722,17 @@ router.post('/update', authenticateToken, async (req, res) => {
         // BUILD HISTORY ENTRY
         // ═══════════════════════════════════════════════════════════════════════
         
+        // Extract assignee names for history
+        let assigneeNamesForHistory = null;
+        if (assignees && Array.isArray(assignees) && assignees.length > 0) {
+            assigneeNamesForHistory = assignees.map(a => {
+                if (typeof a === 'object' && a.name) return a.name;
+                if (typeof a === 'string') return a;
+                return `User ${a}`;
+            });
+            console.log('[update] Assignees for history:', assigneeNamesForHistory);
+        }
+        
         const historyEntry = {
             fromStage: currentStage,
             toStage: newStage,
@@ -731,8 +742,8 @@ router.post('/update', authenticateToken, async (req, res) => {
             ...(assignmentScore !== undefined && assignmentScore !== null && assignmentScore !== '' && { 
                 assignmentScore: Number(assignmentScore) 
             }),
-            ...(assignees && Array.isArray(assignees) && assignees.length > 0 && { 
-                assignees: assignees.map(a => a.name || a) 
+            ...(assigneeNamesForHistory && assigneeNamesForHistory.length > 0 && { 
+                assignees: assigneeNamesForHistory 
             }),
             ...(currentRecruiter && {
                 recruiterId: currentRecruiter.recruiter_id,
@@ -745,6 +756,8 @@ router.post('/update', authenticateToken, async (req, res) => {
                 newRecruiterName: recruiterInfo.recruiterName
             })
         };
+        
+        console.log('[update] History entry:', JSON.stringify(historyEntry, null, 2));
 
         // ═══════════════════════════════════════════════════════════════════════
         // UPDATE DATABASE
