@@ -125,6 +125,17 @@ async function assignRecruiter(candidateId, jobId, recruiterId, recruiterName, r
         
         console.log('[assignRecruiter] Insert successful, ID:', insertResult.rows[0].id);
 
+        // Update or insert into job_candidate_assignments (this is what the frontend reads)
+        await client.query(
+            `INSERT INTO job_candidate_assignments (job_id, candidate_id, assigned_recruiter_id, assigned_at)
+             VALUES ($1, $2, $3, NOW())
+             ON CONFLICT (job_id, candidate_id) 
+             DO UPDATE SET assigned_recruiter_id = $3, assigned_at = NOW()`,
+            [jobId, candidateId, recruiterId]
+        );
+        
+        console.log('[assignRecruiter] Updated job_candidate_assignments');
+
         await client.query('COMMIT');
         
         console.log('[assignRecruiter] Committed successfully');
