@@ -1,17 +1,64 @@
+/* Dark Editorial Theme - Footer */
 .footer {
-  background-color: white;
-  padding: 2rem;
-  margin-top: auto;
+  background: #0A0E1A;
+  border-top: 1px solid #1F2937;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  margin-top: 80px;
 }
 
 .footer-content {
   max-width: 1400px;
   margin: 0 auto;
-  text-align: center;
+  padding: 24px 32px;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .footer-content p {
-  color: #666;
-  font-size: 0.875rem;
+  color: #6B7280;
+  font-size: 14px;
   margin: 0;
+}
+
+.footer-social {
+  display: flex;
+  gap: 12px;
+}
+
+.social-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid #1F2937;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9CA3AF;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.social-icon:hover {
+  background: #1F2937;
+  color: #F9FAFB;
+  transform: translateY(-2px);
+}
+
+.social-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 768px) {
+  .footer-content {
+    flex-direction: column;
+    gap: 20px;
+    text-align: center;
+    padding: 24px 20px;
+  }
 }

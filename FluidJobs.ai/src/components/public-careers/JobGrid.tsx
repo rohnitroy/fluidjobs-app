@@ -84,16 +84,12 @@ const JobGrid: React.FC = () => {
   if (loading) {
     return (
       <div className="job-grid-container">
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
-          <div style={{
-            width: '40px',
-            height: '40px',
-            border: '3px solid #e5e7eb',
-            borderTop: '3px solid #4f46e5',
-            borderRadius: '50%',
-            animation: 'spin 1s linear infinite'
-          }} />
-          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <div className="job-grid-hero">
+          <h1>Open Positions</h1>
+          <p>We're hiring at FluidLive — join a team building the future of work.</p>
+        </div>
+        <div className="job-grid-loading">
+          <div className="spinner" />
         </div>
       </div>
     )
@@ -102,7 +98,11 @@ const JobGrid: React.FC = () => {
   if (error) {
     return (
       <div className="job-grid-container">
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: '#6b7280' }}>
+        <div className="job-grid-hero">
+          <h1>Open Positions</h1>
+          <p>We're hiring at FluidLive — join a team building the future of work.</p>
+        </div>
+        <div className="job-grid-empty">
           <p>{error}</p>
         </div>
       </div>
@@ -112,7 +112,11 @@ const JobGrid: React.FC = () => {
   if (jobs.length === 0) {
     return (
       <div className="job-grid-container">
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: '#6b7280' }}>
+        <div className="job-grid-hero">
+          <h1>Open Positions</h1>
+          <p>We're hiring at FluidLive — join a team building the future of work.</p>
+        </div>
+        <div className="job-grid-empty">
           <p>No job openings available at the moment. Check back soon!</p>
         </div>
       </div>
@@ -121,6 +125,10 @@ const JobGrid: React.FC = () => {
 
   return (
     <div className="job-grid-container">
+      <div className="job-grid-hero">
+        <h1>Open Positions</h1>
+        <p>We're hiring at FluidLive — join a team building the future of work.</p>
+      </div>
       <div className="job-grid">
         {jobs.map(job => (
           <JobCard key={job.id} job={job} />
