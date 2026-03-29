@@ -2,20 +2,21 @@
 .job-card-mobile {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   transition: all 0.2s ease;
+  margin: 0 4px;
 }
 
 .job-card-mobile:active {
   transform: scale(0.98);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
 }
 
 .job-image-placeholder-mobile {
   width: 100%;
-  height: 150px;
+  height: 120px;
   background: #f1f5f9;
   overflow: hidden;
 }
@@ -27,37 +28,37 @@
 }
 
 .job-content-mobile {
-  padding: 1rem;
+  padding: 12px 14px;
 }
 
 .job-posted-mobile {
-  font-size: 11px;
+  font-size: 10px;
   color: #6B7280;
-  margin-bottom: 0.5rem;
+  margin-bottom: 6px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .job-title-mobile {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: #1e293b;
-  margin-bottom: 1rem;
+  margin-bottom: 10px;
   line-height: 1.3;
 }
 
 .job-details-mobile {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .job-detail-item-mobile {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 0.5rem;
+  padding-bottom: 6px;
   border-bottom: 1px solid #f1f5f9;
 }
 
@@ -67,7 +68,7 @@
 }
 
 .job-label-mobile {
-  font-size: 11px;
+  font-size: 10px;
   color: #6B7280;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -75,7 +76,7 @@
 }
 
 .job-value-mobile {
-  font-size: 14px;
+  font-size: 13px;
   color: #475569;
   font-weight: 500;
 }
@@ -87,12 +88,12 @@
   gap: 6px;
   color: #2563EB;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   transition: all 0.2s ease;
-  padding: 0.75rem 0;
+  padding: 10px 0;
   border-top: 1px solid #e2e8f0;
-  margin-top: 0.5rem;
+  margin-top: 8px;
 }
 
 .view-opening-link-mobile::after {

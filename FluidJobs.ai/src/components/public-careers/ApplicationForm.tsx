@@ -58,6 +58,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; phone?: string }>({})
   const [cityInput, setCityInput] = useState('')
   const [showCitySuggestions, setShowCitySuggestions] = useState(false)
+  const [currentStep, setCurrentStep] = useState(1)
   const cityRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -66,6 +67,28 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  // Track which step user is viewing based on scroll position
+  useEffect(() => {
+    const handleScroll = () => {
+      const sections = document.querySelectorAll('.form-section')
+      const scrollPosition = window.scrollY + window.innerHeight / 2
+
+      sections.forEach((section, index) => {
+        const rect = section.getBoundingClientRect()
+        const sectionTop = rect.top + window.scrollY
+        const sectionBottom = sectionTop + rect.height
+
+        if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
+          setCurrentStep(index + 1)
+        }
+      })
+    }
+
+    window.addEventListener('scroll', handleScroll)
+    handleScroll() // Initial check
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
   const [formData, setFormData] = useState({
@@ -212,6 +235,24 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
 
   return (
     <div className="application-form-container">
+      {/* 3-Step Progress Indicator */}
+      <div className="form-progress">
+        <div className={`progress-step ${currentStep >= 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}>
+          <div className="progress-dot">{currentStep > 1 ? '✓' : '1'}</div>
+          <span className="progress-label">Personal Information</span>
+        </div>
+        <div className={`progress-connector ${currentStep > 1 ? 'completed' : ''}`}></div>
+        <div className={`progress-step ${currentStep >= 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}>
+          <div className="progress-dot">{currentStep > 2 ? '✓' : '2'}</div>
+          <span className="progress-label">Experience Details</span>
+        </div>
+        <div className={`progress-connector ${currentStep > 2 ? 'completed' : ''}`}></div>
+        <div className={`progress-step ${currentStep >= 3 ? 'active' : ''}`}>
+          <div className="progress-dot">3</div>
+          <span className="progress-label">Workability Assessment</span>
+        </div>
+      </div>
+
       {/* Rejection warning banner */}
       {rejectionWarning && (
         <div style={{

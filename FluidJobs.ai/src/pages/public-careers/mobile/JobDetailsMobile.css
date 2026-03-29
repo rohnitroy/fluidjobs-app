@@ -253,3 +253,20 @@
 .apply-button-mobile:active svg {
   transform: translateX(4px);
 }
+
+/* Application Form Animation - Mobile */
+.application-form-animated-mobile {
+  animation: slideInUp-mobile 0.4s ease-out;
+  margin-top: 24px;
+}
+
+@keyframes slideInUp-mobile {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

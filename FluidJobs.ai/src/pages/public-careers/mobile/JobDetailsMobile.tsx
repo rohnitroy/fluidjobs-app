@@ -169,9 +169,10 @@ const JobDetailsMobile: React.FC = () => {
           {job.description && (
             <>
               <h2 className="section-title-mobile">DESCRIPTION</h2>
-              <div className="description-content-mobile">
-                <p style={{ whiteSpace: 'pre-line', marginBottom: '16px' }}>{job.description}</p>
-              </div>
+              <div
+                className="description-content-mobile job-description-html-mobile"
+                dangerouslySetInnerHTML={{ __html: job.description }}
+              />
             </>
           )}
 
@@ -206,7 +207,11 @@ const JobDetailsMobile: React.FC = () => {
             </button>
           )}
 
-          {showForm && <ApplicationForm onClose={() => setShowForm(false)} />}
+          {showForm && (
+            <div className="application-form-animated-mobile">
+              <ApplicationForm onClose={() => setShowForm(false)} />
+            </div>
+          )}
         </div>
       </div>
       <FooterMobile />

@@ -2,59 +2,68 @@
 .job-grid-container-mobile {
   background: #f8fafc;
   min-height: calc(100vh - 200px);
-  padding: 1rem;
-}
-
-/* Hero Section for Mobile */
-.job-grid-hero-mobile {
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  padding: 40px 20px;
-  text-align: center;
-  border-radius: 16px;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.job-grid-hero-mobile h1 {
-  font-size: 28px;
-  font-weight: 700;
-  color: #F9FAFB;
-  margin: 0 0 12px 0;
-  letter-spacing: -0.02em;
-}
-
-.job-grid-hero-mobile p {
-  font-size: 15px;
-  color: #9CA3AF;
-  margin: 0;
-  line-height: 1.6;
+  padding: 12px 8px;
 }
 
 .job-grid-mobile {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+/* FluidJobs.ai Branded Loader - Mobile */
+.job-grid-loading-mobile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 300px;
+  gap: 20px;
+}
+
+.branded-loader-mobile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 16px;
 }
 
-/* Loading State */
-.job-grid-loading-mobile {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 200px;
+.loader-logo-mobile {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+  animation: pulse-mobile 2s ease-in-out infinite;
 }
 
-.spinner-mobile {
-  width: 36px;
-  height: 36px;
-  border: 3px solid #e2e8f0;
-  border-top: 3px solid #2563EB;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
+.loader-progress-mobile {
+  width: 200px;
+  height: 3px;
+  background: #e2e8f0;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.loader-progress-bar-mobile {
+  height: 100%;
+  background: linear-gradient(90deg, #2563EB 0%, #1D4ED8 100%);
+  border-radius: 2px;
+  animation: progress-mobile 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-mobile {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes progress-mobile {
+  0% { width: 0%; transform: translateX(0); }
+  50% { width: 70%; }
+  100% { width: 100%; transform: translateX(0); }
 }
 
 /* Empty State */

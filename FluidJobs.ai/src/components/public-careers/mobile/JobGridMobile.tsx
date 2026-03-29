@@ -67,13 +67,13 @@ const JobGridMobile: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="job-grid-mobile" style={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
-        <div style={{
-          width: '32px', height: '32px',
-          border: '3px solid #e5e7eb', borderTop: '3px solid #4f46e5',
-          borderRadius: '50%', animation: 'spin 1s linear infinite'
-        }} />
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <div className="job-grid-loading-mobile">
+        <div className="branded-loader-mobile">
+          <div className="loader-logo-mobile">FluidJobs.ai</div>
+          <div className="loader-progress-mobile">
+            <div className="loader-progress-bar-mobile"></div>
+          </div>
+        </div>
       </div>
     )
   }

@@ -84,12 +84,13 @@ const JobGrid: React.FC = () => {
   if (loading) {
     return (
       <div className="job-grid-container">
-        <div className="job-grid-hero">
-          <h1>Open Positions</h1>
-          <p>We're hiring at FluidLive — join a team building the future of work.</p>
-        </div>
         <div className="job-grid-loading">
-          <div className="spinner" />
+          <div className="fluidjobs-loader">
+            <div className="loader-logo">FluidJobs.ai</div>
+            <div className="loader-bar">
+              <div className="loader-progress"></div>
+            </div>
+          </div>
         </div>
       </div>
     )
@@ -98,10 +99,6 @@ const JobGrid: React.FC = () => {
   if (error) {
     return (
       <div className="job-grid-container">
-        <div className="job-grid-hero">
-          <h1>Open Positions</h1>
-          <p>We're hiring at FluidLive — join a team building the future of work.</p>
-        </div>
         <div className="job-grid-empty">
           <p>{error}</p>
         </div>
@@ -112,10 +109,6 @@ const JobGrid: React.FC = () => {
   if (jobs.length === 0) {
     return (
       <div className="job-grid-container">
-        <div className="job-grid-hero">
-          <h1>Open Positions</h1>
-          <p>We're hiring at FluidLive — join a team building the future of work.</p>
-        </div>
         <div className="job-grid-empty">
           <p>No job openings available at the moment. Check back soon!</p>
         </div>
@@ -125,10 +118,6 @@ const JobGrid: React.FC = () => {
 
   return (
     <div className="job-grid-container">
-      <div className="job-grid-hero">
-        <h1>Open Positions</h1>
-        <p>We're hiring at FluidLive — join a team building the future of work.</p>
-      </div>
       <div className="job-grid">
         {jobs.map(job => (
           <JobCard key={job.id} job={job} />
