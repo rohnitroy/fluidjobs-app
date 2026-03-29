@@ -118,6 +118,38 @@ const JobGrid: React.FC = () => {
 
   return (
     <div className="job-grid-container">
+      {/* Modern Hero Section */}
+      <div className="careers-hero">
+        <div className="hero-background">
+          <img 
+            src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&h=600&fit=crop" 
+            alt="Join our team"
+            className="hero-image"
+          />
+          <div className="hero-overlay"></div>
+        </div>
+        <div className="hero-content">
+          <h1 className="hero-title">Join Our Team</h1>
+          <p className="hero-subtitle">Build the future of work with FluidJobs.ai</p>
+          <div className="hero-stats">
+            <div className="stat-item">
+              <div className="stat-number">{jobs.length}+</div>
+              <div className="stat-label">Open Positions</div>
+            </div>
+            <div className="stat-divider"></div>
+            <div className="stat-item">
+              <div className="stat-number">Remote</div>
+              <div className="stat-label">Work Options</div>
+            </div>
+            <div className="stat-divider"></div>
+            <div className="stat-item">
+              <div className="stat-number">Global</div>
+              <div className="stat-label">Opportunities</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="job-grid">
         {jobs.map(job => (
           <JobCard key={job.id} job={job} />

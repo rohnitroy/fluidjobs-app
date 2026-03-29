@@ -2,13 +2,94 @@
 .job-grid-container-mobile {
   background: #f8fafc;
   min-height: calc(100vh - 200px);
-  padding: 12px 8px;
+  padding-bottom: 20px;
+}
+
+/* Modern Hero Section - Mobile */
+.careers-hero-mobile {
+  position: relative;
+  height: 280px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.hero-background-mobile {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.hero-image-mobile {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-overlay-mobile {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(30, 41, 59, 0.75) 100%);
+  z-index: 2;
+}
+
+.hero-content-mobile {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 20px;
+}
+
+.hero-title-mobile {
+  font-size: 32px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 12px 0;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+}
+
+.hero-subtitle-mobile {
+  font-size: 15px;
+  color: #e2e8f0;
+  margin: 0 0 24px 0;
+  font-weight: 400;
+}
+
+.hero-badge-mobile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  padding: 12px 24px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.badge-number {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.badge-text {
+  font-size: 12px;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
 }
 
 .job-grid-mobile {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 0 8px;
 }
 
 /* FluidJobs.ai Branded Loader - Mobile */

@@ -100,7 +100,7 @@
 
 .ccp-search {
   width: 100%;
-  padding: 10px 36px 10px 40px;
+  padding: 10px 40px 10px 44px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 14px;
@@ -120,7 +120,7 @@
 
 .ccp-search-clear {
   position: absolute;
-  right: 20px;
+  right: 24px;
   top: 50%;
   transform: translateY(-50%);
   background: #e2e8f0;

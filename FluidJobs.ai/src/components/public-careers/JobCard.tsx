@@ -49,7 +49,7 @@ const JobCard: React.FC<JobCardProps> = ({ job }) => {
             )}
           </div>
         </div>
-        <Link to={`/careers/job/${job.id}`} className="view-opening-link">View the opening →</Link>
+        <Link to={`/careers/job/${job.id}`} className="view-opening-link">View the opening</Link>
       </div>
     </div>
   )

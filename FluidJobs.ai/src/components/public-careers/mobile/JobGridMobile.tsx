@@ -87,11 +87,33 @@ const JobGridMobile: React.FC = () => {
   }
 
   return (
-    <div className="job-grid-mobile">
-      {jobs.map(job => (
-        <JobCardMobile key={job.id} job={job} />
-      ))}
-    </div>
+    <>
+      {/* Modern Hero Section - Mobile */}
+      <div className="careers-hero-mobile">
+        <div className="hero-background-mobile">
+          <img 
+            src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&h=400&fit=crop" 
+            alt="Join our team"
+            className="hero-image-mobile"
+          />
+          <div className="hero-overlay-mobile"></div>
+        </div>
+        <div className="hero-content-mobile">
+          <h1 className="hero-title-mobile">Join Our Team</h1>
+          <p className="hero-subtitle-mobile">Build the future with FluidJobs.ai</p>
+          <div className="hero-badge-mobile">
+            <span className="badge-number">{jobs.length}+</span>
+            <span className="badge-text">Open Positions</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="job-grid-mobile">
+        {jobs.map(job => (
+          <JobCardMobile key={job.id} job={job} />
+        ))}
+      </div>
+    </>
   )
 }
 
