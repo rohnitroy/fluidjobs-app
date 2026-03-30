@@ -82,6 +82,17 @@ const JobGridMobile: React.FC = () => {
     }
 
     fetchPublishedJobs()
+
+    // Re-fetch when job status changes (dispatched from JobSettings)
+    const handleJobStatusChange = () => {
+      console.log('Job status changed, refreshing published jobs...')
+      fetchPublishedJobs()
+    }
+    window.addEventListener('jobStatusChanged', handleJobStatusChange)
+
+    return () => {
+      window.removeEventListener('jobStatusChanged', handleJobStatusChange)
+    }
   }, [])
 
   if (loading) {

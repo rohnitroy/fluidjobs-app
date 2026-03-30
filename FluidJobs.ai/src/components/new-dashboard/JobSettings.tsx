@@ -320,6 +320,11 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           registrationClosingDate: data.registrationClosingDate || data.registration_closing_date ? new Date(data.registrationClosingDate || data.registration_closing_date).toISOString().split('T')[0] : prev.registrationClosingDate,
         }));
 
+        console.log(`%c[JobSettings] Job ${jobId} loaded`, 'color: blue; font-weight: bold');
+        console.log(`  Raw status from API: "${data.status}"`);
+        console.log(`  Normalized status: "${data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : 'Active'}"`);
+        console.log(`  Title: "${data.title}"`);
+
         // Initialize salary display states
         const rawMin = data.minSalary || data.min_salary || 0;
         const rawMax = data.maxSalary || data.max_salary || 0;
@@ -485,6 +490,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     setIsChangingStatus(true);
     const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
 
+    console.log(`[JobSettings] Changing job ${jobId} status to "${status}" with reason: "${reason}"`);
+
     try {
       const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/${jobId}/status`, {
         method: 'PATCH',
@@ -496,10 +503,14 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         })
       });
 
+      const resData = await res.json();
+      console.log(`[JobSettings] Status change response:`, resData);
+
       if (res.ok) {
-        const resData = await res.json();
         // Normalize stored status back to display value
         const displayStatus = resData.status || status;
+        console.log(`[JobSettings] Status updated successfully. Display status: "${displayStatus}"`);
+        
         setJobDetails(prev => ({ ...prev, status: displayStatus, statusReason: reason || '' }));
         const currentSnap = originalJobDetails.current ? JSON.parse(originalJobDetails.current) : {};
         originalJobDetails.current = JSON.stringify({ ...currentSnap, status: displayStatus, statusReason: reason || '' });
@@ -515,14 +526,16 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
         setShowStatusModal(false);
         if (onSaveSuccess) onSaveSuccess(); // Refresh parent dashboards
+        
         // Notify other components (jobs list, careers page) to re-fetch
+        console.log(`[JobSettings] Dispatching jobStatusChanged event for job ${jobId}`);
         window.dispatchEvent(new CustomEvent('jobStatusChanged', { detail: { jobId, status: displayStatus } }));
       } else {
-        const err = await res.json().catch(() => ({}));
-        alert(err.error || 'Failed to update job status');
+        console.error(`[JobSettings] Status change failed:`, resData);
+        alert(resData.error || 'Failed to update job status');
       }
     } catch (err) {
-      console.error('Failed to update status', err);
+      console.error('[JobSettings] Failed to update status', err);
       alert('Error updating job status.');
     } finally {
       setIsChangingStatus(false);
@@ -1208,38 +1221,69 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           const isActive   = s === 'published' || s === 'active';
           const isPaused   = s === 'paused';
           const isClosed   = s === 'closed';
+          const isPending  = s === 'pending';
+          const isRejected = s === 'rejected';
 
-          return (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              {/* Current status badge */}
-              <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border-2 flex-shrink-0 ${
-                isActive ? 'bg-emerald-50 border-emerald-200' :
-                isPaused ? 'bg-amber-50 border-amber-200' :
-                           'bg-red-50 border-red-200'
-              }`}>
-                {/* Animated dot */}
+          // For pending/rejected jobs, show a different UI
+          if (isPending) {
+            return (
+              <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border-2 bg-blue-50 border-blue-200">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 ${
-                    isActive ? 'animate-ping bg-emerald-500' :
-                    isPaused ? 'bg-amber-400' : 'bg-red-400'
-                  }`} />
-                  <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                    isActive ? 'bg-emerald-500' :
-                    isPaused ? 'bg-amber-500' : 'bg-red-500'
-                  }`} />
+                  <span className="absolute inline-flex h-full w-full rounded-full opacity-60 bg-blue-400" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500" />
                 </span>
-                <span className={`text-sm font-semibold ${
-                  isActive ? 'text-emerald-700' :
-                  isPaused ? 'text-amber-700' : 'text-red-700'
-                }`}>
-                  {isActive ? 'Active — Accepting Applications' :
-                   isPaused ? 'Paused — Hidden from Careers Page' :
-                              'Closed — No Longer Accepting'}
+                <span className="text-sm font-semibold text-blue-700">
+                  Pending Approval — Awaiting Admin Review
                 </span>
               </div>
+            );
+          }
+
+          if (isRejected) {
+            return (
+              <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border-2 bg-gray-50 border-gray-200">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-gray-500" />
+                </span>
+                <span className="text-sm font-semibold text-gray-700">
+                  Rejected — Not Approved for Publishing
+                </span>
+              </div>
+            );
+          }
+
+          return (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                {/* Current status badge */}
+                <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border-2 flex-shrink-0 ${
+                  isActive ? 'bg-emerald-50 border-emerald-200' :
+                  isPaused ? 'bg-amber-50 border-amber-200' :
+                             'bg-red-50 border-red-200'
+                }`}>
+                  {/* Animated dot */}
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 ${
+                      isActive ? 'animate-ping bg-emerald-500' :
+                      isPaused ? 'bg-amber-400' : 'bg-red-400'
+                    }`} />
+                    <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                      isActive ? 'bg-emerald-500' :
+                      isPaused ? 'bg-amber-500' : 'bg-red-500'
+                    }`} />
+                  </span>
+                  <span className={`text-sm font-semibold ${
+                    isActive ? 'text-emerald-700' :
+                    isPaused ? 'text-amber-700' : 'text-red-700'
+                  }`}>
+                    {isActive ? 'Active — Accepting Applications' :
+                     isPaused ? 'Paused — Hidden from Careers Page' :
+                                'Closed — No Longer Accepting'}
+                  </span>
+                </div>
 
               {/* Action buttons — contextual based on current status */}
-              {!isReadonlyStatus && !isClosed && (
+              {!isReadonlyStatus && !isClosed && !isPending && !isRejected && (
                 <div className="flex items-center gap-2 flex-wrap">
                   {isActive && (
                     <>
@@ -1301,20 +1345,21 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
               {isClosed && (
                 <p className="text-xs text-gray-400 italic">Closed jobs cannot be reactivated.</p>
               )}
-              {isReadonlyStatus && !isClosed && (
+              {isReadonlyStatus && !isClosed && !isPending && !isRejected && (
                 <p className="text-xs text-gray-400 italic">You don't have permission to change job status.</p>
+              )}
+              </div>
+
+              {/* Status reason (if paused/closed) */}
+              {jobDetails.statusReason && (
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                  <p className="text-xs text-gray-500 font-medium mb-0.5">Reason</p>
+                  <p className="text-sm text-gray-700 italic">"{jobDetails.statusReason}"</p>
+                </div>
               )}
             </div>
           );
         })()}
-
-        {/* Status reason (if paused/closed) */}
-        {jobDetails.statusReason && (
-          <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-            <p className="text-xs text-gray-500 font-medium mb-0.5">Reason</p>
-            <p className="text-sm text-gray-700 italic">"{jobDetails.statusReason}"</p>
-          </div>
-        )}
       </div>
 
       {/* Job Activity Log */}

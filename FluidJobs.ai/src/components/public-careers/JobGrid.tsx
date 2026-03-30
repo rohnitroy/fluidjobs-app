@@ -98,7 +98,18 @@ const JobGrid: React.FC = () => {
       if (!document.hidden) fetchPublishedJobs()
     }
     document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
+
+    // Re-fetch when job status changes (dispatched from JobSettings)
+    const handleJobStatusChange = () => {
+      console.log('Job status changed, refreshing published jobs...')
+      fetchPublishedJobs()
+    }
+    window.addEventListener('jobStatusChanged', handleJobStatusChange)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener('jobStatusChanged', handleJobStatusChange)
+    }
   }, [])
 
   if (loading) {

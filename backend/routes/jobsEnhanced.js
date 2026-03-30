@@ -763,6 +763,8 @@ router.get('/', async (req, res) => {
 // Get published jobs for candidates
 router.get('/published', async (req, res) => {
   try {
+    console.log('[PUBLISHED JOBS] Fetching published jobs...');
+    
     const result = await pool.query(`
       SELECT 
         j.id,
@@ -783,10 +785,16 @@ router.get('/published', async (req, res) => {
         j.created_at,
         j.registration_opening_date,
         j.registration_closing_date,
-        j.no_of_openings
+        j.no_of_openings,
+        j.status
       FROM jobs_enhanced j
       WHERE j.status ILIKE 'Published'
     `);
+
+    console.log(`[PUBLISHED JOBS] Found ${result.rows.length} published jobs`);
+    if (result.rows.length > 0) {
+      console.log('[PUBLISHED JOBS] Job IDs and statuses:', result.rows.map(j => ({ id: j.id, title: j.title, status: j.status })));
+    }
 
     const jobs = await Promise.all(result.rows.map(async job => ({
       id: job.id.toString(),
@@ -999,6 +1007,8 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
     const userId = req.user?.id || req.user?.adminId;
     const userRole = (req.user?.role || '').toLowerCase();
 
+    console.log(`[STATUS UPDATE] Job ${id}: Requested status change to "${status}" by user ${userId} (${userRole})`);
+
     // Only admin, superadmin, hr can change status
     const allowed = ['admin', 'superadmin', 'hr'];
     if (!allowed.includes(userRole)) {
@@ -1017,6 +1027,8 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
 
     const currentStatus = (jobRes.rows[0].status || '').toLowerCase();
     const newStatus = status.toLowerCase();
+
+    console.log(`[STATUS UPDATE] Job ${id}: Current status="${currentStatus}", New status="${newStatus}"`);
 
     // Closed jobs cannot be changed
     if (currentStatus === 'closed') {
@@ -1046,15 +1058,18 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
     }
 
     // Update the job status
-    await pool.query(
+    const updateResult = await pool.query(
       `UPDATE jobs_enhanced
        SET status = $1,
            status_reason = $2,
            status_updated_at = NOW(),
            status_updated_by = $3
-       WHERE id = $4`,
+       WHERE id = $4
+       RETURNING id, status`,
       [storedStatus, reason || null, userId, id]
     );
+
+    console.log(`[STATUS UPDATE] Job ${id}: Database updated successfully. New status="${updateResult.rows[0]?.status}"`);
 
     // Log to job_activity_log
     await pool.query(
@@ -1062,6 +1077,8 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
        VALUES ($1, $2, $3, $4, NOW())`,
       [id, actionLabel, userId, reason || null]
     );
+
+    console.log(`[STATUS UPDATE] Job ${id}: Activity log created. Action="${actionLabel}"`);
 
     res.json({ success: true, status: storedStatus, message: `Job ${actionLabel.toLowerCase()} successfully.` });
   } catch (error) {
@@ -1155,6 +1172,8 @@ router.get('/:id', async (req, res) => {
     }
 
     const job = jobResult.rows[0];
+    
+    console.log(`[GET JOB] Job ${id}: status="${job.status}", title="${job.title}"`);
 
     // Get attachments - wrapped in try-catch to not break if table doesn't exist
     let attachments = [];
