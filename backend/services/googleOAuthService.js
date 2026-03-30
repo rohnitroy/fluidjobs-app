@@ -113,9 +113,13 @@ class GoogleOAuthService {
         console.log(`✅ Updated profile picture for user ${userId}`);
       }
 
+      // Get user role for redirect
+      const userResult = await pool.query(`SELECT role FROM users WHERE id = $1`, [userId]);
+      const userRole = userResult.rows[0]?.role || 'Admin';
+
       console.log(`✅ Tokens saved for user ${userId} (${connectedEmail})`);
 
-      return { success: true, connectedEmail, profilePicture };
+      return { success: true, connectedEmail, profilePicture, userRole };
     } catch (error) {
       console.error('❌ Error exchanging code for tokens:', error);
       return { 

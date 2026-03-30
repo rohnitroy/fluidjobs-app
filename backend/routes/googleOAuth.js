@@ -66,19 +66,20 @@ router.get('/callback', async (req, res) => {
     // Check for OAuth errors
     if (error) {
       console.error('❌ OAuth error:', error);
-      return res.redirect(`${process.env.FRONTEND_URL}/settings?oauth_error=${error}`);
+      // Default to admin dashboard for errors (user can navigate from there)
+      return res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=${error}`);
     }
 
     if (!code || !state) {
       console.error('❌ Missing code or state in OAuth callback');
-      return res.redirect(`${process.env.FRONTEND_URL}/settings?oauth_error=missing_params`);
+      return res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=missing_params`);
     }
 
     const userId = parseInt(state);
 
     if (isNaN(userId)) {
       console.error('❌ Invalid user ID in state parameter');
-      return res.redirect(`${process.env.FRONTEND_URL}/settings?oauth_error=invalid_state`);
+      return res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=invalid_state`);
     }
 
     console.log(`🔄 Processing OAuth callback for user ${userId}`);
@@ -88,16 +89,25 @@ router.get('/callback', async (req, res) => {
 
     if (!result.success) {
       console.error('❌ Failed to exchange code:', result.error);
-      return res.redirect(`${process.env.FRONTEND_URL}/settings?oauth_error=exchange_failed`);
+      // Determine redirect path based on user role
+      const redirectPath = result.userRole === 'SuperAdmin' || result.userRole === 'Superadmin' 
+        ? '/superadmin-dashboard/settings/integrations'
+        : '/admin-dashboard/settings/integrations';
+      return res.redirect(`${process.env.FRONTEND_URL}${redirectPath}?oauth_error=exchange_failed`);
     }
 
     console.log(`✅ OAuth successful for user ${userId} (${result.connectedEmail})`);
 
+    // Determine redirect path based on user role
+    const redirectPath = result.userRole === 'SuperAdmin' || result.userRole === 'Superadmin'
+      ? '/superadmin-dashboard/settings/integrations'
+      : '/admin-dashboard/settings/integrations';
+
     // Redirect back to settings page with success message
-    res.redirect(`${process.env.FRONTEND_URL}/settings?oauth_success=true&email=${encodeURIComponent(result.connectedEmail)}`);
+    res.redirect(`${process.env.FRONTEND_URL}${redirectPath}?oauth_success=true&email=${encodeURIComponent(result.connectedEmail)}`);
   } catch (error) {
     console.error('❌ Error in OAuth callback:', error);
-    res.redirect(`${process.env.FRONTEND_URL}/settings?oauth_error=server_error`);
+    res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=server_error`);
   }
 });
 
