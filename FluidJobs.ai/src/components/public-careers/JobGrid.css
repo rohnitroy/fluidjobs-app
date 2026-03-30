@@ -37,22 +37,22 @@
   z-index: 3;
   height: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
-  padding: 0 60px;
+  padding: 40px 60px;
 }
 
 .hero-title-simple {
-  font-size: 28px;
+  font-size: 20px;
   font-weight: 600;
   color: #ffffff;
   margin: 0;
   letter-spacing: 0.02em;
-  background: rgba(37, 99, 235, 0.75);
-  backdrop-filter: blur(8px);
-  padding: 12px 28px;
+  background: rgba(37, 99, 235, 0.5);
+  backdrop-filter: blur(10px);
+  padding: 8px 20px;
   border-radius: 4px;
-  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 2px 12px rgba(37, 99, 235, 0.2);
   animation: heroFadeIn 0.8s ease-out;
   display: inline-block;
 }
@@ -198,13 +198,13 @@
   }
 
   .hero-content {
-    padding: 0 20px;
+    padding: 30px 20px;
     justify-content: center;
   }
 
   .hero-title-simple {
-    font-size: 18px;
-    padding: 10px 20px;
+    font-size: 16px;
+    padding: 6px 16px;
   }
 
   .job-grid-container {
