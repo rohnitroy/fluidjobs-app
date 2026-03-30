@@ -1199,13 +1199,25 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               {/* Resume Section - Explicit text labels */}
-              {candidate.resumeUrl && (
+              {(() => {
+                const resumeUrl = candidate.resumeUrl || (candidate as any).resume_url || (candidate as any).resume_link;
+                console.log('[CandidateProfile] Resume URL check:', { 
+                  candidateId: candidate.id, 
+                  resumeUrl: candidate.resumeUrl,
+                  resume_url: (candidate as any).resume_url,
+                  resume_link: (candidate as any).resume_link,
+                  finalUrl: resumeUrl
+                });
+                
+                if (!resumeUrl) return null;
+                
+                return (
                 <div className="space-y-2 mt-6">
                   <button
                     onClick={async () => {
-                      const rawUrl = candidate.resumeUrl!.startsWith('http')
-                        ? candidate.resumeUrl!
-                        : `${BACKEND_URL}${candidate.resumeUrl}`;
+                      const rawUrl = resumeUrl.startsWith('http')
+                        ? resumeUrl
+                        : `${BACKEND_URL}${resumeUrl}`;
                       // For MinIO/internal URLs try presigned; for external links open directly
                       const isInternal = rawUrl.includes(BACKEND_URL) || rawUrl.includes('s3.fluidjobs') || rawUrl.includes('minio');
                       if (isInternal) {
@@ -1224,9 +1236,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   </button>
                   <button
                     onClick={async () => {
-                      const rawUrl = candidate.resumeUrl!.startsWith('http')
-                        ? candidate.resumeUrl!
-                        : `${BACKEND_URL}${candidate.resumeUrl}`;
+                      const rawUrl = resumeUrl.startsWith('http')
+                        ? resumeUrl
+                        : `${BACKEND_URL}${resumeUrl}`;
                       const isInternal = rawUrl.includes(BACKEND_URL) || rawUrl.includes('s3.fluidjobs') || rawUrl.includes('minio');
                       let finalUrl = rawUrl;
                       if (isInternal) {
@@ -1247,7 +1259,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     <Download className="w-4 h-4" /> Download CV
                   </button>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         </div>

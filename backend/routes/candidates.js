@@ -30,6 +30,7 @@ router.get('/', async (req, res) => {
         c.expected_ctc,
         c.experience_years,
         c.resume_link,
+        c.resume_link as resume_url,
         c.created_at,
         0 as resume_score
       FROM public.candidates c
@@ -169,6 +170,7 @@ router.get('/:id', async (req, res) => {
     const result = await pool.query(
       `SELECT c.*,
         COALESCE(c.resume_link, ja.resume_path) as resume_link,
+        COALESCE(c.resume_link, ja.resume_path) as resume_url,
         COALESCE(c.location, c.city) as location
        FROM public.candidates c
        LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
