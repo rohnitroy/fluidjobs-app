@@ -43,15 +43,16 @@
 }
 
 .hero-title-simple {
-  font-size: 42px;
+  font-size: 28px;
   font-weight: 600;
   color: #ffffff;
   margin: 0;
   letter-spacing: 0.02em;
-  background: #2563EB;
-  padding: 20px 40px;
+  background: rgba(37, 99, 235, 0.75);
+  backdrop-filter: blur(8px);
+  padding: 12px 28px;
   border-radius: 4px;
-  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.3);
   animation: heroFadeIn 0.8s ease-out;
   display: inline-block;
 }
@@ -202,8 +203,8 @@
   }
 
   .hero-title-simple {
-    font-size: 24px;
-    padding: 14px 28px;
+    font-size: 18px;
+    padding: 10px 20px;
   }
 
   .job-grid-container {
