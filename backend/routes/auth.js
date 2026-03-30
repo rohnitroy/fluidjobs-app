@@ -116,8 +116,9 @@ router.post('/signup', signupLimiter, async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Generate candidate ID using timestamp to avoid duplicates
-    const candidateId = `FLC${Date.now()}`;
+    // Generate candidate ID using new format
+    const { generateCandidateId } = require('../utils/candidateIdGenerator');
+    const candidateId = await generateCandidateId('Registration');
 
     // Convert numeric values
     const currentCTCNum = currentCTC ? parseFloat(currentCTC) : null;

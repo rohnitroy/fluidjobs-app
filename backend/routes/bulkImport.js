@@ -216,7 +216,8 @@ router.post('/candidates', authenticateToken, upload.single('file'), async (req,
         continue;
       }
 
-      const candidateId = `FLC${Date.now()}${Math.floor(Math.random() * 1000)}`;
+      const { generateBulkImportCandidateId } = require('../utils/candidateIdGenerator');
+      const candidateId = generateBulkImportCandidateId(row.job_title || 'Bulk Import');
 
       // Build INSERT with only the columns we know exist — no positional param bugs
       const inserted = await pool.query(`

@@ -1,5 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import { createJobSlug } from '../../utils/jobSlugUtils'
 import './JobCard.css'
 
 interface JobCardProps {
@@ -50,7 +51,7 @@ const JobCard: React.FC<JobCardProps> = ({ job }) => {
             )}
           </div>
         </div>
-        <Link to={`/careers/job/${job.id}`} className="view-opening-link">View the opening</Link>
+        <Link to={`/careers/job/${createJobSlug(job.id, job.title)}`} className="view-opening-link">View the opening</Link>
       </div>
     </div>
   )

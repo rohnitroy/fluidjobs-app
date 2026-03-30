@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { createJobSlug } from '../../../utils/jobSlugUtils'
 import './JobCardMobile.css'
 
 interface JobCardMobileProps {
@@ -38,7 +39,7 @@ const JobCardMobile: React.FC<JobCardMobileProps> = ({ job }) => {
   const handleTouchEnd = () => {
     if (swipeProgress > 0.7) {
       // Navigate if swiped more than 70%
-      navigate(`/careers/job/${job.id}`)
+      navigate(`/careers/job/${createJobSlug(job.id, job.title)}`)
     } else {
       // Reset if not swiped enough
       setSwipeProgress(0)
@@ -47,7 +48,7 @@ const JobCardMobile: React.FC<JobCardMobileProps> = ({ job }) => {
   }
 
   const handleClick = () => {
-    navigate(`/careers/job/${job.id}`)
+    navigate(`/careers/job/${createJobSlug(job.id, job.title)}`)
   }
 
   return (

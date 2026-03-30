@@ -195,7 +195,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           [fullName, phone, candidateId]
         );
       } else {
-        const newId = `FLC${Date.now()}`;
+        const { generateCandidateId } = require('../utils/candidateIdGenerator');
+        const newId = await generateCandidateId('General Application');
         const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
         await pool.query(
           `INSERT INTO candidates (candidate_id, full_name, email, phone_number, gender, marital_status,
@@ -246,7 +247,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       );
     } else {
       // Create new candidate record from form data
-      const newId = `FLC${Date.now()}`;
+      const { generateCandidateId } = require('../utils/candidateIdGenerator');
+      const newId = await generateCandidateId(job.title);
       const currentCTCNum = currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null;
       const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
 

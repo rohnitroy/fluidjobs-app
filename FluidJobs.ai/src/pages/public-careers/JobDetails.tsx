@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { extractJobIdFromSlug } from '../../utils/jobSlugUtils'
 import Header from '../../components/public-careers/Header'
 import Footer from '../../components/public-careers/Footer'
 import ApplicationForm from '../../components/public-careers/ApplicationForm'
@@ -25,7 +26,8 @@ interface JobData {
 const DEFAULT_JOB_IMAGE = 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=400&h=250&fit=crop'
 
 const JobDetails: React.FC = () => {
-  const { id } = useParams()
+  const { id: slugParam } = useParams()
+  const id = slugParam ? extractJobIdFromSlug(slugParam) : null
   const [showForm, setShowForm] = useState(false)
   const [job, setJob] = useState<JobData | null>(null)
   const [loading, setLoading] = useState(true)
