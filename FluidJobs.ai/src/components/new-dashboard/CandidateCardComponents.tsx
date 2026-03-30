@@ -34,6 +34,7 @@ interface CandidateCardActionsProps {
     onViewFeedback: (candidate: PipelineCandidate, stage: string) => void;
     onStatusAction?: (candidate: PipelineCandidate, action: 'Reject' | 'Drop' | 'Hold') => void;
     onMoveStage?: (candidate: PipelineCandidate) => void;
+    onScheduleInterview?: (candidate: PipelineCandidate) => void;
     isReadOnly?: boolean;       // hides entire actions menu (Sales)
     isStatusLocked?: boolean;   // hides Hold/Drop/Reject but keeps Move Stage (HR/Interviewer)
 }
@@ -43,6 +44,7 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
     onViewFeedback,
     onStatusAction,
     onMoveStage,
+    onScheduleInterview,
     isReadOnly = false,
     isStatusLocked = false,
 }) => {
@@ -64,9 +66,29 @@ export const CandidateCardActions: React.FC<CandidateCardActionsProps> = ({
     const hideMenu = isReadOnly || isTerminal || (!onStatusAction && !onMoveStage);
     // When status is locked (HR/Interviewer), only show Move Stage in the menu
     const showStatusActions = !isStatusLocked && !!onStatusAction;
+    
+    // Show Schedule Interview button for interview stages
+    const interviewStages = ['L1 Technical', 'L2 Technical', 'L3 Technical', 'L4 Technical', 'HR Round', 'Management Round'];
+    const showScheduleInterview = !isReadOnly && !isTerminal && interviewStages.includes(candidate.stage) && onScheduleInterview;
 
     return (
         <div className="flex items-center gap-1">
+            {/* Schedule Interview button — visible for interview stages */}
+            {showScheduleInterview && (
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onScheduleInterview!(candidate);
+                    }}
+                    className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+                    title="Schedule Interview"
+                >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </button>
+            )}
+            
             {/* View Feedback button — always visible */}
             <button
                 onClick={(e) => {

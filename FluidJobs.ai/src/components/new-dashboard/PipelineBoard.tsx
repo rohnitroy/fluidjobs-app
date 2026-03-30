@@ -720,6 +720,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     }
   };
 
+  // Handle schedule interview - opens interview scheduler modal
+  const handleScheduleInterview = (candidate: PipelineCandidate) => {
+    setSelectedCandidateForInterview(candidate);
+    setShowInterviewScheduler(true);
+  };
+
   // Map stage names to responsibility slugs used in JobSettings
   const STAGE_TO_RESPONSIBILITY: Record<string, string[]> = {
     'CV Shortlist': ['cv_shortlist_reviewer', 'cv_shortlist'],
@@ -2197,6 +2203,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -2344,6 +2351,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -2464,6 +2472,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -2621,6 +2630,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -2733,6 +2743,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -2852,6 +2863,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -2958,6 +2970,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -3075,6 +3088,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -3185,6 +3199,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -3281,6 +3296,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -3367,6 +3383,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -3455,6 +3472,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
@@ -3625,6 +3643,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   }}
                                     onStatusAction={handleStatusAction}
                                     onMoveStage={(c) => handleStageJump(c, 'forward')}
+                                    onScheduleInterview={handleScheduleInterview}
                                     isReadOnly={isFullyReadOnly}
                                     isStatusLocked={(isHRRole || isInterviewerRole) && assignedStages !== null && !assignedStages.includes(candidate.stage)}
                                   />
