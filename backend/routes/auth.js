@@ -196,15 +196,15 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check admin table (case-insensitive email)
+    // Check admin table (case-insensitive email) and ensure user is active
     const result = await pool.query(
-      'SELECT id, email, name, role, password_hash FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT id, email, name, role, password_hash FROM users WHERE LOWER(email) = LOWER($1) AND is_active = true',
       [email]
     );
 
     if (result.rows.length === 0) {
       await logAudit(null, email, 'LOGIN_FAILED', `Failed admin login attempt for ${email}`, null, null, req);
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return res.status(401).json({ error: 'Invalid credentials or account is inactive' });
     }
 
     const admin = result.rows[0];

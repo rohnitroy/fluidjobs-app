@@ -54,6 +54,7 @@ import OptimizedCandidateRow from './OptimizedCandidateRow';
 import { StageJumpModal, FeedbackReviewModal } from './StageJumpModals';
 import { HMReviewModal } from './HMReviewModal';
 import { CandidateCardActions } from './CandidateCardComponents';
+import InterviewScheduler from '../interview/InterviewScheduler';
 
 // Production pipeline stages - unified with InterviewStage enum
 const BOARD_STAGES = [
@@ -357,6 +358,10 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [showBulkAssignRecruiterModal, setShowBulkAssignRecruiterModal] = useState(false);
   const [bulkAssignRecruiterId, setBulkAssignRecruiterId] = useState<string>('');
   const [bulkAssigningInProgress, setBulkAssigningInProgress] = useState(false);
+
+  // Interview Scheduler Modal state
+  const [showInterviewScheduler, setShowInterviewScheduler] = useState(false);
+  const [selectedCandidateForInterview, setSelectedCandidateForInterview] = useState<PipelineCandidate | null>(null);
 
   // Enhanced Recruiter Tracking State
   const [candidateRecruiterMap, setCandidateRecruiterMap] = useState<Map<string, any>>(new Map());
@@ -3548,7 +3553,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               </div>
 
                               {/* View Only Action */}
-                              <div className="mt-4 pt-3 border-t border-gray-100">
+                              <div className="mt-4 pt-3 border-t border-gray-100 flex gap-2">
                                 <button
                                   onClick={() => onViewProfile(candidate.id)}
                                   className="flex items-center gap-2 text-green-600 hover:text-green-700 text-xs font-medium transition-colors"
@@ -3556,6 +3561,19 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <Eye className="w-3 h-3" />
                                   View Profile
                                 </button>
+                                {!isFullyReadOnly && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedCandidateForInterview(candidate);
+                                      setShowInterviewScheduler(true);
+                                    }}
+                                    className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-xs font-medium transition-colors"
+                                  >
+                                    <Calendar className="w-3 h-3" />
+                                    Schedule Interview
+                                  </button>
+                                )}
                               </div>
 
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-green-200"></div>
@@ -4934,6 +4952,30 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           </div>
         );
       })()}
+
+      {/* Interview Scheduler Modal */}
+      {showInterviewScheduler && selectedCandidateForInterview && (
+        <InterviewScheduler
+          isOpen={showInterviewScheduler}
+          onClose={() => {
+            setShowInterviewScheduler(false);
+            setSelectedCandidateForInterview(null);
+          }}
+          candidate={{
+            id: selectedCandidateForInterview.id,
+            name: selectedCandidateForInterview.name,
+            email: selectedCandidateForInterview.email,
+            phone: selectedCandidateForInterview.phone
+          }}
+          jobTitle={selectedCandidateForInterview.jobTitle || 'Position'}
+          jobId={jobId || ''}
+          interviewStage={selectedCandidateForInterview.stage}
+          onScheduleSuccess={() => {
+            // Refresh candidates or show success message
+            console.log('Interview scheduled successfully');
+          }}
+        />
+      )}
 
     </div>
   );

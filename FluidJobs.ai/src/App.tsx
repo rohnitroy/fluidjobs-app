@@ -21,6 +21,7 @@ import AdminSendInvite from './pages/admin/views/AdminSendInvite';
 import AdminBulkImport from './pages/admin/views/AdminBulkImport';
 import AdminAccounts from './pages/admin/views/AdminAccounts';
 import AdminSettings from './pages/admin/views/AdminSettings';
+import AdminIntegrations from './pages/admin/views/AdminIntegrations';
 import AdminProfileSettings from './pages/admin/views/AdminProfileSettings';
 import AdminCreateUser from './pages/admin/views/AdminCreateUser';
 import AdminApprovals from './pages/admin/views/AdminApprovals';
@@ -221,7 +222,8 @@ const router = createBrowserRouter(
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         
         <Route path="settings" element={<AdminSettings />} />
-        <Route path="settings/*" element={<AdminSettings />} />
+        <Route path="settings/user-management" element={<AdminSettings />} />
+        <Route path="settings/integrations" element={<AdminIntegrations />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
         <Route path="ai-mentor" element={<AIMentor />} />
@@ -359,3 +361,4 @@ function App() {
 }
 
 export default App;
+

@@ -226,6 +226,16 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                                 <button
                                     onClick={() => {
+                                        navigate('/superadmin-dashboard/settings/integrations');
+                                        setIsSettingsOpen(false);
+                                    }}
+                                    className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
+                                >
+                                    <Mail size={18} />
+                                    <span className="text-sm font-medium">Integrations</span>
+                                </button>
+                                <button
+                                    onClick={() => {
                                         navigate('/superadmin-dashboard/settings/audit-logs');
                                         setIsSettingsOpen(false);
                                     }}

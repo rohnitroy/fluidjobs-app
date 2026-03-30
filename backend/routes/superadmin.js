@@ -150,10 +150,10 @@ router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const result = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = $2', [email, 'SuperAdmin']);
+    const result = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = $2 AND is_active = true', [email, 'SuperAdmin']);
     if (result.rows.length === 0) {
       await logAudit(null, email, 'LOGIN_FAILED', `Failed login attempt for ${email}`, null, null, req);
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return res.status(401).json({ error: 'Invalid credentials or account is inactive' });
     }
 
     const admin = result.rows[0];
@@ -778,11 +778,11 @@ router.post('/unrestrict-candidate/:id', async (req, res) => {
 router.get('/users', async (req, res) => {
   try {
     const { search } = req.query;
-    let query = 'SELECT id, name, email, role, created_at FROM users';
+    let query = 'SELECT id, name, email, role, created_at FROM users WHERE is_active = true';
     let params = [];
 
     if (search) {
-      query += ' WHERE name ILIKE $1 OR email ILIKE $1';
+      query += ' AND (name ILIKE $1 OR email ILIKE $1)';
       params = [`%${search}%`];
     }
 
@@ -887,11 +887,12 @@ router.get('/accounts', async (req, res) => {
         a.created_at,
         COUNT(DISTINCT CASE WHEN j.status = 'Published' THEN j.id END) as active_jobs,
         COALESCE(json_agg(DISTINCT jsonb_build_object('id', u.id, 'name', u.name, 'email', u.email)) 
-          FILTER (WHERE u.id IS NOT NULL), '[]') as assigned_users
+          FILTER (WHERE u.id IS NOT NULL AND u.is_active = true), '[]') as assigned_users
       FROM accounts a
       LEFT JOIN jobs_enhanced j ON j.account_id = a.account_id
       LEFT JOIN account_users au ON au.account_id = a.account_id
       LEFT JOIN users u ON u.id = au.user_id
+      WHERE a.is_active = true
       GROUP BY a.account_id, a.account_name, a.status, a.locations, a.created_at
       ORDER BY a.created_at DESC
     `);
@@ -1105,35 +1106,54 @@ router.delete('/accounts/:id', async (req, res) => {
   try {
     const { id } = req.params;
 
-    await pool.query(
-      'UPDATE accounts SET status = $1 WHERE account_id = $2',
-      ['Inactive', id]
+    // Check if account has active jobs
+    const activeJobsCheck = await pool.query(
+      `SELECT COUNT(*) as count FROM jobs_enhanced 
+       WHERE account_id = $1 AND status IN ('Active', 'Pending', 'Published')`,
+      [id]
     );
 
-    await logAudit(null, 'SuperAdmin', 'ACCOUNT_DELETED', `Account set to inactive: ${id}`, 'account', id, req);
+    const activeJobsCount = parseInt(activeJobsCheck.rows[0]?.count || 0);
 
-    res.json({ message: 'Account set to inactive successfully' });
+    if (activeJobsCount > 0) {
+      return res.status(400).json({ 
+        error: `Cannot deactivate account with ${activeJobsCount} active job(s). Please close or reject all active jobs first.` 
+      });
+    }
+
+    // Soft delete: set is_active to false
+    await pool.query(
+      'UPDATE accounts SET is_active = false WHERE account_id = $1',
+      [id]
+    );
+
+    await logAudit(null, 'SuperAdmin', 'ACCOUNT_DEACTIVATED', `Account deactivated: ${id}`, 'account', id, req);
+
+    res.json({ message: 'Account deactivated successfully' });
   } catch (error) {
-    console.error('Error updating account status:', error);
+    console.error('Error deactivating account:', error);
     res.status(500).json({ error: error.message });
   }
 });
 
-// Delete user (will fail if user has accounts and not transferred)
+// Delete user (soft delete - set is_active to false)
 router.delete('/users/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const userResult = await pool.query('SELECT name, email FROM users WHERE id = $1', [id]);
+    const userResult = await pool.query('SELECT name, email FROM users WHERE id = $1 AND is_active = true', [id]);
+    
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found or already deleted' });
+    }
 
-    await pool.query('DELETE FROM users WHERE id = $1', [id]);
-    await logAudit(null, 'SuperAdmin', 'USER_DELETED', `Deleted user: ${userResult.rows[0]?.name} (${userResult.rows[0]?.email})`, 'user', id, req);
+    // Soft delete: set is_active to false instead of hard delete
+    await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
+    
+    await logAudit(null, 'SuperAdmin', 'USER_DELETED', `Soft deleted user: ${userResult.rows[0]?.name} (${userResult.rows[0]?.email})`, 'user', id, req);
     res.json({ message: 'User deleted successfully' });
   } catch (error) {
-    if (error.code === '23503') {
-      res.status(400).json({ error: 'Cannot delete user with assigned accounts. Please transfer accounts first.' });
-    } else {
-      res.status(500).json({ error: error.message });
-    }
+    console.error('Error deleting user:', error);
+    res.status(500).json({ error: error.message });
   }
 });
 
@@ -1723,6 +1743,28 @@ router.post('/create-job', async (req, res) => {
       created_by_user_id,
       education
     } = req.body;
+
+    // Check if account is active before allowing job creation
+    if (account_id) {
+      const accountCheck = await pool.query(
+        'SELECT account_name, is_active FROM accounts WHERE account_id = $1',
+        [account_id]
+      );
+
+      if (accountCheck.rows.length === 0) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'Account not found' 
+        });
+      }
+
+      if (accountCheck.rows[0].is_active === false) {
+        return res.status(403).json({ 
+          success: false, 
+          error: 'Cannot create job for inactive account. Please activate the account first.' 
+        });
+      }
+    }
 
     const accountResult = await pool.query('SELECT account_name FROM accounts WHERE account_id = $1', [account_id]);
     const company = accountResult.rows[0]?.account_name || 'Company';

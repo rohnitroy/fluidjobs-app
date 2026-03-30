@@ -4,6 +4,7 @@ import { Candidate, InterviewStage, CandidateStatus } from './types';
 import { CandidateService } from '../../services/candidateService';
 import { ValidationService } from '../../services';
 import { StageJumpModal } from './StageJumpModals';
+import InterviewScheduler from '../interview/InterviewScheduler';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import SuccessModal from '../SuccessModal';
@@ -45,6 +46,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   const [jumpTargetStage, setJumpTargetStage] = React.useState<string | null>(null);
   const [jumpFeedback, setJumpFeedback] = React.useState('');
   const [isMovingStage, setIsMovingStage] = React.useState(false);
+  
+  // Interview Scheduler Modal state
+  const [showInterviewScheduler, setShowInterviewScheduler] = React.useState(false);
   // Comments state
   const [comments, setComments] = React.useState<CandidateComment[]>([]);
   const [newComment, setNewComment] = React.useState('');
@@ -831,6 +835,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               <div className="flex gap-2 justify-center mb-8">
+                <button 
+                  onClick={() => setShowInterviewScheduler(true)}
+                  className="px-4 h-10 flex items-center justify-center gap-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all font-medium text-sm"
+                  title="Schedule Interview"
+                >
+                  <Calendar className="w-4 h-4" />
+                  Schedule Interview
+                </button>
                 <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all">
                   <Mail className="w-4 h-4" />
                 </button>
@@ -1761,6 +1773,27 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           title="Success"
           message="Candidate details updated successfully."
         />
+
+        {/* Interview Scheduler Modal */}
+        {showInterviewScheduler && (
+          <InterviewScheduler
+            isOpen={showInterviewScheduler}
+            onClose={() => setShowInterviewScheduler(false)}
+            candidate={{
+              id: candidate.id,
+              name: candidate.name,
+              email: candidate.email,
+              phone: candidate.phone
+            }}
+            jobTitle={candidate.position || candidate.jobTitle || 'Position'}
+            jobId={jobId || ''}
+            interviewStage={candidate.currentStage}
+            onScheduleSuccess={() => {
+              console.log('Interview scheduled successfully');
+              setShowInterviewScheduler(false);
+            }}
+          />
+        )}
 
       </div>
     </div>

@@ -1567,6 +1567,28 @@ router.post('/create', async (req, res) => {
   try {
     const jobData = req.body;
 
+    // Check if account is active before allowing job creation
+    if (jobData.account_id) {
+      const accountCheck = await pool.query(
+        'SELECT is_active FROM accounts WHERE account_id = $1',
+        [jobData.account_id]
+      );
+
+      if (accountCheck.rows.length === 0) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'Account not found' 
+        });
+      }
+
+      if (accountCheck.rows[0].is_active === false) {
+        return res.status(403).json({ 
+          success: false, 
+          error: 'Cannot create job for inactive account. Please contact administrator.' 
+        });
+      }
+    }
+
     // Calculate closing date
     const closingDate = new Date();
     closingDate.setDate(closingDate.getDate() + (jobData.job_close_days || 30));

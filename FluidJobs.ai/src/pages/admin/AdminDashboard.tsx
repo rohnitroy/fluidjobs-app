@@ -414,6 +414,16 @@ const AdminDashboard: React.FC = () => {
                   <div className="fixed inset-0 z-10" onClick={() => setIsSettingsOpen(false)} />
                   <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-2xl shadow-2xl overflow-hidden z-20 border border-gray-200">
                     <div className="p-2">
+                      <button
+                        onClick={() => {
+                          navigate('settings/integrations');
+                          setIsSettingsOpen(false);
+                        }}
+                        className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
+                        >
+                        <Mail size={18} />
+                        <span className="text-sm font-medium">Integrations</span>
+                      </button>
                       {canManageUsers && (
                         <button
                           onClick={() => {

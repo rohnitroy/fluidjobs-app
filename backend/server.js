@@ -117,6 +117,8 @@ app.use('/api/candidate-assignments', require('./routes/candidateAssignments'));
 app.use('/api/pipeline-stages', require('./routes/pipelineStages'));
 app.use('/api/ai', require('./routes/ai'));
 app.use('/api/suggestions', require('./routes/suggestions'));
+app.use('/api/google-oauth', require('./routes/googleOAuth'));
+app.use('/api/interviews', require('./routes/interviews'));
 
 // Stub notification endpoint - silences 404 until notification system is implemented
 app.post('/api/notifications/stage-update', (req, res) => {

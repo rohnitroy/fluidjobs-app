@@ -15,6 +15,7 @@ import Loader from '../../components/Loader';
 import { DateFilterDropdown } from '../../components/DateFilterDropdown';
 import NewDashboardContainer from '../../components/new-dashboard/NewDashboardContainer';
 import AnalyticsWidget from '../../components/new-dashboard/AnalyticsWidget';
+import GoogleAccountConnection from '../../components/settings/GoogleAccountConnection';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -104,6 +105,7 @@ const SuperAdminDefaultView: React.FC = () => {
     
     // Settings Routes
     if (path.includes('/superadmin-dashboard/settings/policies')) return 'settings-ai-policies';
+    if (path.includes('/superadmin-dashboard/settings/integrations')) return 'settings-integrations';
     if (path.includes('/superadmin-dashboard/settings/audit-logs')) return 'settings-audit-logs';
     
     if (path.includes('/superadmin-dashboard/profile')) return 'profile-settings';
@@ -131,6 +133,7 @@ const SuperAdminDefaultView: React.FC = () => {
     else if (tab === 'bulk-import') navigate('/superadmin-dashboard/create-candidate/import');
 
     else if (tab === 'settings-ai-policies') navigate('/superadmin-dashboard/settings/policies');
+    else if (tab === 'settings-integrations') navigate('/superadmin-dashboard/settings/integrations');
     else if (tab === 'settings-audit-logs') navigate('/superadmin-dashboard/settings/audit-logs');
     else if (tab === 'profile-settings') navigate('/superadmin-dashboard/profile');
     else setSearchParams({ tab });
@@ -1454,6 +1457,37 @@ const SuperAdminDefaultView: React.FC = () => {
                           className="hidden"
                         />
                       </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          }
+
+          {
+            activeTab === 'settings-integrations' && (
+              <div className="flex flex-col h-full overflow-hidden">
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                  <h1 className="text-3xl font-semibold text-gray-900">Integrations</h1>
+                  <p className="text-gray-600">Connect external services and manage integrations</p>
+                </div>
+                <div className="flex-1 overflow-auto px-8 py-6">
+                  <div className="space-y-6">
+                    {/* Google Account Integration */}
+                    <div className="bg-white rounded-lg border border-gray-200 p-6">
+                      <h4 className="text-lg font-semibold text-gray-900 mb-2">Email & Calendar Integration</h4>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Connect your Google account to send interview invitations and schedule calendar events with Google Meet links.
+                      </p>
+                      <GoogleAccountConnection />
+                    </div>
+
+                    {/* Future integrations placeholder */}
+                    <div className="bg-white rounded-lg border border-gray-200 p-6">
+                      <h4 className="text-lg font-semibold text-gray-900 mb-2">More Integrations Coming Soon</h4>
+                      <p className="text-sm text-gray-600">
+                        Additional integrations will be available in future updates.
+                      </p>
                     </div>
                   </div>
                 </div>
