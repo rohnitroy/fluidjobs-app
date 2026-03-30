@@ -6,10 +6,37 @@ const { authenticateToken } = require('../middleware/auth');
 /**
  * GET /api/google-oauth/authorize
  * Start OAuth flow - redirects user to Google consent screen
+ * Token can be passed via Authorization header OR as a cookie
  */
-router.get('/authorize', authenticateToken, (req, res) => {
+router.get('/authorize', async (req, res) => {
   try {
-    const userId = req.user?.id;
+    // Try to get token from Authorization header first
+    let token = req.headers.authorization?.replace('Bearer ', '');
+    
+    // If no token in header, try to get from cookie
+    if (!token && req.cookies?.fluidjobs_token) {
+      token = req.cookies.fluidjobs_token;
+    }
+
+    // If still no token, try from session storage (passed via query for OAuth flow)
+    if (!token && req.query.token) {
+      token = req.query.token;
+    }
+
+    if (!token) {
+      return res.status(401).json({ error: 'Access token required' });
+    }
+
+    // Verify token and get user
+    const jwt = require('jsonwebtoken');
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (err) {
+      return res.status(401).json({ error: 'Invalid token' });
+    }
+
+    const userId = decoded?.id;
 
     if (!userId) {
       return res.status(401).json({ error: 'User not authenticated' });

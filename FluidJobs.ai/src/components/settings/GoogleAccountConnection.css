@@ -341,7 +341,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   padding: 14px 28px;
   border: none;
   border-radius: 12px;
@@ -361,11 +361,29 @@
 
 .btn .google-logo {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* Google Sign-In Button - Official Style */
+.btn-google {
+  background: #ffffff;
+  color: #3c4043;
+  border: 1px solid #dadce0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-google:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #d2d4d8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transform: translateY(-1px);
+}
+
+.btn-google:active:not(:disabled) {
+  background: #f1f3f4;
+  transform: translateY(0);
 }
 
 .btn-primary {
@@ -401,6 +419,15 @@
   height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+.btn-spinner-dark {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(60, 64, 67, 0.3);
+  border-top-color: #3c4043;
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
