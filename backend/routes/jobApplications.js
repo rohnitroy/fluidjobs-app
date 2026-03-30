@@ -593,7 +593,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           ja.job_id,
           ja.application_id,
           ja.applied_at,
-          ja.resume_path,
+          COALESCE(ja.resume_path, c.resume_link) as resume_path,
           ja.resume_score,
           ja.extracted_skills,
           COALESCE(cps.current_stage, 'Applied') as current_stage,
