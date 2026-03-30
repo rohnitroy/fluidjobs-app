@@ -177,7 +177,16 @@ router.post('/login', async (req, res) => {
     );
 
     await logAudit(admin.id, admin.name, 'LOGIN', `SuperAdmin logged in: ${admin.email}`, 'superadmin', admin.id, req);
-    res.json({ token, admin: { id: admin.id, email: admin.email, name: admin.name, role: 'SuperAdmin' } });
+    res.json({ 
+      token, 
+      admin: { 
+        id: admin.id, 
+        email: admin.email, 
+        name: admin.name, 
+        role: 'SuperAdmin',
+        profile_picture: admin.profile_picture
+      } 
+    });
   } catch (error) {
     console.error('SuperAdmin login error:', error);
     res.status(500).json({ error: error.message });

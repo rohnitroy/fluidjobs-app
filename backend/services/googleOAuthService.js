@@ -7,7 +7,9 @@ const SCOPES = [
   'https://www.googleapis.com/auth/gmail.send',
   'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/calendar.events',
-  'https://www.googleapis.com/auth/calendar.readonly'
+  'https://www.googleapis.com/auth/calendar.readonly',
+  'https://www.googleapis.com/auth/userinfo.profile', // For profile picture
+  'https://www.googleapis.com/auth/userinfo.email' // For email
 ];
 
 const REDIRECT_URI = process.env.GOOGLE_OAUTH_REDIRECT_URI || `${process.env.BACKEND_URL}/api/google-oauth/callback`;
@@ -55,11 +57,12 @@ class GoogleOAuthService {
         throw new Error('Missing access_token or refresh_token');
       }
 
-      // Get user's email from Google
+      // Get user's email and profile picture from Google
       this.oauth2Client.setCredentials(tokens);
       const oauth2 = google.oauth2({ version: 'v2', auth: this.oauth2Client });
       const { data } = await oauth2.userinfo.get();
       const connectedEmail = data.email;
+      const profilePicture = data.picture; // Get profile picture URL
 
       console.log(`✅ Got tokens for ${connectedEmail}`);
 
@@ -100,9 +103,19 @@ class GoogleOAuthService {
         SCOPES
       ]);
 
+      // Update user's profile picture in users table
+      if (profilePicture) {
+        await pool.query(`
+          UPDATE users 
+          SET profile_picture = $1 
+          WHERE id = $2
+        `, [profilePicture, userId]);
+        console.log(`✅ Updated profile picture for user ${userId}`);
+      }
+
       console.log(`✅ Tokens saved for user ${userId} (${connectedEmail})`);
 
-      return { success: true, connectedEmail };
+      return { success: true, connectedEmail, profilePicture };
     } catch (error) {
       console.error('❌ Error exchanging code for tokens:', error);
       return { 

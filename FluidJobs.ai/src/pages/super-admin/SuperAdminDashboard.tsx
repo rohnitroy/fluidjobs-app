@@ -74,6 +74,7 @@ const SuperAdminDashboard: React.FC = () => {
         setIsExpanded={setIsSidebarExpanded}
         adminName={admin.name}
         adminEmail={admin.email}
+        adminProfilePicture={admin.profile_picture}
         stats={stats}
         onLogout={handleLogout}
       />

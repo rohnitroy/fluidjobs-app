@@ -10,6 +10,7 @@ interface SuperAdminSidebarProps {
     setIsExpanded: (expanded: boolean) => void;
     adminName: string;
     adminEmail: string;
+    adminProfilePicture?: string;
     stats: {
         pendingApprovals: number;
         activeAccounts: number;
@@ -23,6 +24,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
     setIsExpanded,
     adminName,
     adminEmail,
+    adminProfilePicture,
     stats,
     onLogout
 }) => {
@@ -269,7 +271,22 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     {isExpanded ? (
                         <>
                             <div className="flex items-center space-x-3">
-                                <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold">
+                                {adminProfilePicture ? (
+                                    <img 
+                                        src={adminProfilePicture} 
+                                        alt={adminName || 'Super Admin'} 
+                                        className="w-10 h-10 rounded-lg object-cover"
+                                        onError={(e) => {
+                                            // Fallback to initials if image fails to load
+                                            e.currentTarget.style.display = 'none';
+                                            e.currentTarget.nextElementSibling.style.display = 'flex';
+                                        }}
+                                    />
+                                ) : null}
+                                <div 
+                                    className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                                    style={{ display: adminProfilePicture ? 'none' : 'flex' }}
+                                >
                                     {adminName?.charAt(0) || 'D'}
                                 </div>
                                 <div>
@@ -288,9 +305,26 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             </button>
                         </>
                     ) : (
-                        <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold">
-                            {adminName?.charAt(0) || 'D'}
-                        </div>
+                        <>
+                            {adminProfilePicture ? (
+                                <img 
+                                    src={adminProfilePicture} 
+                                    alt={adminName || 'Super Admin'} 
+                                    className="w-10 h-10 rounded-lg object-cover"
+                                    onError={(e) => {
+                                        // Fallback to initials if image fails to load
+                                        e.currentTarget.style.display = 'none';
+                                        e.currentTarget.nextElementSibling.style.display = 'flex';
+                                    }}
+                                />
+                            ) : null}
+                            <div 
+                                className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                                style={{ display: adminProfilePicture ? 'none' : 'flex' }}
+                            >
+                                {adminName?.charAt(0) || 'D'}
+                            </div>
+                        </>
                     )}
                 </div>
 

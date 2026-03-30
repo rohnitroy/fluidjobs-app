@@ -452,7 +452,22 @@ const AdminDashboard: React.FC = () => {
               {isSidebarExpanded ? (
                 <>
                   <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold">
+                    {admin.profile_picture ? (
+                      <img 
+                        src={admin.profile_picture} 
+                        alt={admin.name || 'User'} 
+                        className="w-10 h-10 rounded-lg object-cover"
+                        onError={(e) => {
+                          // Fallback to initials if image fails to load
+                          e.currentTarget.style.display = 'none';
+                          e.currentTarget.nextElementSibling.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <div 
+                      className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                      style={{ display: admin.profile_picture ? 'none' : 'flex' }}
+                    >
                       {admin.name?.charAt(0) || 'A'}
                     </div>
                     <div>
@@ -465,9 +480,26 @@ const AdminDashboard: React.FC = () => {
                   </button>
                 </>
               ) : (
-                <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold">
-                  {admin.name?.charAt(0) || 'A'}
-                </div>
+                <>
+                  {admin.profile_picture ? (
+                    <img 
+                      src={admin.profile_picture} 
+                      alt={admin.name || 'User'} 
+                      className="w-10 h-10 rounded-lg object-cover"
+                      onError={(e) => {
+                        // Fallback to initials if image fails to load
+                        e.currentTarget.style.display = 'none';
+                        e.currentTarget.nextElementSibling.style.display = 'flex';
+                      }}
+                    />
+                  ) : null}
+                  <div 
+                    className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                    style={{ display: admin.profile_picture ? 'none' : 'flex' }}
+                  >
+                    {admin.name?.charAt(0) || 'A'}
+                  </div>
+                </>
               )}
             </div>
 
