@@ -232,9 +232,36 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   // Load real hiring stages AND selected image from DB for this job on mount
   useEffect(() => {
     if (!jobId) return;
-    // Reset status immediately so stale status from a previously-viewed job never bleeds through
-    setJobDetails(prev => ({ ...prev, status: 'Active', statusReason: '' }));
+    
+    console.log(`%c[JobSettings] Loading job ${jobId}`, 'color: purple; font-weight: bold');
+    
+    // CRITICAL: Reset ALL state immediately to prevent status bleeding between jobs
+    setJobDetails({
+      title: 'Loading...',
+      domain: '',
+      location: '',
+      type: 'Full-time',
+      minExperience: '0',
+      maxExperience: '0',
+      numberOfOpenings: '1',
+      modeOfJob: 'Remote',
+      description: '',
+      requirements: [],
+      skills: [],
+      education: '',
+      salary: { min: 0, max: 0, currency: 'INR', showToCandidate: true },
+      registrationOpeningDate: '',
+      registrationClosingDate: '',
+      status: 'Active', // Default until loaded
+      statusReason: '',
+      hiringManager: '',
+      recruiters: [],
+      accountId: null,
+      interviewStages: []
+    });
     setJobActivityLog([]);
+    setSelectedImage(null);
+    setTeamAssignments({});
 
     const controller = new AbortController();
     const signal = controller.signal;
@@ -246,7 +273,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (!data) { console.warn('[JobSettings] Could not fetch job', jobId); return; }
+        if (!data) { 
+          console.warn('[JobSettings] Could not fetch job', jobId); 
+          return; 
+        }
         // Prefer hiring_process (full objects) over interview_stages (plain strings)
         // Both are now returned by the API; hiring_process has richer metadata
         const rawStages: any[] = (Array.isArray(data.hiring_process) && data.hiring_process.length > 0)
@@ -292,39 +322,42 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           }
         }
 
-        // Load the main job details
-        setJobDetails(prev => ({
-          ...prev,
-          title: data.title || prev.title,
-          domain: data.industry || data.job_domain || prev.domain,
-          location: data.location || prev.location,
-          type: data.jobType || data.type || prev.type,
-          minExperience: data.minExperience || data.min_experience || prev.minExperience,
-          maxExperience: data.maxExperience || data.max_experience || prev.maxExperience,
-          numberOfOpenings: data.noOfOpenings || data.no_of_openings || prev.numberOfOpenings,
-          modeOfJob: data.modeOfJob || data.mode_of_job || prev.modeOfJob,
-          description: data.description || prev.description,
-          skills: data.skills || prev.skills,
-          requirements: Array.isArray(data.requirements) ? data.requirements : prev.requirements,
-          education: data.education || prev.education,
-          status: data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : 'Active',
-          statusReason: data.status_reason || data.statusReason || '',
-          accountId: data.account_id || data.accountId || prev.accountId,
-          salary: {
-            ...prev.salary,
-            min: data.minSalary || data.min_salary || prev.salary.min,
-            max: data.maxSalary || data.max_salary || prev.salary.max,
-            showToCandidate: data.showSalaryToCandidate !== undefined ? data.showSalaryToCandidate : prev.salary.showToCandidate
-          },
-          registrationOpeningDate: data.registrationOpeningDate || data.registration_opening_date ? new Date(data.registrationOpeningDate || data.registration_opening_date).toISOString().split('T')[0] : prev.registrationOpeningDate,
-          registrationClosingDate: data.registrationClosingDate || data.registration_closing_date ? new Date(data.registrationClosingDate || data.registration_closing_date).toISOString().split('T')[0] : prev.registrationClosingDate,
-        }));
-
+        // Load the main job details - DO NOT use prev state to avoid pollution
+        const normalizedStatus = data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : 'Active';
+        
         console.log(`%c[JobSettings] Job ${jobId} loaded`, 'color: blue; font-weight: bold');
         console.log(`  Raw status from API: "${data.status}"`);
-        console.log(`  Normalized status: "${data.status ? (data.status.charAt(0).toUpperCase() + data.status.slice(1).toLowerCase()) : 'Active'}"`);
+        console.log(`  Normalized status: "${normalizedStatus}"`);
         console.log(`  Title: "${data.title}"`);
-
+        
+        setJobDetails({
+          title: data.title || 'Untitled Job',
+          domain: data.industry || data.job_domain || '',
+          location: data.location || '',
+          type: data.jobType || data.type || 'Full-time',
+          minExperience: data.minExperience || data.min_experience || '0',
+          maxExperience: data.maxExperience || data.max_experience || '0',
+          numberOfOpenings: data.noOfOpenings || data.no_of_openings || '1',
+          modeOfJob: data.modeOfJob || data.mode_of_job || 'Remote',
+          description: data.description || '',
+          skills: data.skills || [],
+          requirements: Array.isArray(data.requirements) ? data.requirements : [],
+          education: data.education || '',
+          status: normalizedStatus,
+          statusReason: data.status_reason || data.statusReason || '',
+          accountId: data.account_id || data.accountId || null,
+          salary: {
+            min: data.minSalary || data.min_salary || 0,
+            max: data.maxSalary || data.max_salary || 0,
+            currency: 'INR',
+            showToCandidate: data.showSalaryToCandidate !== undefined ? data.showSalaryToCandidate : true
+          },
+          registrationOpeningDate: data.registrationOpeningDate || data.registration_opening_date ? new Date(data.registrationOpeningDate || data.registration_opening_date).toISOString().split('T')[0] : '',
+          registrationClosingDate: data.registrationClosingDate || data.registration_closing_date ? new Date(data.registrationClosingDate || data.registration_closing_date).toISOString().split('T')[0] : '',
+          hiringManager: '',
+          recruiters: [],
+          interviewStages: []
+        });
         // Initialize salary display states
         const rawMin = data.minSalary || data.min_salary || 0;
         const rawMax = data.maxSalary || data.max_salary || 0;

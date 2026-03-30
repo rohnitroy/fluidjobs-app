@@ -1201,15 +1201,22 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               {/* Resume Section - Explicit text labels */}
               {(() => {
                 const resumeUrl = candidate.resumeUrl || (candidate as any).resume_url || (candidate as any).resume_link;
-                console.log('[CandidateProfile] Resume URL check:', { 
-                  candidateId: candidate.id, 
-                  resumeUrl: candidate.resumeUrl,
-                  resume_url: (candidate as any).resume_url,
-                  resume_link: (candidate as any).resume_link,
-                  finalUrl: resumeUrl
-                });
                 
-                if (!resumeUrl) return null;
+                console.log('%c[CandidateProfile] Resume URL Debug', 'color: orange; font-weight: bold');
+                console.log('  Candidate ID:', candidate.id);
+                console.log('  Candidate Name:', candidate.name);
+                console.log('  candidate.resumeUrl:', candidate.resumeUrl);
+                console.log('  candidate.resume_url:', (candidate as any).resume_url);
+                console.log('  candidate.resume_link:', (candidate as any).resume_link);
+                console.log('  Final resumeUrl:', resumeUrl);
+                console.log('  Full candidate object:', candidate);
+                
+                if (!resumeUrl) {
+                  console.log('%c[CandidateProfile] No resume URL found - buttons will not show', 'color: red');
+                  return null;
+                }
+                
+                console.log('%c[CandidateProfile] Resume URL found - showing buttons', 'color: green');
                 
                 return (
                 <div className="space-y-2 mt-6">
