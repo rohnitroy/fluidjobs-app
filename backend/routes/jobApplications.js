@@ -622,7 +622,10 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
     );
 
     // Map DB rows to the format expected by the frontend Candidate type
-    const candidates = result.rows.map(row => ({
+    const candidates = result.rows.map(row => {
+      console.log(`[by-job] Candidate ${row.candidate_id}: resume_path="${row.resume_path}"`);
+      
+      return {
       id: row.candidate_id,
       candidate_id: row.candidate_id,
       jobId: String(row.job_id),
@@ -687,8 +690,10 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           }
         : null,
       comments: []
-    }));
+    };
+    });
 
+    console.log(`[by-job] Returning ${candidates.length} candidates for job ${jobId}`);
     res.json({ success: true, candidates, total: candidates.length });
   } catch (error) {
     console.error('[jobApplications] GET /by-job/:jobId error:', error);
