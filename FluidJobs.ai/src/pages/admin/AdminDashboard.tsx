@@ -460,7 +460,10 @@ const AdminDashboard: React.FC = () => {
                         onError={(e) => {
                           // Fallback to initials if image fails to load
                           e.currentTarget.style.display = 'none';
-                          e.currentTarget.nextElementSibling.style.display = 'flex';
+                          const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
+                          if (nextSibling) {
+                            nextSibling.style.display = 'flex';
+                          }
                         }}
                       />
                     ) : null}
@@ -489,7 +492,10 @@ const AdminDashboard: React.FC = () => {
                       onError={(e) => {
                         // Fallback to initials if image fails to load
                         e.currentTarget.style.display = 'none';
-                        e.currentTarget.nextElementSibling.style.display = 'flex';
+                        const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
+                        if (nextSibling) {
+                          nextSibling.style.display = 'flex';
+                        }
                       }}
                     />
                   ) : null}

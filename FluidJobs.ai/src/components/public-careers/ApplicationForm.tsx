@@ -80,6 +80,92 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   }
 
   const handleNext = () => {
+    // Validate current step before moving to next
+    if (currentStep === 1) {
+      // Step 1: Personal Information validation
+      if (!formData.fullName.trim()) {
+        alert('Please enter your full name');
+        return;
+      }
+      if (!formData.phone.trim()) {
+        alert('Please enter your phone number');
+        return;
+      }
+      const phoneErr = validatePhone(formData.phone);
+      if (phoneErr) {
+        setFieldErrors(prev => ({ ...prev, phone: phoneErr }));
+        alert(phoneErr);
+        return;
+      }
+      if (!formData.email.trim()) {
+        alert('Please enter your email address');
+        return;
+      }
+      const emailErr = validateEmail(formData.email);
+      if (emailErr) {
+        setFieldErrors(prev => ({ ...prev, email: emailErr }));
+        alert(emailErr);
+        return;
+      }
+      if (!formData.gender) {
+        alert('Please select your gender');
+        return;
+      }
+      if (!formData.maritalStatus) {
+        alert('Please select your marital status');
+        return;
+      }
+    } else if (currentStep === 2) {
+      // Step 2: Experience Details validation
+      if (isGeneralApplication && !formData.jobProfile.trim()) {
+        alert('Please enter the job profile you are applying for');
+        return;
+      }
+      if (!formData.experience) {
+        alert('Please enter your work experience');
+        return;
+      }
+      if (!formData.currentlyWorking) {
+        alert('Please select if you are currently working');
+        return;
+      }
+      
+      // Conditional validation based on currently working status
+      if (formData.currentlyWorking === 'yes') {
+        if (!formData.currentCompany.trim()) {
+          alert('Please enter your current company name');
+          return;
+        }
+        if (!formData.noticePeriod) {
+          alert('Please select your notice period');
+          return;
+        }
+        if (!formData.currentCTC.trim()) {
+          alert('Please enter your current CTC');
+          return;
+        }
+      } else if (formData.currentlyWorking === 'no') {
+        if (!formData.lastCompany.trim()) {
+          alert('Please enter your last company name');
+          return;
+        }
+        if (!formData.joiningDate) {
+          alert('Please select your earliest joining date');
+          return;
+        }
+        if (!formData.lastCTC.trim()) {
+          alert('Please enter your last CTC');
+          return;
+        }
+      }
+      
+      if (!formData.expectedCTC.trim()) {
+        alert('Please enter your expected CTC');
+        return;
+      }
+    }
+    
+    // If all validations pass, move to next step
     if (currentStep < 3) {
       setSlideDirection('right')
       setCurrentStep(currentStep + 1)
@@ -170,6 +256,20 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Validate Step 3 fields before submission
+    if (!formData.currentCity.trim()) {
+      alert('Please enter your current city');
+      return;
+    }
+    if (!formData.workMode) {
+      alert('Please select your work mode');
+      return;
+    }
+    if (!formData.cv) {
+      alert('Please upload your CV');
+      return;
+    }
 
     // Run all validations before submit
     const emailErr = validateEmail(formData.email);

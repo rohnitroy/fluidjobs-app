@@ -279,7 +279,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                         onError={(e) => {
                                             // Fallback to initials if image fails to load
                                             e.currentTarget.style.display = 'none';
-                                            e.currentTarget.nextElementSibling.style.display = 'flex';
+                                            const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
+                                            if (nextSibling) {
+                                                nextSibling.style.display = 'flex';
+                                            }
                                         }}
                                     />
                                 ) : null}
@@ -314,7 +317,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     onError={(e) => {
                                         // Fallback to initials if image fails to load
                                         e.currentTarget.style.display = 'none';
-                                        e.currentTarget.nextElementSibling.style.display = 'flex';
+                                        const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
+                                        if (nextSibling) {
+                                            nextSibling.style.display = 'flex';
+                                        }
                                     }}
                                 />
                             ) : null}
