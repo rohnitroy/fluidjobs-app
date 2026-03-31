@@ -86,7 +86,7 @@ async function uploadCvToMinio(file) {
   const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
   const objectName = `applications/${Date.now()}-${safe}`;
   await minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype });
-  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+  return `http://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
 }
 
 // ── CHECK REJECTED CANDIDATE (public, no auth) ────────────────────────────────

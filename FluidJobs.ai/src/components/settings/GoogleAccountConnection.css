@@ -19,7 +19,7 @@
 .card-header {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 16px; /* Reduced from 20px to bring text closer to logo */
   margin-bottom: 32px;
   padding-bottom: 24px;
   border-bottom: 1px solid #e5e7eb;
@@ -48,13 +48,14 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  margin-left: -4px; /* Pull text even closer to logo */
 }
 
 .header-content h3 {
   color: #111827;
   font-size: 24px;
   font-weight: 700;
-  margin: 0 0 6px 0;
+  margin: 0 0 4px 0; /* Reduced from 6px */
   letter-spacing: -0.5px;
   line-height: 1.2;
 }

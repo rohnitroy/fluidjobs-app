@@ -82,6 +82,13 @@ const JobDetailsMobile: React.FC = () => {
 
   const handleApplyClick = () => {
     setShowForm(true)
+    // Auto-scroll to form after a brief delay to ensure it's rendered
+    setTimeout(() => {
+      const formElement = document.querySelector('.application-form-container');
+      if (formElement) {
+        formElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
   }
 
   if (loading) {
