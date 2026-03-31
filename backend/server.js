@@ -16,7 +16,14 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", process.env.BACKEND_URL || 'http://localhost:8000', "https://storage.googleapis.com"],
+      imgSrc: [
+        "'self'", 
+        "data:", 
+        process.env.BACKEND_URL || 'http://localhost:8000', 
+        "https://storage.googleapis.com",
+        "https://s3.fluidjobs.ai:9002",
+        "https://s3.fluidjobs.ai"
+      ],
       styleSrc: ["'self'", "'unsafe-inline'"],
       scriptSrc: ["'self'"],
     },
@@ -129,6 +136,7 @@ app.use('/api/ai', require('./routes/ai'));
 app.use('/api/suggestions', require('./routes/suggestions'));
 app.use('/api/google-oauth', require('./routes/googleOAuth'));
 app.use('/api/interviews', require('./routes/interviews'));
+app.use('/api/server-admin', require('./routes/serverAdmin'));
 
 // Stub notification endpoint - silences 404 until notification system is implemented
 app.post('/api/notifications/stage-update', (req, res) => {

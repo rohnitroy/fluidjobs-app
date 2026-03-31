@@ -70,9 +70,10 @@ class GoogleOAuthService {
       const encryptedAccessToken = encrypt(tokens.access_token);
       const encryptedRefreshToken = encrypt(tokens.refresh_token);
 
-      // Calculate token expiry
-      const expiryDate = new Date();
-      expiryDate.setSeconds(expiryDate.getSeconds() + (tokens.expiry_date || 3600));
+      // Calculate token expiry — tokens.expiry_date is a ms timestamp from Google
+      const expiryDate = tokens.expiry_date
+        ? new Date(tokens.expiry_date)
+        : new Date(Date.now() + 3600 * 1000);
 
       // Store in database
       await pool.query(`
@@ -208,9 +209,10 @@ class GoogleOAuthService {
       // Encrypt new access token
       const encryptedAccessToken = encrypt(credentials.access_token);
 
-      // Calculate new expiry
-      const expiryDate = new Date();
-      expiryDate.setSeconds(expiryDate.getSeconds() + (credentials.expiry_date || 3600));
+      // Calculate new expiry — credentials.expiry_date is already a ms timestamp
+      const expiryDate = credentials.expiry_date
+        ? new Date(credentials.expiry_date)
+        : new Date(Date.now() + 3600 * 1000);
 
       // Update in database
       await pool.query(`

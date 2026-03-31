@@ -5,6 +5,7 @@ import { CandidateService } from '../../services/candidateService';
 import { ValidationService } from '../../services';
 import { StageJumpModal } from './StageJumpModals';
 import InterviewScheduler from '../interview/InterviewScheduler';
+import TestLinkScheduler from '../interview/TestLinkScheduler';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import SuccessModal from '../SuccessModal';
@@ -55,6 +56,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   const [showScorePopup, setShowScorePopup] = React.useState(false);
   const [pendingScore, setPendingScore] = React.useState('');
   const [savingScore, setSavingScore] = React.useState(false);
+
+  // Test link modal state
+  const [showTestLinkModal, setShowTestLinkModal] = React.useState(false);
   // Comments state
   const [comments, setComments] = React.useState<CandidateComment[]>([]);
   const [newComment, setNewComment] = React.useState('');
@@ -1518,6 +1522,19 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                 </button>
                               )}
 
+                              {/* Send Test Link button — only on Assignment stage */}
+                              {stage === 'Assignment' && stageStatus === 'current' && (
+                                <button
+                                  onClick={() => setShowTestLinkModal(true)}
+                                  className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 transition-colors"
+                                >
+                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                  </svg>
+                                  Send Test Link
+                                </button>
+                              )}
+
                               {/* Recruiter Information */}
                               {stageData.recruiterName && (
                                 <div className="flex items-center gap-2 flex-wrap">
@@ -1909,6 +1926,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             </div>
           </div>
+        )}
+
+        {/* Send Test Link Modal */}
+        {showTestLinkModal && (
+          <TestLinkScheduler
+            isOpen={showTestLinkModal}
+            onClose={() => setShowTestLinkModal(false)}
+            candidate={{
+              id: candidate.id,
+              name: candidate.name,
+              email: candidate.email,
+              phone: candidate.phone
+            }}
+            jobTitle={candidate.position || candidate.jobTitle || 'Position'}
+            jobId={jobId || ''}
+            onSendSuccess={() => setShowTestLinkModal(false)}
+          />
         )}
 
       </div>

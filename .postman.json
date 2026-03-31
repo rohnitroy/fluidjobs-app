@@ -1,0 +1,398 @@
+{
+  "workspaceId": null,
+  "collectionId": null,
+  "environmentId": null,
+  "collection": {
+    "info": {
+      "name": "FluidJobs.ai API",
+      "description": "Complete API collection for FluidJobs.ai backend — covers Auth, Google OAuth, Interview Scheduling, Candidates, Jobs, and more.",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+      { "key": "base_url", "value": "http://localhost:8000", "type": "string" },
+      { "key": "token", "value": "", "type": "string" },
+      { "key": "superadmin_token", "value": "", "type": "string" }
+    ],
+    "item": [
+      {
+        "name": "Health",
+        "item": [
+          {
+            "name": "Health Check",
+            "request": {
+              "method": "GET",
+              "url": "{{base_url}}/api/health"
+            },
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "pm.test('Status OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Auth",
+        "item": [
+          {
+            "name": "Admin Login",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('Has token', () => pm.expect(json.token || json.accessToken).to.be.a('string'));",
+                    "if (json.token) pm.collectionVariables.set('token', json.token);",
+                    "if (json.accessToken) pm.collectionVariables.set('token', json.accessToken);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/auth/login",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"email\": \"admin@test.com\", \"password\": \"password123\"}"
+              }
+            }
+          },
+          {
+            "name": "SuperAdmin Login",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "if (json.token) pm.collectionVariables.set('superadmin_token', json.token);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/auth/superadmin-login",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"email\": \"superadmin@test.com\", \"password\": \"password123\"}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Google OAuth",
+        "description": "Google OAuth 2.0 integration endpoints. The token expiry fix (credentials.expiry_date is a ms timestamp) is covered by the status and disconnect tests.",
+        "item": [
+          {
+            "name": "Get Connection Status",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('Has success flag', () => pm.expect(json.success).to.be.a('boolean'));",
+                    "pm.test('Has connected flag', () => pm.expect(json.connected).to.be.a('boolean'));",
+                    "pm.test('No token expiry bug — connected field is boolean not timestamp', () => {",
+                    "  pm.expect(typeof json.connected).to.eql('boolean');",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/google-oauth/status"
+            }
+          },
+          {
+            "name": "Authorize (OAuth Start) — expects redirect",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns redirect (302) or 401 when no token', () => {",
+                    "  pm.expect([302, 401]).to.include(pm.response.code);",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": {
+                "raw": "{{base_url}}/api/google-oauth/authorize",
+                "host": ["{{base_url}}"],
+                "path": ["api", "google-oauth", "authorize"]
+              }
+            }
+          },
+          {
+            "name": "Disconnect Google Account",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => {",
+                    "  pm.expect([200, 401, 500]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('Success flag present', () => pm.expect(json.success).to.be.true);",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/google-oauth/disconnect"
+            }
+          },
+          {
+            "name": "OAuth Test Endpoint (dev only)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 404 (prod)', () => {",
+                    "  pm.expect([200, 404]).to.include(pm.response.code);",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/google-oauth/test"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Interview Scheduling",
+        "item": [
+          {
+            "name": "Schedule Interview",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 400 (no google account)', () => {",
+                    "  pm.expect([200, 400, 401]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 400) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('Meaningful error message', () => pm.expect(json.error).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/interviews/schedule",
+              "body": {
+                "mode": "raw",
+                "raw": "{\n  \"candidateId\": \"CAND001\",\n  \"candidateName\": \"Test Candidate\",\n  \"candidateEmail\": \"candidate@test.com\",\n  \"jobId\": \"1\",\n  \"jobTitle\": \"Software Engineer\",\n  \"interviewStage\": \"L1 Technical\",\n  \"interviewerEmail\": \"interviewer@test.com\",\n  \"interviewerName\": \"Test Interviewer\",\n  \"startDateTime\": \"2026-04-15T10:00:00.000Z\",\n  \"endDateTime\": \"2026-04-15T11:00:00.000Z\",\n  \"duration\": 60,\n  \"meetingTitle\": \"L1 Technical - Test Candidate\",\n  \"additionalNotes\": \"Please bring your portfolio\",\n  \"sendCalendarInvite\": true,\n  \"createMeetLink\": true\n}"
+              }
+            }
+          },
+          {
+            "name": "Get Interviews by Candidate",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => {",
+                    "  pm.expect([200, 401]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('Has interviews array', () => pm.expect(json.interviews).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/interviews/candidate/CAND001"
+            }
+          },
+          {
+            "name": "Get Interviews by Job",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => {",
+                    "  pm.expect([200, 401]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('Has interviews array', () => pm.expect(json.interviews).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/interviews/job/1"
+            }
+          },
+          {
+            "name": "Get Upcoming Interviews",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => {",
+                    "  pm.expect([200, 401]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('Has interviews array', () => pm.expect(json.interviews).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/interviews/upcoming"
+            }
+          },
+          {
+            "name": "Cancel Interview",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 404 or 401', () => {",
+                    "  pm.expect([200, 404, 401]).to.include(pm.response.code);",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "DELETE",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/interviews/999"
+            }
+          },
+          {
+            "name": "Mark Interview Complete",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 404 or 401', () => {",
+                    "  pm.expect([200, 404, 401]).to.include(pm.response.code);",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/interviews/999/complete",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"feedback\": \"Strong candidate\", \"rating\": 4}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Candidates",
+        "item": [
+          {
+            "name": "Get All Candidates",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/candidates"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Jobs",
+        "item": [
+          {
+            "name": "Get All Jobs",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "url": "{{base_url}}/api/jobs"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

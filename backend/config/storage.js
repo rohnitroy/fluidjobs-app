@@ -5,18 +5,16 @@ const Minio = require('minio');
 const https = require('https');
 require('dotenv').config();
 
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-
-// MinIO Configuration
+// MinIO Configuration — connects to s3.fluidjobs.ai:9002 via Nginx SSL proxy
 const minioClient = new Minio.Client({
   endPoint: 's3.fluidjobs.ai',
   port: 9002,
   useSSL: true,
   accessKey: 'admin',
   secretKey: 'Fluid@bucket2026',
-  // Custom transport agent to handle self-signed certificates
+  // Accept renewed Let's Encrypt cert — needed until Nginx propagates new cert
   transportAgent: new https.Agent({
-    rejectUnauthorized: false // Accept self-signed certificates
+    rejectUnauthorized: false
   })
 });
 

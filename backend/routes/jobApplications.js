@@ -6,6 +6,7 @@ const { authenticateToken } = require('../middleware/auth');
 const axios = require('axios');
 const pdfParse = require('pdf-parse');
 const router = express.Router();
+const { sendApplicationConfirmation, sendStageUpdate } = require('../utils/emailTemplates');
 
 const SARVAM_API_KEY = process.env.SARVAM_API_KEY;
 const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
@@ -346,6 +347,102 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     if (req.file && req.file.buffer) {
       setImmediate(() => analyzeResumeInBackground(newApplicationId, req.file.buffer, parseInt(jobId)));
     }
+
+    // ── Email automation (non-blocking) ──────────────────────────────────────
+    setImmediate(async () => {
+      try {
+        // 1. Confirmation email to candidate
+        await sendApplicationConfirmation(email, fullName, job.title, 'Fluid.live');
+        console.log(`✅ Application confirmation sent to ${email}`);
+      } catch (e) {
+        console.warn('⚠️ Confirmation email failed:', e.message);
+      }
+
+      try {
+        // 2. Internal notification to all SuperAdmin / Admin / Recruiter / HR users
+        const notifyResult = await pool.query(`
+          SELECT DISTINCT u.email, u.name, u.role
+          FROM users u
+          WHERE u.role IN ('SuperAdmin', 'Admin', 'Recruiter', 'HR')
+            AND u.email IS NOT NULL
+            AND u.email != ''
+          LIMIT 50
+        `);
+
+        const summary = [
+          experience ? `${experience} yrs experience` : null,
+          currentCompany || lastCompany ? `at ${currentCompany || lastCompany}` : null,
+          currentCity ? `based in ${currentCity}` : null,
+          noticePeriod ? `notice: ${noticePeriod}` : null,
+        ].filter(Boolean).join(' · ');
+
+        const { sendEmail } = require('../utils/emailService');
+        for (const staff of notifyResult.rows) {
+          await sendEmail({
+            to: staff.email,
+            subject: `New Application: ${fullName} → ${job.title}`,
+            html: `<!DOCTYPE html><html><body style="margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f9fafb;">
+<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+  <div style="background:linear-gradient(135deg,#1e40af,#3b82f6);padding:24px 32px;">
+    <p style="margin:0 0 4px;font-size:11px;font-weight:600;color:#bfdbfe;text-transform:uppercase;letter-spacing:0.08em;">New Application</p>
+    <h2 style="margin:0;color:#fff;font-size:20px;font-weight:700;">${job.title}</h2>
+  </div>
+  <div style="padding:28px 32px;">
+    <table style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;width:40%;">
+          <span style="font-size:12px;color:#9ca3af;font-weight:500;">Name</span>
+        </td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-size:14px;color:#111827;font-weight:600;">${fullName}</span>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-size:12px;color:#9ca3af;font-weight:500;">Email</span>
+        </td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <a href="mailto:${email}" style="font-size:14px;color:#2563eb;">${email}</a>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-size:12px;color:#9ca3af;font-weight:500;">Phone</span>
+        </td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-size:14px;color:#111827;">${phone}</span>
+        </td>
+      </tr>
+      ${summary ? `<tr>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-size:12px;color:#9ca3af;font-weight:500;">Summary</span>
+        </td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-size:13px;color:#374151;">${summary}</span>
+        </td>
+      </tr>` : ''}
+      <tr>
+        <td style="padding:8px 0;">
+          <span style="font-size:12px;color:#9ca3af;font-weight:500;">Applied</span>
+        </td>
+        <td style="padding:8px 0;">
+          <span style="font-size:13px;color:#374151;">${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} IST</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+  <div style="padding:16px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;color:#9ca3af;">
+    Fluid.live Hiring Platform · noreply@fluidjobs.ai
+  </div>
+</div>
+</body></html>`
+          }).catch(() => {});
+        }
+        console.log(`✅ Internal notification sent to ${notifyResult.rows.length} staff member(s)`);
+      } catch (e) {
+        console.warn('⚠️ Internal notification failed:', e.message);
+      }
+    });
 
     return res.json({
       success: true,
