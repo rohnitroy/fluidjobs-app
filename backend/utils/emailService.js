@@ -1,18 +1,15 @@
 const nodemailer = require('nodemailer');
 
-// Dreamhost SMTP Configuration for noreply@fluid.live
-const createDreamhostTransporter = () => {
-  if (!nodemailer || typeof nodemailer.createTransport !== 'function') {
-    console.error('❌ Nodemailer not properly loaded');
-    return null;
-  }
-  
-  return nodemailer.createTransport({
+// Dreamhost SMTP transporter for noreply@fluidjobs.ai
+let transporter = null;
+
+try {
+  transporter = nodemailer.createTransport({
     host: 'smtp.dreamhost.com',
     port: 465,
-    secure: true, // Use SSL
+    secure: true,
     auth: {
-      user: process.env.EMAIL_NOREPLY || 'noreply@fluid.live',
+      user: process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai',
       pass: process.env.EMAIL_NOREPLY_PASS
     },
     tls: {
@@ -20,67 +17,48 @@ const createDreamhostTransporter = () => {
       minVersion: 'TLSv1.2'
     }
   });
-};
 
-// Create transporter
-let transporter = null;
-try {
-  transporter = createDreamhostTransporter();
-  
-  if (transporter) {
-    // Verify connection on startup
-    transporter.verify((error, success) => {
-      if (error) {
-        console.error('❌ Email service connection failed:', error);
-      } else {
-        console.log('✅ Email service ready (Dreamhost SMTP)');
-      }
-    });
-  }
+  transporter.verify((error) => {
+    if (error) {
+      console.error('❌ Email service connection failed:', error.message);
+    } else {
+      console.log('✅ Email service ready (Dreamhost SMTP - noreply@fluidjobs.ai)');
+    }
+  });
 } catch (error) {
-  console.error('❌ Failed to create email transporter:', error);
+  console.error('❌ Failed to create email transporter:', error.message);
 }
 
 /**
- * Send email using Dreamhost SMTP
- * @param {Object} options - Email options
- * @param {string} options.to - Recipient email
- * @param {string} options.subject - Email subject
- * @param {string} options.html - HTML body
- * @param {string} options.text - Plain text body (optional)
- * @param {string} options.replyTo - Reply-to address (optional)
- * @returns {Promise<Object>}
+ * Send email via Dreamhost SMTP
+ * Supports both old signature: sendEmail('noreply', { to, subject, html })
+ * And new signature: sendEmail({ to, subject, html })
  */
-const sendEmail = async ({ to, subject, html, text, replyTo }) => {
+const sendEmail = async (typeOrOptions, optionsArg) => {
+  // Handle both old signature sendEmail('noreply', {...}) and new sendEmail({...})
+  const options = optionsArg || typeOrOptions;
+  const { to, subject, html, text, replyTo } = options;
+
   try {
     if (!transporter) {
       throw new Error('Email transporter not initialized');
     }
 
-    const mailOptions = {
-      from: `"Fluid.live" <${process.env.EMAIL_NOREPLY || 'noreply@fluid.live'}>`,
+    const info = await transporter.sendMail({
+      from: `"Fluid.live" <${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'}>`,
       to,
       subject,
       html,
-      text: text || html.replace(/<[^>]*>/g, ''), // Strip HTML if no text provided
+      text: text || (html ? html.replace(/<[^>]*>/g, '') : ''),
       replyTo: replyTo || undefined
-    };
+    });
 
-    const info = await transporter.sendMail(mailOptions);
-    
     console.log(`✅ Email sent to ${to} (Message ID: ${info.messageId})`);
-    
-    return {
-      success: true,
-      messageId: info.messageId
-    };
+    return { success: true, messageId: info.messageId };
 
   } catch (error) {
-    console.error('❌ Email send error:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    console.error('❌ Email send error:', error.message);
+    return { success: false, error: error.message };
   }
 };
 
