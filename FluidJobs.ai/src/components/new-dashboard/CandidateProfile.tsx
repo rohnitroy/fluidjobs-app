@@ -724,7 +724,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
   // Check if candidate can move to next stage using production validation
   const canMoveToNextStage = (): boolean => {
-
+    const user = { id: 'current-user', name: 'Current User', role: 'admin' } as any;
+    const targetStage = getNextStage();
     const validationResult = ValidationService.validateStageTransition(candidate, targetStage, user);
     return validationResult.valid;
   };
