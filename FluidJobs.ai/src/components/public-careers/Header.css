@@ -30,7 +30,7 @@
   height: 40px;
   width: auto;
   transition: transform 0.2s ease;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .logo-image:hover {
