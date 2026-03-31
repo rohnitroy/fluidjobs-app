@@ -24,21 +24,14 @@ const JobGridMobile: React.FC = () => {
   const [heroImage, setHeroImage] = useState<string>('')
 
   useEffect(() => {
-    // Fetch random office/workspace image from Unsplash
-    const fetchHeroImage = async () => {
-      try {
-        const topics = ['office', 'workspace', 'coworking', 'business', 'desk']
-        const randomTopic = topics[Math.floor(Math.random() * topics.length)]
-        const response = await fetch(
-          `https://source.unsplash.com/800x300/?${randomTopic},professional`
-        )
-        setHeroImage(response.url)
-      } catch (err) {
-        setHeroImage('https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&h=300&fit=crop')
-      }
-    }
-
-    fetchHeroImage()
+    // Use a static hero image to avoid CORS issues
+    const heroImages = [
+      'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=800&h=300&fit=crop'
+    ]
+    const randomImage = heroImages[Math.floor(Math.random() * heroImages.length)]
+    setHeroImage(randomImage)
   }, [])
 
   useEffect(() => {
