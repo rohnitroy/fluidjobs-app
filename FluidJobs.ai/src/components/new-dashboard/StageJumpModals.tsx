@@ -91,14 +91,9 @@ export const StageJumpModal: React.FC<StageJumpModalProps> = ({
     if (!show || !candidates || candidates.length === 0) return null;
 
     const isForward = direction === 'forward';
-    // Assignment score — shown when moving OUT of Assignment stage (to any next stage)
-    const isFromAssignment = candidates.length > 0 && candidates[0].stage === 'Assignment';
-    const showAssignmentScore = isFromAssignment && isForward;
-
     const hasMultipleAssignees = stageAssignees.length >= 2;
 
     const canExecute = !!targetStage && !!feedback.trim()
-        && (!showAssignmentScore || assignmentScore.trim() !== '')
         && (!hasMultipleAssignees || selectedAssigneeIds.length > 0);
 
     return (
@@ -160,25 +155,6 @@ export const StageJumpModal: React.FC<StageJumpModalProps> = ({
                                     </label>
                                 ))}
                             </div>
-                        </div>
-                    )}
-
-                    {/* Assignment score — shown when moving to Assignment OR from Assignment to L1 Technical */}
-                    {showAssignmentScore && (
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Assignment Score (%) <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                                type="number"
-                                min="0"
-                                max="100"
-                                value={assignmentScore}
-                                onChange={e => onAssignmentScoreChange?.(e.target.value)}
-                                placeholder="e.g. 78"
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                            />
-                            <p className="text-xs text-gray-400 mt-1">Score will be displayed on the candidate card and stored permanently.</p>
                         </div>
                     )}
 

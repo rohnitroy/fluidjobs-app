@@ -120,6 +120,18 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
     setShowInterviewerDropdown(false);
   };
 
+  // When user types directly in the interviewer field, treat it as email if it contains @
+  const handleInterviewerInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setFormData(prev => ({
+      ...prev,
+      interviewerName: val,
+      // If it looks like an email, also set interviewerEmail so validation passes
+      interviewerEmail: val.includes('@') ? val : prev.interviewerEmail
+    }));
+    setShowInterviewerDropdown(true);
+  };
+
   const validateForm = (): boolean => {
     if (!formData.date) {
       setError('Please select a date');
@@ -363,10 +375,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
               <input
                 type="text"
                 value={formData.interviewerName || formData.interviewerEmail}
-                onChange={(e) => {
-                  setFormData(prev => ({ ...prev, interviewerName: e.target.value }));
-                  setShowInterviewerDropdown(true);
-                }}
+                onChange={handleInterviewerInputChange}
                 onFocus={() => setShowInterviewerDropdown(true)}
                 placeholder="Select or type interviewer email"
                 className="form-input"

@@ -49,6 +49,12 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   
   // Interview Scheduler Modal state
   const [showInterviewScheduler, setShowInterviewScheduler] = React.useState(false);
+  const [schedulerStage, setSchedulerStage] = React.useState<string>('');
+
+  // Assignment score popup state
+  const [showScorePopup, setShowScorePopup] = React.useState(false);
+  const [pendingScore, setPendingScore] = React.useState('');
+  const [savingScore, setSavingScore] = React.useState(false);
   // Comments state
   const [comments, setComments] = React.useState<CandidateComment[]>([]);
   const [newComment, setNewComment] = React.useState('');
@@ -584,7 +590,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         timestamp: latest.timestamp || new Date().toISOString(),
         feedback: allFeedback || '',
         hasFeedback: allFeedback.length > 0,
-        score: latest.assignmentScore || null,
+        // Only show score on the Assignment stage itself
+        score: stage === 'Assignment' ? (latest.assignmentScore || null) : null,
         duration: 0,
         recruiterName: latest.recruiterName,
         recruiterChanged: latest.recruiterChanged || false,
@@ -717,12 +724,57 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
   // Check if candidate can move to next stage using production validation
   const canMoveToNextStage = (): boolean => {
-    const user = { id: 'current-user', name: 'Current User', role: 'admin' } as any; // This should come from auth context
-    const targetStage = getNextStage();
 
     const validationResult = ValidationService.validateStageTransition(candidate, targetStage, user);
     return validationResult.valid;
   };
+
+  // Save assignment score via API and update local stageHistory
+  const saveAssignmentScore = async () => {
+    const score = Number(pendingScore);
+    if (!pendingScore || isNaN(score) || score < 0 || score > 100) {
+      alert('Please enter a valid score between 0 and 100.');
+      return;
+    }
+    setSavingScore(true);
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+      const res = await fetch(`${BACKEND_URL}/api/pipeline-stages/update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          jobId: jobId ? parseInt(jobId) : undefined,
+          candidateId: candidate.id,
+          newStage: 'Assignment',
+          reason: `Assignment score updated: ${score}%`,
+          updatedBy: 'Admin',
+          assignmentScore: score
+        })
+      });
+      if (res.ok) {
+        // Update local stageHistory
+        const history = (candidate as any).stageHistory || [];
+        const idx = history.findIndex((e: any) => e.toStage === 'Assignment');
+        if (idx >= 0) {
+          history[idx] = { ...history[idx], assignmentScore: score };
+        } else {
+          history.push({ toStage: 'Assignment', fromStage: 'Assignment', assignmentScore: score, timestamp: new Date().toISOString(), changedBy: 'Admin', reason: `Score: ${score}%` });
+        }
+        (candidate as any).stageHistory = [...history];
+        setShowScorePopup(false);
+        setPendingScore('');
+      } else {
+        alert('Failed to save score. Please try again.');
+      }
+    } catch (e) {
+      alert('Network error. Please try again.');
+    } finally {
+      setSavingScore(false);
+    }
+  };
+
+  // Interview stages that show the Schedule Interview button
+  const INTERVIEW_STAGES = ['L1 Technical', 'L2 Technical', 'L3 Technical', 'L4 Technical', 'HR Round', 'Management Round'];
 
   // Handle unsaved changes warning for browser actions (refresh/close)
   React.useEffect(() => {
@@ -835,14 +887,6 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               <div className="flex gap-2 justify-center mb-8">
-                <button 
-                  onClick={() => setShowInterviewScheduler(true)}
-                  className="px-4 h-10 flex items-center justify-center gap-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all font-medium text-sm"
-                  title="Schedule Interview"
-                >
-                  <Calendar className="w-4 h-4" />
-                  Schedule Interview
-                </button>
                 <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all">
                   <Mail className="w-4 h-4" />
                 </button>
@@ -1433,17 +1477,44 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                 </div>
                               </div>
 
-                              {/* Score */}
-                              {stageData.score && (
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs text-gray-500">Score:</span>
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${stageData.score >= 80 ? 'bg-green-100 text-green-700 border border-green-200' :
-                                    stageData.score >= 60 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
-                                      'bg-red-100 text-red-700 border border-red-200'
-                                    }`}>
-                                    {stageData.score}%
-                                  </span>
-                                </div>
+                              {/* Score — only shown on Assignment stage */}
+                              {stage === 'Assignment' && (stageStatus === 'completed' || stageStatus === 'current') && (
+                                stageData?.score ? (
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-gray-500">Score:</span>
+                                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${stageData.score >= 80 ? 'bg-green-100 text-green-700 border border-green-200' :
+                                      stageData.score >= 60 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
+                                        'bg-red-100 text-red-700 border border-red-200'
+                                      }`}>
+                                      {stageData.score}%
+                                    </span>
+                                    <button
+                                      onClick={() => { setPendingScore(String(stageData.score)); setShowScorePopup(true); }}
+                                      className="text-[10px] text-blue-600 hover:underline"
+                                    >
+                                      Edit
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    onClick={() => setShowScorePopup(true)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                    Pending Score — Click to add
+                                  </button>
+                                )
+                              )}
+
+                              {/* Schedule Interview button — only on interview stages */}
+                              {INTERVIEW_STAGES.includes(stage) && stageStatus === 'current' && (
+                                <button
+                                  onClick={() => { setSchedulerStage(stage); setShowInterviewScheduler(true); }}
+                                  className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                                >
+                                  <Calendar className="w-3 h-3" />
+                                  Schedule Interview
+                                </button>
                               )}
 
                               {/* Recruiter Information */}
@@ -1787,12 +1858,56 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             }}
             jobTitle={candidate.position || candidate.jobTitle || 'Position'}
             jobId={jobId || ''}
-            interviewStage={candidate.currentStage}
+            interviewStage={schedulerStage || candidate.currentStage}
             onScheduleSuccess={() => {
               console.log('Interview scheduled successfully');
               setShowInterviewScheduler(false);
             }}
           />
+        )}
+
+        {/* Assignment Score Popup */}
+        {showScorePopup && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl shadow-2xl p-6 w-80">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-bold text-gray-900">Enter Assignment Score</h3>
+                <button onClick={() => { setShowScorePopup(false); setPendingScore(''); }} className="p-1 rounded-lg hover:bg-gray-100 text-gray-400">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="mb-4">
+                <label className="block text-xs font-medium text-gray-600 mb-1.5">Score (0 – 100)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={pendingScore}
+                  onChange={e => setPendingScore(e.target.value)}
+                  placeholder="e.g. 78"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  autoFocus
+                  onKeyDown={e => e.key === 'Enter' && saveAssignmentScore()}
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => { setShowScorePopup(false); setPendingScore(''); }}
+                  className="flex-1 py-2 border border-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={saveAssignmentScore}
+                  disabled={savingScore || !pendingScore}
+                  className="flex-1 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-1.5"
+                >
+                  {savingScore ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  Save Score
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
       </div>
