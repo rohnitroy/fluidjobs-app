@@ -18,6 +18,12 @@
   align-items: center;
 }
 
+.logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .logo-image {
   height: 40px;
   width: auto;
