@@ -263,31 +263,33 @@ class GmailService {
         senderEmail
       } = logData;
 
+      // Map to actual email_logs schema (sender_user_id, gmail_message_id, delivery_status, email_type)
       await pool.query(`
         INSERT INTO email_logs (
-          user_id,
+          sender_user_id,
           recipient_email,
           sender_email,
           subject,
-          message_id,
-          status,
+          gmail_message_id,
+          delivery_status,
           error_message,
-          sent_via,
+          email_type,
           sent_at
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
       `, [
-        userId,
+        userId || null,
         recipientEmail,
         senderEmail || null,
         subject || null,
         messageId || null,
-        status,
+        status === 'sent' ? 'delivered' : status,
         errorMessage || null,
-        sentVia
+        sentVia || 'gmail_api'
       ]);
 
     } catch (error) {
-      console.error('Error logging email:', error);
+      // Non-fatal — don't let logging failures break email sending
+      console.error('Error logging email:', error.message);
     }
   }
 
@@ -301,17 +303,17 @@ class GmailService {
     try {
       const result = await pool.query(`
         SELECT 
-          id,
+          email_log_id as id,
           recipient_email,
           sender_email,
           subject,
-          message_id,
-          status,
+          gmail_message_id as message_id,
+          delivery_status as status,
           error_message,
-          sent_via,
+          email_type as sent_via,
           sent_at
         FROM email_logs
-        WHERE user_id = $1
+        WHERE sender_user_id = $1
         ORDER BY sent_at DESC
         LIMIT $2
       `, [userId, limit]);

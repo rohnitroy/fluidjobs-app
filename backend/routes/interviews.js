@@ -107,7 +107,7 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
         status,
         created_at
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW())
-      RETURNING id
+      RETURNING interview_id as id
     `, [
       candidateId,
       jobId,
@@ -149,7 +149,7 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
       await pool.query(`
         UPDATE interviews 
         SET email_message_id = $1 
-        WHERE id = $2
+        WHERE interview_id = $2
       `, [emailResult.messageId, interviewId]);
     } else {
       console.error('❌ Failed to send email:', emailResult.error);
@@ -192,9 +192,7 @@ router.get('/candidate/:candidateId', authenticateToken, async (req, res) => {
       LEFT JOIN users u ON i.scheduled_by = u.id
       WHERE i.candidate_id = $1
       ORDER BY i.start_time DESC
-    `, [candidateId]);
-
-    res.json({
+    `, [candidateId]);    res.json({
       success: true,
       interviews: result.rows
     });
@@ -249,7 +247,7 @@ router.put('/:interviewId/reschedule', authenticateToken, async (req, res) => {
 
     // Get existing interview
     const interviewResult = await pool.query(
-      'SELECT * FROM interviews WHERE id = $1',
+      'SELECT * FROM interviews WHERE interview_id = $1',
       [interviewId]
     );
 
@@ -293,7 +291,7 @@ router.put('/:interviewId/reschedule', authenticateToken, async (req, res) => {
         duration_minutes = $3,
         additional_notes = $4,
         updated_at = NOW()
-      WHERE id = $5
+      WHERE interview_id = $5
     `, [startDateTime, endDateTime, duration, additionalNotes, interviewId]);
 
     res.json({
@@ -318,7 +316,7 @@ router.delete('/:interviewId', authenticateToken, async (req, res) => {
 
     // Get existing interview
     const interviewResult = await pool.query(
-      'SELECT * FROM interviews WHERE id = $1',
+      'SELECT * FROM interviews WHERE interview_id = $1',
       [interviewId]
     );
 
@@ -343,7 +341,7 @@ router.delete('/:interviewId', authenticateToken, async (req, res) => {
       SET 
         status = 'cancelled',
         updated_at = NOW()
-      WHERE id = $1
+      WHERE interview_id = $1
     `, [interviewId]);
 
     res.json({
@@ -374,7 +372,7 @@ router.post('/:interviewId/complete', authenticateToken, async (req, res) => {
         rating = $2,
         completed_at = NOW(),
         updated_at = NOW()
-      WHERE id = $3
+      WHERE interview_id = $3
     `, [feedback, rating, interviewId]);
 
     res.json({
