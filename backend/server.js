@@ -29,12 +29,22 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (curl, mobile apps, etc.)
     if (!origin) return callback(null, true);
-    // Allow exact matches
+    
+    // Production domains
+    if (origin === 'https://fluidjobs.ai' || origin === 'https://www.fluidjobs.ai') {
+      return callback(null, true);
+    }
+    
+    // Allow exact matches from FRONTEND_URL env
     if (allowedOrigins.includes(origin)) return callback(null, true);
+    
     // Allow all Vercel preview deployments for this project
     if (/^https:\/\/fluid-jobs[a-z0-9-]*\.vercel\.app$/.test(origin)) return callback(null, true);
+    
     // Allow localhost for dev
     if (/^http:\/\/localhost:\d+$/.test(origin)) return callback(null, true);
+    
+    console.log(`CORS: Blocked origin ${origin}`);
     callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
