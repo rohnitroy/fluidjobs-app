@@ -13,7 +13,11 @@ const minioClient = new Minio.Client({
   port: 9002,
   useSSL: true,
   accessKey: 'admin',
-  secretKey: 'Fluid@bucket2026'
+  secretKey: 'Fluid@bucket2026',
+  // Custom transport agent to handle self-signed certificates
+  transportAgent: new https.Agent({
+    rejectUnauthorized: false // Accept self-signed certificates
+  })
 });
 
 const MINIO_BUCKET = 'fluidjobsai';

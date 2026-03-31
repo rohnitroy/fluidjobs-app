@@ -87,7 +87,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
     try {
       const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token');
       const response = await fetch(
-        `${process.env.REACT_APP_API_URL || 'http://localhost:8000'}/api/auth/account-users/${jobId}`,
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/account-users/${jobId}`,
         {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {}
         }
@@ -179,7 +179,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
       };
 
       const response = await fetch(
-        `${process.env.REACT_APP_API_URL || 'http://localhost:8000'}/api/interviews/schedule`,
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/interviews/schedule`,
         {
           method: 'POST',
           headers: {
