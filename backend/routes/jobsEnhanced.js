@@ -56,7 +56,7 @@ async function uploadJdToMinio(file) {
   const safeName = `JD_${Date.now()}_${file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
   const objectName = `job-descriptions/${safeName}`;
   await minioClientJD.putObject(MINIO_BUCKET_JD, objectName, file.buffer, file.buffer.length, { 'Content-Type': 'application/pdf' });
-  return `http://s3.fluidjobs.ai:9002/${MINIO_BUCKET_JD}/${objectName}`;
+  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET_JD}/${objectName}`;
 }
 
 // Get job counts

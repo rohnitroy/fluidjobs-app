@@ -29,7 +29,7 @@ async function uploadToMinio(file, folder) {
   const safeName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
   const objectName = `${folder}/${Date.now()}-${safeName}`;
   await minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype });
-  return `http://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
 }
 
 // Upload resume

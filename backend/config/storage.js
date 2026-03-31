@@ -11,7 +11,7 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const minioClient = new Minio.Client({
   endPoint: 's3.fluidjobs.ai',
   port: 9002,
-  useSSL: false, // Changed to false due to SSL certificate issues
+  useSSL: true,
   accessKey: 'admin',
   secretKey: 'Fluid@bucket2026'
 });
@@ -67,7 +67,7 @@ async function uploadToGCS(file, folder = 'uploads') {
       { 'Content-Type': file.mimetype }
     );
 
-    const publicUrl = `http://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+    const publicUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
     console.log('✅ File uploaded to MinIO:', publicUrl);
     return publicUrl;
 
@@ -93,7 +93,7 @@ async function uploadJobPDF(file, jobId, jobTitle) {
       { 'Content-Type': 'application/pdf' }
     );
 
-    const publicUrl = `http://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+    const publicUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
     console.log('✅ Job PDF uploaded to MinIO:', publicUrl);
     return { publicUrl, fileName };
 
@@ -119,7 +119,7 @@ async function uploadToLocal(file, folder = 'uploads') {
       { 'Content-Type': file.mimetype }
     );
 
-    const publicUrl = `http://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+    const publicUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
     console.log('✅ File uploaded to MinIO:', publicUrl);
     return publicUrl;
   } catch (error) {
