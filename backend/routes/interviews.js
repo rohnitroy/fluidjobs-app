@@ -214,11 +214,11 @@ router.get('/job/:jobId', authenticateToken, async (req, res) => {
     const result = await pool.query(`
       SELECT 
         i.*,
-        c.name as candidate_name,
+        c.full_name as candidate_name,
         c.email as candidate_email,
         u.name as scheduled_by_name
       FROM interviews i
-      LEFT JOIN candidates c ON i.candidate_id = c.id
+      LEFT JOIN candidates c ON i.candidate_id = c.candidate_id
       LEFT JOIN users u ON i.scheduled_by = u.id
       WHERE i.job_id = $1
       ORDER BY i.start_time DESC
@@ -398,12 +398,12 @@ router.get('/upcoming', authenticateToken, async (req, res) => {
     const result = await pool.query(`
       SELECT 
         i.*,
-        c.name as candidate_name,
+        c.full_name as candidate_name,
         c.email as candidate_email,
         j.title as job_title
       FROM interviews i
-      LEFT JOIN candidates c ON i.candidate_id = c.id
-      LEFT JOIN jobs j ON i.job_id = j.id
+      LEFT JOIN candidates c ON i.candidate_id = c.candidate_id
+      LEFT JOIN jobs_enhanced j ON i.job_id = j.id
       WHERE (i.scheduled_by = $1 OR i.interviewer_email = $2)
         AND i.status = 'scheduled'
         AND i.start_time > NOW()
