@@ -5,53 +5,51 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
 }
 
 .header-content {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 20px 32px;
+  padding: 0 32px;
+  height: 56px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  width: 100%;
+  gap: 32px;
 }
 
 .logo {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  margin-right: auto;
 }
 
 .logo-image {
-  height: 40px;
+  height: 28px;
   width: auto;
-  transition: transform 0.2s ease;
-  margin-top: 8px;
+  transition: opacity 0.2s ease;
 }
 
 .logo-image:hover {
-  transform: scale(1.05);
+  opacity: 0.85;
 }
 
 .nav {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 24px;
   margin-left: auto;
 }
 
 .nav-link {
   color: #9CA3AF;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   position: relative;
-  transition: all 0.2s ease;
-  padding: 8px 0;
+  transition: color 0.2s ease;
+  padding: 4px 0;
+  white-space: nowrap;
 }
 
 .nav-link::after {
@@ -62,48 +60,28 @@
   width: 0;
   height: 2px;
   background: #2563EB;
-  transition: width 0.3s ease;
+  transition: width 0.25s ease;
 }
 
-.nav-link:hover {
-  color: #F9FAFB;
-}
-
-.nav-link:hover::after {
-  width: 100%;
-}
-
-.nav-link.active {
-  color: #F9FAFB;
-  font-weight: 600;
-}
-
-.nav-link.active::after {
-  width: 100%;
-}
+.nav-link:hover { color: #F9FAFB; }
+.nav-link:hover::after { width: 100%; }
+.nav-link.active { color: #F9FAFB; font-weight: 600; }
+.nav-link.active::after { width: 100%; }
 
 .apply-unlisted-btn {
   background: #2563EB;
   color: #F9FAFB;
   border: none;
-  padding: 12px 24px;
-  border-radius: 10px;
-  font-size: 14px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  transition: background 0.2s ease;
+  white-space: nowrap;
 }
 
-.apply-unlisted-btn:hover {
-  background: #1D4ED8;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-}
-
-.apply-unlisted-btn:active {
-  transform: translateY(0);
-}
+.apply-unlisted-btn:hover { background: #1D4ED8; }
 
 /* Mobile Navigation */
 @media (max-width: 768px) {

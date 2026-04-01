@@ -198,7 +198,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
 
     // Check admin table (case-insensitive email) and ensure user is active
     const result = await pool.query(
-      'SELECT id, email, name, role, password_hash, profile_picture FROM users WHERE LOWER(email) = LOWER($1) AND is_active = true',
+      'SELECT id, email, name, role, password_hash FROM users WHERE LOWER(email) = LOWER($1) AND is_active = true',
       [email]
     );
 
@@ -245,14 +245,13 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
         id: admin.id,
         email: admin.email,
         name: admin.name,
-        role: admin.role || 'Admin',
-        profile_picture: admin.profile_picture
+        role: admin.role || 'Admin'
       },
       token
     });
   } catch (error) {
-    console.error('Admin login error:', error);
-    res.status(500).json({ error: 'Login failed' });
+    console.error('Admin login error:', error.message, error.stack);
+    res.status(500).json({ error: 'Login failed', detail: process.env.NODE_ENV !== 'production' ? error.message : undefined });
   }
 });
 

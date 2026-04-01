@@ -129,7 +129,7 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
     const interviewId = insertResult.rows[0].id;
     console.log(`✅ Interview saved to database: ${interviewId}`);
 
-    // Send email invitation
+    // Send email invitation to CANDIDATE
     const emailResult = await gmailService.sendInterviewInvitation(userId, {
       candidateName,
       candidateEmail,
@@ -145,16 +145,41 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
 
     if (emailResult.success) {
       console.log(`✅ Interview invitation email sent to ${candidateEmail}`);
-      
-      // Update interview with email message ID
-      await pool.query(`
-        UPDATE interviews 
-        SET email_message_id = $1 
-        WHERE interview_id = $2
-      `, [emailResult.messageId, interviewId]);
+      await pool.query(`UPDATE interviews SET email_message_id = $1 WHERE interview_id = $2`, [emailResult.messageId, interviewId]);
     } else {
-      console.error('❌ Failed to send email:', emailResult.error);
-      // Don't fail the whole request if email fails
+      console.error('❌ Failed to send candidate email:', emailResult.error);
+    }
+
+    // Send email notification to INTERVIEWER (if different from candidate)
+    if (interviewerEmail && interviewerEmail !== candidateEmail) {
+      const startDate = new Date(startDateTime);
+      const dateStr = startDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      const timeStr = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+      await gmailService.sendEmail(userId, {
+        to: interviewerEmail,
+        subject: `Interview Scheduled: ${interviewStage} — ${candidateName}`,
+        htmlBody: `<!DOCTYPE html><html><body style="margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f9fafb;">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+  <div style="background:linear-gradient(135deg,#1e40af,#3b82f6);padding:24px 32px;">
+    <h2 style="margin:0;color:#fff;font-size:18px;font-weight:700;">Interview Scheduled</h2>
+    <p style="margin:6px 0 0;color:#bfdbfe;font-size:14px;">${interviewStage} · ${jobTitle}</p>
+  </div>
+  <div style="padding:28px 32px;">
+    <p style="margin:0 0 16px;font-size:15px;color:#374151;">Hi ${interviewerName || 'there'},</p>
+    <p style="margin:0 0 20px;font-size:15px;color:#374151;line-height:1.6;">You have been assigned to interview <strong>${candidateName}</strong> for the <strong>${jobTitle}</strong> position.</p>
+    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:20px;margin:0 0 20px;">
+      <div style="margin-bottom:10px;"><span style="font-size:12px;color:#0369a1;font-weight:600;">📅 DATE</span><br><span style="font-size:15px;font-weight:700;color:#0c4a6e;">${dateStr}</span></div>
+      <div style="margin-bottom:10px;"><span style="font-size:12px;color:#0369a1;font-weight:600;">🕐 TIME</span><br><span style="font-size:15px;font-weight:700;color:#0c4a6e;">${timeStr} (${duration} minutes)</span></div>
+      <div style="margin-bottom:${meetLink ? '16px' : '0'};"><span style="font-size:12px;color:#0369a1;font-weight:600;">👤 CANDIDATE</span><br><span style="font-size:15px;font-weight:700;color:#0c4a6e;">${candidateName}</span><br><span style="font-size:13px;color:#0369a1;">${candidateEmail}</span></div>
+      ${meetLink ? `<a href="${meetLink}" style="display:inline-block;padding:10px 20px;background:#0f766e;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;">🎥 Join Google Meet</a>` : ''}
+    </div>
+    ${additionalNotes ? `<p style="margin:0;font-size:14px;color:#374151;line-height:1.6;"><strong>Notes:</strong> ${additionalNotes}</p>` : ''}
+  </div>
+  <div style="padding:14px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;color:#9ca3af;">Fluid.live Hiring Platform</div>
+</div></body></html>`
+      }).catch(e => console.warn('Interviewer email failed:', e.message));
+      console.log(`✅ Interviewer notification sent to ${interviewerEmail}`);
     }
 
     res.json({
@@ -420,6 +445,43 @@ router.get('/upcoming', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Error fetching upcoming interviews:', error);
     res.status(500).json({ error: 'Failed to fetch upcoming interviews' });
+  }
+});
+
+/**
+ * POST /api/interviews/check-availability
+ * Check if an interviewer has a conflict at the given time slot
+ */
+router.post('/check-availability', authenticateToken, async (req, res) => {
+  try {
+    const { interviewerEmail, startDateTime, endDateTime } = req.body;
+    if (!interviewerEmail || !startDateTime || !endDateTime) {
+      return res.json({ available: true });
+    }
+
+    const result = await pool.query(`
+      SELECT interview_id, meeting_title, start_time, end_time
+      FROM interviews
+      WHERE interviewer_email = $1
+        AND status NOT IN ('cancelled', 'completed')
+        AND start_time < $3
+        AND end_time > $2
+      LIMIT 1
+    `, [interviewerEmail, startDateTime, endDateTime]);
+
+    if (result.rows.length > 0) {
+      const conflict = result.rows[0];
+      const conflictTime = new Date(conflict.start_time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      return res.json({
+        available: false,
+        conflict: { title: conflict.meeting_title, time: conflictTime }
+      });
+    }
+
+    res.json({ available: true });
+  } catch (error) {
+    console.error('Error checking availability:', error);
+    res.json({ available: true }); // Fail open
   }
 });
 
