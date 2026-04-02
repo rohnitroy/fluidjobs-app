@@ -89,6 +89,8 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [headerActions, setHeaderActions] = useState<React.ReactNode>(null);
+  // Pipeline view mode — lifted here so toggle persists across tab switches
+  const [pipelineViewMode, setPipelineViewMode] = useState<'board' | 'list'>('board');
 
   const { errors, addError, clearErrors } = useErrorHandler();
 
@@ -612,10 +614,11 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               jobId={effectiveJobId}
               onAssignmentChange={() => {
                 fetchAssignments();
-                fetchCandidates(); // Also refresh candidates to get updated recruiter info
+                fetchCandidates();
               }}
               jobAssignedRecruiterIds={jobAssignedRecruiterIds}
               assignedStages={interviewerAssignedStages}
+              externalViewMode={pipelineViewMode}
             />
           </ErrorBoundary>
         );
@@ -751,25 +754,40 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               </button>
 
               <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
                   <span className="text-blue-600 font-bold text-sm">{jobInfo.icon}</span>
                 </div>
 
-                <div className="flex items-center space-x-3">
-                  <h1 className="text-xl font-bold text-gray-900">{jobInfo.title}</h1>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-lg font-bold text-gray-900">{jobInfo.title}</h1>
 
-                  <div className="flex items-center space-x-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                      {jobInfo.domain}
-                    </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                      {jobInfo.workType}
-                    </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                      {jobInfo.schedule}
-                    </span>
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${jobInfo.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {jobInfo.domain && jobInfo.domain !== 'N/A' && (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                        {jobInfo.domain}
+                      </span>
+                    )}
+                    {jobInfo.workType && jobInfo.workType !== 'N/A' && (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-600 border border-slate-200">
+                        {jobInfo.workType}
+                      </span>
+                    )}
+                    {jobInfo.schedule && jobInfo.schedule !== 'N/A' && (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-600 border border-slate-200">
+                        {jobInfo.schedule}
+                      </span>
+                    )}
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
+                      jobInfo.status === 'Active' || jobInfo.status === 'Published'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : jobInfo.status === 'Closed'
+                        ? 'bg-gray-100 text-gray-600 border-gray-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        jobInfo.status === 'Active' || jobInfo.status === 'Published' ? 'bg-emerald-500' :
+                        jobInfo.status === 'Closed' ? 'bg-gray-400' : 'bg-amber-500'
+                      }`} />
                       {jobInfo.status}
                     </span>
                   </div>
@@ -792,9 +810,30 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
                 />
               ))}
             </div>
-            {/* Hoisted Actions Area */}
-            <div id="dashboard-header-actions" className="flex items-center gap-2">
-              {headerActions}
+            {/* Hoisted Actions Area — or inline pipeline toggle */}
+            <div className="flex items-center gap-2">
+              {activeView === 'hiring-pipeline' ? (
+                <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200">
+                  <button
+                    onClick={() => setPipelineViewMode('board')}
+                    className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${pipelineViewMode === 'board' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                  >
+                    <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                    Board
+                  </button>
+                  <button
+                    onClick={() => setPipelineViewMode('list')}
+                    className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${pipelineViewMode === 'list' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                  >
+                    <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+                    List
+                  </button>
+                </div>
+              ) : (
+                <div id="dashboard-header-actions" className="flex items-center gap-2">
+                  {headerActions}
+                </div>
+              )}
             </div>
           </div>
         )}

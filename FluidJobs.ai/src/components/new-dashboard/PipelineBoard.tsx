@@ -55,6 +55,7 @@ import { StageJumpModal, FeedbackReviewModal } from './StageJumpModals';
 import { HMReviewModal } from './HMReviewModal';
 import { CandidateCardActions } from './CandidateCardComponents';
 import InterviewScheduler from '../interview/InterviewScheduler';
+import TestLinkScheduler from '../interview/TestLinkScheduler';
 
 // Production pipeline stages - unified with InterviewStage enum
 const BOARD_STAGES = [
@@ -116,15 +117,14 @@ interface PipelineBoardProps {
   onViewProfile: (id: string) => void;
   candidates: PipelineCandidate[];
   users?: any[];
-  stages?: JobStage[]; // JobStage[]
+  stages?: JobStage[];
   isReadOnly?: boolean;
-  // Job-level team assignments from Job Settings
-  teamAssignments?: Record<string, string[]>; // { userId: responsibilities[] }
-  jobId?: string; // Numeric job ID (string form) for assignment API calls
-  onAssignmentChange?: () => void; // Triggers re-fetch of assignments in parent
-  jobAssignedRecruiterIds?: number[]; // IDs of recruiters assigned to this job
-  // For interviewers: stages they are allowed to move candidates from (null = no restriction)
+  teamAssignments?: Record<string, string[]>;
+  jobId?: string;
+  onAssignmentChange?: () => void;
+  jobAssignedRecruiterIds?: number[];
   assignedStages?: string[] | null;
+  externalViewMode?: 'board' | 'list'; // Controlled from parent to fix toggle persistence
 }
 
 const PipelineBoard: React.FC<PipelineBoardProps> = ({ 
@@ -137,7 +137,8 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   jobId, 
   onAssignmentChange,
   jobAssignedRecruiterIds = [],
-  assignedStages = null
+  assignedStages = null,
+  externalViewMode
 }) => {
   const { setHeaderActions } = useDashboardHeader();
   const currentUserData = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
@@ -158,7 +159,13 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const canSelectCandidates = !isSalesRole && !isHRRole && !isInterviewerRole;
   // Use candidates from props instead of hardcoded ones
   const [candidates, setCandidates] = useState<PipelineCandidate[]>(propCandidates || []);
-  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
+  // viewMode is controlled externally (from NewDashboardContainer) for persistence
+  const [viewMode, setViewMode] = useState<'board' | 'list'>(externalViewMode || 'board');
+
+  // Sync with external view mode when it changes
+  React.useEffect(() => {
+    if (externalViewMode) setViewMode(externalViewMode);
+  }, [externalViewMode]);
   // Fallback: Try to get user from authService if hook returns null
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [activeStages, setActiveStages] = useState<string[]>(BOARD_STAGES);
@@ -274,39 +281,23 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     }
   }, [authUser]);
 
-  useEffect(() => {
-    setHeaderActions(
-      <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200">
-        <button
-          onClick={() => setViewMode('board')}
-          className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${viewMode === 'board'
-            ? 'bg-white text-blue-600 shadow-sm'
-            : 'text-gray-600 hover:text-gray-900'
-            }`}
-        >
-          <LayoutGrid className="w-4 h-4 mr-2" />
-          Board
-        </button>
-        <button
-          onClick={() => setViewMode('list')}
-          className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${viewMode === 'list'
-            ? 'bg-white text-blue-600 shadow-sm'
-            : 'text-gray-600 hover:text-gray-900'
-            }`}
-        >
-          <List className="w-4 h-4 mr-2" />
-          List
-        </button>
-      </div>
-    );
-    return () => setHeaderActions(null);
-  }, [setHeaderActions, viewMode]);
+  // Toggle is now controlled by NewDashboardContainer — no need to set header actions for it
 
 
 
   // Selection state
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [stageSelections, setStageSelections] = useState<{ [key: string]: boolean }>({});
+
+  // Assignment score popup state (for Assignment stage card)
+  const [showBoardScorePopup, setShowBoardScorePopup] = useState(false);
+  const [boardScoreCandidate, setBoardScoreCandidate] = useState<PipelineCandidate | null>(null);
+  const [boardPendingScore, setBoardPendingScore] = useState('');
+  const [boardSavingScore, setBoardSavingScore] = useState(false);
+
+  // Test link modal state (for Assignment stage card)
+  const [showBoardTestLink, setShowBoardTestLink] = useState(false);
+  const [boardTestLinkCandidate, setBoardTestLinkCandidate] = useState<PipelineCandidate | null>(null);
 
   // Warning modal state (replaces browser alert())
   const [warningModal, setWarningModal] = useState<{ show: boolean; type: 'recruiter' | 'hm' | 'generic'; message: string; candidateName?: string } | null>(null);
@@ -724,6 +715,47 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const handleScheduleInterview = (candidate: PipelineCandidate) => {
     setSelectedCandidateForInterview(candidate);
     setShowInterviewScheduler(true);
+  };
+
+  // Save assignment score from board card
+  const saveBoardAssignmentScore = async () => {
+    if (!boardScoreCandidate) return;
+    const score = Number(boardPendingScore);
+    if (!boardPendingScore || isNaN(score) || score < 0 || score > 100) {
+      alert('Please enter a valid score between 0 and 100.');
+      return;
+    }
+    setBoardSavingScore(true);
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+      const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+      const res = await fetch(`${BACKEND_URL}/api/pipeline-stages/update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          jobId: jobId ? parseInt(jobId) : undefined,
+          candidateId: boardScoreCandidate.id,
+          newStage: 'Assignment',
+          reason: `Assignment score: ${score}%`,
+          updatedBy: 'Admin',
+          assignmentScore: score
+        })
+      });
+      if (res.ok) {
+        const history = (boardScoreCandidate as any).stageHistory || [];
+        const idx = history.findIndex((e: any) => e.toStage === 'Assignment');
+        if (idx >= 0) history[idx] = { ...history[idx], assignmentScore: score };
+        else history.push({ toStage: 'Assignment', assignmentScore: score, timestamp: new Date().toISOString() });
+        (boardScoreCandidate as any).stageHistory = [...history];
+        setShowBoardScorePopup(false);
+        setBoardPendingScore('');
+        setBoardScoreCandidate(null);
+        onAssignmentChange?.();
+      } else {
+        alert('Failed to save score.');
+      }
+    } catch { alert('Network error.'); }
+    finally { setBoardSavingScore(false); }
   };
 
   // Map stage names to responsibility slugs used in JobSettings
@@ -2682,8 +2714,32 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               ) : null; })()}
 
-                              {/* Action area */}
-
+                              {/* Action area — Score popup + Test link for Assignment stage */}
+                              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                                {assignmentScore === null ? (
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); setBoardScoreCandidate(candidate); setBoardPendingScore(''); setShowBoardScorePopup(true); }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                    Add Score
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); setBoardScoreCandidate(candidate); setBoardPendingScore(String(assignmentScore)); setShowBoardScorePopup(true); }}
+                                    className="text-[10px] text-blue-600 hover:underline"
+                                  >
+                                    Edit Score
+                                  </button>
+                                )}
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setBoardTestLinkCandidate(candidate); setShowBoardTestLink(true); }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 transition-colors"
+                                >
+                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                                  Send Test
+                                </button>
+                              </div>
 
                               {/* Subtle gray divider at bottom for visual consistency */}
                               <div className="absolute bottom-0 left-4 right-4 h-px bg-gray-100"></div>
@@ -3750,139 +3806,82 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       ) : (
         /* Audit Intelligence Mode - List View */
         <div className="space-y-4">
-          {/* Pipeline Health Dashboard Strip - Using Optimized Metrics */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100 p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-                  <CheckCircle className="w-5 h-5 text-white" />
-                </div>
-                Pipeline Health Dashboard
-              </h3>
-              <span className="text-xs text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-200">
-                Live Metrics
-              </span>
+          {/* Pipeline Health Strip — 4 key metrics */}
+          <div className="grid grid-cols-4 gap-3">
+            <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
+                <Users className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-gray-900">{healthMetrics.totalCandidates}</p>
+                <p className="text-xs text-gray-500 font-medium">Total Candidates</p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-6 gap-4">
-              {/* Total Candidates */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total</span>
-                  <Users className="w-4 h-4 text-blue-500" />
-                </div>
-                <div className="text-2xl font-bold text-gray-900">{healthMetrics.totalCandidates}</div>
-                <div className="text-xs text-gray-500 mt-1">Candidates</div>
+            <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${healthMetrics.feedbackMissingPercent > 30 ? 'bg-red-50' : healthMetrics.feedbackMissingPercent > 15 ? 'bg-amber-50' : 'bg-green-50'}`}>
+                <MessageSquare className={`w-5 h-5 ${healthMetrics.feedbackMissingPercent > 30 ? 'text-red-600' : healthMetrics.feedbackMissingPercent > 15 ? 'text-amber-600' : 'text-green-600'}`} />
               </div>
-
-              {/* Missing Feedback */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Feedback</span>
-                  <MessageSquare className="w-4 h-4 text-red-500" />
-                </div>
-                <div className={`text-2xl font-bold ${healthMetrics.feedbackMissingPercent > 30 ? 'text-red-600' : healthMetrics.feedbackMissingPercent > 15 ? 'text-orange-600' : 'text-green-600'}`}>
+              <div>
+                <p className={`text-2xl font-bold ${healthMetrics.feedbackMissingPercent > 30 ? 'text-red-600' : healthMetrics.feedbackMissingPercent > 15 ? 'text-amber-600' : 'text-green-600'}`}>
                   {healthMetrics.feedbackMissingPercent}%
-                </div>
-                <div className="text-xs text-gray-500 mt-1">Missing ({healthMetrics.feedbackMissingCount})</div>
-              </div>
-
-              {/* Average Aging */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Avg Aging</span>
-                  <Clock className="w-4 h-4 text-orange-500" />
-                </div>
-                <div className={`text-2xl font-bold ${healthMetrics.avgAging > 21 ? 'text-red-600' : healthMetrics.avgAging > 14 ? 'text-orange-600' : 'text-green-600'}`}>
-                  {healthMetrics.avgAging}d
-                </div>
-                <div className="text-xs text-gray-500 mt-1">In stage</div>
-              </div>
-
-              {/* Bottleneck Stage */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Bottleneck</span>
-                  <AlertCircle className="w-4 h-4 text-yellow-500" />
-                </div>
-                <div className="text-sm font-bold text-gray-900 truncate" title={healthMetrics.bottleneckStage}>
-                  {healthMetrics.bottleneckStage}
-                </div>
-                <div className="text-xs text-gray-500 mt-1">{healthMetrics.maxAgingCount} aging</div>
-              </div>
-
-              {/* Healthy % */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Healthy</span>
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                </div>
-                <div className="text-2xl font-bold text-green-600">{healthMetrics.healthyPercent}%</div>
-                <div className="text-xs text-gray-500 mt-1">{healthMetrics.healthyCount} candidates</div>
-              </div>
-
-              {/* Critical % */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Critical</span>
-                  <XCircle className="w-4 h-4 text-red-500" />
-                </div>
-                <div className="text-2xl font-bold text-red-600">{healthMetrics.criticalPercent}%</div>
-                <div className="text-xs text-gray-500 mt-1">{healthMetrics.criticalCount} candidates</div>
+                </p>
+                <p className="text-xs text-gray-500 font-medium">Missing Feedback</p>
               </div>
             </div>
 
-            {/* Health Bar */}
-            <div className="mt-4 bg-white rounded-lg p-3 border border-gray-200">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-gray-600">Pipeline Health Distribution</span>
-                <span className="text-xs text-gray-500">{healthMetrics.totalCandidates} total</span>
+            <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${healthMetrics.avgAging > 21 ? 'bg-red-50' : healthMetrics.avgAging > 14 ? 'bg-amber-50' : 'bg-green-50'}`}>
+                <Clock className={`w-5 h-5 ${healthMetrics.avgAging > 21 ? 'text-red-600' : healthMetrics.avgAging > 14 ? 'text-amber-600' : 'text-green-600'}`} />
               </div>
-              <div className="flex h-3 rounded-full overflow-hidden bg-gray-100">
-                <div
-                  className="bg-green-500 transition-all duration-500"
-                  style={{ width: `${healthMetrics.healthyPercent}%` }}
-                  title={`${healthMetrics.healthyPercent}% Healthy`}
-                ></div>
-                <div
-                  className="bg-yellow-500 transition-all duration-500"
-                  style={{ width: `${100 - healthMetrics.healthyPercent - healthMetrics.criticalPercent}%` }}
-                  title={`${100 - healthMetrics.healthyPercent - healthMetrics.criticalPercent}% Warning`}
-                ></div>
-                <div
-                  className="bg-red-500 transition-all duration-500"
-                  style={{ width: `${healthMetrics.criticalPercent}%` }}
-                  title={`${healthMetrics.criticalPercent}% Critical`}
-                ></div>
+              <div>
+                <p className={`text-2xl font-bold ${healthMetrics.avgAging > 21 ? 'text-red-600' : healthMetrics.avgAging > 14 ? 'text-amber-600' : 'text-green-600'}`}>
+                  {healthMetrics.avgAging}d
+                </p>
+                <p className="text-xs text-gray-500 font-medium">Avg Stage Aging</p>
               </div>
-              <div className="flex items-center justify-between mt-2 text-xs">
-                <span className="text-green-600 font-medium">{healthMetrics.healthyPercent}% Healthy</span>
-                <span className="text-yellow-600 font-medium">{100 - healthMetrics.healthyPercent - healthMetrics.criticalPercent}% Warning</span>
-                <span className="text-red-600 font-medium">{healthMetrics.criticalPercent}% Critical</span>
+            </div>
+
+            <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center flex-shrink-0">
+                <CheckCircle className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <div className="flex items-baseline gap-2">
+                  <p className="text-2xl font-bold text-green-600">{healthMetrics.healthyPercent}%</p>
+                  <p className="text-sm font-semibold text-red-500">{healthMetrics.criticalPercent}% ⚠</p>
+                </div>
+                <p className="text-xs text-gray-500 font-medium">Healthy · Critical</p>
               </div>
             </div>
           </div>
 
-          {/* Intelligent Filters Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-gray-200">
-            <div className="flex flex-col gap-4">
-              {/* Search and Basic Filters */}
-              <div className="flex items-center gap-3">
-                {/* Search Field */}
-                <div className="flex-1 relative">
+          {/* Bottleneck indicator — only show if there is one */}
+          {healthMetrics.bottleneckStage !== 'None' && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center gap-3">
+              <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <p className="text-sm text-amber-800">
+                <span className="font-semibold">Bottleneck detected:</span> <span className="font-bold">{healthMetrics.bottleneckStage}</span> has {healthMetrics.maxAgingCount} candidate{healthMetrics.maxAgingCount !== 1 ? 's' : ''} aging &gt;7 days.
+              </p>
+            </div>
+          )}
+
+          {/* Filters Bar */}
+          <div className="bg-white p-4 rounded-xl border border-gray-200">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex-1 min-w-[200px] relative">
                   <input
                     type="text"
-                    placeholder="Search candidates, interviewers, or hiring managers..."
-                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm font-normal focus:ring-2 focus:ring-blue-600 outline-none transition-all"
+                    placeholder="Search candidates..."
+                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                   <Search className="absolute left-3 top-2.5 text-gray-400 w-4 h-4" />
                 </div>
-
-                {/* Stage Filter */}
                 <select
-                  className="bg-gray-50 border border-gray-300 text-gray-600 text-sm font-medium rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-600"
+                  className="bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 min-w-[140px]"
                   value={stageFilter}
                   onChange={(e) => setStageFilter(e.target.value)}
                 >
@@ -3891,161 +3890,50 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                     <option key={stage} value={stage}>{stage}</option>
                   ))}
                 </select>
-
-                {/* Clear Filters */}
-                {(searchQuery || stageFilter || auditFilters.size > 0 || agingFilter) && (
+                <select
+                  className="bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 min-w-[160px]"
+                  value={auditFilters.size === 1 ? Array.from(auditFilters)[0] : ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setAuditFilters(val ? new Set([val]) : new Set());
+                  }}
+                >
+                  <option value="">All Candidates</option>
+                  <optgroup label="Issues">
+                    <option value="critical">Critical Issues</option>
+                    <option value="missing-feedback">Missing Feedback</option>
+                    <option value="assignment-gap">Unassigned</option>
+                    <option value="no-owner">No Owner</option>
+                  </optgroup>
+                  <optgroup label="Aging">
+                    <option value="aging-7">Aging &gt; 7 days</option>
+                    <option value="sla-exceeded">SLA Exceeded</option>
+                  </optgroup>
+                  <optgroup label="Status">
+                    <option value="on-hold">On Hold</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="healthy">Healthy Only</option>
+                  </optgroup>
+                </select>
+                {(searchQuery || stageFilter || auditFilters.size > 0) && (
                   <button
-                    onClick={() => {
-                      setSearchQuery('');
-                      setStageFilter('');
-                      setAuditFilters(new Set());
-                      setAgingFilter(null);
-                    }}
-                    className="text-xs font-medium text-blue-600 uppercase hover:underline px-2"
+                    onClick={() => { setSearchQuery(''); setStageFilter(''); setAuditFilters(new Set()); setAgingFilter(null); }}
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2 py-1.5 rounded-lg hover:bg-blue-50 transition-colors whitespace-nowrap"
                   >
-                    Clear All {auditFilters.size > 0 && `(${auditFilters.size} active)`}
+                    Clear {auditFilters.size > 0 ? `(${auditFilters.size})` : ''}
                   </button>
                 )}
               </div>
-
-              {/* Quick Audit Filters */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Quick Filters:</span>
-
-                {/* Critical Filters */}
-                <button
-                  onClick={() => toggleAuditFilter('critical')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('critical')
-                    ? 'bg-red-50 text-red-700 border border-red-200 border-2 border-red-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Critical Issues
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('missing-feedback')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('missing-feedback')
-                    ? 'bg-red-50 text-red-700 border border-red-200 border-2 border-red-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Missing Feedback
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('low-score')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('low-score')
-                    ? 'bg-red-50 text-red-700 border border-red-200 border-2 border-red-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Low Score Advanced
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('assignment-gap')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('assignment-gap')
-                    ? 'bg-red-50 text-red-700 border border-red-200 border-2 border-red-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Assignment Gap
-                </button>
-
-                {/* Warning Filters */}
-                <button
-                  onClick={() => toggleAuditFilter('warning')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('warning')
-                    ? 'bg-yellow-50 text-yellow-700 border border-yellow-200 border-2 border-yellow-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Warnings
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('aging-7')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('aging-7')
-                    ? 'bg-orange-50 text-orange-700 border border-orange-200 border-2 border-orange-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Aging &gt; 7 days
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('sla-exceeded')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('sla-exceeded')
-                    ? 'bg-yellow-50 text-yellow-700 border border-yellow-200 border-2 border-yellow-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  SLA Exceeded
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('no-owner')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('no-owner')
-                    ? 'bg-amber-100 text-amber-700 border-2 border-amber-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  No Owner
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('skipped-stage')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('skipped-stage')
-                    ? 'bg-yellow-50 text-yellow-700 border border-yellow-200 border-2 border-yellow-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Skipped Stages
-                </button>
-
-                {/* Status Filters */}
-                <button
-                  onClick={() => toggleAuditFilter('on-hold')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('on-hold')
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200 border-2 border-blue-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  On Hold
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('rejected')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('rejected')
-                    ? 'bg-red-50 text-red-700 border border-red-200 border-2 border-red-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Rejected
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('dropped')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('dropped')
-                    ? 'bg-gray-200 text-gray-800 border-2 border-gray-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Dropped
-                </button>
-                <button
-                  onClick={() => toggleAuditFilter('no-show')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('no-show')
-                    ? 'bg-purple-50 text-purple-700 border border-purple-200 border-2 border-purple-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  No Show
-                </button>
-
-                {/* Healthy Filter */}
-                <button
-                  onClick={() => toggleAuditFilter('healthy')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${auditFilters.has('healthy')
-                    ? 'bg-green-50 text-green-700 border border-green-200 border-2 border-green-400 shadow-sm'
-                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  Healthy Only
-                </button>
-              </div>
+              {auditFilters.size > 0 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {Array.from(auditFilters).map(f => (
+                    <span key={f} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-medium">
+                      {f.replace(/-/g, ' ')}
+                      <button onClick={() => toggleAuditFilter(f)} className="hover:text-blue-900 ml-0.5">×</button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -4079,8 +3967,8 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                         feedbackStatus={feedbackStatus}
                         onViewProfile={onViewProfile}
                         onRowClick={(candidate) => {
-                          setSelectedCandidateTimeline(candidate);
-                          setShowTimelineDrawer(true);
+                          // Go directly to profile instead of opening timeline drawer
+                          onViewProfile(candidate.id);
                         }}
                       />
                     );
@@ -4158,6 +4046,55 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         onSubmit={handleHMReviewSubmit}
         isSubmitting={isHMSubmitting}
       />
+
+      {/* Board Assignment Score Popup */}
+      {showBoardScorePopup && boardScoreCandidate && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 w-80">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Assignment Score</h3>
+                <p className="text-xs text-gray-500 mt-0.5">{boardScoreCandidate.name}</p>
+              </div>
+              <button onClick={() => { setShowBoardScorePopup(false); setBoardPendingScore(''); }} className="p-1 rounded-lg hover:bg-gray-100 text-gray-400">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="mb-4">
+              <label className="block text-xs font-medium text-gray-600 mb-1.5">Score (0 – 100)</label>
+              <input
+                type="number" min="0" max="100"
+                value={boardPendingScore}
+                onChange={e => setBoardPendingScore(e.target.value)}
+                placeholder="e.g. 78"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                autoFocus
+                onKeyDown={e => e.key === 'Enter' && saveBoardAssignmentScore()}
+              />
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => { setShowBoardScorePopup(false); setBoardPendingScore(''); }} className="flex-1 py-2 border border-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">Cancel</button>
+              <button onClick={saveBoardAssignmentScore} disabled={boardSavingScore || !boardPendingScore}
+                className="flex-1 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-1.5">
+                {boardSavingScore ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                Save Score
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Board Test Link Modal */}
+      {showBoardTestLink && boardTestLinkCandidate && (
+        <TestLinkScheduler
+          isOpen={showBoardTestLink}
+          onClose={() => { setShowBoardTestLink(false); setBoardTestLinkCandidate(null); }}
+          candidate={{ id: boardTestLinkCandidate.id, name: boardTestLinkCandidate.name, email: (boardTestLinkCandidate as any).email || '' }}
+          jobTitle={(boardTestLinkCandidate as any).jobTitle || 'Position'}
+          jobId={jobId || ''}
+          onSendSuccess={() => { setShowBoardTestLink(false); setBoardTestLinkCandidate(null); }}
+        />
+      )}
 
       {/* HM Feedback View Modal - READ-ONLY */}
       {showHMFeedbackModal && selectedCandidateForFeedback && (
