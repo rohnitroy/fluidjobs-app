@@ -13,10 +13,25 @@ const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
 
 async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
   try {
+    if (!SARVAM_API_KEY) {
+      console.warn(`⚠️ SARVAM_API_KEY not set — skipping resume analysis for application #${applicationId}`);
+      return;
+    }
+
     // Extract text from PDF
-    const pdfData = await pdfParse(fileBuffer);
-    const resumeText = pdfData.text || '';
-    if (!resumeText.trim()) return;
+    let resumeText = '';
+    try {
+      const pdfData = await pdfParse(fileBuffer);
+      resumeText = pdfData.text || '';
+    } catch (pdfErr) {
+      console.warn(`⚠️ PDF parse failed for application #${applicationId}:`, pdfErr.message);
+      return;
+    }
+
+    if (!resumeText.trim()) {
+      console.warn(`⚠️ No text extracted from resume for application #${applicationId}`);
+      return;
+    }
 
     // Fetch JD
     const jobResult = await pool.query(
@@ -46,10 +61,12 @@ Rules:
 - "missing_skills": key JD requirements not found in resume
 - "summary": brief one-sentence assessment`;
 
+    console.log(`🔍 Analyzing resume for application #${applicationId} (job: ${jobTitle})`);
+
     const response = await axios.post(
       SARVAM_API_URL,
       { model: 'sarvam-30b', messages: [{ role: 'user', content: prompt }], temperature: 0.1, max_tokens: 1000 },
-      { headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SARVAM_API_KEY}` } }
+      { headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SARVAM_API_KEY}` }, timeout: 30000 }
     );
 
     let raw = response.data?.choices?.[0]?.message?.content || '';
@@ -65,7 +82,7 @@ Rules:
       `UPDATE job_applications SET resume_score = $1, extracted_skills = $2 WHERE application_id = $3`,
       [result.score || 0, JSON.stringify(result.skills || []), applicationId]
     );
-    console.log(`✅ Resume analyzed for application #${applicationId}: score=${result.score}`);
+    console.log(`✅ Resume analyzed for application #${applicationId}: score=${result.score}, skills=${(result.skills || []).length}`);
   } catch (err) {
     console.warn(`⚠️ Resume analysis failed for application #${applicationId}:`, err.message);
   }
@@ -274,13 +291,13 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           gender, marital_status, current_company, notice_period,
           current_ctc, city, work_mode, work_status,
           experience_years, expected_ctc, joining_date,
-          created_at, updated_at
+          source, created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4,
           $5, $6, $7, $8,
           $9, $10, $11, 'Active',
           $12, $13, $14,
-          CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+          'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )`,
         [
           newId,
