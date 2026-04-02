@@ -677,84 +677,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         </div>
       </div>
 
-      {/* Results Summary and Pagination Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white rounded-xl border border-gray-200 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <div className="text-sm text-gray-600">
-            Showing <span className="font-medium text-gray-900">{paginationInfo.startItem}</span> to{' '}
-            <span className="font-medium text-gray-900">{paginationInfo.endItem}</span> of{' '}
-            <span className="font-medium text-gray-900">{paginationInfo.totalItems}</span> candidates
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600">Show:</label>
-            <select
-              value={itemsPerPage}
-              onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
-              className="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value={10}>10</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-            <span className="text-sm text-gray-600">per page</span>
-          </div>
-        </div>
-
-        {/* Pagination Controls */}
-        {paginationInfo.totalPages > 1 && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              title="Previous page"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-1">
-              {/* Show page numbers with ellipsis for large page counts */}
-              {Array.from({ length: Math.min(5, paginationInfo.totalPages) }, (_, i) => {
-                let pageNum: number;
-                if (paginationInfo.totalPages <= 5) {
-                  pageNum = i + 1;
-                } else if (currentPage <= 3) {
-                  pageNum = i + 1;
-                } else if (currentPage >= paginationInfo.totalPages - 2) {
-                  pageNum = paginationInfo.totalPages - 4 + i;
-                } else {
-                  pageNum = currentPage - 2 + i;
-                }
-
-                return (
-                  <button
-                    key={pageNum}
-                    onClick={() => handlePageChange(pageNum)}
-                    className={`px-3 py-1 text-sm rounded transition-colors ${currentPage === pageNum
-                      ? 'bg-blue-600 text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
-                      }`}
-                  >
-                    {pageNum}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === paginationInfo.totalPages}
-              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              title="Next page"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Claim toast */}
       {claimToast && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-medium px-5 py-2.5 rounded-lg shadow-lg">
@@ -1135,7 +1057,85 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         </div>
       </div>
 
-      {/* Portal-rendered actions dropdown — escapes overflow:hidden on the table container */}
+      {/* Results Summary and Pagination Controls */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white rounded-xl border border-gray-200 px-6 py-4">
+        <div className="flex items-center gap-4">
+          <div className="text-sm text-gray-600">
+            Showing <span className="font-medium text-gray-900">{paginationInfo.startItem}</span> to{' '}
+            <span className="font-medium text-gray-900">{paginationInfo.endItem}</span> of{' '}
+            <span className="font-medium text-gray-900">{paginationInfo.totalItems}</span> candidates
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-600">Show:</label>
+            <select
+              value={itemsPerPage}
+              onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
+              className="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+            <span className="text-sm text-gray-600">per page</span>
+          </div>
+        </div>
+
+        {/* Pagination Controls */}
+        {paginationInfo.totalPages > 1 && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              title="Previous page"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-1">
+              {/* Show page numbers with ellipsis for large page counts */}
+              {Array.from({ length: Math.min(5, paginationInfo.totalPages) }, (_, i) => {
+                let pageNum: number;
+                if (paginationInfo.totalPages <= 5) {
+                  pageNum = i + 1;
+                } else if (currentPage <= 3) {
+                  pageNum = i + 1;
+                } else if (currentPage >= paginationInfo.totalPages - 2) {
+                  pageNum = paginationInfo.totalPages - 4 + i;
+                } else {
+                  pageNum = currentPage - 2 + i;
+                }
+
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => handlePageChange(pageNum)}
+                    className={`px-3 py-1 text-sm rounded transition-colors ${currentPage === pageNum
+                      ? 'bg-blue-600 text-white'
+                      : 'text-gray-600 hover:bg-gray-100'
+                      }`}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === paginationInfo.totalPages}
+              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              title="Next page"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+            {/* Portal-rendered actions dropdown — escapes overflow:hidden on the table container */}
       {openMenuId && menuPosition && (() => {
         const candidate = paginatedCandidates.find(c => c.id === openMenuId);
         if (!candidate) return null;

@@ -543,28 +543,30 @@ const AdminDashboard: React.FC = () => {
           } flex flex-col overflow-hidden h-screen`}>
 
           {/* Breadcrumbs */}
-          <div className="px-8 pt-6 pb-0">
+          <div className="px-8 pt-6 pb-0 flex-shrink-0">
             <AdminBreadcrumbs />
           </div>
 
-          <Outlet context={{
-            handleTabChange: (tab: string) => navigate(tab), // Use relative path
-            handleAccountsUpdate,
-            handleStatsUpdate,
-            dashboardDateRange,
-            setDashboardDateRange,
-            admin,
-            jobs,
-            fetchJobs,
-            activeJobs,
-            accounts,
-            jobSearchQuery,
-            setJobSearchQuery,
-            showJobFilters,
-            setShowJobFilters,
-            jobTab,
-            setJobTab
-          }} />
+          <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+            <Outlet context={{
+              handleTabChange: (tab: string) => navigate(tab),
+              handleAccountsUpdate,
+              handleStatsUpdate,
+              dashboardDateRange,
+              setDashboardDateRange,
+              admin,
+              jobs,
+              fetchJobs,
+              activeJobs,
+              accounts,
+              jobSearchQuery,
+              setJobSearchQuery,
+              showJobFilters,
+              setShowJobFilters,
+              jobTab,
+              setJobTab
+            }} />
+          </div>
 
         </div>
       </div>

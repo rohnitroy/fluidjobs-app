@@ -349,6 +349,134 @@
         ]
       },
       {
+        "name": "Bulk Import",
+        "description": "Tests for the bulk candidate import endpoint. Covers the ON CONFLICT (email) DO NOTHING deduplication added in the latest change.",
+        "item": [
+          {
+            "name": "Bulk Import — valid CSV",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('success flag is true', () => pm.expect(json.success).to.be.true);",
+                    "pm.test('processed count is a number', () => pm.expect(json.processed).to.be.a('number'));",
+                    "pm.test('duplicates count is a number', () => pm.expect(json.duplicates).to.be.a('number'));",
+                    "pm.test('total equals processed + duplicates + errors', () => {",
+                    "  pm.expect(json.total).to.eql(json.processed + json.duplicates + (json.errors ? json.errors.length : 0));",
+                    "});",
+                    "pm.collectionVariables.set('bulk_import_email', 'bulktest_' + Date.now() + '@example.com');"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/bulk-import",
+              "body": {
+                "mode": "formdata",
+                "formdata": [
+                  {
+                    "key": "file",
+                    "type": "file",
+                    "src": [],
+                    "description": "Upload a CSV with columns: full_name, email, phone_number, job_title, experience_years, current_ctc, expected_ctc, location, currently_employed"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Bulk Import — duplicate email returns duplicates > 0",
+            "event": [
+              {
+                "listen": "prerequest",
+                "script": {
+                  "exec": [
+                    "// Re-use the same email from the previous run to trigger ON CONFLICT DO NOTHING",
+                    "const email = pm.collectionVariables.get('bulk_import_email') || 'duplicate@example.com';",
+                    "pm.collectionVariables.set('dup_email', email);"
+                  ]
+                }
+              },
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('success flag is true', () => pm.expect(json.success).to.be.true);",
+                    "pm.test('duplicates > 0 when same email re-imported', () => {",
+                    "  pm.expect(json.duplicates).to.be.at.least(1);",
+                    "});",
+                    "pm.test('processed is 0 for pure duplicate batch', () => {",
+                    "  pm.expect(json.processed).to.eql(0);",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/bulk-import",
+              "body": {
+                "mode": "formdata",
+                "formdata": [
+                  {
+                    "key": "file",
+                    "type": "file",
+                    "src": [],
+                    "description": "Upload the same CSV again — all rows should be counted as duplicates, not errors"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Bulk Import — no file returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 when no file provided', () => pm.response.to.have.status(400));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/bulk-import",
+              "body": { "mode": "formdata", "formdata": [] }
+            }
+          },
+          {
+            "name": "Bulk Import — unauthenticated returns 401",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 401 without token', () => pm.response.to.have.status(401));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [],
+              "url": "{{base_url}}/api/bulk-import",
+              "body": { "mode": "formdata", "formdata": [] }
+            }
+          }
+        ]
+      },
+      {
         "name": "Candidates",
         "item": [
           {

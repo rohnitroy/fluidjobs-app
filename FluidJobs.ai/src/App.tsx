@@ -352,9 +352,14 @@ function App() {
   const [isMobile] = React.useState(() => isMobileDevice());
 
   if (isMobile) {
-    // On mobile, redirect to public careers page instead of showing the desktop-only block
-    window.location.replace('/careers');
-    return null;
+    // On mobile, redirect to public careers page — but only if not already there
+    const currentPath = window.location.pathname;
+    const isOnCareers = currentPath.startsWith('/careers') || currentPath.startsWith('/career');
+    if (!isOnCareers) {
+      window.location.replace('/careers');
+      return null;
+    }
+    // Already on careers — let the router handle it normally
   }
 
   return (

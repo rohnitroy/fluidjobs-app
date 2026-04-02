@@ -653,6 +653,11 @@ const SuperAdminDefaultView: React.FC = () => {
       await axios.put(`${API_BASE}/api/superadmin/users/${selectedUser.id}`, selectedUser);
       setShowEditModal(false);
       fetchUsers();
+      setSuccessMessage({
+        title: 'User Updated',
+        message: `${selectedUser.name}'s profile has been updated. If their role was changed, they will need to log out and log back in to access their new dashboard.`
+      });
+      setShowSuccessModal(true);
     } catch (error) {
       console.error('Error updating user:', error);
     }

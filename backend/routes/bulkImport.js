@@ -250,7 +250,9 @@ router.post('/candidates', authenticateToken, upload.single('file'), async (req,
         ) VALUES (
           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
           'Bulk Import', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-        ) RETURNING candidate_id
+        )
+        ON CONFLICT (email) DO NOTHING
+        RETURNING candidate_id
       `, [
         candidateId,                          // $1
         row.full_name,                        // $2
@@ -276,8 +278,13 @@ router.post('/candidates', authenticateToken, upload.single('file'), async (req,
         row.mode_of_job || null,              // $22
       ]);
 
-      importedIds.push(inserted.rows[0].candidate_id);
-      results.processed++;
+      if (inserted.rows.length > 0) {
+        importedIds.push(inserted.rows[0].candidate_id);
+        results.processed++;
+      } else {
+        // ON CONFLICT DO NOTHING — email already exists
+        results.duplicates++;
+      }
     } catch (err) {
       console.error(`Bulk import row ${i + 2} error:`, err.message);
       results.errors.push(`Row ${i + 2}: ${err.message}`);
