@@ -160,12 +160,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   // Use candidates from props instead of hardcoded ones
   const [candidates, setCandidates] = useState<PipelineCandidate[]>(propCandidates || []);
   // viewMode is controlled externally (from NewDashboardContainer) for persistence
-  const [viewMode, setViewMode] = useState<'board' | 'list'>(externalViewMode || 'board');
-
-  // Sync with external view mode when it changes
-  React.useEffect(() => {
-    if (externalViewMode) setViewMode(externalViewMode);
-  }, [externalViewMode]);
+  // Use externalViewMode directly — no local state needed to avoid sync issues
+  const viewMode = externalViewMode || 'board';
+  const setViewMode = (_: 'board' | 'list') => {}; // no-op, controlled by parent
   // Fallback: Try to get user from authService if hook returns null
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [activeStages, setActiveStages] = useState<string[]>(BOARD_STAGES);
@@ -281,7 +278,12 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     }
   }, [authUser]);
 
-  // Toggle is now controlled by NewDashboardContainer — no need to set header actions for it
+  // Board-level toast for score save
+  const [boardToast, setBoardToast] = React.useState<string | null>(null);
+  const showBoardToast = (msg: string) => {
+    setBoardToast(msg);
+    setTimeout(() => setBoardToast(null), 3000);
+  };
 
 
 
@@ -750,7 +752,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         setShowBoardScorePopup(false);
         setBoardPendingScore('');
         setBoardScoreCandidate(null);
-        onAssignmentChange?.();
+        showBoardToast('✓ Score saved successfully');
       } else {
         alert('Failed to save score.');
       }
@@ -4096,7 +4098,13 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         />
       )}
 
-      {/* HM Feedback View Modal - READ-ONLY */}
+      {/* Board success toast */}
+      {boardToast && (
+        <div className="fixed top-5 right-5 z-[200] flex items-center gap-2.5 px-4 py-3 bg-green-600 text-white rounded-xl shadow-xl text-sm font-semibold animate-in slide-in-from-top-2 duration-300">
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+          {boardToast}
+        </div>
+      )}
       {showHMFeedbackModal && selectedCandidateForFeedback && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden animate-in slide-in-from-bottom duration-500">

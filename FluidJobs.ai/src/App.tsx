@@ -352,7 +352,9 @@ function App() {
   const [isMobile] = React.useState(() => isMobileDevice());
 
   if (isMobile) {
-    return <MobileBlock />;
+    // On mobile, redirect to public careers page instead of showing the desktop-only block
+    window.location.replace('/careers');
+    return null;
   }
 
   return (
