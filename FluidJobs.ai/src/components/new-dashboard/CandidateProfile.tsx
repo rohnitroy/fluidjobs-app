@@ -1146,15 +1146,22 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 <div className="pb-4 border-b border-slate-100">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Additional Information</p>
                   <div className="space-y-2">
-                    {candidate.hiringManager && (
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-400 font-medium">Recruiter</span>
-                        <span className="text-slate-900 font-bold flex items-center gap-1">
-                          <Briefcase className="w-3 h-3 text-purple-600" />
-                          {candidate.hiringManager}
-                        </span>
-                      </div>
-                    )}
+                    {/* Recruiter — use live assignedRecruiters, fall back to hiringManager */}
+                    {(() => {
+                      const assigned = (candidate as any).assignedRecruiters || [];
+                      const recruiterDisplay = assigned.length > 0
+                        ? assigned.map((r: any) => r.recruiterName).join(', ')
+                        : (candidate.hiringManager && candidate.hiringManager !== 'Not Assigned' ? candidate.hiringManager : null);
+                      return (
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-slate-400 font-medium">Recruiter</span>
+                          <span className={`font-bold flex items-center gap-1 ${recruiterDisplay ? 'text-slate-900' : 'text-slate-400 italic'}`}>
+                            <Briefcase className="w-3 h-3 text-purple-600" />
+                            {recruiterDisplay || 'Not Assigned'}
+                          </span>
+                        </div>
+                      );
+                    })()}
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-400 font-medium">Gender</span>
                       {isEditing ? (
@@ -1616,6 +1623,28 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           {/* Skipped State Message */}
                           {stageStatus === 'skipped' && (
                             <p className="text-xs text-red-600 mt-1">This stage was skipped in the process</p>
+                          )}
+
+                          {/* Fallback: Assignment score + test link when stageData is null but stage is current */}
+                          {!stageData && stageStatus === 'current' && stage === 'Assignment' && (
+                            <div className="space-y-2 mt-2">
+                              <button
+                                onClick={() => setShowScorePopup(true)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
+                              >
+                                <FileText className="w-3 h-3" />
+                                Pending Score — Click to add
+                              </button>
+                              <button
+                                onClick={() => setShowTestLinkModal(true)}
+                                className="mt-1 flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 transition-colors"
+                              >
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                </svg>
+                                Send Test Link
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>

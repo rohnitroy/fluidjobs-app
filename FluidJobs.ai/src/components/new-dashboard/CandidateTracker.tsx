@@ -875,11 +875,12 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                 <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Contact</th>
                 <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Experience</th>
                 <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">CTC</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Notice Period</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Hiring Status</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Source</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Notice</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Stage</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Score</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Recruiter</th>
                 {(isRecruiter || isAdminLike) && activeJobId && (
-                  <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Assigned To</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Claimed By</th>
                 )}
                 {/* Hide Actions column for Sales and Interviewer */}
                 {!['Sales', 'Interviewer'].includes(userRole) && (
@@ -1004,25 +1005,56 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                       <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${c.noticePeriod?.toLowerCase() === 'immediate' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
                         'bg-gray-50 text-gray-700 border border-gray-100'
                         }`}>
-                        {c.noticePeriod || 'Not specified'}
+                        {c.noticePeriod || '—'}
                       </span>
                     </td>
 
-                    {/* HIRING STATUS Column */}
+                    {/* STAGE Column */}
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${STATUS_COLORS[c.currentStage] || 'bg-gray-100 text-gray-800 border-gray-200'}`}>
-                        {c.currentStage.replace(/_/g, ' ')}
-                      </span>
+                      <div className="flex flex-col gap-1">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLORS[c.currentStage] || 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                          {c.currentStage.replace(/_/g, ' ')}
+                        </span>
+                        {agingDays > 30 && (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-orange-600 font-medium">
+                            <Clock className="w-2.5 h-2.5" />
+                            {agingDays}d aging
+                          </span>
+                        )}
+                      </div>
                     </td>
 
-                    {/* SOURCE Column */}
-                    <td className="px-6 py-4" onClick={() => onViewProfile(c.id)}>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
-                        {c.source || 'Database'}
-                      </span>
+                    {/* RESUME SCORE Column */}
+                    <td className="px-6 py-4">
+                      {(() => {
+                        const score = (c as any).resumeScore || (c as any).resume_score || 0;
+                        if (!score) return <span className="text-xs text-gray-300">—</span>;
+                        const color = score >= 80 ? 'text-green-700 bg-green-50 border-green-200' : score >= 60 ? 'text-yellow-700 bg-yellow-50 border-yellow-200' : 'text-red-700 bg-red-50 border-red-200';
+                        return (
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border ${color}`}>
+                            {score}
+                          </span>
+                        );
+                      })()}
                     </td>
 
-                    {/* ASSIGNED TO Column (when job is selected) */}
+                    {/* RECRUITER Column — always visible */}
+                    <td className="px-6 py-4">
+                      {(() => {
+                        const assigned = (c as any).assignedRecruiters || [];
+                        if (assigned.length > 0) {
+                          return (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-purple-700">
+                              <User className="w-3 h-3" />
+                              {assigned.map((r: any) => r.recruiterName?.split(' ')[0]).join(', ')}
+                            </span>
+                          );
+                        }
+                        return <span className="text-xs text-gray-300">Unassigned</span>;
+                      })()}
+                    </td>
+
+                    {/* CLAIMED BY Column (when job is selected) */}
                     {(isRecruiter || isAdminLike) && activeJobId && (
                       <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                         {assignment ? (
@@ -1034,7 +1066,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                             {isClaimedByMe ? 'You' : assignment.recruiter_name}
                           </span>
                         ) : (
-                          <span className="text-xs text-slate-400">Unclaimed</span>
+                          <span className="text-xs text-slate-300">Unclaimed</span>
                         )}
                       </td>
                     )}

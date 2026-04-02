@@ -1048,21 +1048,26 @@ router.post('/users/:id/transfer-accounts', async (req, res) => {
     }
 
     const accountsResult = await pool.query(
-      'SELECT a.account_name FROM account_users au JOIN accounts a ON au.account_id = a.account_id WHERE au.user_id = $1',
+      'SELECT au.account_id, a.account_name FROM account_users au JOIN accounts a ON au.account_id = a.account_id WHERE au.user_id = $1',
       [id]
     );
 
-    await pool.query(`
-      UPDATE account_users 
-      SET user_id = $1 
-      WHERE user_id = $2
-    `, [targetUserId, id]);
+    // For each account, insert for target user if not already assigned, then remove from source user
+    for (const row of accountsResult.rows) {
+      await pool.query(
+        'INSERT INTO account_users (account_id, user_id) VALUES ($1, $2) ON CONFLICT (account_id, user_id) DO NOTHING',
+        [row.account_id, targetUserId]
+      );
+    }
+    // Now remove all accounts from the source user
+    await pool.query('DELETE FROM account_users WHERE user_id = $1', [id]);
 
     const accountNames = accountsResult.rows.map(r => r.account_name).join(', ');
-    await logAudit(null, 'SuperAdmin', 'ACCOUNTS_TRANSFERRED', `Transferred accounts (${accountNames}) from user ${id} to user ${targetUserId}`, 'user', id, req);
+    await logAudit(null, 'SuperAdmin', 'ACCOUNTS_TRANSFERRED', `Transferred accounts (${accountNames}) from user ${id} to user ${targetUserId}`, 'user', parseInt(id) || null, req);
 
     res.json({ message: 'Accounts transferred successfully' });
   } catch (error) {
+    console.error('Transfer accounts error:', error.message);
     res.status(500).json({ error: error.message });
   }
 });
