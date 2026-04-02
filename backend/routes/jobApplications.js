@@ -86,8 +86,22 @@ const cvUpload = multer({
 async function uploadCvToMinio(file) {
   const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
   const objectName = `applications/${Date.now()}-${safe}`;
-  await minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype });
+  // Add 10s timeout to prevent hanging
+  await Promise.race([
+    minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype }),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('MinIO upload timeout')), 10000))
+  ]);
   return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+}
+
+// Safe wrapper — returns null if MinIO is unavailable instead of crashing
+async function safeUploadCvToMinio(file) {
+  try {
+    return await safeUploadCvToMinio(file);
+  } catch (err) {
+    console.warn('[public-apply] CV upload to MinIO failed (non-fatal):', err.message);
+    return null; // Application proceeds without CV
+  }
 }
 
 // ── CHECK REJECTED CANDIDATE (public, no auth) ────────────────────────────────
@@ -209,7 +223,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         );
         candidateId = newId;
       }
-      const resumePath = req.file ? await uploadCvToMinio(req.file) : null;
+      const resumePath = req.file ? await safeUploadCvToMinio(req.file) : null;
       console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
       return res.json({ success: true, message: 'Application submitted successfully! We will review your profile and get in touch.', candidateId });
     }
@@ -298,7 +312,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     // 4. Store CV path if uploaded
-    const resumePath = req.file ? await uploadCvToMinio(req.file) : null;
+    const resumePath = req.file ? await safeUploadCvToMinio(req.file) : null;
 
     // 5. Create the job application record
     // user_id is nullable for public applicants — pass NULL (requires user_id to be nullable)
