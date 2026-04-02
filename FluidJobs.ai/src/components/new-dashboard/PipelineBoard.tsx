@@ -4050,23 +4050,21 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           </div>
 
           {/* Minimal Enterprise Audit Table */}
-          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="px-6 py-3 text-left" colSpan={7}>
-                      <div className="flex items-center gap-4 text-sm font-medium text-gray-900">
-                        <div className="w-[260px] flex-shrink-0 pl-1">Candidate</div>
-                        <div className="w-[280px] flex-shrink-0">Stage</div>
-                        <div className="w-[220px] flex-shrink-0">Progress</div>
-                        <div className="w-[220px] flex-shrink-0">Scores</div>
-                        <div className="w-[200px] flex-shrink-0">Audit</div>
-                      </div>
-                    </th>
+                  <tr className="bg-gray-50 border-b border-gray-100">
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-[220px]">Candidate</th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-[160px]">Stage</th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-[160px]">Progress</th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-[130px]">Recruiter</th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-[90px]">Score</th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-[150px]">Audit</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-[100px]">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white">
+                <tbody className="bg-white divide-y divide-gray-50">
                   {filteredCandidates.map((candidate, index) => {
                     const feedbackStatus = getFeedbackStatus(candidate);
                     const auditStatus = auditStatusMap.get(candidate.id) || getAuditStatus(candidate);

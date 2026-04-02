@@ -1041,12 +1041,23 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                     {/* RECRUITER Column — always visible */}
                     <td className="px-6 py-4">
                       {(() => {
+                        // Prefer assignedRecruiters from by-job API, fall back to assignments map
                         const assigned = (c as any).assignedRecruiters || [];
                         if (assigned.length > 0) {
                           return (
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-purple-700">
                               <User className="w-3 h-3" />
                               {assigned.map((r: any) => r.recruiterName?.split(' ')[0]).join(', ')}
+                            </span>
+                          );
+                        }
+                        // Fallback: check assignments array (from /api/candidate-assignments)
+                        const fallbackAssignment = getAssignment(c.id);
+                        if (fallbackAssignment?.recruiter_name) {
+                          return (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-purple-700">
+                              <User className="w-3 h-3" />
+                              {fallbackAssignment.recruiter_name.split(' ')[0]}
                             </span>
                           );
                         }
