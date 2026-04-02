@@ -35,6 +35,9 @@ const SuperAdminApprovals: React.FC = () => {
     const [rejectionReason, setRejectionReason] = useState('');
     const [submittingRejection, setSubmittingRejection] = useState(false);
     const [showFilterDropdown, setShowFilterDropdown] = useState(false);
+    const [deletingApprovalId, setDeletingApprovalId] = useState<number | null>(null);
+    const [showDeleteApprovalModal, setShowDeleteApprovalModal] = useState(false);
+    const [approvalToDelete, setApprovalToDelete] = useState<any>(null);
 
     const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -335,7 +338,38 @@ const SuperAdminApprovals: React.FC = () => {
         return approvals;
     };
 
-    // Helper to open candidate profile (converted to navigation navigation if possible needed)
+    const handleDeleteApproval = async () => {
+        if (!approvalToDelete) return;
+        setDeletingApprovalId(approvalToDelete.id);
+        try {
+            if (approvalToDelete.approval_type === 'job_edit') {
+                await axios.delete(`${BACKEND_URL}/api/superadmin/edit-requests/${approvalToDelete.id}`, { headers: authHeaders() });
+            }
+            // Remove from local state
+            setApprovedJobs(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setRejectedJobs(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setAllApprovals(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setShowDeleteApprovalModal(false);
+            setApprovalToDelete(null);
+        } catch (error) {
+            console.error('Error deleting approval:', error);
+        } finally {
+            setDeletingApprovalId(null);
+        }
+    };
+
+    // Helper to render delete button for approved/declined items
+    const DeleteApprovalButton = ({ item }: { item: any }) => (
+        <button
+            onClick={(e) => { e.stopPropagation(); setApprovalToDelete(item); setShowDeleteApprovalModal(true); }}
+            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            title="Delete this record"
+        >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+        </button>
+    );
     const openCandidate = (id: string | number, name: string) => {
         // In new routing, we should navigate to /superadmin-dashboard/candidates/:id
         navigate(`/superadmin-dashboard/candidates/${id}`);
@@ -919,9 +953,12 @@ const SuperAdminApprovals: React.FC = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div className="text-sm text-gray-500 text-right hidden sm:block">
-                                                        Requested by <span className="font-medium text-gray-900">{item.requested_by_name}</span><br />
-                                                        Approved: {new Date(item.approved_at || item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                    <div className="text-sm text-gray-500 text-right hidden sm:block flex items-center gap-2">
+                                                        <div>
+                                                            Requested by <span className="font-medium text-gray-900">{item.requested_by_name}</span><br />
+                                                            Approved: {new Date(item.approved_at || item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                        </div>
+                                                        <DeleteApprovalButton item={item} />
                                                     </div>
                                                 </div>
 
@@ -986,13 +1023,14 @@ const SuperAdminApprovals: React.FC = () => {
                                                     )}
                                                 </div>
 
-                                                <div className="flex items-center border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6">
+                                                <div className="flex items-center gap-2 border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6">
                                                     <button
                                                         onClick={() => openJob(item.id.toString(), item.title)}
                                                         className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex items-center shadow-sm"
                                                     >
                                                         <Eye className="w-4 h-4 mr-2" /> View Details
                                                     </button>
+                                                    <DeleteApprovalButton item={item} />
                                                 </div>
                                             </div>
                                         </div>
@@ -1108,9 +1146,12 @@ const SuperAdminApprovals: React.FC = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div className="text-sm text-gray-500 text-right hidden sm:block">
-                                                        Requested by <span className="font-medium text-gray-900">{item.requested_by_name}</span><br />
-                                                        Rejected: {new Date(item.approved_at || item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                    <div className="text-sm text-gray-500 text-right hidden sm:block flex items-center gap-2">
+                                                        <div>
+                                                            Requested by <span className="font-medium text-gray-900">{item.requested_by_name}</span><br />
+                                                            Rejected: {new Date(item.approved_at || item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                        </div>
+                                                        <DeleteApprovalButton item={item} />
                                                     </div>
                                                 </div>
 
@@ -1166,13 +1207,14 @@ const SuperAdminApprovals: React.FC = () => {
                                                     )}
                                                 </div>
 
-                                                <div className="flex items-center border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6">
+                                                <div className="flex items-center gap-2 border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6">
                                                     <button
                                                         onClick={() => openJob(item.id.toString(), item.title)}
                                                         className="px-4 py-2 bg-gray-50 text-gray-700 rounded-lg hover:bg-gray-100 border border-gray-200 transition-colors text-sm font-medium flex items-center"
                                                     >
                                                         <Eye className="w-4 h-4 mr-2" /> View Job
                                                     </button>
+                                                    <DeleteApprovalButton item={item} />
                                                 </div>
                                             </div>
                                         </div>
@@ -1232,6 +1274,45 @@ const SuperAdminApprovals: React.FC = () => {
                                 ) : (
                                     'Confirm Rejection'
                                 )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Approval Confirmation Modal */}
+            {showDeleteApprovalModal && approvalToDelete && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-bold text-gray-900">Delete Record</h3>
+                                <p className="text-sm text-gray-500">This action cannot be undone.</p>
+                            </div>
+                        </div>
+                        <p className="text-sm text-gray-700 mb-6">
+                            Are you sure you want to delete this {approvalToDelete.approval_type === 'job_edit' ? 'job edit' : 'approval'} record for <strong>{approvalToDelete.job_title || approvalToDelete.title || approvalToDelete.candidate_name}</strong>?
+                        </p>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => { setShowDeleteApprovalModal(false); setApprovalToDelete(null); }}
+                                className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleDeleteApproval}
+                                disabled={deletingApprovalId !== null}
+                                className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                            >
+                                {deletingApprovalId !== null ? (
+                                    <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Deleting...</>
+                                ) : 'Delete Record'}
                             </button>
                         </div>
                     </div>

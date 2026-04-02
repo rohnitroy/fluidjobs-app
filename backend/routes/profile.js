@@ -103,7 +103,8 @@ router.get('/profile', authenticateToken, async (req, res) => {
   try {
     const candidateId = req.user.candidateId;
     if (!candidateId) {
-      return res.status(400).json({ error: 'Invalid user token' });
+      // Non-candidate users (Admin, Recruiter, HR) — return empty profile gracefully
+      return res.json({ success: true, profile: null, isAdminUser: true });
     }
     const result = await pool.query('SELECT * FROM candidates WHERE candidate_id = $1', [candidateId]);
     if (result.rows.length === 0) {

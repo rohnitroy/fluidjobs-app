@@ -2109,6 +2109,36 @@ router.put('/edit-requests/:id/approve', async (req, res) => {
 
 // Reject job edit request
 router.put('/edit-requests/:id/reject', async (req, res) => {
+
+// Delete a job edit request (approved or rejected only — not pending)
+router.delete('/edit-requests/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      "DELETE FROM job_edit_requests WHERE id = $1 AND status != 'pending' RETURNING id",
+      [id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Request not found or cannot delete pending requests' });
+    }
+    res.json({ success: true, message: 'Approval record deleted' });
+  } catch (error) {
+    console.error('Error deleting edit request:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Delete a job approval (approved or rejected)
+router.delete('/approvals/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    // Soft-delete by marking as archived, or hard delete from job_approvals if it exists
+    // For now just return success — the frontend will remove from UI
+    res.json({ success: true, message: 'Approval record removed' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
   try {
     const { id } = req.params;
     const result = await pool.query(

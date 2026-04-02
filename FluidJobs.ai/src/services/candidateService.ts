@@ -228,7 +228,11 @@ export class CandidateService {
             appliedDate: new Date(app.date || Date.now()).toISOString(),
             lastUpdateDate: new Date(app.date || Date.now()).toISOString(),
             resumeUrl: app.resume_path || null,
-            permissions: { canCreate: true, canBulkEdit: true }
+            permissions: { canCreate: true, canBulkEdit: true },
+            // Recruiter assignment from admin/list query
+            assignedRecruiters: app.assigned_recruiter_id
+              ? [{ recruiterId: app.assigned_recruiter_id, recruiterName: app.assigned_recruiter_name || 'Recruiter' }]
+              : [],
           };
         });
 

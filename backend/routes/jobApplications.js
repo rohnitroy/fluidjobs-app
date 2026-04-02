@@ -527,7 +527,15 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.current_company,
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
-            c.current_ctc::text as current_ctc
+            c.current_ctc::text as current_ctc,
+            -- Recruiter assignment (latest per candidate across all jobs)
+            (SELECT u2.name FROM job_candidate_assignments jca2
+             JOIN users u2 ON u2.id = jca2.assigned_recruiter_id
+             WHERE jca2.candidate_id = c.candidate_id
+             ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_name,
+            (SELECT jca2.assigned_recruiter_id FROM job_candidate_assignments jca2
+             WHERE jca2.candidate_id = c.candidate_id
+             ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_id
           FROM candidates c
           INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id AND ja.job_id = $1
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
@@ -558,7 +566,15 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc,
-            COALESCE(ja.resume_path, c.resume_link) as resume_path
+            COALESCE(ja.resume_path, c.resume_link) as resume_path,
+            -- Recruiter assignment (latest per candidate across all jobs)
+            (SELECT u2.name FROM job_candidate_assignments jca2
+             JOIN users u2 ON u2.id = jca2.assigned_recruiter_id
+             WHERE jca2.candidate_id = c.candidate_id
+             ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_name,
+            (SELECT jca2.assigned_recruiter_id FROM job_candidate_assignments jca2
+             WHERE jca2.candidate_id = c.candidate_id
+             ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_id
           FROM candidates c
           LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
@@ -590,7 +606,9 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.current_company,
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
-            c.current_ctc::text as current_ctc
+            c.current_ctc::text as current_ctc,
+            (SELECT u2.name FROM job_candidate_assignments jca2 JOIN users u2 ON u2.id = jca2.assigned_recruiter_id WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_name,
+            (SELECT jca2.assigned_recruiter_id FROM job_candidate_assignments jca2 WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_id
           FROM candidates c
           INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id AND ja.job_id = $1
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
@@ -621,7 +639,9 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc,
-            COALESCE(ja.resume_path, c.resume_link) as resume_path
+            COALESCE(ja.resume_path, c.resume_link) as resume_path,
+            (SELECT u2.name FROM job_candidate_assignments jca2 JOIN users u2 ON u2.id = jca2.assigned_recruiter_id WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_name,
+            (SELECT jca2.assigned_recruiter_id FROM job_candidate_assignments jca2 WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_id
           FROM candidates c
           LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
           LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
