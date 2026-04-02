@@ -1911,10 +1911,6 @@ router.get('/audit-logs', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
 
 // Export Audit Logs
 router.get('/audit-logs/export', async (req, res) => {
