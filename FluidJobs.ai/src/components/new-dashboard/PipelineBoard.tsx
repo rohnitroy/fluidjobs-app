@@ -3807,7 +3807,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         </div>
       ) : (
         /* Audit Intelligence Mode - List View */
-        <div className="space-y-4">
+        <div className="flex-1 overflow-y-auto space-y-4 pb-6">
           {/* Pipeline Health Strip — 4 key metrics */}
           <div className="grid grid-cols-4 gap-3">
             <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">

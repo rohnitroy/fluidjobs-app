@@ -353,6 +353,20 @@ const SuperAdminApprovals: React.FC = () => {
             try { parsedChanges = JSON.parse(changes); } catch (e) { return null; }
         }
 
+        // Fields to skip — internal/system fields that shouldn't be shown to reviewers
+        const SKIP_FIELDS = new Set([
+            'interviewStages', 'requirements', 'uiState', 'hiringManager', 'recruiters',
+            'status', 'isPublished', 'accountId', 'account_id', 'primaryRecruiterId',
+            'registrationOpeningDate', 'registrationClosingDate', 'registration_opening_date',
+            'registration_closing_date', 'id', 'created_at', 'updated_at'
+        ]);
+
+        // Strip HTML tags from a value
+        const stripHtml = (val: any): string => {
+            if (typeof val !== 'string') return String(val ?? '');
+            return val.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || 'None';
+        };
+
         const diffs: { field: string, old: any, new: any }[] = [];
 
         const fieldMap: Record<string, string> = {
@@ -363,16 +377,28 @@ const SuperAdminApprovals: React.FC = () => {
             modeOfJob: 'mode_of_job',
             minExperience: 'min_experience',
             maxExperience: 'max_experience',
-            registrationOpeningDate: 'registration_opening_date',
-            registrationClosingDate: 'registration_closing_date',
             numberOfOpenings: 'no_of_openings',
-            primaryRecruiterId: 'primary_recruiter_id'
+        };
+
+        // Human-readable field labels
+        const fieldLabels: Record<string, string> = {
+            title: 'Job Title',
+            domain: 'Domain',
+            type: 'Job Type',
+            description: 'Description',
+            modeOfJob: 'Work Mode',
+            minExperience: 'Min Experience',
+            maxExperience: 'Max Experience',
+            numberOfOpenings: 'Openings',
+            salary: 'Salary Range',
+            locations: 'Locations',
+            skills: 'Skills',
         };
 
         Object.keys(parsedChanges).forEach(key => {
-            if (key === 'interviewStages' || key === 'requirements' || key === 'uiState' || key === 'hiringManager' || key === 'recruiters' || key === 'status' || key === 'isPublished') return;
+            if (SKIP_FIELDS.has(key)) return;
 
-            let oldVal = null;
+            let oldVal: any = null;
             let newVal = parsedChanges[key];
 
             if (key === 'salary') {
@@ -383,8 +409,8 @@ const SuperAdminApprovals: React.FC = () => {
                 if (String(oldMin) !== String(newMin) || String(oldMax) !== String(newMax)) {
                     diffs.push({
                         field: 'Salary Range',
-                        old: `${oldMin ? '₹' + oldMin : 'N/A'} - ${oldMax ? '₹' + oldMax : 'N/A'}`,
-                        new: `${newMin ? '₹' + newMin : 'N/A'} - ${newMax ? '₹' + newMax : 'N/A'}`
+                        old: `${oldMin ? '₹' + Number(oldMin).toLocaleString('en-IN') : 'N/A'} – ${oldMax ? '₹' + Number(oldMax).toLocaleString('en-IN') : 'N/A'}`,
+                        new: `${newMin ? '₹' + Number(newMin).toLocaleString('en-IN') : 'N/A'} – ${newMax ? '₹' + Number(newMax).toLocaleString('en-IN') : 'N/A'}`
                     });
                 }
                 return;
@@ -413,8 +439,14 @@ const SuperAdminApprovals: React.FC = () => {
             const dbField = fieldMap[key] || key;
             oldVal = original[dbField];
 
+            // Strip HTML for description field
+            const isHtmlField = key === 'description';
+            const oldDisplay = isHtmlField ? stripHtml(oldVal) : (oldVal || 'None');
+            const newDisplay = isHtmlField ? stripHtml(newVal) : (newVal || 'None');
+
             if (String(oldVal) !== String(newVal)) {
-                diffs.push({ field: key.replace(/([A-Z])/g, ' $1').trim(), old: oldVal || 'None', new: newVal || 'None' });
+                const label = fieldLabels[key] || key.replace(/([A-Z])/g, ' $1').trim();
+                diffs.push({ field: label, old: oldDisplay, new: newDisplay });
             }
         });
 
@@ -423,20 +455,20 @@ const SuperAdminApprovals: React.FC = () => {
         }
 
         return (
-            <div className="mt-4 bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-4 py-3 bg-gray-100 border-b border-gray-200">
-                    <h5 className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Requested Changes</h5>
+            <div className="mt-4 rounded-xl border border-gray-200 overflow-hidden">
+                <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+                    <h5 className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Requested Changes</h5>
                 </div>
-                <ul className="divide-y divide-gray-200">
+                <ul className="divide-y divide-gray-100">
                     {diffs.map((diff, idx) => (
-                        <li key={idx} className="p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                            <div className="sm:col-span-3 text-sm font-medium text-gray-900 capitalize">{diff.field}</div>
-                            <div className="sm:col-span-9 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm">
-                                <div className="flex-1 bg-red-50 text-red-700 px-3 py-2 rounded border border-red-100 line-through truncate opacity-75">
+                        <li key={idx} className="px-4 py-3 grid grid-cols-12 gap-3 items-start">
+                            <div className="col-span-3 text-xs font-semibold text-gray-700 pt-1">{diff.field}</div>
+                            <div className="col-span-9 flex items-start gap-2 text-xs">
+                                <div className="flex-1 bg-red-50 text-red-700 px-2.5 py-1.5 rounded border border-red-100 line-through opacity-70 break-words min-w-0">
                                     {String(diff.old)}
                                 </div>
-                                <div className="flex-shrink-0 text-gray-400 hidden sm:block">➔</div>
-                                <div className="flex-1 bg-green-50 text-green-700 px-3 py-2 rounded border border-green-100 font-medium truncate">
+                                <span className="text-gray-400 pt-1.5 flex-shrink-0">→</span>
+                                <div className="flex-1 bg-green-50 text-green-700 px-2.5 py-1.5 rounded border border-green-100 font-medium break-words min-w-0">
                                     {String(diff.new)}
                                 </div>
                             </div>
@@ -710,7 +742,7 @@ const SuperAdminApprovals: React.FC = () => {
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
                                                             <User className="w-4 h-4 mr-2 text-gray-400" />
-                                                            <span className="truncate">Posted by {item.created_by_name || 'Unknown'}</span>
+                                                            <span className="truncate">Posted by {item.created_by_name || item.requested_by_name || 'Admin'}</span>
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
                                                             <User className="w-4 h-4 mr-2 text-gray-400" />
@@ -894,7 +926,7 @@ const SuperAdminApprovals: React.FC = () => {
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
                                                             <User className="w-4 h-4 mr-2 text-gray-400" />
-                                                            <span className="truncate">Posted by {item.created_by_name || 'Unknown'}</span>
+                                                            <span className="truncate">Posted by {item.created_by_name || item.requested_by_name || 'Admin'}</span>
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
                                                             <Calendar className="w-4 h-4 mr-2 text-gray-400" />
@@ -1080,7 +1112,7 @@ const SuperAdminApprovals: React.FC = () => {
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
                                                             <User className="w-4 h-4 mr-2 text-gray-400" />
-                                                            <span className="truncate">Posted by {item.created_by_name || 'Unknown'}</span>
+                                                            <span className="truncate">Posted by {item.created_by_name || item.requested_by_name || 'Admin'}</span>
                                                         </div>
                                                         <div className="flex items-center text-gray-600">
                                                             <Calendar className="w-4 h-4 mr-2 text-gray-400" />

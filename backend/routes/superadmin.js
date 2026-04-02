@@ -815,7 +815,7 @@ router.put('/users/:id', async (req, res) => {
       [name, email, role, id]
     );
 
-    await logAudit(null, 'SuperAdmin', 'USER_UPDATED', `Updated user: ${name} (${email})`, 'user', id, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'USER_UPDATED', `Updated user: ${name} (${email})`, 'user', id, req);
     res.json({ message: 'User updated successfully' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -870,7 +870,7 @@ router.post('/upload-policy', upload.single('policy'), async (req, res) => {
       [type, fileName, filePath]
     );
 
-    await logAudit(null, 'SuperAdmin', 'POLICY_UPLOADED', `Uploaded ${type} policy: ${fileName}`, 'policy', type, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'POLICY_UPLOADED', `Uploaded ${type} policy: ${fileName}`, 'policy', type, req);
 
     res.json({
       message: 'Policy uploaded successfully',
@@ -949,7 +949,7 @@ router.put('/accounts/:id', async (req, res) => {
     }
 
     await client.query('COMMIT');
-    await logAudit(null, 'SuperAdmin', 'ACCOUNT_UPDATED', `Updated account: ${name}`, 'account', id, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'ACCOUNT_UPDATED', `Updated account: ${name}`, 'account', id, req);
     res.json({ message: 'Account updated successfully' });
   } catch (error) {
     await client.query('ROLLBACK');
@@ -1063,7 +1063,7 @@ router.post('/users/:id/transfer-accounts', async (req, res) => {
     await pool.query('DELETE FROM account_users WHERE user_id = $1', [id]);
 
     const accountNames = accountsResult.rows.map(r => r.account_name).join(', ');
-    await logAudit(null, 'SuperAdmin', 'ACCOUNTS_TRANSFERRED', `Transferred accounts (${accountNames}) from user ${id} to user ${targetUserId}`, 'user', parseInt(id) || null, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'ACCOUNTS_TRANSFERRED', `Transferred accounts (${accountNames}) from user ${id} to user ${targetUserId}`, 'user', parseInt(id) || null, req);
 
     res.json({ message: 'Accounts transferred successfully' });
   } catch (error) {
@@ -1141,7 +1141,7 @@ router.delete('/accounts/:id', async (req, res) => {
       [id]
     );
 
-    await logAudit(null, 'SuperAdmin', 'ACCOUNT_DEACTIVATED', `Account deactivated: ${id}`, 'account', id, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'ACCOUNT_DEACTIVATED', `Account deactivated: ${id}`, 'account', id, req);
 
     res.json({ message: 'Account deactivated successfully' });
   } catch (error) {
@@ -1163,7 +1163,7 @@ router.delete('/users/:id', async (req, res) => {
     // Soft delete: set is_active to false instead of hard delete
     await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
     
-    await logAudit(null, 'SuperAdmin', 'USER_DELETED', `Soft deleted user: ${userResult.rows[0]?.name} (${userResult.rows[0]?.email})`, 'user', id, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'USER_DELETED', `Soft deleted user: ${userResult.rows[0]?.name} (${userResult.rows[0]?.email})`, 'user', id, req);
     res.json({ message: 'User deleted successfully' });
   } catch (error) {
     console.error('Error deleting user:', error);
@@ -1218,7 +1218,7 @@ router.post('/accounts', async (req, res) => {
     }
 
     await client.query('COMMIT');
-    await logAudit(null, 'SuperAdmin', 'ACCOUNT_CREATED', `Created account: ${name}`, 'account', accountId, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'ACCOUNT_CREATED', `Created account: ${name}`, 'account', accountId, req);
     res.json({ message: 'Account created successfully', accountId });
   } catch (error) {
     console.error('Error creating account:', error);
@@ -1714,7 +1714,7 @@ router.post('/create-user', async (req, res) => {
       // Continue even if email fails - user is still created
     }
 
-    await logAudit(superAdminId, 'SuperAdmin', 'USER_CREATED', `Created user: ${name} (${email}) with role ${role}`, 'user', userId, req);
+    await logAudit(superAdminId, req.user?.name || 'SuperAdmin', 'USER_CREATED', `Created user: ${name} (${email}) with role ${role}`, 'user', userId, req);
     
     res.json({
       message: 'User created successfully',
@@ -1839,7 +1839,7 @@ router.post('/create-job', async (req, res) => {
       ]
     );
 
-    await logAudit(null, 'SuperAdmin', 'JOB_CREATED', `Created and published job: ${job_title} for account ${company}`, 'job', result.rows[0].id, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'JOB_CREATED', `Created and published job: ${job_title} for account ${company}`, 'job', result.rows[0].id, req);
 
     res.json({
       success: true,
@@ -1858,40 +1858,42 @@ router.get('/audit-logs', async (req, res) => {
     const { search, actionType, startDate, endDate, page = 1, limit = 50 } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = 'SELECT * FROM audit_logs WHERE 1=1';
-    let countQuery = 'SELECT COUNT(*) FROM audit_logs WHERE 1=1';
+    let conditions = 'WHERE 1=1';
     let params = [];
     let paramCount = 1;
 
     if (search) {
-      query += ` AND (user_name ILIKE $${paramCount} OR action_description ILIKE $${paramCount})`;
-      countQuery += ` AND (user_name ILIKE $${paramCount} OR action_description ILIKE $${paramCount})`;
+      conditions += ` AND (al.user_name ILIKE $${paramCount} OR al.action_description ILIKE $${paramCount})`;
       params.push(`%${search}%`);
       paramCount++;
     }
-
     if (actionType) {
-      query += ` AND action_type = $${paramCount}`;
-      countQuery += ` AND action_type = $${paramCount}`;
+      conditions += ` AND al.action_type = $${paramCount}`;
       params.push(actionType);
       paramCount++;
     }
-
     if (startDate) {
-      query += ` AND created_at >= $${paramCount}`;
-      countQuery += ` AND created_at >= $${paramCount}`;
+      conditions += ` AND al.created_at >= $${paramCount}`;
       params.push(startDate);
       paramCount++;
     }
-
     if (endDate) {
-      query += ` AND created_at <= $${paramCount}`;
-      countQuery += ` AND created_at <= $${paramCount}`;
+      conditions += ` AND al.created_at <= $${paramCount}`;
       params.push(endDate);
       paramCount++;
     }
 
-    query += ` ORDER BY created_at DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+    const query = `
+      SELECT al.*,
+             COALESCE(u.name, al.user_name) as user_name,
+             u.role as user_role
+      FROM audit_logs al
+      LEFT JOIN users u ON u.id = al.user_id
+      ${conditions}
+      ORDER BY al.created_at DESC
+      LIMIT $${paramCount} OFFSET $${paramCount + 1}
+    `;
+    const countQuery = `SELECT COUNT(*) FROM audit_logs al ${conditions}`;
     params.push(limit, offset);
 
     const [logs, count] = await Promise.all([
@@ -1905,6 +1907,10 @@ router.get('/audit-logs', async (req, res) => {
       page: parseInt(page),
       totalPages: Math.ceil(count.rows[0].count / limit)
     });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -1966,7 +1972,7 @@ router.put('/audit-settings', async (req, res) => {
       [retention_days, auto_purge_enabled]
     );
 
-    await logAudit(null, 'SuperAdmin', 'AUDIT_SETTINGS_UPDATED', `Updated audit settings: retention=${retention_days} days, auto_purge=${auto_purge_enabled}`, 'settings', null, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'AUDIT_SETTINGS_UPDATED', `Updated audit settings: retention=${retention_days} days, auto_purge=${auto_purge_enabled}`, 'settings', null, req);
 
     res.json({ message: 'Settings updated successfully' });
   } catch (error) {
