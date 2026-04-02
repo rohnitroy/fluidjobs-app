@@ -5,7 +5,6 @@ const bcrypt = require('bcryptjs');
 const pool = require('../config/database');
 const fetch = require('node-fetch');
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
 const rateLimit = require('express-rate-limit');
 const { logAudit } = require('../middleware/auditLogger');
 const { getUserPermissions } = require('../middleware/permissions');
@@ -50,20 +49,8 @@ function validatePasswordStrength(password) {
   return { valid: true };
 }
 
-// Email transporter setup
-let transporter;
-try {
-  transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
-    }
-  });
-  console.log('📧 Email transporter initialized');
-} catch (error) {
-  console.error('❌ Failed to initialize email transporter:', error);
-}
+// Email transporter setup — use Dreamhost SMTP (same as emailService.js)
+const { sendEmail } = require('../utils/emailService');
 
 // Check username endpoint
 router.post('/check-username', async (req, res) => {
@@ -576,19 +563,8 @@ router.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body;
 
-    // Check if email configuration is set up
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS ||
-      process.env.EMAIL_USER === 'your-email@gmail.com' ||
-      process.env.EMAIL_PASS === 'your-app-password') {
-      console.error('❌ Email configuration not set up properly');
-      return res.status(500).json({
-        error: 'Email service not configured. Please contact administrator.'
-      });
-    }
-
     // Check if user exists in users table (Admin/HR/Sales)
     let user;
-    let userType = 'candidate';
 
     const companyUserResult = await pool.query(
       'SELECT id, name, email FROM users WHERE LOWER(email) = LOWER($1)',
@@ -597,74 +573,57 @@ router.post('/forgot-password', async (req, res) => {
 
     if (companyUserResult.rows.length > 0) {
       user = { ...companyUserResult.rows[0], full_name: companyUserResult.rows[0].name };
-      userType = 'company';
     } else {
-      // Check candidates table
       const candidateResult = await pool.query(
         'SELECT candidate_id, full_name, email FROM candidates WHERE LOWER(email) = LOWER($1)',
         [email]
       );
-
       if (candidateResult.rows.length === 0) {
         return res.status(404).json({ error: 'No account found with this email address' });
       }
-
       user = candidateResult.rows[0];
     }
 
     // Generate 6-digit verification code
     const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    // Store verification code in database
     await pool.query(
       'INSERT INTO password_reset_codes (email, code, expires_at) VALUES ($1, $2, $3) ON CONFLICT (email) DO UPDATE SET code = $2, expires_at = $3, created_at = CURRENT_TIMESTAMP',
       [email, verificationCode, expiresAt]
     );
 
-    // Send email
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
+    // Send via Dreamhost SMTP (noreply@fluidjobs.ai)
+    const emailResult = await sendEmail({
       to: email,
-      subject: 'Password Reset Code - FluidJobs.ai',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #4F46E5;">Password Reset Request</h2>
-          <p>Hello ${user.full_name},</p>
-          <p>You requested to reset your password for your FluidJobs.ai account.</p>
-          <div style="background: #F3F4F6; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
-            <h3 style="margin: 0; color: #1F2937;">Your verification code is:</h3>
-            <h1 style="font-size: 32px; letter-spacing: 8px; color: #4F46E5; margin: 10px 0;">${verificationCode}</h1>
-          </div>
-          <p>This code will expire in 10 minutes.</p>
-          <p>If you didn't request this password reset, please ignore this email.</p>
-          <hr style="margin: 30px 0; border: none; border-top: 1px solid #E5E7EB;">
-          <p style="color: #6B7280; font-size: 14px;">FluidJobs.ai - Your Career Partner</p>
-        </div>
-      `
-    };
+      subject: 'Password Reset Code — Fluid.live',
+      html: `<!DOCTYPE html><html><body style="margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f9fafb;">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+  <div style="background:linear-gradient(135deg,#1e40af,#3b82f6);padding:32px;text-align:center;">
+    <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">Reset Your Password</h1>
+  </div>
+  <div style="padding:32px;">
+    <p style="margin:0 0 16px;font-size:15px;color:#374151;">Hi ${user.full_name || 'there'},</p>
+    <p style="margin:0 0 24px;font-size:15px;color:#374151;line-height:1.6;">Use the verification code below to reset your Fluid.live password. It expires in 10 minutes.</p>
+    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:24px;text-align:center;margin:0 0 24px;">
+      <p style="margin:0 0 8px;font-size:13px;color:#0369a1;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Verification Code</p>
+      <p style="margin:0;font-size:36px;font-weight:800;color:#0c4a6e;letter-spacing:12px;">${verificationCode}</p>
+    </div>
+    <p style="margin:0;font-size:13px;color:#9ca3af;text-align:center;">If you didn't request this, you can safely ignore this email.</p>
+  </div>
+  <div style="padding:16px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;color:#9ca3af;">noreply@fluidjobs.ai</div>
+</div></body></html>`
+    });
 
-    console.log('📧 Attempting to send email to:', email);
-    await transporter.sendMail(mailOptions);
-    console.log('✅ Email sent successfully');
+    if (!emailResult.success) {
+      console.error('❌ Failed to send reset email:', emailResult.error);
+      return res.status(500).json({ error: 'Failed to send verification code. Please try again.' });
+    }
 
+    console.log('✅ Password reset code sent to:', email);
     res.json({ message: 'Verification code sent to your email' });
   } catch (error) {
     console.error('❌ Forgot password error:', error);
-
-    // Provide more specific error messages
-    if (error.code === 'EAUTH') {
-      return res.status(500).json({
-        error: 'Email authentication failed. Please check email configuration.'
-      });
-    }
-
-    if (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED') {
-      return res.status(500).json({
-        error: 'Unable to connect to email service. Please try again later.'
-      });
-    }
-
     res.status(500).json({ error: 'Failed to send verification code. Please try again.' });
   }
 });

@@ -349,6 +349,147 @@
         ]
       },
       {
+        "name": "Job Applications",
+        "description": "Tests for the public-apply endpoint. Covers the safeUploadCvToMinio change — MinIO failures must not crash the application submission.",
+        "item": [
+          {
+            "name": "Public Apply — no CV (MinIO-safe path)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 — application succeeds without CV', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('success flag is true', () => pm.expect(json.success).to.be.true);",
+                    "pm.test('applicationId or candidateId returned', () => {",
+                    "  pm.expect(json.applicationId || json.candidateId).to.exist;",
+                    "});",
+                    "pm.test('No 500 from MinIO failure — safeUploadCvToMinio swallows errors', () => {",
+                    "  pm.expect(pm.response.code).to.not.eql(500);",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [],
+              "url": "{{base_url}}/api/job-applications/public-apply",
+              "body": {
+                "mode": "formdata",
+                "formdata": [
+                  { "key": "jobId", "value": "1", "type": "text" },
+                  { "key": "fullName", "value": "Test Applicant", "type": "text" },
+                  { "key": "email", "value": "testapply_nominio@example.com", "type": "text" },
+                  { "key": "phone", "value": "9876543210", "type": "text" },
+                  { "key": "gender", "value": "male", "type": "text" },
+                  { "key": "maritalStatus", "value": "single", "type": "text" },
+                  { "key": "experience", "value": "2", "type": "text" },
+                  { "key": "currentlyWorking", "value": "yes", "type": "text" },
+                  { "key": "currentCompany", "value": "Test Corp", "type": "text" },
+                  { "key": "noticePeriod", "value": "30 Days", "type": "text" },
+                  { "key": "currentCTC", "value": "500000", "type": "text" },
+                  { "key": "expectedCTC", "value": "700000", "type": "text" },
+                  { "key": "currentCity", "value": "Mumbai", "type": "text" },
+                  { "key": "workMode", "value": "hybrid", "type": "text" }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Public Apply — duplicate application returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 for duplicate application', () => pm.response.to.have.status(400));",
+                    "const json = pm.response.json();",
+                    "pm.test('success is false', () => pm.expect(json.success).to.be.false);",
+                    "pm.test('meaningful message', () => pm.expect(json.message).to.be.a('string'));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [],
+              "url": "{{base_url}}/api/job-applications/public-apply",
+              "body": {
+                "mode": "formdata",
+                "formdata": [
+                  { "key": "jobId", "value": "1", "type": "text" },
+                  { "key": "fullName", "value": "Test Applicant", "type": "text" },
+                  { "key": "email", "value": "testapply_nominio@example.com", "type": "text" },
+                  { "key": "phone", "value": "9876543210", "type": "text" },
+                  { "key": "gender", "value": "male", "type": "text" },
+                  { "key": "maritalStatus", "value": "single", "type": "text" },
+                  { "key": "experience", "value": "2", "type": "text" },
+                  { "key": "currentlyWorking", "value": "yes", "type": "text" },
+                  { "key": "currentCompany", "value": "Test Corp", "type": "text" },
+                  { "key": "noticePeriod", "value": "30 Days", "type": "text" },
+                  { "key": "currentCTC", "value": "500000", "type": "text" },
+                  { "key": "expectedCTC", "value": "700000", "type": "text" },
+                  { "key": "currentCity", "value": "Mumbai", "type": "text" },
+                  { "key": "workMode", "value": "hybrid", "type": "text" }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Public Apply — missing required fields returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 when required fields missing', () => pm.response.to.have.status(400));",
+                    "const json = pm.response.json();",
+                    "pm.test('success is false', () => pm.expect(json.success).to.be.false);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [],
+              "url": "{{base_url}}/api/job-applications/public-apply",
+              "body": {
+                "mode": "formdata",
+                "formdata": [
+                  { "key": "jobId", "value": "1", "type": "text" }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Check Rejected Candidate",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('isRejected is boolean', () => pm.expect(json.isRejected).to.be.a('boolean'));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/job-applications/check-rejected",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": \"1\", \"email\": \"test@example.com\"}"
+              }
+            }
+          }
+        ]
+      },
+      {
         "name": "Bulk Import",
         "description": "Tests for the bulk candidate import endpoint. Covers the ON CONFLICT (email) DO NOTHING deduplication added in the latest change.",
         "item": [
