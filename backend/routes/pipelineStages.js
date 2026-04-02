@@ -9,55 +9,70 @@ const router = express.Router();
 
 /**
  * Check if user can act on a candidate
- * User can act if:
- * 1. They are the assigned recruiter for this candidate (full access), OR
- * 2. They are assigned to the current stage via team_assignments (stage-specific access)
+ * Rules:
+ * 1. Sales role: NEVER
+ * 2. No recruiter assigned: NOBODY can move (must assign recruiter first)
+ * 3. Applied stage: only the assigned recruiter
+ * 4. Active stages (Screening → Management Round): assigned recruiter OR stage assignees from candidate_stage_user_assignments
+ * 5. Terminal stages (Selected, Joined, Rejected, Dropped, No Show, On Hold): only recruiter (status actions)
+ * NOTE: SuperAdmin and Admin are NOT exempt — they must be the recruiter or a stage assignee
  */
 async function canUserActOnCandidate(userId, candidateId, jobId, currentStage) {
     try {
-        // Check if user is the assigned recruiter
+        const TERMINAL_STAGES = ['Selected', 'Joined', 'Rejected', 'Dropped', 'No Show', 'On Hold'];
+        const ACTIVE_STAGES = ['Screening', 'CV Shortlist', 'HM Review', 'Assignment', 'Assignment Result',
+            'L1 Technical', 'L2 Technical', 'L3 Technical', 'L4 Technical', 'HR Round', 'Management Round'];
+
+        // 1. Check if user is the assigned recruiter (full access to all stages)
         const recruiterCheck = await pool.query(
             `SELECT recruiter_id FROM candidate_recruiter_history 
              WHERE candidate_id = $1 AND job_id = $2 
              ORDER BY assigned_at DESC LIMIT 1`,
             [candidateId, jobId]
         );
-        
-        if (recruiterCheck.rows.length > 0 && recruiterCheck.rows[0].recruiter_id === userId) {
+
+        const assignedRecruiterId = recruiterCheck.rows[0]?.recruiter_id;
+
+        // No recruiter assigned — nobody can move
+        if (!assignedRecruiterId) {
+            return { canAct: false, reason: 'no_recruiter', message: 'No recruiter assigned. Please assign a recruiter first.' };
+        }
+
+        // User is the assigned recruiter — full access
+        if (String(assignedRecruiterId) === String(userId)) {
             return { canAct: true, reason: 'assigned_recruiter' };
         }
 
-        // Check if user is assigned to current stage
-        const jobRes = await pool.query(
-            `SELECT team_assignments FROM jobs_enhanced WHERE id = $1`,
-            [parseInt(jobId)]
-        );
-        
-        const teamAssignments = jobRes.rows[0]?.team_assignments || {};
-        const userResponsibilities = teamAssignments[String(userId)] || [];
-        
-        // Map stage name to responsibility slug
-        const stageSlugMap = {
-            'Screening': ['screening'],
-            'CV Shortlist': ['cv_shortlist', 'cv_shortlist_reviewer'],
-            'HM Review': ['hm_review', 'hiring_manager'],
-            'Assignment': ['assignment', 'assignment_reviewer'],
-            'L1 Technical': ['l1_technical', 'l1_technical_interviewer'],
-            'L2 Technical': ['l2_technical', 'l2_technical_interviewer'],
-            'L3 Technical': ['l3_technical', 'l3_technical_interviewer'],
-            'L4 Technical': ['l4_technical', 'l4_technical_interviewer'],
-            'HR Round': ['hr_round'],
-            'Management Round': ['management_round', 'final_decision_maker'],
-        };
-        
-        const stageSlugs = stageSlugMap[currentStage] || [];
-        const isAssignedToStage = stageSlugs.some(slug => userResponsibilities.includes(slug));
-        
-        if (isAssignedToStage) {
-            return { canAct: true, reason: 'stage_responsibility' };
+        // Applied stage — only recruiter can move
+        if (currentStage === 'Applied') {
+            return { canAct: false, reason: 'not_recruiter', message: 'Only the assigned recruiter can move candidates from the Applied stage.' };
         }
 
-        return { canAct: false, reason: 'no_access' };
+        // Active stages — check candidate_stage_user_assignments for this stage
+        if (ACTIVE_STAGES.includes(currentStage)) {
+            const stageAssignmentCheck = await pool.query(
+                `SELECT assigned_user_ids FROM candidate_stage_user_assignments
+                 WHERE candidate_id = $1 AND job_id = $2 AND stage_name = $3 AND is_active = TRUE
+                 ORDER BY assigned_at DESC LIMIT 1`,
+                [candidateId, jobId, currentStage]
+            );
+
+            if (stageAssignmentCheck.rows.length > 0) {
+                const assignedIds = stageAssignmentCheck.rows[0].assigned_user_ids || [];
+                if (assignedIds.map(String).includes(String(userId))) {
+                    return { canAct: true, reason: 'stage_assignee' };
+                }
+                // Stage has assignees but user is not one of them
+                return { canAct: false, reason: 'not_stage_assignee', message: 'You are not assigned to this stage for this candidate.' };
+            }
+
+            // No stage assignees set — only recruiter can move (already checked above)
+            return { canAct: false, reason: 'not_recruiter', message: 'Only the assigned recruiter can move this candidate.' };
+        }
+
+        // Terminal stages — only recruiter (already checked above)
+        return { canAct: false, reason: 'not_recruiter', message: 'Only the assigned recruiter can perform actions on this candidate.' };
+
     } catch (error) {
         console.error('[canUserActOnCandidate] Error:', error);
         return { canAct: false, reason: 'error' };
@@ -310,8 +325,7 @@ router.post('/check-access', authenticateToken, async (req, res) => {
 
         const accessCheck = await canUserActOnCandidate(userId, candidateId, jobId, currentStage);
         
-        res.json({ success: true, ...accessCheck });
-    } catch (error) {
+        res.json({ success: true, ...accessCheck });    } catch (error) {
         console.error('[check-access] Error:', error);
         res.status(500).json({ success: false, error: error.message });
     }
@@ -606,7 +620,7 @@ router.post('/update', authenticateToken, async (req, res) => {
         console.log('[update] Current stage:', currentStage);
 
         // ═══════════════════════════════════════════════════════════════════════
-        // ACCESS CONTROL CHECK
+        // ACCESS CONTROL CHECK — applies to ALL roles including SuperAdmin/Admin
         // ═══════════════════════════════════════════════════════════════════════
         
         // Sales role has NO access
@@ -617,18 +631,15 @@ router.post('/update', authenticateToken, async (req, res) => {
             });
         }
 
-        // SuperAdmin and Admin always have access
-        const privilegedRoles = ['superadmin', 'admin'];
-        if (!privilegedRoles.includes(userRole)) {
-            // For other roles, check access
-            const accessCheck = await canUserActOnCandidate(userId, candidateId, jobId, currentStage);
-            
-            if (!accessCheck.canAct) {
-                return res.status(403).json({
-                    success: false,
-                    error: 'You do not have permission to move this candidate. You must be assigned as recruiter or assigned to the current stage.'
-                });
-            }
+        // Check access for all roles
+        const accessCheck = await canUserActOnCandidate(userId, candidateId, jobId, currentStage);
+        
+        if (!accessCheck.canAct) {
+            return res.status(403).json({
+                success: false,
+                error: accessCheck.message || 'You do not have permission to move this candidate.',
+                reason: accessCheck.reason
+            });
         }
 
         // ═══════════════════════════════════════════════════════════════════════

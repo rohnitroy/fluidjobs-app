@@ -441,16 +441,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const checkCandidateAccess = async (candidateId: string, currentStage: string): Promise<boolean> => {
     if (!jobId) return false;
     
-    // SuperAdmin and Admin always have access
-    const userRole = currentUserData.role?.toLowerCase();
-    if (userRole === 'superadmin' || userRole === 'admin') {
-      return true;
-    }
-
     // Sales has no access
-    if (userRole === 'sales') {
-      return false;
-    }
+    const userRole = currentUserData.role?.toLowerCase();
+    if (userRole === 'sales') return false;
 
     try {
       const result = await CandidateService.checkAccess(parseInt(jobId), candidateId, currentStage);
@@ -557,11 +550,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const canMoveCandidate = async (candidate: PipelineCandidate): Promise<{ canMove: boolean; reason?: string }> => {
     const userRole = currentUserData.role?.toLowerCase();
     
-    // SuperAdmin and Admin always can move
-    if (userRole === 'superadmin' || userRole === 'admin') {
-      return { canMove: true };
-    }
-
     // Sales cannot move
     if (userRole === 'sales') {
       return { canMove: false, reason: 'Sales role does not have permission to move candidates.' };
@@ -571,17 +559,19 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     if (candidate.stage === InterviewStage.APPLIED) {
       const recruiterInfo = getRecruiterDisplay(candidate);
       if (!recruiterInfo.hasRecruiter) {
-        return { canMove: false, reason: 'Please assign a recruiter before moving from Applied stage.' };
+        return { canMove: false, reason: 'A recruiter must be assigned before moving this candidate.' };
       }
     }
 
-    // Check access control
-    const hasAccess = await checkCandidateAccess(candidate.id, candidate.stage);
-    if (!hasAccess) {
-      return { 
-        canMove: false, 
-        reason: 'You do not have permission to move this candidate. You must be assigned as recruiter or assigned to this stage.' 
-      };
+    // Check access via backend (applies to ALL roles including SuperAdmin/Admin)
+    try {
+      const result = await CandidateService.checkAccess(parseInt(jobId || '0'), candidate.id, candidate.stage);
+      if (!result.canAct) {
+        const msg = result.message || 'You are not assigned to this candidate or stage. Only the assigned recruiter and selected interviewers can move this candidate.';
+        return { canMove: false, reason: msg };
+      }
+    } catch {
+      // If check fails, fall through
     }
 
     return { canMove: true };
@@ -592,7 +582,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
    */
   const renderRecruiterTag = (candidate: PipelineCandidate, isClickable: boolean = true) => {
     const recruiterInfo = getRecruiterDisplay(candidate);
-    const canAssignRecruiter = ['admin', 'superadmin', 'recruiter'].includes(currentUserData.role?.toLowerCase() || '');
+    const canAssignRecruiter = ['admin', 'superadmin'].includes(currentUserData.role?.toLowerCase() || '');
     
     const content = (
       <div className="space-y-1.5">
@@ -673,10 +663,22 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
   // Handle status action (Reject / Drop / Hold) - opens reason modal
   const handleStatusAction = (candidate: PipelineCandidate, action: 'Reject' | 'Drop' | 'Hold') => {
-    if (isActionsDisabled) return; // Sales, HR, Interviewer cannot perform status actions
-    setActionCandidate(candidate);
-    setActionType(action);
-    setActionReason('');
+    if (isActionsDisabled) return;
+    // Check permission before allowing status action
+    canMoveCandidate(candidate).then(check => {
+      if (!check.canMove) {
+        setWarningModal({
+          show: true,
+          type: 'generic',
+          message: check.reason || 'You do not have permission to perform actions on this candidate.',
+          candidateName: candidate.name
+        });
+        return;
+      }
+      setActionCandidate(candidate);
+      setActionType(action);
+      setActionReason('');
+    });
   };
 
   // Confirm the action �� move candidate to the target stage
@@ -2270,7 +2272,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {(() => {
                                 const recruiterInfo = getRecruiterDisplay(candidate);
                                 // Only Admin, SuperAdmin, and Recruiter can assign recruiters
-                                const canAssignRecruiter = ['admin', 'superadmin', 'recruiter'].includes(currentUserData.role?.toLowerCase() || '');
+                                const canAssignRecruiter = ['admin', 'superadmin'].includes(currentUserData.role?.toLowerCase() || '');
                                 return (
                                   <div className="mb-3">
                                     <button
@@ -4001,7 +4003,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Gradient header */}
-            <div className={`px-6 py-5 ${warningModal.type === 'recruiter' ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-blue-600 to-indigo-600'}`}>
+            <div className={`px-6 py-5 ${warningModal.type === 'recruiter' ? 'bg-gradient-to-r from-amber-500 to-orange-500' : warningModal.type === 'generic' ? 'bg-gradient-to-r from-red-500 to-rose-600' : 'bg-gradient-to-r from-blue-600 to-indigo-600'}`}>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
                   {warningModal.type === 'recruiter' ? (
@@ -4012,7 +4014,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-white">
-                    {warningModal.type === 'recruiter' ? 'Recruiter Required' : 'HM Approval Required'}
+                    {warningModal.type === 'recruiter' ? 'Recruiter Required' : warningModal.type === 'generic' ? 'Permission Denied' : 'HM Approval Required'}
                   </h3>
                   {warningModal.candidateName && (
                     <p className="text-xs text-white/80 mt-0.5">{warningModal.candidateName}</p>
@@ -4028,7 +4030,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
             <div className="px-6 pb-5 flex justify-end">
               <button
                 onClick={() => setWarningModal(null)}
-                className={`px-5 py-2 rounded-lg text-sm font-medium text-white transition-all ${warningModal.type === 'recruiter' ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700'}`}
+                className={`px-5 py-2 rounded-lg text-sm font-medium text-white transition-all ${warningModal.type === 'recruiter' ? 'bg-amber-500 hover:bg-amber-600' : warningModal.type === 'generic' ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-600 hover:bg-blue-700'}`}
               >
                 Got it
               </button>

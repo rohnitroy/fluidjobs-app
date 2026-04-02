@@ -1060,7 +1060,8 @@ export class CandidateService {
       return {
         success: response.success,
         canAct: response.canAct,
-        reason: response.reason
+        reason: response.reason,
+        message: response.message
       };
     } catch (error: any) {
       console.error('Error checking access:', error);

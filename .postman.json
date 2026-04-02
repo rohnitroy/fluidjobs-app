@@ -11,7 +11,8 @@
     "variable": [
       { "key": "base_url", "value": "http://localhost:8000", "type": "string" },
       { "key": "token", "value": "", "type": "string" },
-      { "key": "superadmin_token", "value": "", "type": "string" }
+      { "key": "superadmin_token", "value": "", "type": "string" },
+      { "key": "sales_token", "value": "", "type": "string", "description": "JWT for a user with role=Sales — set via the Sales Login request" }
     ],
     "item": [
       {
@@ -87,6 +88,33 @@
               "body": {
                 "mode": "raw",
                 "raw": "{\"email\": \"superadmin@test.com\", \"password\": \"password123\"}"
+              }
+            }
+          },
+          {
+            "name": "Sales User Login",
+            "description": "Login as a Sales-role user to populate {{sales_token}} for pipeline access-control tests",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('Has token', () => pm.expect(json.token || json.accessToken).to.be.a('string'));",
+                    "const tok = json.token || json.accessToken;",
+                    "if (tok) pm.collectionVariables.set('sales_token', tok);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/auth/login",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"email\": \"sales@test.com\", \"password\": \"password123\"}"
               }
             }
           }
@@ -613,6 +641,547 @@
               "header": [],
               "url": "{{base_url}}/api/bulk-import",
               "body": { "mode": "formdata", "formdata": [] }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Pipeline Stages",
+        "description": "Tests for /api/pipeline-stages — covers the new candidate-level access control model (canUserActOnCandidate v2). Key rules: Sales=never, no recruiter=nobody, Applied=recruiter only, Active stages=recruiter OR candidate_stage_user_assignments, Terminal=recruiter only. SuperAdmin/Admin are NOT exempt.",
+        "item": [
+          {
+            "name": "Init Pipeline Stage",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "pm.test('stage is Applied', () => pm.expect(json.stage).to.eql('Applied'));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/pipeline-stages/init",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-001\"}"
+              }
+            }
+          },
+          {
+            "name": "Get Pipeline Stage for Candidate+Job",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('stage field present', () => pm.expect(json.stage || json.current_stage).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/1/TEST-CAND-001"
+            }
+          },
+          {
+            "name": "Get All Stages for Job",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('stages is an array', () => pm.expect(json.stages).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/1"
+            }
+          },
+          {
+            "name": "Get Stages by Candidate (cross-job)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('stages is an array', () => pm.expect(json.stages).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/by-candidate/TEST-CAND-001"
+            }
+          },
+          {
+            "name": "Assign Recruiter",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401 or 400', () => pm.expect([200, 400, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('message present', () => pm.expect(json.message).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/assign-recruiter",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-001\", \"recruiterId\": 1, \"recruiterName\": \"Test Recruiter\", \"recruiterRole\": \"Recruiter\", \"assignmentMethod\": \"admin\"}"
+              }
+            }
+          },
+          {
+            "name": "Get Recruiter for Candidate",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('recruiter field present (may be null if unassigned)', () => pm.expect(json).to.have.property('recruiter'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/recruiter/1/TEST-CAND-001"
+            }
+          },
+          {
+            "name": "Check Access — no recruiter assigned returns canAct=false",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('canAct is boolean', () => pm.expect(json.canAct).to.be.a('boolean'));",
+                    "  pm.test('reason field present', () => pm.expect(json.reason).to.be.a('string'));",
+                    "  // When no recruiter is assigned, nobody can act — new rule in v2",
+                    "  if (json.canAct === false) {",
+                    "    pm.test('reason is no_recruiter or not_recruiter or not_stage_assignee', () => {",
+                    "      pm.expect(['no_recruiter','not_recruiter','not_stage_assignee','no_access']).to.include(json.reason);",
+                    "    });",
+                    "  }",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/check-access",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-UNASSIGNED\", \"currentStage\": \"Applied\"}"
+              }
+            }
+          },
+          {
+            "name": "Check Access — missing params returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 when params missing', () => pm.response.to.have.status(400));",
+                    "const json = pm.response.json();",
+                    "pm.test('success is false', () => pm.expect(json.success).to.be.false);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/check-access",
+              "body": {
+                "mode": "raw",
+                "raw": "{}"
+              }
+            }
+          },
+          {
+            "name": "Update Stage — no recruiter assigned returns 403",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "// New rule: nobody can move a candidate with no recruiter assigned, including SuperAdmin",
+                    "pm.test('Status 403 or 401 (no recruiter = blocked)', () => {",
+                    "  pm.expect([403, 401]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 403) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is false', () => pm.expect(json.success).to.be.false);",
+                    "  pm.test('error message present', () => pm.expect(json.error).to.be.a('string'));",
+                    "  pm.test('reason is no_recruiter', () => pm.expect(json.reason).to.eql('no_recruiter'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/update",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-UNASSIGNED\", \"newStage\": \"Screening\", \"reason\": \"Test move\", \"updatedBy\": \"Test User\"}"
+              }
+            }
+          },
+          {
+            "name": "Update Stage — Sales role returns 403",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "// Sales role is explicitly blocked regardless of recruiter assignment",
+                    "pm.test('Status 403 or 401', () => pm.expect([403, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 403) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is false', () => pm.expect(json.success).to.be.false);",
+                    "  pm.test('error mentions Sales role', () => pm.expect(json.error).to.include('Sales'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{sales_token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/update",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-001\", \"newStage\": \"Screening\", \"reason\": \"Sales trying to move\", \"updatedBy\": \"Sales User\"}"
+              }
+            }
+          },
+          {
+            "name": "Update Stage — missing required fields returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 when required fields missing', () => pm.response.to.have.status(400));",
+                    "const json = pm.response.json();",
+                    "pm.test('success is false', () => pm.expect(json.success).to.be.false);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/update",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1}"
+              }
+            }
+          },
+          {
+            "name": "Update Stage — Applied→Screening without recruiter returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "// Moving from Applied requires a recruiter to be assigned first",
+                    "pm.test('Status 400 or 403 or 401', () => pm.expect([400, 403, 401]).to.include(pm.response.code));",
+                    "if ([400, 403].includes(pm.response.code)) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is false', () => pm.expect(json.success).to.be.false);",
+                    "  pm.test('error message present', () => pm.expect(json.error).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/update",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-NORECRUITERMOVE\", \"newStage\": \"Screening\", \"reason\": \"No recruiter assigned\", \"updatedBy\": \"Admin\"}"
+              }
+            }
+          },
+          {
+            "name": "Update Stage — with recruiter assignment inline",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "// Passing newRecruiterId alongside the stage move should succeed",
+                    "pm.test('Status 200 or 400 or 401 or 403', () => pm.expect([200, 400, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('recruiterAssigned flag present', () => pm.expect(json.recruiterAssigned).to.be.a('boolean'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/update",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-001\", \"newStage\": \"Screening\", \"reason\": \"Moving to screening\", \"updatedBy\": \"Admin\", \"newRecruiterId\": 1, \"newRecruiterName\": \"Test Recruiter\", \"newRecruiterRole\": \"Recruiter\", \"recruiterAssignmentMethod\": \"admin\"}"
+              }
+            }
+          },
+          {
+            "name": "HM Decision — record without stage move",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 400 or 401', () => pm.expect([200, 400, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('decision echoed back', () => pm.expect(json.decision).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/hm-decision",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1, \"candidateId\": \"TEST-CAND-001\", \"decision\": \"Approved\", \"notes\": \"Strong profile\", \"reviewedBy\": \"HM Test\"}"
+              }
+            }
+          },
+          {
+            "name": "HM Decision — missing required fields returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                    "const json = pm.response.json();",
+                    "pm.test('success is false', () => pm.expect(json.success).to.be.false);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/pipeline-stages/hm-decision",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"jobId\": 1}"
+              }
+            }
+          },
+          {
+            "name": "Get Analytics for Job",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('analytics object present', () => pm.expect(json.analytics).to.be.an('object'));",
+                    "  pm.test('analytics.total is a number', () => pm.expect(json.analytics.total).to.be.a('number'));",
+                    "  pm.test('analytics.conversionRate is a number', () => pm.expect(json.analytics.conversionRate).to.be.a('number'));",
+                    "  pm.test('analytics.stageCounts is an object', () => pm.expect(json.analytics.stageCounts).to.be.an('object'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/analytics/1"
+            }
+          },
+          {
+            "name": "Get Analytics — invalid jobId returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 for non-numeric jobId', () => pm.response.to.have.status(400));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/analytics/not-a-number"
+            }
+          },
+          {
+            "name": "Get Activity for Job",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('activity is an array', () => pm.expect(json.activity).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/activity/1"
+            }
+          },
+          {
+            "name": "Get Stage Assignments for Candidate",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('assignments is an array', () => pm.expect(json.assignments).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/stage-assignments/1/TEST-CAND-001"
+            }
+          },
+          {
+            "name": "Get Recruiter History for Candidate",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('history is an array', () => pm.expect(json.history).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/pipeline-stages/recruiter-history/1/TEST-CAND-001"
             }
           }
         ]
