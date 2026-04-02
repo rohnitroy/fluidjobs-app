@@ -9,10 +9,13 @@ interface AdminDashboardContextType {
     admin: any;
 }
 
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
 const AdminProfileSettings: React.FC = () => {
     const { admin } = useOutletContext<AdminDashboardContextType>();
 
     const [profileData, setProfileData] = useState({ name: '', email: '', currentPassword: '', newPassword: '', confirmPassword: '' });
+    // Show existing profile picture (Google or uploaded) or null for initials
     const [profilePicture, setProfilePicture] = useState<string | null>(null);
 
     const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -28,6 +31,9 @@ const AdminProfileSettings: React.FC = () => {
             newPassword: '',
             confirmPassword: ''
         });
+        // Load existing profile picture (Google OAuth sets profile_picture, manual upload sets it too)
+        const existingPic = admin.profile_picture || admin.profilePicture || null;
+        setProfilePicture(existingPic);
     }, [admin]);
 
     const handleSaveProfile = async () => {
@@ -68,6 +74,7 @@ const AdminProfileSettings: React.FC = () => {
                 }
             }
 
+            const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
             const response = await axios.put<{
                 success: boolean;
                 message: string;
@@ -77,14 +84,14 @@ const AdminProfileSettings: React.FC = () => {
                     email: string;
                     profile_picture: string | null;
                 };
-            }>('http://localhost:8000/api/auth/profile', {
+            }>(`${API_BASE}/api/auth/profile`, {
                 id: admin.id,
                 name: profileData.name,
                 email: profileData.email,
                 currentPassword: profileData.currentPassword || undefined,
                 newPassword: profileData.newPassword || undefined,
                 profilePicture: profilePicture || undefined
-            });
+            }, { headers: { Authorization: `Bearer ${token}` } });
 
             const updatedAdmin = {
                 ...admin,

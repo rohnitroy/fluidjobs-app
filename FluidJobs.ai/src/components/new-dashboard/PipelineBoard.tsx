@@ -1958,7 +1958,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   };
 
   return (
-    <div className={`h-[calc(100vh-140px)] flex flex-col gap-6 animate-in fade-in duration-500 ${isFullyReadOnly ? 'pipeline-readonly' : ''}`}>
+    <div className={`${viewMode === 'board' ? 'h-[calc(100vh-140px)]' : 'min-h-0'} flex flex-col gap-6 animate-in fade-in duration-500 ${isFullyReadOnly ? 'pipeline-readonly' : ''}`}>
       {/* View Only Banner for Sales */}
       {isFullyReadOnly && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 flex items-center gap-2">
@@ -3807,7 +3807,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         </div>
       ) : (
         /* Audit Intelligence Mode - List View */
-        <div className="flex-1 overflow-y-auto space-y-4 pb-6">
+        <div className="space-y-4 pb-6">
           {/* Pipeline Health Strip — 4 key metrics */}
           <div className="grid grid-cols-4 gap-3">
             <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">

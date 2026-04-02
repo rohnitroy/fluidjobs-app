@@ -367,6 +367,37 @@ const SuperAdminApprovals: React.FC = () => {
             return val.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || 'None';
         };
 
+        // For description: show a compact word-level diff summary
+        const descriptionDiff = (oldHtml: string, newHtml: string): React.ReactNode => {
+            const oldText = stripHtml(oldHtml);
+            const newText = stripHtml(newHtml);
+            const oldWords = oldText.split(/\s+/);
+            const newWords = newText.split(/\s+/);
+            const added = newWords.filter(w => !oldWords.includes(w)).slice(0, 8);
+            const removed = oldWords.filter(w => !newWords.includes(w)).slice(0, 8);
+            return (
+                <div className="space-y-1.5">
+                    {removed.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                            <span className="text-[10px] font-semibold text-red-500 mr-1">Removed:</span>
+                            {removed.map((w, i) => <span key={i} className="text-[10px] px-1.5 py-0.5 bg-red-50 text-red-700 border border-red-200 rounded line-through">{w}</span>)}
+                            {oldWords.filter(w => !newWords.includes(w)).length > 8 && <span className="text-[10px] text-gray-400">+{oldWords.filter(w => !newWords.includes(w)).length - 8} more</span>}
+                        </div>
+                    )}
+                    {added.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                            <span className="text-[10px] font-semibold text-green-600 mr-1">Added:</span>
+                            {added.map((w, i) => <span key={i} className="text-[10px] px-1.5 py-0.5 bg-green-50 text-green-700 border border-green-200 rounded font-medium">{w}</span>)}
+                            {newWords.filter(w => !oldWords.includes(w)).length > 8 && <span className="text-[10px] text-gray-400">+{newWords.filter(w => !oldWords.includes(w)).length - 8} more</span>}
+                        </div>
+                    )}
+                    {removed.length === 0 && added.length === 0 && (
+                        <span className="text-[10px] text-gray-400 italic">Content reformatted (no text changes)</span>
+                    )}
+                </div>
+            );
+        };
+
         const diffs: { field: string, old: any, new: any }[] = [];
 
         const fieldMap: Record<string, string> = {
@@ -447,8 +478,7 @@ const SuperAdminApprovals: React.FC = () => {
             if (String(oldVal) !== String(newVal)) {
                 const label = fieldLabels[key] || key.replace(/([A-Z])/g, ' $1').trim();
                 diffs.push({ field: label, old: oldDisplay, new: newDisplay });
-            }
-        });
+            }        });
 
         if (diffs.length === 0) {
             return <div className="text-sm text-gray-500 italic mt-3">No substantive changes detected.</div>;
@@ -464,13 +494,19 @@ const SuperAdminApprovals: React.FC = () => {
                         <li key={idx} className="px-4 py-3 grid grid-cols-12 gap-3 items-start">
                             <div className="col-span-3 text-xs font-semibold text-gray-700 pt-1">{diff.field}</div>
                             <div className="col-span-9 flex items-start gap-2 text-xs">
-                                <div className="flex-1 bg-red-50 text-red-700 px-2.5 py-1.5 rounded border border-red-100 line-through opacity-70 break-words min-w-0">
-                                    {String(diff.old)}
-                                </div>
-                                <span className="text-gray-400 pt-1.5 flex-shrink-0">→</span>
-                                <div className="flex-1 bg-green-50 text-green-700 px-2.5 py-1.5 rounded border border-green-100 font-medium break-words min-w-0">
-                                    {String(diff.new)}
-                                </div>
+                                {diff.field === 'Description' ? (
+                                    <div className="flex-1">{descriptionDiff(diff.old, diff.new)}</div>
+                                ) : (
+                                    <>
+                                        <div className="flex-1 bg-red-50 text-red-700 px-2.5 py-1.5 rounded border border-red-100 line-through opacity-70 break-words min-w-0">
+                                            {String(diff.old)}
+                                        </div>
+                                        <span className="text-gray-400 pt-1.5 flex-shrink-0">→</span>
+                                        <div className="flex-1 bg-green-50 text-green-700 px-2.5 py-1.5 rounded border border-green-100 font-medium break-words min-w-0">
+                                            {String(diff.new)}
+                                        </div>
+                                    </>
+                                )}
                             </div>
                         </li>
                     ))}

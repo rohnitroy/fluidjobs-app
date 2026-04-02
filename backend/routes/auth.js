@@ -870,6 +870,54 @@ router.get('/my-permissions', authenticateToken, async (req, res) => {
   }
 });
 
+// Update admin/user profile (name, email, profile picture, password)
+router.put('/profile', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.adminId || req.user.id;
+    if (!userId) return res.status(400).json({ error: 'User ID not found' });
+
+    const { name, email, currentPassword, newPassword, profilePicture } = req.body;
+
+    if (!name || !email) return res.status(400).json({ error: 'Name and email are required' });
+
+    // If changing password, verify current password first
+    if (newPassword) {
+      if (!currentPassword) return res.status(400).json({ error: 'Current password required' });
+      const userRow = await pool.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+      if (!userRow.rows[0]?.password_hash) return res.status(400).json({ error: 'No password set on this account' });
+      const valid = await bcrypt.compare(currentPassword, userRow.rows[0].password_hash);
+      if (!valid) return res.status(401).json({ error: 'Current password is incorrect' });
+      const hashed = await bcrypt.hash(newPassword, 10);
+      await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashed, userId]);
+    }
+
+    // Update name, email, and optionally profile_picture
+    // profile_picture column may not exist — use a safe update
+    let updatedUser;
+    try {
+      const r = await pool.query(
+        'UPDATE users SET name = $1, email = $2, profile_picture = $3 WHERE id = $4 RETURNING id, name, email, role, profile_picture',
+        [name, email, profilePicture || null, userId]
+      );
+      updatedUser = r.rows[0];
+    } catch (colErr) {
+      // profile_picture column doesn't exist — update without it
+      const r = await pool.query(
+        'UPDATE users SET name = $1, email = $2 WHERE id = $3 RETURNING id, name, email, role',
+        [name, email, userId]
+      );
+      updatedUser = r.rows[0];
+    }
+
+    await logAudit(userId, name, 'PROFILE_UPDATED', `Profile updated for: ${email}`, 'user', userId, req);
+
+    res.json({ success: true, message: 'Profile updated successfully', user: updatedUser });
+  } catch (error) {
+    console.error('Profile update error:', error.message);
+    res.status(500).json({ error: 'Failed to update profile' });
+  }
+});
+
 // Get logged-in user's assigned accounts
 router.get('/my-accounts', authenticateToken, async (req, res) => {
   try {
@@ -910,6 +958,7 @@ router.get('/my-accounts', authenticateToken, async (req, res) => {
       LEFT JOIN jobs_enhanced j ON j.account_id = a.account_id
       LEFT JOIN account_users au2 ON au2.account_id = a.account_id
       WHERE au.user_id = $1
+        AND a.is_active = true
       GROUP BY a.account_id, a.account_name, a.created_at, a.status, a.locations, a.last_activity_at
       ORDER BY a.account_name
     `, [userId]);
