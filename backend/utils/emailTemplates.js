@@ -100,7 +100,7 @@ function buildInterviewInvitationHtml({ candidateName, jobTitle, interviewStage,
   ${meetLink ? ctaButton('Join with Google Meet &rarr;', meetLink) : ''}
   ${meetLink ? `<p style="text-align:center;font-size:13px;color:#6b7280;margin:6px 0 20px;">Meeting link: <a href="${meetLink}" style="color:#2563EB;text-decoration:none;">${shortLink}</a></p>` : ''}
   ${tipsBox('Before your interview', ['Test your camera and microphone beforehand', 'Join from a quiet space with stable internet', 'Have your resume ready to share if asked'])}
-  <p style="font-size:13px;color:#6b7280;margin:20px 0 0;line-height:1.7;">Need to reschedule? Reply to this email at least 24 hours before the interview.<br>Questions? Contact <a href="mailto:support@fluid.live" style="color:#2563EB;text-decoration:none;">support@fluid.live</a></p>
+  <p style="font-size:13px;color:#6b7280;margin:20px 0 0;line-height:1.7;">Need to reschedule? Reply to this email at least 24 hours before the interview.<br>Questions? Contact <a href="mailto:hr@fluid.live" style="color:#2563EB;text-decoration:none;">hr@fluid.live</a></p>
 </div>`;
 
   return wrap(blueHeader({ subtitle: 'Recruitment Platform', badgeText: interviewStage }) + body + stdFooter());
@@ -121,7 +121,7 @@ function buildPasswordResetHtml({ userName, verificationCode }) {
     <div style="font-size:13px;font-weight:700;color:#dc2626;margin-bottom:6px;">Didn't request this?</div>
     <div style="font-size:13px;color:#dc2626;line-height:1.6;">Ignore this email - your password will remain unchanged. If you are concerned, <a href="https://fluidjobs.ai/login" style="color:#dc2626;">secure your account</a>.</div>
   </div>
-  <p style="font-size:13px;color:#6b7280;margin:0;">Need help? Contact <a href="mailto:support@fluid.live" style="color:#2563EB;text-decoration:none;">support@fluid.live</a></p>
+  <p style="font-size:13px;color:#6b7280;margin:0;">Need help? Contact <a href="mailto:hr@fluid.live" style="color:#2563EB;text-decoration:none;">hr@fluid.live</a></p>
 </div>`;
   return wrap(blueHeader({ subtitle: 'Account Security' }) + body + `<div style="background:#f8fafc;border-top:1px solid #e5e7eb;padding:14px 28px;text-align:center;font-size:11px;color:#9ca3af;">&copy; 2026 Fluid.live - This is an automated security email</div>`);
 }
@@ -160,7 +160,7 @@ function buildAssessmentInvitationHtml({ candidateName, jobTitle, testName, test
   ${ctaButton('Start Assessment &rarr;', testLink || '#')}
   ${testLink ? `<p style="text-align:center;font-size:13px;color:#6b7280;margin:6px 0 20px;">Or copy the link: <a href="${testLink}" style="color:#2563EB;text-decoration:none;">${shortLink}</a></p>` : ''}
   ${tipsBox('Quick tips', ['Use a desktop or laptop for best experience', 'Complete in one sitting - timer starts on open', 'Results are reviewed by the hiring team within 2 days'])}
-  <p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Email <a href="mailto:support@fluid.live" style="color:#2563EB;text-decoration:none;">support@fluid.live</a></p>
+  <p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Email <a href="mailto:hr@fluid.live" style="color:#2563EB;text-decoration:none;">hr@fluid.live</a></p>
 </div>`;
 
   return wrap(header + body + stdFooter({ left: '&copy; 2026 Fluid.live Recruitment Platform', links: 'Unsubscribe' }));
@@ -201,11 +201,7 @@ function buildNewApplicationHtml({ fullName, email, phone, experience, currentCo
   const body = '<div style="padding:22px 28px 8px;">' +
     '<div style="font-size:12px;color:#6b7280;margin-bottom:18px;padding:10px 14px;border:1px solid #e5e7eb;border-radius:8px;">Applied via: Fluid.live careers page &middot; ' + appliedStr + '</div>' +
     infoCard('Applicant Details', rows) +
-    '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>' +
-    '<td style="padding-right:8px;"><a href="' + (profileUrl || dashboardUrl) + '" style="display:block;text-align:center;padding:11px 10px;background:#2563EB;color:#fff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:700;">View full profile &rarr;</a></td>' +
-    '<td style="padding-right:8px;"><a href="' + (scheduleUrl || dashboardUrl) + '" style="display:block;text-align:center;padding:11px 10px;background:#fff;color:#111827;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;border:1px solid #d1d5db;">Schedule interview</a></td>' +
-    '<td><a href="' + (resumeUrl || dashboardUrl) + '" style="display:block;text-align:center;padding:11px 10px;background:#fff;color:#111827;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;border:1px solid #d1d5db;">Download resume</a></td>' +
-    '</tr></table>' +
+    (resumeUrl ? '<div style="margin:0 0 20px;"><a href="' + resumeUrl + '" style="display:inline-block;padding:11px 24px;background:#fff;color:#111827;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;border:1px solid #d1d5db;">Download resume</a></div>' : '') +
     '<p style="font-size:12px;color:#6b7280;line-height:1.7;margin:0 0 4px;">This notification was sent to all team members assigned to the <strong>' + jobTitle + '</strong> opening.<br>Manage notification preferences in your <a href="' + dashboardUrl + '" style="color:#2563EB;text-decoration:none;">Fluid.live dashboard</a>.</p>' +
     '</div>';
 
@@ -272,12 +268,8 @@ const sendApplicationConfirmation = async (email, candidateName, jobTitle, compa
   const body = '<div style="padding:28px;">' +
     '<p style="margin:0 0 6px;font-size:17px;font-weight:700;color:#111827;">Hi ' + candidateName + ',</p>' +
     '<p style="margin:0 0 20px;font-size:14px;color:#374151;line-height:1.6;">Thank you for applying for the <strong>' + jobTitle + '</strong> position at <strong>' + companyName + '</strong>. We have received your application and our team will review it shortly.</p>' +
-    infoCard('What happens next?',
-      detailRow('Step 1', 'Our team reviews your profile within 3-5 business days') +
-      detailRow('Step 2', 'If shortlisted, you will receive an interview invitation') +
-      detailRow('Step 3', 'Track your application status on the Fluid.live portal')
-    ) +
-    '<p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Contact <a href="mailto:support@fluid.live" style="color:#2563EB;text-decoration:none;">support@fluid.live</a></p>' +
+    '<p style="margin:0 0 20px;font-size:14px;color:#374151;line-height:1.6;">If shortlisted, you will receive an assessment test link followed by an interview invitation.</p>' +
+    '<p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Contact <a href="mailto:hr@fluid.live" style="color:#2563EB;text-decoration:none;">hr@fluid.live</a></p>' +
     '</div>';
   return sendEmail({ to: email, subject: 'Application Received - ' + jobTitle, html: wrap(blueHeader({ subtitle: 'Recruitment Platform' }) + body + stdFooter({ left: '&copy; 2026 Fluid.live', links: '' })) });
 };
@@ -304,7 +296,7 @@ const sendStageUpdate = async ({ to, candidateName, jobTitle, newStage }) => {
       detailRow('Position', jobTitle) +
       detailRow('Status', '<span style="background:#dbeafe;color:#1d4ed8;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;">' + newStage + '</span>')
     ) +
-    '<p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Contact <a href="mailto:support@fluid.live" style="color:#2563EB;text-decoration:none;">support@fluid.live</a></p>' +
+    '<p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Contact <a href="mailto:hr@fluid.live" style="color:#2563EB;text-decoration:none;">hr@fluid.live</a></p>' +
     '</div>';
   return sendEmail({ to, subject: 'Application Update - ' + jobTitle, html: wrap(blueHeader({ subtitle: 'Recruitment Platform' }) + body + stdFooter()) });
 };

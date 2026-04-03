@@ -57,57 +57,118 @@ router.get('/authorize', async (req, res) => {
 
 /**
  * GET /api/google-oauth/callback
- * OAuth callback - Google redirects here after user authorizes
+ * Unified OAuth callback — handles both:
+ *   1. Login flow (state = 'login' or non-numeric) — via Passport.js
+ *   2. Calendar/Gmail connect flow (state = numeric userId)
  */
 router.get('/callback', async (req, res) => {
   try {
     const { code, state, error } = req.query;
 
-    // Check for OAuth errors
     if (error) {
       console.error('❌ OAuth error:', error);
-      // Default to admin dashboard for errors (user can navigate from there)
-      return res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=${error}`);
+      return res.redirect(`${process.env.FRONTEND_URL}/login?error=${error}`);
     }
 
-    if (!code || !state) {
-      console.error('❌ Missing code or state in OAuth callback');
-      return res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=missing_params`);
+    if (!code) {
+      console.error('❌ Missing code in OAuth callback');
+      return res.redirect(`${process.env.FRONTEND_URL}/login?error=missing_code`);
     }
 
-    const userId = parseInt(state);
+    // Determine flow: if state is a numeric userId → calendar/gmail connect flow
+    const userId = state ? parseInt(state) : NaN;
+    const isCalendarFlow = !isNaN(userId) && state && /^\d+$/.test(state.toString());
 
-    if (isNaN(userId)) {
-      console.error('❌ Invalid user ID in state parameter');
-      return res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=invalid_state`);
-    }
+    if (isCalendarFlow) {
+      // ── Calendar/Gmail connect flow ──────────────────────────────────────
+      console.log(`🔄 Processing calendar OAuth callback for user ${userId}`);
+      const result = await googleOAuthService.exchangeCodeForTokens(code, userId);
 
-    console.log(`🔄 Processing OAuth callback for user ${userId}`);
+      if (!result.success) {
+        console.error('❌ Failed to exchange code:', result.error);
+        const redirectPath = result.userRole === 'SuperAdmin' || result.userRole === 'Superadmin'
+          ? '/superadmin-dashboard/settings/integrations'
+          : '/admin-dashboard/settings/integrations';
+        return res.redirect(`${process.env.FRONTEND_URL}${redirectPath}?oauth_error=exchange_failed`);
+      }
 
-    // Exchange code for tokens
-    const result = await googleOAuthService.exchangeCodeForTokens(code, userId);
-
-    if (!result.success) {
-      console.error('❌ Failed to exchange code:', result.error);
-      // Determine redirect path based on user role
-      const redirectPath = result.userRole === 'SuperAdmin' || result.userRole === 'Superadmin' 
+      console.log(`✅ Calendar OAuth successful for user ${userId} (${result.connectedEmail})`);
+      const redirectPath = result.userRole === 'SuperAdmin' || result.userRole === 'Superadmin'
         ? '/superadmin-dashboard/settings/integrations'
         : '/admin-dashboard/settings/integrations';
-      return res.redirect(`${process.env.FRONTEND_URL}${redirectPath}?oauth_error=exchange_failed`);
+      return res.redirect(`${process.env.FRONTEND_URL}${redirectPath}?oauth_success=true&email=${encodeURIComponent(result.connectedEmail)}`);
     }
 
-    console.log(`✅ OAuth successful for user ${userId} (${result.connectedEmail})`);
+    // ── Login flow — exchange code manually and look up user ─────────────
+    console.log('🔄 Processing login OAuth callback');
+    const { google } = require('googleapis');
+    const jwt = require('jsonwebtoken');
+    const pool = require('../config/database');
 
-    // Determine redirect path based on user role
-    const redirectPath = result.userRole === 'SuperAdmin' || result.userRole === 'Superadmin'
-      ? '/superadmin-dashboard/settings/integrations'
-      : '/admin-dashboard/settings/integrations';
+    const oauth2Client = new google.auth.OAuth2(
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_CLIENT_SECRET,
+      process.env.GOOGLE_OAUTH_REDIRECT_URI || `${process.env.BACKEND_URL}/api/google-oauth/callback`
+    );
 
-    // Redirect back to settings page with success message
-    res.redirect(`${process.env.FRONTEND_URL}${redirectPath}?oauth_success=true&email=${encodeURIComponent(result.connectedEmail)}`);
+    const { tokens } = await oauth2Client.getToken(code);
+    oauth2Client.setCredentials(tokens);
+
+    const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
+    const { data } = await oauth2.userinfo.get();
+    const email = data.email;
+    const name = data.name || data.email;
+
+    console.log('🔍 Google login - Email:', email);
+
+    // Check users table first (internal users)
+    const adminResult = await pool.query(
+      'SELECT id, email, name, role FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
+      [email]
+    );
+
+    let userPayload;
+    if (adminResult.rows.length > 0) {
+      const u = adminResult.rows[0];
+      console.log('✅ Internal user found:', u.id, 'role:', u.role);
+      userPayload = { id: u.id, candidateId: u.id, email: u.email, name: u.name || name, role: u.role };
+    } else {
+      // Check candidates table
+      const candidateResult = await pool.query(
+        'SELECT * FROM candidates WHERE LOWER(email) = LOWER($1)',
+        [email]
+      );
+
+      if (candidateResult.rows.length > 0) {
+        const c = candidateResult.rows[0];
+        console.log('✅ Candidate found:', c.candidate_id);
+        userPayload = { id: c.candidate_id, candidateId: c.candidate_id, email: c.email, name: c.full_name || name, role: 'Candidate' };
+      } else {
+        // Create new candidate
+        const timestamp = Date.now().toString().slice(-8);
+        const random = Math.floor(Math.random() * 100).toString().padStart(2, '0');
+        const candidateId = `FLC${timestamp}${random}`;
+        const newC = await pool.query(
+          `INSERT INTO candidates (candidate_id, full_name, email, phone_number, gender, marital_status, work_status, current_company, notice_period, current_ctc, last_company, previous_ctc, city, work_mode, created_at, updated_at)
+           VALUES ($1, $2, $3, '', '', '', '', '', '', NULL, '', NULL, '', '', NOW(), NOW()) RETURNING *`,
+          [candidateId, name, email]
+        );
+        console.log('✅ New candidate created:', candidateId);
+        userPayload = { id: candidateId, candidateId, email, name, role: 'Candidate' };
+      }
+    }
+
+    const token = jwt.sign(userPayload, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const internalRoles = ['SuperAdmin', 'Admin', 'HR', 'Sales', 'Recruiter', 'Interviewer'];
+    const redirectRole = internalRoles.includes(userPayload.role) ? userPayload.role : 'Candidate';
+    const redirectUrl = `${process.env.FRONTEND_URL}/auth/callback?token=${encodeURIComponent(token)}&role=${redirectRole}`;
+
+    console.log('🔄 Redirecting to:', redirectUrl);
+    res.redirect(redirectUrl);
+
   } catch (error) {
     console.error('❌ Error in OAuth callback:', error);
-    res.redirect(`${process.env.FRONTEND_URL}/admin-dashboard/settings/integrations?oauth_error=server_error`);
+    res.redirect(`${process.env.FRONTEND_URL}/login?error=auth_failed`);
   }
 });
 

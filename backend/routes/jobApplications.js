@@ -449,9 +449,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
               location: currentCity,
               jobTitle: job.title,
               appliedAt: new Date(),
-              profileUrl: `${dashboardUrl}/dashboard`,
-              scheduleUrl: `${dashboardUrl}/dashboard`,
-              resumeUrl: `${dashboardUrl}/dashboard`,
+              resumeUrl: resumePath ? (resumePath.startsWith('http') ? resumePath : `${process.env.BACKEND_URL || 'https://api.fluidjobs.ai'}${resumePath}`) : null,
               dashboardUrl
             })
           }).catch(() => {});
