@@ -1046,7 +1046,7 @@ export class CandidateService {
     jobId: number,
     candidateId: string,
     currentStage: string
-  ): Promise<{ success: boolean; canAct?: boolean; reason?: string; error?: string }> {
+  ): Promise<{ success: boolean; canAct?: boolean; reason?: string; message?: string; error?: string }> {
     try {
       const response = await this.apiCall<any>('/api/pipeline-stages/check-access', {
         method: 'POST',
