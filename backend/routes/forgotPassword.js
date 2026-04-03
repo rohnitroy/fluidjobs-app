@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const { Pool } = require('pg');
 const { sendEmail } = require('../utils/emailService');
+const { buildPasswordResetHtml } = require('../utils/emailTemplates');
 const router = express.Router();
 
 const pool = new Pool({
@@ -33,33 +34,8 @@ router.post('/send-code', async (req, res) => {
     // Send email
     await sendEmail('noreply', {
       to: email,
-      subject: 'FluidJobs.ai - Password Reset Code',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="text-align: center; margin-bottom: 30px;">
-            <h1 style="color: #4285F4; margin: 0;">FluidJobs.ai</h1>
-            <p style="color: #666; margin: 5px 0;">Password Reset Request</p>
-          </div>
-          
-          <div style="background: #f8f9fa; padding: 30px; border-radius: 10px; text-align: center;">
-            <h2 style="color: #333; margin-bottom: 20px;">Your Verification Code</h2>
-            <div style="background: white; padding: 20px; border-radius: 8px; display: inline-block; border: 2px solid #4285F4;">
-              <span style="font-size: 32px; font-weight: bold; color: #4285F4; letter-spacing: 5px;">${verificationCode}</span>
-            </div>
-            <p style="color: #666; margin-top: 20px; font-size: 14px;">This code will expire in <strong>10 minutes</strong></p>
-          </div>
-          
-          <div style="margin-top: 30px; padding: 20px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
-            <p style="margin: 0; color: #856404; font-size: 14px;">
-              <strong>Security Notice:</strong> If you didn't request this password reset, please ignore this email. Your account remains secure.
-            </p>
-          </div>
-          
-          <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
-            <p style="color: #999; font-size: 12px; margin: 0;">This email was sent from FluidJobs.ai</p>
-          </div>
-        </div>
-      `
+      subject: 'Password Reset Code — Fluid.live',
+      html: buildPasswordResetHtml({ userName: 'there', verificationCode })
     });
     
     res.json({ message: 'Verification code sent successfully' });

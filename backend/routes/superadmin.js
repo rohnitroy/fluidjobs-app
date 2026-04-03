@@ -9,6 +9,7 @@ const router = express.Router();
 const pool = require('../config/database');
 const { logAudit } = require('../middleware/auditLogger');
 const { sendEmail } = require('../utils/emailService');
+const { buildUserInviteHtml } = require('../utils/emailTemplates');
 const { setUserPermission } = require('../middleware/permissions');
 const { authenticateToken } = require('../middleware/auth');
 
@@ -1691,21 +1692,8 @@ router.post('/create-user', async (req, res) => {
 
       await sendEmail('noreply', {
         to: email,
-        subject: `You've been invited to join FluidJobs.ai as a ${role}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #2563eb;">Welcome to FluidJobs!</h2>
-            <p>Hello ${name},</p>
-            <p>A <strong>SuperAdmin</strong> has invited you to join FluidJobs.ai as a <strong>${role}</strong>.</p>
-            <p>Please click the button below to accept the invitation and set up your account password:</p>
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${inviteLink}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Accept Invitation</a>
-            </div>
-            <p>If the button doesn't work, you can copy and paste this link into your browser:</p>
-            <p style="word-break: break-all; color: #6b7280; font-size: 14px;">${inviteLink}</p>
-            <p style="margin-top: 40px; font-size: 12px; color: #9ca3af;">This invitation link will expire in 48 hours.</p>
-          </div>
-        `
+        subject: `You've been invited to join Fluid.live as a ${role}`,
+        html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'SuperAdmin' })
       });
 
       console.log(`✅ Invitation email sent to ${email}`);

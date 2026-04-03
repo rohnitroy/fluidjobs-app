@@ -5,6 +5,7 @@ const pool = require('../config/database');
 const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
 const { sendEmail } = require('../utils/emailService');
+const { buildCandidateInviteHtml } = require('../utils/emailTemplates');
 
 // Apply auth to all candidate routes
 router.use(authenticateToken);
@@ -810,32 +811,17 @@ router.post('/send-invite', async (req, res) => {
       inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
     }
 
-    // Build job-specific message if jobId provided
-    let jobLine = '';
+    // Build job title for invite if jobId provided
+    let jobTitleForInvite = null;
     if (jobId) {
       const jobResult = await pool.query('SELECT job_title FROM jobs WHERE id = $1', [jobId]);
-      if (jobResult.rows.length > 0) {
-        jobLine = `<p>You have been invited to apply for the position of <strong>${jobResult.rows[0].job_title}</strong>.</p>`;
-      }
+      if (jobResult.rows.length > 0) jobTitleForInvite = jobResult.rows[0].job_title;
     }
 
     const emailResult = await sendEmail({
       to: email,
-      subject: `You've been invited to FluidJobs.ai`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h2 style="color: #2563eb;">You're Invited to FluidJobs!</h2>
-          <p>Hello ${name},</p>
-          ${jobLine}
-          <p>You have been invited to access the FluidJobs.ai candidate portal. Click the button below to get started:</p>
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${inviteLink}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Access Portal</a>
-          </div>
-          <p>If the button doesn't work, copy and paste this link into your browser:</p>
-          <p style="word-break: break-all; color: #6b7280; font-size: 14px;">${inviteLink}</p>
-          <p style="margin-top: 40px; font-size: 12px; color: #9ca3af;">This link will expire in 72 hours.</p>
-        </div>
-      `
+      subject: `You've been invited to Fluid.live`,
+      html: buildCandidateInviteHtml({ name, inviteLink, jobTitle: jobTitleForInvite })
     });
 
     if (!emailResult.success) {

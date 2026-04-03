@@ -51,6 +51,7 @@ function validatePasswordStrength(password) {
 
 // Email transporter setup — use Dreamhost SMTP (same as emailService.js)
 const { sendEmail } = require('../utils/emailService');
+const { buildPasswordResetHtml } = require('../utils/emailTemplates');
 
 // Check username endpoint
 router.post('/check-username', async (req, res) => {
@@ -597,22 +598,7 @@ router.post('/forgot-password', async (req, res) => {
     const emailResult = await sendEmail({
       to: email,
       subject: 'Password Reset Code — Fluid.live',
-      html: `<!DOCTYPE html><html><body style="margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f9fafb;">
-<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
-  <div style="background:linear-gradient(135deg,#1e40af,#3b82f6);padding:32px;text-align:center;">
-    <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">Reset Your Password</h1>
-  </div>
-  <div style="padding:32px;">
-    <p style="margin:0 0 16px;font-size:15px;color:#374151;">Hi ${user.full_name || 'there'},</p>
-    <p style="margin:0 0 24px;font-size:15px;color:#374151;line-height:1.6;">Use the verification code below to reset your Fluid.live password. It expires in 10 minutes.</p>
-    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:24px;text-align:center;margin:0 0 24px;">
-      <p style="margin:0 0 8px;font-size:13px;color:#0369a1;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Verification Code</p>
-      <p style="margin:0;font-size:36px;font-weight:800;color:#0c4a6e;letter-spacing:12px;">${verificationCode}</p>
-    </div>
-    <p style="margin:0;font-size:13px;color:#9ca3af;text-align:center;">If you didn't request this, you can safely ignore this email.</p>
-  </div>
-  <div style="padding:16px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;color:#9ca3af;">noreply@fluidjobs.ai</div>
-</div></body></html>`
+      html: buildPasswordResetHtml({ userName: user.full_name || user.name || 'there', verificationCode })
     });
 
     if (!emailResult.success) {

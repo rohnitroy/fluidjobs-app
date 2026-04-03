@@ -5,6 +5,7 @@ const { authenticateToken } = require('../middleware/auth');
 const gmailService = require('../services/gmailService');
 const calendarService = require('../services/calendarService');
 const googleOAuthService = require('../services/googleOAuthService');
+const { buildAssessmentInvitationHtml, buildInterviewInvitationHtml } = require('../utils/emailTemplates');
 
 /**
  * POST /api/interviews/schedule
@@ -515,59 +516,14 @@ router.post('/send-test', authenticateToken, async (req, res) => {
       });
     }
 
-    const startDate = new Date();
-    const dateStr = startDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-
-    const htmlBody = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f9fafb;">
-  <div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
-    <!-- Header -->
-    <div style="background:linear-gradient(135deg,#7c3aed 0%,#a855f7 100%);padding:32px;text-align:center;">
-      <div style="width:56px;height:56px;background:rgba(255,255,255,0.15);border-radius:14px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:28px;">📝</div>
-      <h1 style="margin:0 0 6px;color:#fff;font-size:22px;font-weight:700;">Assessment Invitation</h1>
-      <p style="margin:0;color:#e9d5ff;font-size:15px;">${jobTitle}</p>
-    </div>
-    <!-- Body -->
-    <div style="padding:32px;">
-      <p style="margin:0 0 20px;font-size:15px;color:#374151;line-height:1.6;">Dear ${candidateName},</p>
-      <p style="margin:0 0 20px;font-size:15px;color:#374151;line-height:1.6;">
-        As part of the selection process for the <strong>${jobTitle}</strong> position, we would like you to complete the following assessment.
-      </p>
-      <!-- Assessment Card -->
-      <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:20px;margin:0 0 24px;">
-        <p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#7c3aed;text-transform:uppercase;letter-spacing:0.05em;">Assessment</p>
-        <p style="margin:0 0 12px;font-size:17px;font-weight:700;color:#1e1b4b;">${testName || 'Online Assessment'}</p>
-        ${deadline ? `<p style="margin:0;font-size:13px;color:#6b7280;">⏰ Please complete by: <strong>${deadline}</strong></p>` : ''}
-      </div>
-      ${instructions ? `
-      <div style="background:#f8fafc;border-left:3px solid #7c3aed;border-radius:0 8px 8px 0;padding:16px;margin:0 0 24px;">
-        <p style="margin:0 0 6px;font-size:12px;font-weight:600;color:#7c3aed;text-transform:uppercase;">Instructions</p>
-        <p style="margin:0;font-size:14px;color:#374151;line-height:1.6;">${instructions}</p>
-      </div>` : ''}
-      <!-- CTA Button -->
-      <div style="text-align:center;margin:28px 0;">
-        <a href="${testLink}" style="display:inline-block;padding:14px 36px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;text-decoration:none;border-radius:10px;font-weight:600;font-size:15px;letter-spacing:0.01em;">
-          Start Assessment →
-        </a>
-      </div>
-      <p style="margin:0 0 8px;font-size:13px;color:#9ca3af;text-align:center;">Or copy this link:</p>
-      <p style="margin:0 0 24px;font-size:12px;color:#6b7280;text-align:center;word-break:break-all;background:#f9fafb;padding:10px;border-radius:8px;">${testLink}</p>
-      <p style="margin:0;font-size:15px;color:#374151;line-height:1.6;">
-        Best regards,<br><strong>Fluid.live Recruitment Team</strong>
-      </p>
-    </div>
-    <div style="padding:16px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;color:#9ca3af;">
-      Sent on ${dateStr} · Fluid.live Hiring Platform
-    </div>
-  </div>
-</body>
-</html>`;
+    const htmlBody = buildAssessmentInvitationHtml({
+      candidateName,
+      jobTitle,
+      testName,
+      testLink,
+      deadline,
+      instructions
+    });
 
     const emailResult = await gmailService.sendEmail(userId, {
       to: candidateEmail,
