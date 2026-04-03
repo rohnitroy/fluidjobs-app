@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Link, FileText, Clock, Send, AlertCircle, Check } from 'lucide-react';
+import { X, Link, FileText, Clock, Send, AlertCircle, Check, CheckCircle } from 'lucide-react';
+import { useNotification } from '../../contexts/NotificationContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -25,6 +26,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
   jobId,
   onSendSuccess
 }) => {
+  const { addNotification } = useNotification();
   const [formData, setFormData] = useState({
     testName: '',
     testLink: '',
@@ -72,6 +74,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
           candidateName: candidate.name,
           candidateEmail: candidate.email,
           jobTitle,
+          jobId,
           testLink: formData.testLink.trim(),
           testName: formData.testName.trim() || 'Online Assessment',
           instructions: formData.instructions.trim(),
@@ -83,6 +86,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
 
       if (data.success) {
         setSuccess(true);
+        addNotification(`Assessment link sent to ${candidate.email}`, 'success');
         setTimeout(() => {
           onSendSuccess?.();
           onClose();

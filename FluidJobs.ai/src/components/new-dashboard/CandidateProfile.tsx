@@ -1549,6 +1549,28 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                 </button>
                               )}
 
+                              {/* Assessment sent info — shown on Assignment stage */}
+                              {stage === 'Assignment' && (() => {
+                                const rawHistory = (candidate as any).stageHistory || [];
+                                const assessments = rawHistory.filter((e: any) => e.type === 'assessment_sent');
+                                if (assessments.length === 0) return null;
+                                const latest = assessments[assessments.length - 1];
+                                return (
+                                  <div className="mt-2 p-2.5 bg-purple-50 border border-purple-100 rounded-lg">
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                      <span className="text-xs font-semibold text-purple-700">Assessment Sent</span>
+                                    </div>
+                                    <p className="text-xs text-purple-800 font-medium">{latest.testName}</p>
+                                    {latest.testLink && (
+                                      <a href={latest.testLink} target="_blank" rel="noopener noreferrer" className="text-[10px] text-purple-600 hover:underline truncate block max-w-[200px]">
+                                        {latest.testLink.replace(/^https?:\/\//, '')}
+                                      </a>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
                               {/* Recruiter Information */}
                               {stageData.recruiterName && (
                                 <div className="flex items-center gap-2 flex-wrap">

@@ -4665,16 +4665,35 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 <div className="space-y-3">
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Select Recruiter</label>
-                    <select
-                      value={assignDropdownRecruiterId}
-                      onChange={e => setAssignDropdownRecruiterId(e.target.value)}
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="">-- Choose a recruiter --</option>
-                      {jobRecruiters.map(r => (
-                        <option key={r.id} value={String(r.id)}>{r.name}</option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={assignDropdownRecruiterId}
+                        onChange={e => setAssignDropdownRecruiterId(e.target.value)}
+                        className="w-full appearance-none border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-9"
+                      >
+                        <option value="">-- Choose a recruiter --</option>
+                        {jobRecruiters.map(r => (
+                          <option key={r.id} value={String(r.id)}>{r.name}</option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                      </div>
+                    </div>
+                    {assignDropdownRecruiterId && (() => {
+                      const r = jobRecruiters.find(r => String(r.id) === assignDropdownRecruiterId);
+                      return r ? (
+                        <div className="mt-2 flex items-center gap-2 p-2.5 bg-blue-50 border border-blue-100 rounded-xl">
+                          <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                            {r.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-gray-900">{r.name}</p>
+                            <p className="text-xs text-gray-500">Recruiter</p>
+                          </div>
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -4803,16 +4822,35 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 <div className="space-y-3">
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Select Recruiter</label>
-                    <select
-                      value={bulkAssignRecruiterId}
-                      onChange={e => setBulkAssignRecruiterId(e.target.value)}
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                    >
-                      <option value="">-- Choose a recruiter --</option>
-                      {jobRecruiters.map(r => (
-                        <option key={r.id} value={String(r.id)}>{r.name}</option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={bulkAssignRecruiterId}
+                        onChange={e => setBulkAssignRecruiterId(e.target.value)}
+                        className="w-full appearance-none border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent pr-9"
+                      >
+                        <option value="">-- Choose a recruiter --</option>
+                        {jobRecruiters.map(r => (
+                          <option key={r.id} value={String(r.id)}>{r.name}</option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                      </div>
+                    </div>
+                    {bulkAssignRecruiterId && (() => {
+                      const r = jobRecruiters.find(r => String(r.id) === bulkAssignRecruiterId);
+                      return r ? (
+                        <div className="mt-2 flex items-center gap-2 p-2.5 bg-green-50 border border-green-100 rounded-xl">
+                          <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                            {r.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-gray-900">{r.name}</p>
+                            <p className="text-xs text-gray-500">Recruiter</p>
+                          </div>
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                   <div className="flex gap-2">
                     <button

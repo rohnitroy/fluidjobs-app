@@ -23,18 +23,27 @@ class GmailService {
 
       const gmail = google.gmail({ version: 'v1', auth: authClient.client });
 
-      // Build email message
+      // Build email message — encode subject for UTF-8 (RFC 2047)
+      const encodeSubject = (s) => {
+        if (/[^\x00-\x7F]/.test(s)) {
+          return `=?UTF-8?B?${Buffer.from(s).toString('base64')}?=`;
+        }
+        // Replace special arrow chars that cause encoding issues
+        return s.replace(/→/g, '->').replace(/←/g, '<-').replace(/[^\x00-\x7F]/g, '');
+      };
+
       const messageParts = [
-        `From: ${authClient.email}`,
+        `From: "Fluid.live" <${authClient.email}>`,
         `To: ${to}`,
-        subject ? `Subject: ${subject}` : '',
+        subject ? `Subject: ${encodeSubject(subject)}` : '',
         cc ? `Cc: ${cc}` : '',
         bcc ? `Bcc: ${bcc}` : '',
         replyTo ? `Reply-To: ${replyTo}` : '',
         'MIME-Version: 1.0',
         'Content-Type: text/html; charset=utf-8',
+        'Content-Transfer-Encoding: base64',
         '',
-        htmlBody
+        Buffer.from(htmlBody || '', 'utf8').toString('base64')
       ];
 
       const message = messageParts.filter(Boolean).join('\n');

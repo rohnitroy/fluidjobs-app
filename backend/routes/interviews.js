@@ -535,6 +535,29 @@ router.post('/send-test', authenticateToken, async (req, res) => {
       return res.status(500).json({ error: emailResult.error || 'Failed to send assessment email' });
     }
 
+    // Save test info to stage history so it shows on the timeline
+    if (candidateId && jobId) {
+      try {
+        await pool.query(`
+          UPDATE candidate_pipeline_stages
+          SET stage_history = stage_history || $1::jsonb
+          WHERE candidate_id = $2 AND job_id = $3
+        `, [
+          JSON.stringify([{
+            type: 'assessment_sent',
+            testName: testName || 'Online Assessment',
+            testLink,
+            sentAt: new Date().toISOString(),
+            sentBy: userId
+          }]),
+          candidateId,
+          parseInt(jobId)
+        ]);
+      } catch (e) {
+        console.warn('Could not save test info to stage history:', e.message);
+      }
+    }
+
     console.log(`✅ Assessment email sent to ${candidateEmail} by user ${userId}`);
     res.json({ success: true, message: `Assessment email sent to ${candidateEmail}`, messageId: emailResult.messageId });
 
