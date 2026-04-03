@@ -597,10 +597,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         // Only show score on the Assignment stage itself
         score: stage === 'Assignment' ? (latest.assignmentScore || null) : null,
         duration: 0,
-        recruiterName: latest.recruiterName,
+        // recruiterName: use from stageHistory entry if present, otherwise use the candidate's current recruiter
+        recruiterName: latest.recruiterName || (() => {
+          const assigned = (candidate as any).assignedRecruiters || [];
+          return assigned.length > 0 ? assigned[0].recruiterName : undefined;
+        })(),
         recruiterChanged: latest.recruiterChanged || false,
         newRecruiterName: latest.newRecruiterName,
-        assignmentMethod: latest.recruiterAssignmentMethod,
+        assignmentMethod: latest.recruiterAssignmentMethod || (latest.recruiterName ? 'admin' : undefined),
         assignees: latest.assignees
       });
     });

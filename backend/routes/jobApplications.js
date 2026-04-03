@@ -111,13 +111,31 @@ async function uploadCvToMinio(file) {
   return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
 }
 
-// Safe wrapper — returns null if MinIO is unavailable instead of crashing
+// Local filesystem fallback when MinIO is unavailable
+async function uploadCvToLocal(file) {
+  const fs = require('fs');
+  const uploadDir = path.join(__dirname, '../uploads/applications');
+  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+  const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const filename = `${Date.now()}-${safe}`;
+  const filepath = path.join(uploadDir, filename);
+  fs.writeFileSync(filepath, file.buffer);
+  // Return a relative path that the backend can serve
+  return `/uploads/applications/${filename}`;
+}
+
+// Safe wrapper — tries MinIO first, falls back to local storage
 async function safeUploadCvToMinio(file) {
   try {
-    return await safeUploadCvToMinio(file);
+    return await uploadCvToMinio(file);
   } catch (err) {
-    console.warn('[public-apply] CV upload to MinIO failed (non-fatal):', err.message);
-    return null; // Application proceeds without CV
+    console.warn('[public-apply] MinIO upload failed, using local storage:', err.message);
+    try {
+      return await uploadCvToLocal(file);
+    } catch (localErr) {
+      console.warn('[public-apply] Local storage also failed:', localErr.message);
+      return null;
+    }
   }
 }
 
@@ -330,6 +348,14 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     // 4. Store CV path if uploaded
     const resumePath = req.file ? await safeUploadCvToMinio(req.file) : null;
+
+    // Also update the candidate's resume_link so View Resume works everywhere
+    if (resumePath) {
+      await pool.query(
+        'UPDATE candidates SET resume_link = $1 WHERE candidate_id = $2',
+        [resumePath, candidateId]
+      ).catch(e => console.warn('[public-apply] Could not update resume_link:', e.message));
+    }
 
     // 5. Create the job application record
     // user_id is nullable for public applicants — pass NULL (requires user_id to be nullable)
