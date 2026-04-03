@@ -145,12 +145,19 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
   const sendInvite = async () => {
     if (!selectedCandidate) return;
 
+    const token = sessionStorage.getItem('fluidjobs_token') ||
+      localStorage.getItem('superadmin_token') ||
+      localStorage.getItem('admin_token') ||
+      localStorage.getItem('recruiter_token') ||
+      localStorage.getItem('token') || '';
+
     try {
       setSendingInvite(true);
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidates/send-invite`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           candidateId: selectedCandidate.id,

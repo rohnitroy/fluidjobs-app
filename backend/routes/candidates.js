@@ -1,8 +1,10 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const pool = require('../config/database');
 const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
+const { sendEmail } = require('../utils/emailService');
 
 // Apply auth to all candidate routes
 router.use(authenticateToken);
@@ -771,6 +773,81 @@ router.post('/:id/comments', async (req, res) => {
   } catch (error) {
     console.error('Error posting candidate comment:', error);
     res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Send invite to a candidate (portal login link)
+router.post('/send-invite', async (req, res) => {
+  try {
+    const { candidateId, email, name, jobId } = req.body;
+    const invitedBy = req.user?.id;
+
+    if (!email || !name) {
+      return res.status(400).json({ error: 'Email and name are required' });
+    }
+
+    // Generate a secure invite token
+    const inviteToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 72); // 72 hour expiration
+
+    // Check if candidate already has a user account
+    const existingUser = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1)',
+      [email]
+    );
+
+    let inviteLink;
+    if (existingUser.rows.length > 0) {
+      // Already has account — send portal login link
+      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/login`;
+    } else {
+      // Store invite token so they can set a password
+      await pool.query(
+        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING',
+        [email, inviteToken, 'Candidate', invitedBy, expiresAt]
+      );
+      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
+    }
+
+    // Build job-specific message if jobId provided
+    let jobLine = '';
+    if (jobId) {
+      const jobResult = await pool.query('SELECT job_title FROM jobs WHERE id = $1', [jobId]);
+      if (jobResult.rows.length > 0) {
+        jobLine = `<p>You have been invited to apply for the position of <strong>${jobResult.rows[0].job_title}</strong>.</p>`;
+      }
+    }
+
+    const emailResult = await sendEmail({
+      to: email,
+      subject: `You've been invited to FluidJobs.ai`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #2563eb;">You're Invited to FluidJobs!</h2>
+          <p>Hello ${name},</p>
+          ${jobLine}
+          <p>You have been invited to access the FluidJobs.ai candidate portal. Click the button below to get started:</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${inviteLink}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Access Portal</a>
+          </div>
+          <p>If the button doesn't work, copy and paste this link into your browser:</p>
+          <p style="word-break: break-all; color: #6b7280; font-size: 14px;">${inviteLink}</p>
+          <p style="margin-top: 40px; font-size: 12px; color: #9ca3af;">This link will expire in 72 hours.</p>
+        </div>
+      `
+    });
+
+    if (!emailResult.success) {
+      return res.status(500).json({ error: 'Failed to send invite email', details: emailResult.error });
+    }
+
+    await logAudit(invitedBy, req.user?.name, 'CANDIDATE_INVITE_SENT', `Sent invite to candidate: ${name} (${email})`, 'candidate', candidateId, req);
+
+    res.json({ success: true, message: `Invite sent to ${email}` });
+  } catch (error) {
+    console.error('Error sending candidate invite:', error);
+    res.status(500).json({ error: error.message });
   }
 });
 

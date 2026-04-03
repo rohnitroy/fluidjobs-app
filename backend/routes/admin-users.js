@@ -197,22 +197,6 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       return res.status(400).json({ error: 'Email already exists' });
     }
 
-    // Get creator's account ID for the invite record (but NOT for auto-assignment)
-    let inviteAccountId = null;
-    if (createdBy) {
-      try {
-        const creatorAccounts = await pool.query(
-          'SELECT account_id FROM account_users WHERE user_id = $1 LIMIT 1',
-          [createdBy]
-        );
-        if (creatorAccounts.rows.length > 0) {
-          inviteAccountId = creatorAccounts.rows[0].account_id;
-        }
-      } catch (err) {
-        console.error('Error fetching creator account for invite:', err);
-      }
-    }
-
     // Create user with highly secure temporary password until they set it via invite link
     const tempPassword = crypto.randomBytes(16).toString('hex');
     const hashedPassword = await bcrypt.hash(tempPassword, 10);
@@ -252,8 +236,8 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
 
     try {
       await pool.query(
-        'INSERT INTO user_invites (email, token, role, invited_by, account_id, expires_at) VALUES ($1, $2, $3, $4, $5, $6)',
-        [email, inviteToken, role, createdBy, inviteAccountId, expiresAt]
+        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
+        [email, inviteToken, role, createdBy, expiresAt]
       );
 
       const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
