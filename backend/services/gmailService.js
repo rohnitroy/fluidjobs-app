@@ -142,6 +142,8 @@ class GmailService {
       subject: `Interview Invitation: ${interviewStage} — ${jobTitle}`,
       htmlBody
     });
+  }
+
   /**
    * Log email in database
    * @param {Object} logData - Email log data
