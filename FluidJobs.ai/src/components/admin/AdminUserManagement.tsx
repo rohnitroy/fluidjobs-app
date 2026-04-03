@@ -67,11 +67,14 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
   useEffect(() => {
     fetchUsers();
     fetchAvailableRoles();
+    // Poll every 30s so deletions/creations from other dashboards reflect without manual refresh
+    const interval = setInterval(() => fetchUsers(true), 30000);
+    return () => clearInterval(interval);
   }, []);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const token = sessionStorage.getItem('fluidjobs_token');
       const response = await fetch(`${API_BASE}/api/admin/users`, {
         headers: {

@@ -54,6 +54,7 @@ router.get('/users', checkPermission('view_users'), async (req, res) => {
       FROM users u
       LEFT JOIN account_users au ON au.user_id = u.id
       WHERE u.role = ANY($1)
+        AND (u.is_active = true OR u.is_active IS NULL)
     `;
     let params = [allowedRoles];
     let paramCount = 2;
@@ -235,6 +236,8 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 48); // 48 hour expiration
 
+    let emailSent = false;
+    let emailError = null;
     try {
       await pool.query(
         'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
@@ -244,12 +247,18 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
       const inviterName = req.user?.name || 'An Admin';
 
-      await sendEmail('noreply', {
+      const emailResult = await sendEmail({
         to: email,
         subject: `You've been invited to join Fluid.live as a ${role}`,
         html: buildUserInviteHtml({ name, role, inviteLink, inviterName })
       });
+      emailSent = emailResult.success;
+      if (!emailResult.success) {
+        emailError = emailResult.error;
+        console.error('Failed to send invite email:', emailResult.error);
+      }
     } catch (inviteErr) {
+      emailError = inviteErr.message;
       console.error('Failed to generate invite or send email:', inviteErr);
     }
 
@@ -266,7 +275,9 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
     res.json({
       message: 'User created successfully',
       userId: userId,
-      tempPassword: tempPassword
+      tempPassword: tempPassword,
+      emailSent,
+      emailError: emailError || undefined
     });
   } catch (error) {
     console.error('Error creating user:', error);
@@ -282,19 +293,24 @@ router.put('/users/:id', checkPermission('edit_users'), async (req, res) => {
     const updatedBy = req.user?.id;
 
     // Get current user data
-    const currentUser = await pool.query('SELECT name, email, role FROM users WHERE id = $1', [id]);
+    const currentUser = await pool.query('SELECT name, email, role FROM users WHERE id = $1 AND (is_active = true OR is_active IS NULL)', [id]);
     if (currentUser.rows.length === 0) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Check if current user can edit this role
     const currentUserRole = req.user?.role;
-    const allowedRoles = {
+    const canManage = {
       'SuperAdmin': ['SuperAdmin', 'Admin', 'Recruiter', 'Sales', 'Interviewer', 'HR'],
       'Admin': ['Recruiter', 'Sales', 'Interviewer', 'HR']
     };
+    const manageable = canManage[currentUserRole] || [];
 
-    if (!allowedRoles[currentUserRole]?.includes(role)) {
+    // Check Admin can manage the target user's current role
+    if (!manageable.includes(currentUser.rows[0].role)) {
+      return res.status(403).json({ error: 'You do not have permission to edit this user' });
+    }
+    // Check Admin can assign the new role
+    if (!manageable.includes(role)) {
       return res.status(403).json({ error: 'Cannot assign this role' });
     }
 
