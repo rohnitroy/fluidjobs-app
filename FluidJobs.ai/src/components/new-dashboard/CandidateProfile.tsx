@@ -588,6 +588,12 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         .filter(Boolean)
         .join(' | ');
       
+      // Fallback recruiter: use from history entry, then from candidate's current assigned recruiter
+      const fallbackRecruiter = (() => {
+        const assigned = (candidate as any).assignedRecruiters || [];
+        return assigned.length > 0 ? assigned[0].recruiterName : undefined;
+      })();
+
       history.push({
         stage,
         movedBy: latest.changedBy || latest.movedBy || 'System',
@@ -597,14 +603,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         // Only show score on the Assignment stage itself
         score: stage === 'Assignment' ? (latest.assignmentScore || null) : null,
         duration: 0,
-        // recruiterName: use from stageHistory entry if present, otherwise use the candidate's current recruiter
-        recruiterName: latest.recruiterName || (() => {
-          const assigned = (candidate as any).assignedRecruiters || [];
-          return assigned.length > 0 ? assigned[0].recruiterName : undefined;
-        })(),
+        // recruiterName: use from stageHistory entry if present, otherwise fall back to candidate's assigned recruiter
+        recruiterName: latest.recruiterName || fallbackRecruiter,
         recruiterChanged: latest.recruiterChanged || false,
         newRecruiterName: latest.newRecruiterName,
-        assignmentMethod: latest.recruiterAssignmentMethod || (latest.recruiterName ? 'admin' : undefined),
+        assignmentMethod: latest.recruiterAssignmentMethod || (latest.recruiterName ? 'admin' : (fallbackRecruiter ? 'admin' : undefined)),
         assignees: latest.assignees
       });
     });

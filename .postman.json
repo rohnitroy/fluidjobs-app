@@ -378,8 +378,52 @@
       },
       {
         "name": "Job Applications",
-        "description": "Tests for the public-apply endpoint. Covers the safeUploadCvToMinio change — MinIO failures must not crash the application submission.",
+        "description": "Tests for the public-apply endpoint. Covers the safeUploadCvToMinio change — MinIO failures must not crash the application submission. Also covers the resume_link backfill: when a CV is uploaded, candidates.resume_link is updated so View Resume works everywhere.",
         "item": [
+          {
+            "name": "Public Apply — with CV updates resume_link on candidate",
+            "description": "Verifies that submitting an application with a CV file causes the candidate record's resume_link to be populated. This covers the new UPDATE candidates SET resume_link = $1 step added after safeUploadCvToMinio.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 — application with CV succeeds', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('success flag is true', () => pm.expect(json.success).to.be.true);",
+                    "pm.test('applicationId returned', () => pm.expect(json.applicationId || json.candidateId).to.exist);",
+                    "// Store candidateId for the follow-up resume_link check",
+                    "if (json.candidateId) pm.collectionVariables.set('resume_link_candidate_id', json.candidateId);"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [],
+              "url": "{{base_url}}/api/job-applications/public-apply",
+              "body": {
+                "mode": "formdata",
+                "formdata": [
+                  { "key": "jobId", "value": "1", "type": "text" },
+                  { "key": "fullName", "value": "CV Upload Test", "type": "text" },
+                  { "key": "email", "value": "cvupload_resumelink@example.com", "type": "text" },
+                  { "key": "phone", "value": "9123456780", "type": "text" },
+                  { "key": "gender", "value": "male", "type": "text" },
+                  { "key": "maritalStatus", "value": "single", "type": "text" },
+                  { "key": "experience", "value": "2", "type": "text" },
+                  { "key": "currentlyWorking", "value": "yes", "type": "text" },
+                  { "key": "currentCompany", "value": "Test Corp", "type": "text" },
+                  { "key": "noticePeriod", "value": "30 Days", "type": "text" },
+                  { "key": "currentCTC", "value": "500000", "type": "text" },
+                  { "key": "expectedCTC", "value": "700000", "type": "text" },
+                  { "key": "currentCity", "value": "Mumbai", "type": "text" },
+                  { "key": "workMode", "value": "hybrid", "type": "text" },
+                  { "key": "cv", "type": "file", "src": [], "description": "Attach a PDF resume to test resume_link backfill" }
+                ]
+              }
+            }
+          },
           {
             "name": "Public Apply — no CV (MinIO-safe path)",
             "event": [

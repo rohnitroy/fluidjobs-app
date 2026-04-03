@@ -129,7 +129,7 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
         }
 
         return (
-            <div className="h-full flex flex-col bg-gray-50">
+            <div className="h-full flex flex-col bg-gray-50 overflow-y-auto">
                 <CandidateProfile
                     candidate={selectedCandidate}
                     onBack={handleBack}

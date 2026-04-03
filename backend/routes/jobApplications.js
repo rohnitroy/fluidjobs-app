@@ -585,6 +585,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc,
+            COALESCE(ja.resume_path, c.resume_link) as resume_path,
             -- Recruiter assignment (latest per candidate across all jobs)
             (SELECT u2.name FROM job_candidate_assignments jca2
              JOIN users u2 ON u2.id = jca2.assigned_recruiter_id
@@ -664,6 +665,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.notice_period,
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc,
+            COALESCE(ja.resume_path, c.resume_link) as resume_path,
             (SELECT u2.name FROM job_candidate_assignments jca2 JOIN users u2 ON u2.id = jca2.assigned_recruiter_id WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_name,
             (SELECT jca2.assigned_recruiter_id FROM job_candidate_assignments jca2 WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_id
           FROM candidates c
