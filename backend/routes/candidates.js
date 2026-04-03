@@ -56,7 +56,7 @@ router.post('/send-invite', async (req, res) => {
 
     let jobTitleForInvite = null;
     if (jobId) {
-      const jobResult = await pool.query('SELECT job_title FROM jobs WHERE id = $1', [jobId]);
+      const jobResult = await pool.query('SELECT job_title FROM jobs_enhanced WHERE id = $1', [jobId]);
       if (jobResult.rows.length > 0) jobTitleForInvite = jobResult.rows[0].job_title;
     }
 

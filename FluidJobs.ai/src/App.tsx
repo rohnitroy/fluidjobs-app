@@ -28,6 +28,7 @@ import AdminApprovals from './pages/admin/views/AdminApprovals';
 import AdminJobDashboard from './pages/admin/AdminJobDashboard';
 import RecruitersDashboard from './pages/admin/RecruitersDashboard';
 import PrivateRoute from './components/PrivateRoute';
+import { NotificationProvider } from './contexts/NotificationContext';
 import RoleRoute from './components/RoleRoute';
 // Public Careers Pages
 import JobListings from './pages/public-careers/JobListings';
@@ -363,7 +364,9 @@ function App() {
   }
 
   return (
-    <RouterProvider router={router} />
+    <NotificationProvider>
+      <RouterProvider router={router} />
+    </NotificationProvider>
   );
 }
 

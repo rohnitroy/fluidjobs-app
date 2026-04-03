@@ -244,20 +244,18 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       userId = result.rows[0].id;
     }
 
-    // Apply permissions based on user choice
+    // Apply permissions based on user choice (skip permissions not in DB)
     if (useDefaultPermissions) {
-      // Apply default role permissions
       const rolePermissions = await getRolePermissions(role);
       for (const perm of rolePermissions) {
         if (perm.has_permission) {
-          await setUserPermission(userId, perm.name, true, createdBy);
+          try { await setUserPermission(userId, perm.name, true, createdBy); } catch (e) { /* skip missing */ }
         }
       }
     } else if (customPermissions && Array.isArray(customPermissions)) {
-      // Apply custom permissions
       for (const perm of customPermissions) {
         if (perm.has_permission) {
-          await setUserPermission(userId, perm.name, true, createdBy);
+          try { await setUserPermission(userId, perm.name, true, createdBy); } catch (e) { /* skip missing */ }
         }
       }
     }

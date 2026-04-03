@@ -1672,7 +1672,7 @@ router.post('/create-user', async (req, res) => {
     if (customPermissions && Array.isArray(customPermissions)) {
       for (const perm of customPermissions) {
         if (perm.granted) {
-          await setUserPermission(userId, perm.name, true, superAdminId);
+          try { await setUserPermission(userId, perm.name, true, superAdminId); } catch (e) { /* skip missing */ }
         }
       }
     }
