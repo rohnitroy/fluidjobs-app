@@ -209,22 +209,40 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       return res.status(403).json({ error: 'Cannot create user with this role' });
     }
 
-    // Check if email exists
-    const emailCheck = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)', [email]);
-    if (emailCheck.rows.length > 0) {
+    // Check if active user with this email already exists
+    const activeCheck = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
+      [email]
+    );
+    if (activeCheck.rows.length > 0) {
       return res.status(400).json({ error: 'Email already exists' });
     }
 
-    // Create user with highly secure temporary password until they set it via invite link
+    // Check if a soft-deleted user exists — reactivate instead of inserting
+    const deletedCheck = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND is_active = false',
+      [email]
+    );
+
     const tempPassword = crypto.randomBytes(16).toString('hex');
     const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
-    const result = await pool.query(
-      'INSERT INTO users (name, email, role, password_hash, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING id',
-      [name, email, role, hashedPassword]
-    );
-
-    const userId = result.rows[0].id;
+    let userId;
+    if (deletedCheck.rows.length > 0) {
+      // Reactivate the soft-deleted user with new details
+      const result = await pool.query(
+        'UPDATE users SET name = $1, role = $2, password_hash = $3, is_active = true, created_at = NOW() WHERE id = $4 RETURNING id',
+        [name, role, hashedPassword, deletedCheck.rows[0].id]
+      );
+      userId = result.rows[0].id;
+    } else {
+      // Create new user
+      const result = await pool.query(
+        'INSERT INTO users (name, email, role, password_hash, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING id',
+        [name, email, role, hashedPassword]
+      );
+      userId = result.rows[0].id;
+    }
 
     // Apply permissions based on user choice
     if (useDefaultPermissions) {

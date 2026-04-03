@@ -14,15 +14,14 @@ function blueHeader({ subtitle = 'Recruitment Platform', badgeText = '', extraHt
   const badge = badgeText
     ? `<span style="background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;white-space:nowrap;">${badgeText}</span>`
     : '';
-  return `<div style="background:linear-gradient(135deg,#2563EB 0%,#1e40af 100%);padding:22px 28px;">
+  return `<div style="background:linear-gradient(135deg,#2563EB 0%,#1e40af 100%);padding:20px 28px;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td style="vertical-align:middle;">
       <table cellpadding="0" cellspacing="0" border="0"><tr>
-        <td style="vertical-align:middle;padding-right:12px;">
-          <div style="width:40px;height:40px;background:rgba(255,255,255,0.18);border-radius:10px;text-align:center;line-height:40px;"><span style="color:#fff;font-size:18px;font-weight:700;">F</span></div>
+        <td style="vertical-align:middle;padding-right:10px;">
+          <img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" />
         </td>
         <td style="vertical-align:middle;">
-          <div style="color:#fff;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div>
           <div style="color:rgba(255,255,255,0.75);font-size:12px;">${subtitle}</div>
         </td>
       </tr></table>
@@ -134,7 +133,7 @@ function buildAssessmentInvitationHtml({ candidateName, jobTitle, testName, test
 
   const header = `<div style="background:linear-gradient(135deg,#2563EB 0%,#1e40af 100%);padding:22px 28px 20px;">
   <table cellpadding="0" cellspacing="0" border="0"><tr>
-    <td style="vertical-align:middle;padding-right:12px;"><div style="width:40px;height:40px;background:rgba(255,255,255,0.18);border-radius:10px;text-align:center;line-height:40px;"><span style="color:#fff;font-size:18px;font-weight:700;">F</span></div></td>
+    <td style="vertical-align:middle;padding-right:12px;"><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" /></td>
     <td style="vertical-align:middle;"><div style="color:#fff;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div></td>
   </tr></table>
   <div style="margin-top:14px;">
@@ -181,7 +180,7 @@ function buildNewApplicationHtml({ fullName, email, phone, experience, currentCo
   const header = '<div style="background:linear-gradient(135deg,#2563EB 0%,#1e40af 100%);padding:22px 28px 20px;">' +
     '<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
     '<td style="vertical-align:middle;"><table cellpadding="0" cellspacing="0" border="0"><tr>' +
-    '<td style="vertical-align:middle;padding-right:12px;"><div style="width:40px;height:40px;background:rgba(255,255,255,0.18);border-radius:10px;text-align:center;line-height:40px;"><span style="color:#fff;font-size:18px;font-weight:700;">F</span></div></td>' +
+    '<td style="vertical-align:middle;padding-right:12px;"><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" /></td>' +
     '<td style="vertical-align:middle;"><div style="color:#fff;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div><div style="color:rgba(255,255,255,0.75);font-size:12px;">New Application Alert</div></td>' +
     '</tr></table></td>' +
     '<td style="text-align:right;vertical-align:middle;"><span style="background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;">' + jobTitle + '</span></td>' +

@@ -36,18 +36,16 @@ const AdminSendInvite: React.FC = () => {
 
         try {
             setSendingInvite(true);
-            const token = sessionStorage.getItem('fluidjobs_token');
+            const token = sessionStorage.getItem('fluidjobs_token') ||
+                localStorage.getItem('superadmin_token') ||
+                localStorage.getItem('admin_token') ||
+                localStorage.getItem('token') || '';
+            const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
-            // Get the current URL to build the invite link
-            // Assuming the invite link format is standard
-            const inviteLink = `${window.location.origin}/apply/${selectedJobId}?invite=${btoa(inviteEmail)}`;
-
-            await axios.post('http://localhost:8000/api/candidates/invite', {
+            await axios.post(`${API_BASE}/api/candidates/send-invite`, {
                 email: inviteEmail,
                 name: inviteName,
-                phone: invitePhone,
-                job_id: selectedJobId,
-                invite_link: inviteLink
+                jobId: selectedJobId
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
