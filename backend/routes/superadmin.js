@@ -1652,7 +1652,7 @@ router.post('/create-user', async (req, res) => {
     }
 
     // Check if email already exists
-    const emailCheck = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+    const emailCheck = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)', [email]);
     if (emailCheck.rows.length > 0) {
       return res.status(400).json({ error: 'Email already exists' });
     }

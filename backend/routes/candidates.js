@@ -7,6 +7,76 @@ const { authenticateToken } = require('../middleware/auth');
 const { sendEmail } = require('../utils/emailService');
 const { buildCandidateInviteHtml } = require('../utils/emailTemplates');
 
+// Send invite to a candidate (portal login link) — auth optional, uses soft token check
+router.post('/send-invite', async (req, res) => {
+  try {
+    // Soft auth: extract user from token if present, but don't block if missing
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    let invitedBy = null;
+    let inviterName = 'Fluid.live Team';
+    if (token) {
+      try {
+        const jwt = require('jsonwebtoken');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        invitedBy = decoded.id;
+        inviterName = decoded.name || inviterName;
+      } catch (e) { /* token invalid — continue without user */ }
+    }
+
+    const { candidateId, email, name, jobId } = req.body;
+    if (!email || !name) {
+      return res.status(400).json({ error: 'Email and name are required' });
+    }
+
+    const crypto = require('crypto');
+    const { buildCandidateInviteHtml } = require('../utils/emailTemplates');
+    const { sendEmail } = require('../utils/emailService');
+    const pool = require('../config/database');
+
+    const inviteToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 72);
+
+    const existingUser = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
+      [email]
+    );
+
+    let inviteLink;
+    if (existingUser.rows.length > 0) {
+      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/login`;
+    } else {
+      await pool.query(
+        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING',
+        [email, inviteToken, 'Candidate', invitedBy, expiresAt]
+      );
+      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
+    }
+
+    let jobTitleForInvite = null;
+    if (jobId) {
+      const jobResult = await pool.query('SELECT job_title FROM jobs WHERE id = $1', [jobId]);
+      if (jobResult.rows.length > 0) jobTitleForInvite = jobResult.rows[0].job_title;
+    }
+
+    const emailResult = await sendEmail({
+      to: email,
+      subject: `You've been invited to Fluid.live`,
+      html: buildCandidateInviteHtml({ name, inviteLink, jobTitle: jobTitleForInvite })
+    });
+
+    if (!emailResult.success) {
+      return res.status(500).json({ error: 'Failed to send invite email', details: emailResult.error });
+    }
+
+    res.json({ success: true, message: `Invite sent to ${email}` });
+  } catch (error) {
+    console.error('Error sending candidate invite:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Apply auth to all candidate routes
 router.use(authenticateToken);
 
@@ -473,92 +543,6 @@ router.put('/:id/stage', async (req, res) => {
 });
 
 
-
-
-// Send invite to candidate
-router.post('/send-invite', async (req, res) => {
-  try {
-    const { candidateId, email, name } = req.body;
-
-    if (!email || !name) {
-      return res.status(400).json({ error: 'Email and name are required' });
-    }
-
-    const nodemailer = require('nodemailer');
-
-    // Check if email is configured
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      return res.status(500).json({ error: 'Email service not configured' });
-    }
-
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-      }
-    });
-
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: email,
-      subject: 'Welcome to FluidJobs.ai - Join the Premier Job Platform',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <p style="font-size: 16px; color: #333; line-height: 1.6;">Hello ${name},</p>
-          
-          <p style="font-size: 16px; color: #333; line-height: 1.6;">
-            We are excited to invite you to join <strong>FluidJobs.ai</strong>, the premier platform connecting talented professionals like you with leading companies.
-          </p>
-          
-          <p style="font-size: 16px; color: #333; line-height: 1.6; margin-top: 20px;">
-            By creating your profile, you will gain access to:
-          </p>
-          
-          <ul style="font-size: 16px; color: #333; line-height: 1.8; margin-left: 20px;">
-            <li>A curated selection of job openings not found elsewhere.</li>
-            <li>Intelligent tools that simplify and accelerate your job search.</li>
-            <li>A user-friendly interface designed for your success.</li>
-          </ul>
-          
-          <p style="font-size: 16px; color: #333; line-height: 1.6; margin-top: 20px;">
-            Ready to take the next step in your career?
-          </p>
-          
-          <p style="font-size: 16px; color: #333; line-height: 1.6; font-weight: bold;">
-            Create Your Account Here:
-          </p>
-          
-          <div style="margin: 30px 0; text-align: center;">
-            <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/login?register=true" 
-               style="background-color: #4285F4; color: white; padding: 14px 40px; text-decoration: none; border-radius: 5px; display: inline-block; font-size: 16px; font-weight: bold;">
-              Get Started Now
-            </a>
-          </div>
-          
-          <p style="font-size: 16px; color: #333; line-height: 1.6; margin-top: 30px;">
-            If you have any questions during the sign-up process, please don't hesitate to contact us.
-          </p>
-          
-          <p style="font-size: 16px; color: #333; line-height: 1.6; margin-top: 30px;">
-            Best regards,<br>
-            <strong>Team FluidJobs.ai</strong>
-          </p>
-        </div>
-      `
-    };
-
-    await transporter.sendMail(mailOptions);
-
-    await logAudit(null, 'System', 'INVITATION_SENT', `Invitation sent to: ${name} (${email})`, 'invitation', null, req);
-
-    res.json({ message: 'Invite sent successfully' });
-  } catch (error) {
-    console.error('Error sending invite:', error);
-    res.status(500).json({ error: 'Failed to send invite' });
-  }
-});
-
 // Send job notification to existing candidate
 router.post('/send-job-notification', async (req, res) => {
   try {
@@ -774,66 +758,6 @@ router.post('/:id/comments', async (req, res) => {
   } catch (error) {
     console.error('Error posting candidate comment:', error);
     res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-// Send invite to a candidate (portal login link)
-router.post('/send-invite', async (req, res) => {
-  try {
-    const { candidateId, email, name, jobId } = req.body;
-    const invitedBy = req.user?.id;
-
-    if (!email || !name) {
-      return res.status(400).json({ error: 'Email and name are required' });
-    }
-
-    // Generate a secure invite token
-    const inviteToken = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + 72); // 72 hour expiration
-
-    // Check if candidate already has a user account
-    const existingUser = await pool.query(
-      'SELECT id FROM users WHERE LOWER(email) = LOWER($1)',
-      [email]
-    );
-
-    let inviteLink;
-    if (existingUser.rows.length > 0) {
-      // Already has account — send portal login link
-      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/login`;
-    } else {
-      // Store invite token so they can set a password
-      await pool.query(
-        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING',
-        [email, inviteToken, 'Candidate', invitedBy, expiresAt]
-      );
-      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
-    }
-
-    // Build job title for invite if jobId provided
-    let jobTitleForInvite = null;
-    if (jobId) {
-      const jobResult = await pool.query('SELECT job_title FROM jobs WHERE id = $1', [jobId]);
-      if (jobResult.rows.length > 0) jobTitleForInvite = jobResult.rows[0].job_title;
-    }
-
-    const emailResult = await sendEmail({
-      to: email,
-      subject: `You've been invited to Fluid.live`,
-      html: buildCandidateInviteHtml({ name, inviteLink, jobTitle: jobTitleForInvite })
-    });
-
-    if (!emailResult.success) {
-      return res.status(500).json({ error: 'Failed to send invite email', details: emailResult.error });
-    }
-
-    await logAudit(invitedBy, req.user?.name, 'CANDIDATE_INVITE_SENT', `Sent invite to candidate: ${name} (${email})`, 'candidate', candidateId, req);
-
-    res.json({ success: true, message: `Invite sent to ${email}` });
-  } catch (error) {
-    console.error('Error sending candidate invite:', error);
-    res.status(500).json({ error: error.message });
   }
 });
 

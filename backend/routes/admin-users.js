@@ -20,10 +20,26 @@ router.post('/check-email', async (req, res) => {
 
     // Check if email exists in users table (case-insensitive)
     const result = await pool.query(
-      'SELECT id FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
       [email]
     );
 
+    res.json({ exists: result.rows.length > 0 });
+  } catch (error) {
+    console.error('Check email error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Alias: /users/check-email (called by AdminCreateUser.tsx)
+router.post('/users/check-email', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: 'Email is required' });
+    const result = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
+      [email]
+    );
     res.json({ exists: result.rows.length > 0 });
   } catch (error) {
     console.error('Check email error:', error);
@@ -194,7 +210,7 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
     }
 
     // Check if email exists
-    const emailCheck = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+    const emailCheck = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)', [email]);
     if (emailCheck.rows.length > 0) {
       return res.status(400).json({ error: 'Email already exists' });
     }
