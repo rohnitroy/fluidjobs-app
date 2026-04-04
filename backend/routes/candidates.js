@@ -48,7 +48,7 @@ router.post('/send-invite', async (req, res) => {
       inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/login`;
     } else {
       await pool.query(
-        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING',
+        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (email) DO UPDATE SET token = EXCLUDED.token, expires_at = EXCLUDED.expires_at, used = false',
         [email, inviteToken, 'Candidate', invitedBy, expiresAt]
       );
       inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
@@ -56,7 +56,7 @@ router.post('/send-invite', async (req, res) => {
 
     let jobTitleForInvite = null;
     if (jobId) {
-      const jobResult = await pool.query('SELECT job_title FROM jobs_enhanced WHERE id = $1', [jobId]);
+      const jobResult = await pool.query('SELECT title as job_title FROM jobs_enhanced WHERE id = $1', [jobId]);
       if (jobResult.rows.length > 0) jobTitleForInvite = jobResult.rows[0].job_title;
     }
 

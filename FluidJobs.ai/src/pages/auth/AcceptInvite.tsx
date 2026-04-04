@@ -27,7 +27,7 @@ const AcceptInvite: React.FC = () => {
             }
 
             try {
-                const response = await axios.get<{ valid: boolean; email: string; role: string }>(`http://localhost:8000/api/auth/validate-invite/${token}`);
+                const response = await axios.get<{ valid: boolean; email: string; role: string }>(`${process.env.REACT_APP_BACKEND_URL || 'https://api.fluidjobs.ai'}/api/auth/validate-invite/${token}`);
                 if (response.data.valid) {
                     setInviteData({ email: response.data.email, role: response.data.role });
                 }
@@ -59,7 +59,7 @@ const AcceptInvite: React.FC = () => {
         setIsLoading(true);
 
         try {
-            await axios.post('http://localhost:8000/api/auth/accept-invite', {
+            await axios.post(`${process.env.REACT_APP_BACKEND_URL || 'https://api.fluidjobs.ai'}/api/auth/accept-invite`, {
                 token,
                 password
             });

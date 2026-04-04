@@ -998,7 +998,7 @@ router.post('/accept-invite', async (req, res) => {
 
     // Update user record
     const userResult = await pool.query(
-      'UPDATE users SET password_hash = $1 WHERE email = $2 RETURNING id, name, role',
+      'UPDATE users SET password_hash = $1, is_active = true WHERE email = $2 RETURNING id, name, role',
       [hashedPassword, invite.email]
     );
 

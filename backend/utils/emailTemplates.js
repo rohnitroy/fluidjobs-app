@@ -14,7 +14,7 @@ function blueHeader({ subtitle = 'Recruitment Platform', badgeText = '', extraHt
   const badge = badgeText
     ? `<span style="background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;white-space:nowrap;">${badgeText}</span>`
     : '';
-  return `<div style="background:linear-gradient(135deg,#2563EB 0%,#1e40af 100%);padding:20px 28px;">
+  return `<div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:20px 28px;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td style="vertical-align:middle;">
       <table cellpadding="0" cellspacing="0" border="0"><tr>
@@ -131,7 +131,7 @@ function buildAssessmentInvitationHtml({ candidateName, jobTitle, testName, test
   const shortLink = testLink ? testLink.replace(/^https?:\/\//, '').slice(0, 42) + '...' : '';
   const deadlinePill = deadline ? `<div style="margin-top:12px;display:inline-block;background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;">Complete by: ${deadline}</div>` : '';
 
-  const header = `<div style="background:linear-gradient(135deg,#2563EB 0%,#1e40af 100%);padding:22px 28px 20px;">
+  const header = `<div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:22px 28px 20px;">
   <table cellpadding="0" cellspacing="0" border="0"><tr>
     <td style="vertical-align:middle;padding-right:12px;"><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" /></td>
     <td style="vertical-align:middle;"><div style="color:#fff;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div></td>
@@ -177,7 +177,7 @@ function buildNewApplicationHtml({ fullName, email, phone, experience, currentCo
     ? new Date(appliedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST'
     : new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST';
 
-  const header = '<div style="background:linear-gradient(135deg,#2563EB 0%,#1e40af 100%);padding:22px 28px 20px;">' +
+  const header = '<div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:22px 28px 20px;">' +
     '<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
     '<td style="vertical-align:middle;"><table cellpadding="0" cellspacing="0" border="0"><tr>' +
     '<td style="vertical-align:middle;padding-right:12px;"><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" /></td>' +

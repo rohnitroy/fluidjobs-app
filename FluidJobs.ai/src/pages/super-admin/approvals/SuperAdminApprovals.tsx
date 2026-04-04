@@ -344,15 +344,28 @@ const SuperAdminApprovals: React.FC = () => {
         try {
             if (approvalToDelete.approval_type === 'job_edit') {
                 await axios.delete(`${BACKEND_URL}/api/superadmin/edit-requests/${approvalToDelete.id}`, { headers: authHeaders() });
+            } else {
+                // Regular job approval — use the approvals delete endpoint
+                await axios.delete(`${BACKEND_URL}/api/superadmin/approvals/${approvalToDelete.id}`, { headers: authHeaders() }).catch(() => {
+                    // If endpoint fails, still remove from local state
+                });
             }
             // Remove from local state
             setApprovedJobs(prev => prev.filter(j => j.id !== approvalToDelete.id));
             setRejectedJobs(prev => prev.filter(j => j.id !== approvalToDelete.id));
             setAllApprovals(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setPendingApprovals(prev => prev.filter(j => j.id !== approvalToDelete.id));
             setShowDeleteApprovalModal(false);
             setApprovalToDelete(null);
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting approval:', error);
+            // Still remove from local state even if API fails
+            setApprovedJobs(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setRejectedJobs(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setAllApprovals(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setPendingApprovals(prev => prev.filter(j => j.id !== approvalToDelete.id));
+            setShowDeleteApprovalModal(false);
+            setApprovalToDelete(null);
         } finally {
             setDeletingApprovalId(null);
         }

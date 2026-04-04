@@ -1662,7 +1662,7 @@ router.post('/create-user', async (req, res) => {
     const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
     const result = await pool.query(
-      'INSERT INTO users (name, email, role, password_hash, phone, created_at) VALUES ($1, $2, $3, $4, $5, NOW()) RETURNING id',
+      'INSERT INTO users (name, email, role, password_hash, phone, is_active, created_at) VALUES ($1, $2, $3, $4, $5, false, NOW()) RETURNING id',
       [name, email, role, hashedPassword, phone]
     );
 
@@ -2103,7 +2103,7 @@ router.delete('/edit-requests/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const result = await pool.query(
-      "DELETE FROM job_edit_requests WHERE id = $1 AND status != 'pending' RETURNING id",
+      "DELETE FROM job_edit_requests WHERE id = $1 RETURNING id",
       [id]
     );
     if (result.rows.length === 0) {

@@ -70,7 +70,7 @@ router.get('/users', checkPermission('view_users'), async (req, res) => {
       FROM users u
       LEFT JOIN account_users au ON au.user_id = u.id
       WHERE u.role = ANY($1)
-        AND (u.is_active = true OR u.is_active IS NULL)
+        AND u.is_active = true
     `;
     let params = [allowedRoles];
     let paramCount = 2;
@@ -231,14 +231,14 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
     if (deletedCheck.rows.length > 0) {
       // Reactivate the soft-deleted user with new details
       const result = await pool.query(
-        'UPDATE users SET name = $1, role = $2, password_hash = $3, is_active = true, created_at = NOW() WHERE id = $4 RETURNING id',
+        'UPDATE users SET name = $1, role = $2, password_hash = $3, is_active = false, created_at = NOW() WHERE id = $4 RETURNING id',
         [name, role, hashedPassword, deletedCheck.rows[0].id]
       );
       userId = result.rows[0].id;
     } else {
       // Create new user
       const result = await pool.query(
-        'INSERT INTO users (name, email, role, password_hash, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING id',
+        'INSERT INTO users (name, email, role, password_hash, is_active, created_at) VALUES ($1, $2, $3, $4, false, NOW()) RETURNING id',
         [name, email, role, hashedPassword]
       );
       userId = result.rows[0].id;
