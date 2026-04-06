@@ -283,23 +283,25 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
     // Send email in background — don't block the response
     const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
     const inviterName = req.user?.name || 'An Admin';
-    setImmediate(async () => {
-      try {
-        const emailResult = await sendEmail({
-          to: email,
-          subject: `You've been invited to join Fluid.live as a ${role}`,
-          html: buildUserInviteHtml({ name, role, inviteLink, inviterName })
-        });
-        if (!emailResult.success) {
-          console.error('Failed to send invite email:', emailResult.error);
-        } else {
-          console.log(`✅ Invite email sent to ${email}`);
-        }
-      } catch (e) {
-        console.error('Invite email error:', e.message);
+    let emailSent = false;
+    let emailSendError = null;
+    try {
+      const emailResult = await sendEmail({
+        to: email,
+        subject: `You've been invited to join Fluid.live as a ${role}`,
+        html: buildUserInviteHtml({ name, role, inviteLink, inviterName })
+      });
+      if (emailResult.success) {
+        console.log(`✅ Invite email sent to ${email}`);
+        emailSent = true;
+      } else {
+        console.error('Failed to send invite email:', emailResult.error);
+        emailSendError = emailResult.error;
       }
-    });
-    emailSent = true; // Optimistic — email queued
+    } catch (e) {
+      console.error('Invite email error:', e.message);
+      emailSendError = e.message;
+    }
 
     await logAudit(
       createdBy,
@@ -317,7 +319,7 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       tempPassword: tempPassword,
       inviteLink,
       emailSent,
-      emailError: emailError || undefined
+      emailError: emailSendError || undefined
     });
   } catch (error) {
     console.error('Error creating user:', error);
