@@ -41,9 +41,8 @@ class GmailService {
         replyTo ? `Reply-To: ${replyTo}` : '',
         'MIME-Version: 1.0',
         'Content-Type: text/html; charset=utf-8',
-        'Content-Transfer-Encoding: base64',
         '',
-        Buffer.from(htmlBody || '', 'utf8').toString('base64')
+        htmlBody || ''
       ];
 
       const message = messageParts.filter(Boolean).join('\n');
