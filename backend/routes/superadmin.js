@@ -1210,13 +1210,21 @@ router.post('/users/:id/resend-invite', async (req, res) => {
     const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
     const { sendEmail } = require('../utils/emailService');
     const { buildUserInviteHtml } = require('../utils/emailTemplates');
-    setImmediate(async () => {
-      try {
-        await sendEmail({ to: email, subject: `Your invitation to Fluid.live`, html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'Fluid.live Team' }) });
+    
+    let emailResult;
+    try {
+      emailResult = await sendEmail({ to: email, subject: `Your invitation to Fluid.live`, html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'Fluid.live Team' }) });
+      if (emailResult.success) {
         console.log(`✅ Resent invite to ${email}`);
-      } catch (e) { console.error('Resend invite email error:', e.message); }
-    });
-    res.json({ success: true, message: `Invite resent to ${email}`, inviteLink });
+      } else {
+        console.error(`❌ Resend invite email failed: ${emailResult.error}`);
+      }
+    } catch (e) {
+      console.error('Resend invite email error:', e.message);
+      emailResult = { success: false, error: e.message };
+    }
+    
+    res.json({ success: true, message: `Invite resent to ${email}`, inviteLink, emailSent: emailResult?.success, emailError: emailResult?.error });
   } catch (error) {
     console.error('Error resending invite:', error);
     res.status(500).json({ error: error.message });
@@ -1744,25 +1752,33 @@ router.post('/create-user', async (req, res) => {
       console.error('Failed to store invite token:', inviteErr);
     }
     const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
-    setImmediate(async () => {
-      try {
-        await sendEmail({
-          to: email,
-          subject: `You've been invited to join Fluid.live as a ${role}`,
-          html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'SuperAdmin' })
-        });
+    
+    let inviteEmailResult;
+    try {
+      inviteEmailResult = await sendEmail({
+        to: email,
+        subject: `You've been invited to join Fluid.live as a ${role}`,
+        html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'SuperAdmin' })
+      });
+      if (inviteEmailResult.success) {
         console.log(`✅ Invitation email sent to ${email}`);
-      } catch (e) {
-        console.error('Invite email error:', e.message);
+      } else {
+        console.error(`❌ Invite email failed: ${inviteEmailResult.error}`);
       }
-    });
+    } catch (e) {
+      console.error('Invite email error:', e.message);
+      inviteEmailResult = { success: false, error: e.message };
+    }
 
     await logAudit(superAdminId, req.user?.name || 'SuperAdmin', 'USER_CREATED', `Created user: ${name} (${email}) with role ${role}`, 'user', userId, req);
     
     res.json({
       message: 'User created successfully',
       userId: userId,
-      tempPassword: tempPassword // Return for backup, but user should use invite link
+      tempPassword: tempPassword,
+      inviteLink,
+      emailSent: inviteEmailResult?.success,
+      emailError: inviteEmailResult?.error
     });
   } catch (error) {
     console.error('Error creating user:', error);
