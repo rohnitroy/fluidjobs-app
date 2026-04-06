@@ -1,26 +1,42 @@
 const nodemailer = require('nodemailer');
 
 /**
- * Create SMTP transporter.
+ * Send email.
  * Priority:
- *   1. Resend SMTP (if RESEND_API_KEY is set) — works on all cloud hosts including Render free tier
- *   2. Dreamhost SMTP (fallback, may be blocked on some cloud hosts)
+ *   1. Resend HTTP API (if RESEND_API_KEY is set) — most reliable, works on all cloud hosts
+ *   2. Dreamhost SMTP fallback
  */
-function createTransporter() {
-  if (process.env.RESEND_API_KEY) {
-    // Resend SMTP — reliable on all cloud hosts, free tier: 3000 emails/month
-    return nodemailer.createTransport({
-      host: 'smtp.resend.com',
-      port: 465,
-      secure: true,
-      auth: {
-        user: 'resend',
-        pass: process.env.RESEND_API_KEY
-      }
-    });
+
+async function sendViaResend(to, subject, html, text) {
+  // Use verified domain if available, otherwise fall back to Resend's default
+  const fromDomain = process.env.RESEND_FROM_DOMAIN || 'onboarding@resend.dev';
+  const fromName = 'Fluid.live';
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: `${fromName} <${fromDomain}>`,
+      to: [to],
+      subject,
+      html,
+      text: text || (html ? html.replace(/<[^>]*>/g, '') : '')
+    })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || data.name || `Resend API error: ${response.status}`);
   }
 
-  // Dreamhost SMTP fallback
+  return { success: true, messageId: data.id };
+}
+
+function createDreamhostTransporter() {
   return nodemailer.createTransport({
     host: 'smtp.dreamhost.com',
     port: 587,
@@ -36,19 +52,18 @@ function createTransporter() {
   });
 }
 
-// Startup check
-const _t = createTransporter();
-_t.verify((error) => {
-  if (error) {
-    console.warn('⚠️  Email SMTP startup check failed:', error.message);
-    if (!process.env.RESEND_API_KEY) {
-      console.warn('   Tip: Set RESEND_API_KEY in Render env vars for reliable email delivery.');
-    }
-  } else {
-    const provider = process.env.RESEND_API_KEY ? 'Resend' : 'Dreamhost';
-    console.log(`✅ Email service ready (${provider} SMTP)`);
-  }
-});
+// Startup log
+if (process.env.RESEND_API_KEY) {
+  console.log('✅ Email service: Resend HTTP API (noreply@fluidjobs.ai)');
+} else if (process.env.EMAIL_NOREPLY_PASS) {
+  const t = createDreamhostTransporter();
+  t.verify((err) => {
+    if (err) console.warn('⚠️  Dreamhost SMTP check failed:', err.message);
+    else console.log('✅ Email service: Dreamhost SMTP');
+  });
+} else {
+  console.warn('⚠️  No email credentials configured (RESEND_API_KEY or EMAIL_NOREPLY_PASS)');
+}
 
 /**
  * Send email.
@@ -64,36 +79,42 @@ const sendEmail = async (typeOrOptions, optionsArg) => {
     return { success: false, error: 'Missing required fields: to, subject' };
   }
 
-  const hasCredentials = process.env.RESEND_API_KEY || process.env.EMAIL_NOREPLY_PASS;
-  if (!hasCredentials) {
-    console.error('❌ No email credentials set (RESEND_API_KEY or EMAIL_NOREPLY_PASS)');
+  // Use Resend HTTP API if key is set
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const result = await sendViaResend(to, subject, html, text);
+      console.log(`✅ Email sent to ${to} via Resend (ID: ${result.messageId})`);
+      return result;
+    } catch (error) {
+      console.error('❌ Resend API error:', error.message);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Fallback: Dreamhost SMTP
+  if (!process.env.EMAIL_NOREPLY_PASS) {
+    console.error('❌ No email credentials set');
     return { success: false, error: 'Email service not configured' };
   }
 
-  const transporter = createTransporter();
-  const fromAddress = process.env.RESEND_API_KEY
-    ? `"Fluid.live" <noreply@fluidjobs.ai>`
-    : `"Fluid.live" <${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'}>`;
-
+  const transporter = createDreamhostTransporter();
   try {
     const info = await transporter.sendMail({
-      from: fromAddress,
-      to,
-      subject,
-      html,
+      from: `"Fluid.live" <${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'}>`,
+      to, subject, html,
       text: text || (html ? html.replace(/<[^>]*>/g, '') : ''),
       replyTo: replyTo || undefined
     });
-
-    console.log(`✅ Email sent to ${to} (Message ID: ${info.messageId})`);
+    console.log(`✅ Email sent to ${to} via Dreamhost (ID: ${info.messageId})`);
     return { success: true, messageId: info.messageId };
-
   } catch (error) {
-    console.error('❌ Email send error:', error.message);
+    console.error('❌ Dreamhost SMTP error:', error.message);
     return { success: false, error: error.message };
   } finally {
     transporter.close();
   }
 };
+
+module.exports = { sendEmail };
 
 module.exports = { sendEmail };
