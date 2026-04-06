@@ -1668,12 +1668,13 @@ router.post('/create-user', async (req, res) => {
 
     const userId = result.rows[0].id;
 
-    // Apply custom permissions if provided
+    // Apply custom permissions in parallel (fast)
     if (customPermissions && Array.isArray(customPermissions)) {
-      for (const perm of customPermissions) {
-        if (perm.granted) {
-          try { await setUserPermission(userId, perm.name, true, superAdminId); } catch (e) { /* skip missing */ }
-        }
+      const permsToApply = customPermissions.filter(p => p.granted).map(p => p.name);
+      if (permsToApply.length > 0) {
+        await Promise.allSettled(
+          permsToApply.map(name => setUserPermission(userId, name, true, superAdminId).catch(() => {}))
+        );
       }
     }
 
@@ -1682,25 +1683,28 @@ router.post('/create-user', async (req, res) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 48); // 48 hour expiration
 
+    // Store invite token, send email in background
     try {
       await pool.query(
         'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
         [email, inviteToken, role, superAdminId, expiresAt]
       );
-
-      const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
-
-      await sendEmail('noreply', {
-        to: email,
-        subject: `You've been invited to join Fluid.live as a ${role}`,
-        html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'SuperAdmin' })
-      });
-
-      console.log(`✅ Invitation email sent to ${email}`);
     } catch (inviteErr) {
-      console.error('Failed to generate invite or send email:', inviteErr);
-      // Continue even if email fails - user is still created
+      console.error('Failed to store invite token:', inviteErr);
     }
+    const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
+    setImmediate(async () => {
+      try {
+        await sendEmail({
+          to: email,
+          subject: `You've been invited to join Fluid.live as a ${role}`,
+          html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'SuperAdmin' })
+        });
+        console.log(`✅ Invitation email sent to ${email}`);
+      } catch (e) {
+        console.error('Invite email error:', e.message);
+      }
+    });
 
     await logAudit(superAdminId, req.user?.name || 'SuperAdmin', 'USER_CREATED', `Created user: ${name} (${email}) with role ${role}`, 'user', userId, req);
     

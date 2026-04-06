@@ -244,20 +244,19 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       userId = result.rows[0].id;
     }
 
-    // Apply permissions based on user choice (skip permissions not in DB)
-    if (useDefaultPermissions) {
-      const rolePermissions = await getRolePermissions(role);
-      for (const perm of rolePermissions) {
-        if (perm.has_permission) {
-          try { await setUserPermission(userId, perm.name, true, createdBy); } catch (e) { /* skip missing */ }
-        }
+    // Apply permissions — run in parallel for speed, skip missing permissions
+    try {
+      const permsToApply = useDefaultPermissions
+        ? (await getRolePermissions(role)).filter(p => p.has_permission).map(p => p.name)
+        : (customPermissions || []).filter(p => p.has_permission).map(p => p.name);
+
+      if (permsToApply.length > 0) {
+        await Promise.allSettled(
+          permsToApply.map(name => setUserPermission(userId, name, true, createdBy))
+        );
       }
-    } else if (customPermissions && Array.isArray(customPermissions)) {
-      for (const perm of customPermissions) {
-        if (perm.has_permission) {
-          try { await setUserPermission(userId, perm.name, true, createdBy); } catch (e) { /* skip missing */ }
-        }
-      }
+    } catch (permErr) {
+      console.warn('Permission setup warning (non-fatal):', permErr.message);
     }
 
     // DO NOT auto-assign account - only assign if explicitly provided in request
@@ -268,6 +267,7 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 48); // 48 hour expiration
 
+    // Store invite token synchronously, send email asynchronously (non-blocking)
     let emailSent = false;
     let emailError = null;
     try {
@@ -275,24 +275,31 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
         'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
         [email, inviteToken, role, createdBy, expiresAt]
       );
-
-      const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
-      const inviterName = req.user?.name || 'An Admin';
-
-      const emailResult = await sendEmail({
-        to: email,
-        subject: `You've been invited to join Fluid.live as a ${role}`,
-        html: buildUserInviteHtml({ name, role, inviteLink, inviterName })
-      });
-      emailSent = emailResult.success;
-      if (!emailResult.success) {
-        emailError = emailResult.error;
-        console.error('Failed to send invite email:', emailResult.error);
-      }
     } catch (inviteErr) {
       emailError = inviteErr.message;
-      console.error('Failed to generate invite or send email:', inviteErr);
+      console.error('Failed to store invite token:', inviteErr);
     }
+
+    // Send email in background — don't block the response
+    const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
+    const inviterName = req.user?.name || 'An Admin';
+    setImmediate(async () => {
+      try {
+        const emailResult = await sendEmail({
+          to: email,
+          subject: `You've been invited to join Fluid.live as a ${role}`,
+          html: buildUserInviteHtml({ name, role, inviteLink, inviterName })
+        });
+        if (!emailResult.success) {
+          console.error('Failed to send invite email:', emailResult.error);
+        } else {
+          console.log(`✅ Invite email sent to ${email}`);
+        }
+      } catch (e) {
+        console.error('Invite email error:', e.message);
+      }
+    });
+    emailSent = true; // Optimistic — email queued
 
     await logAudit(
       createdBy,
