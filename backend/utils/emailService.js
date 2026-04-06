@@ -9,10 +9,11 @@ const nodemailer = require('nodemailer');
  */
 
 async function sendViaBrevoApi(to, subject, html, text) {
+  const apiKey = process.env.BREVO_API_KEY || process.env.BREVO_SMTP_PASS;
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
-      'api-key': process.env.BREVO_SMTP_PASS,
+      'api-key': apiKey,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
