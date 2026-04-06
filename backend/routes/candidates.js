@@ -48,7 +48,7 @@ router.post('/send-invite', async (req, res) => {
       inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/login`;
     } else {
       await pool.query(
-        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (email) DO UPDATE SET token = EXCLUDED.token, expires_at = EXCLUDED.expires_at, used = false',
+        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
         [email, inviteToken, 'Candidate', invitedBy, expiresAt]
       );
       inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;

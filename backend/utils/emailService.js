@@ -20,7 +20,8 @@ try {
 
   transporter.verify((error) => {
     if (error) {
-      console.error('❌ Email service connection failed:', error.message);
+      // Non-fatal — email will still be attempted when needed
+      console.warn('⚠️  Email service SMTP check failed (will retry on send):', error.message);
     } else {
       console.log('✅ Email service ready (Dreamhost SMTP - noreply@fluidjobs.ai)');
     }
