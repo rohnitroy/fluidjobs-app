@@ -1165,9 +1165,19 @@ router.delete('/users/:id', async (req, res) => {
     const user = userResult.rows[0];
 
     if (user.is_active === false) {
-      // Pending invite user — hard delete (they never activated)
-      await pool.query('DELETE FROM users WHERE id = $1', [id]);
-      await pool.query('DELETE FROM user_invites WHERE email = $1', [user.email]).catch(() => {});
+      // Pending invite user — try hard delete, fall back to soft delete if FK constraints exist
+      try {
+        await pool.query('DELETE FROM user_invites WHERE email = $1', [user.email]).catch(() => {});
+        // Nullify FK references that allow null before deleting
+        await pool.query('UPDATE jobs_enhanced SET created_by = NULL WHERE created_by = $1', [id]).catch(() => {});
+        await pool.query('UPDATE jobs_enhanced SET hiring_manager_id = NULL WHERE hiring_manager_id = $1', [id]).catch(() => {});
+        await pool.query('UPDATE interviews SET interviewer_user_id = NULL WHERE interviewer_user_id = $1', [id]).catch(() => {});
+        await pool.query('DELETE FROM users WHERE id = $1', [id]);
+      } catch (fkErr) {
+        // If still blocked, soft delete instead
+        console.warn('Hard delete blocked by FK, falling back to soft delete:', fkErr.message);
+        await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
+      }
     } else {
       // Active user — soft delete
       await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
