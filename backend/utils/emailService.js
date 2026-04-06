@@ -3,15 +3,35 @@ const nodemailer = require('nodemailer');
 /**
  * Send email.
  * Priority:
- *   1. Resend HTTP API (if RESEND_API_KEY is set) — most reliable, works on all cloud hosts
- *   2. Dreamhost SMTP fallback
+ *   1. Brevo HTTP API (if BREVO_SMTP_USER + BREVO_SMTP_PASS set) — works on all cloud hosts
+ *   2. Resend HTTP API (if RESEND_API_KEY is set)
+ *   3. Dreamhost SMTP fallback
  */
 
-async function sendViaResend(to, subject, html, text) {
-  // Use verified domain if available, otherwise fall back to Resend's default
-  const fromDomain = process.env.RESEND_FROM_DOMAIN || 'onboarding@resend.dev';
-  const fromName = 'Fluid.live';
+async function sendViaBrevoApi(to, subject, html, text) {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': process.env.BREVO_SMTP_PASS,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      sender: { name: 'Fluid.live', email: process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai' },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text || (html ? html.replace(/<[^>]*>/g, '') : '')
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || `Brevo API error: ${response.status}`);
+  }
+  return { success: true, messageId: data.messageId };
+}
 
+async function sendViaResend(to, subject, html, text) {
+  const fromDomain = process.env.RESEND_FROM_DOMAIN || 'onboarding@resend.dev';
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -19,37 +39,21 @@ async function sendViaResend(to, subject, html, text) {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      from: `${fromName} <${fromDomain}>`,
+      from: `Fluid.live <${fromDomain}>`,
       to: [to],
       subject,
       html,
       text: text || (html ? html.replace(/<[^>]*>/g, '') : '')
     })
   });
-
   const data = await response.json();
-
   if (!response.ok) {
     throw new Error(data.message || data.name || `Resend API error: ${response.status}`);
   }
-
   return { success: true, messageId: data.id };
 }
 
 function createDreamhostTransporter() {
-  // Use Brevo if configured (works on Render free tier, no domain verification needed)
-  if (process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_PASS) {
-    return nodemailer.createTransport({
-      host: 'smtp-relay.brevo.com',
-      port: 587,
-      secure: false,
-      auth: {
-        user: process.env.BREVO_SMTP_USER,
-        pass: process.env.BREVO_SMTP_PASS
-      }
-    });
-  }
-
   return nodemailer.createTransport({
     host: 'smtp.dreamhost.com',
     port: 587,
@@ -66,11 +70,10 @@ function createDreamhostTransporter() {
 }
 
 // Startup log
-if (process.env.RESEND_API_KEY) {
-  const fromDomain = process.env.RESEND_FROM_DOMAIN || 'onboarding@resend.dev';
-  console.log(`✅ Email service: Resend HTTP API (from: ${fromDomain})`);
-} else if (process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_PASS) {
-  console.log(`✅ Email service: Brevo SMTP (from: ${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'})`);
+if (process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_PASS) {
+  console.log(`✅ Email service: Brevo HTTP API (from: ${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'})`);
+} else if (process.env.RESEND_API_KEY) {
+  console.log(`✅ Email service: Resend HTTP API (from: ${process.env.RESEND_FROM_DOMAIN || 'onboarding@resend.dev'})`);
 } else if (process.env.EMAIL_NOREPLY_PASS) {
   console.log(`✅ Email service: Dreamhost SMTP (from: ${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'})`);
 } else {
@@ -91,7 +94,19 @@ const sendEmail = async (typeOrOptions, optionsArg) => {
     return { success: false, error: 'Missing required fields: to, subject' };
   }
 
-  // Use Resend HTTP API if key is set
+  // 1. Brevo HTTP API (no SMTP port issues on Render)
+  if (process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_PASS) {
+    try {
+      const result = await sendViaBrevoApi(to, subject, html, text);
+      console.log(`✅ Email sent to ${to} via Brevo API (ID: ${result.messageId})`);
+      return result;
+    } catch (error) {
+      console.error('❌ Brevo API error:', error.message);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // 2. Resend HTTP API
   if (process.env.RESEND_API_KEY) {
     try {
       const result = await sendViaResend(to, subject, html, text);
@@ -103,13 +118,12 @@ const sendEmail = async (typeOrOptions, optionsArg) => {
     }
   }
 
-  // Fallback: Brevo or Dreamhost SMTP
-  if (!process.env.BREVO_SMTP_USER && !process.env.EMAIL_NOREPLY_PASS) {
+  // 3. Dreamhost SMTP fallback
+  if (!process.env.EMAIL_NOREPLY_PASS) {
     console.error('❌ No email credentials set');
     return { success: false, error: 'Email service not configured' };
   }
 
-  const provider = process.env.BREVO_SMTP_USER ? 'Brevo' : 'Dreamhost';
   const transporter = createDreamhostTransporter();
   try {
     const info = await transporter.sendMail({
@@ -118,10 +132,10 @@ const sendEmail = async (typeOrOptions, optionsArg) => {
       text: text || (html ? html.replace(/<[^>]*>/g, '') : ''),
       replyTo: replyTo || undefined
     });
-    console.log(`✅ Email sent to ${to} via ${provider} (ID: ${info.messageId})`);
+    console.log(`✅ Email sent to ${to} via Dreamhost (ID: ${info.messageId})`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error(`❌ ${provider} SMTP error:`, error.message);
+    console.error('❌ Dreamhost SMTP error:', error.message);
     return { success: false, error: error.message };
   } finally {
     transporter.close();
