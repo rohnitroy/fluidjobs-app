@@ -37,6 +37,19 @@ async function sendViaResend(to, subject, html, text) {
 }
 
 function createDreamhostTransporter() {
+  // Use Brevo if configured (works on Render free tier, no domain verification needed)
+  if (process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_PASS) {
+    return nodemailer.createTransport({
+      host: 'smtp-relay.brevo.com',
+      port: 587,
+      secure: false,
+      auth: {
+        user: process.env.BREVO_SMTP_USER,
+        pass: process.env.BREVO_SMTP_PASS
+      }
+    });
+  }
+
   return nodemailer.createTransport({
     host: 'smtp.dreamhost.com',
     port: 587,
@@ -56,14 +69,12 @@ function createDreamhostTransporter() {
 if (process.env.RESEND_API_KEY) {
   const fromDomain = process.env.RESEND_FROM_DOMAIN || 'onboarding@resend.dev';
   console.log(`✅ Email service: Resend HTTP API (from: ${fromDomain})`);
+} else if (process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_PASS) {
+  console.log(`✅ Email service: Brevo SMTP (from: ${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'})`);
 } else if (process.env.EMAIL_NOREPLY_PASS) {
-  const t = createDreamhostTransporter();
-  t.verify((err) => {
-    if (err) console.warn('⚠️  Dreamhost SMTP check failed:', err.message);
-    else console.log('✅ Email service: Dreamhost SMTP');
-  });
+  console.log(`✅ Email service: Dreamhost SMTP (from: ${process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai'})`);
 } else {
-  console.warn('⚠️  No email credentials configured (RESEND_API_KEY or EMAIL_NOREPLY_PASS)');
+  console.warn('⚠️  No email credentials configured');
 }
 
 /**
@@ -92,12 +103,13 @@ const sendEmail = async (typeOrOptions, optionsArg) => {
     }
   }
 
-  // Fallback: Dreamhost SMTP
-  if (!process.env.EMAIL_NOREPLY_PASS) {
+  // Fallback: Brevo or Dreamhost SMTP
+  if (!process.env.BREVO_SMTP_USER && !process.env.EMAIL_NOREPLY_PASS) {
     console.error('❌ No email credentials set');
     return { success: false, error: 'Email service not configured' };
   }
 
+  const provider = process.env.BREVO_SMTP_USER ? 'Brevo' : 'Dreamhost';
   const transporter = createDreamhostTransporter();
   try {
     const info = await transporter.sendMail({
@@ -106,16 +118,14 @@ const sendEmail = async (typeOrOptions, optionsArg) => {
       text: text || (html ? html.replace(/<[^>]*>/g, '') : ''),
       replyTo: replyTo || undefined
     });
-    console.log(`✅ Email sent to ${to} via Dreamhost (ID: ${info.messageId})`);
+    console.log(`✅ Email sent to ${to} via ${provider} (ID: ${info.messageId})`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error('❌ Dreamhost SMTP error:', error.message);
+    console.error(`❌ ${provider} SMTP error:`, error.message);
     return { success: false, error: error.message };
   } finally {
     transporter.close();
   }
 };
-
-module.exports = { sendEmail };
 
 module.exports = { sendEmail };
