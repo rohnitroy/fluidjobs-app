@@ -40,12 +40,12 @@ router.post('/send-invite', async (req, res) => {
 
     if (jobId) {
       const jobResult = await pool.query(
-        'SELECT id, job_title, title, locations FROM jobs_enhanced WHERE id = $1',
+        'SELECT id, title, locations FROM jobs_enhanced WHERE id = $1',
         [jobId]
       );
       if (jobResult.rows.length > 0) {
         const job = jobResult.rows[0];
-        jobTitle = job.job_title || job.title;
+        jobTitle = job.title;
         jobLocation = Array.isArray(job.locations) ? job.locations[0] : job.locations;
         // Build URL: /careers/job/:id
         jobUrl = `${process.env.FRONTEND_URL || 'https://fluidjobs.ai'}/careers/job/${jobId}`;
