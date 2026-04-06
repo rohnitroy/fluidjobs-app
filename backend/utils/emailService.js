@@ -54,7 +54,8 @@ function createDreamhostTransporter() {
 
 // Startup log
 if (process.env.RESEND_API_KEY) {
-  console.log('✅ Email service: Resend HTTP API (noreply@fluidjobs.ai)');
+  const fromDomain = process.env.RESEND_FROM_DOMAIN || 'onboarding@resend.dev';
+  console.log(`✅ Email service: Resend HTTP API (from: ${fromDomain})`);
 } else if (process.env.EMAIL_NOREPLY_PASS) {
   const t = createDreamhostTransporter();
   t.verify((err) => {
