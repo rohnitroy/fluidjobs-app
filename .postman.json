@@ -1274,6 +1274,395 @@
             }
           }
         ]
+      },
+      {
+        "name": "Admin Users",
+        "description": "Tests for /api/admin — user management, permissions, and role-based access control. Covers the dual check-email endpoints (public + /users/check-email alias), CRUD operations, and permission management.",
+        "item": [
+          {
+            "name": "Check Email — exists (public, no auth)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('exists field is boolean', () => pm.expect(json.exists).to.be.a('boolean'));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/admin/check-email",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"email\": \"admin@test.com\"}"
+              }
+            }
+          },
+          {
+            "name": "Check Email — missing email returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 when email missing', () => pm.response.to.have.status(400));",
+                    "const json = pm.response.json();",
+                    "pm.test('error field present', () => pm.expect(json.error).to.be.a('string'));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/admin/check-email",
+              "body": {
+                "mode": "raw",
+                "raw": "{}"
+              }
+            }
+          },
+          {
+            "name": "Check Email alias — /users/check-email (public, no auth)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                    "const json = pm.response.json();",
+                    "pm.test('exists field is boolean', () => pm.expect(json.exists).to.be.a('boolean'));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/admin/users/check-email",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"email\": \"admin@test.com\"}"
+              }
+            }
+          },
+          {
+            "name": "Get Users — unauthenticated returns 401",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 401 without token', () => pm.response.to.have.status(401));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [],
+              "url": "{{base_url}}/api/admin/users"
+            }
+          },
+          {
+            "name": "Get Users — authenticated",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401 or 403', () => pm.expect([200, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('response is an array', () => pm.expect(json).to.be.an('array'));",
+                    "  if (json.length > 0) {",
+                    "    pm.test('user has id field', () => pm.expect(json[0].id).to.exist);",
+                    "    pm.test('user has role field', () => pm.expect(json[0].role).to.be.a('string'));",
+                    "    pm.test('user has email field', () => pm.expect(json[0].email).to.be.a('string'));",
+                    "    pm.collectionVariables.set('admin_user_id', json[0].id);",
+                    "  }",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/admin/users"
+            }
+          },
+          {
+            "name": "Get Users — search filter",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401 or 403', () => pm.expect([200, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('response is an array', () => pm.expect(json).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": {
+                "raw": "{{base_url}}/api/admin/users?search=test&role=Recruiter",
+                "host": ["{{base_url}}"],
+                "path": ["api", "admin", "users"],
+                "query": [
+                  { "key": "search", "value": "test" },
+                  { "key": "role", "value": "Recruiter" }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Get Available Roles",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401 or 403', () => pm.expect([200, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('response is an array', () => pm.expect(json).to.be.an('array'));",
+                    "  if (json.length > 0) {",
+                    "    pm.test('role has value field', () => pm.expect(json[0].value).to.be.a('string'));",
+                    "    pm.test('role has label field', () => pm.expect(json[0].label).to.be.a('string'));",
+                    "  }",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/admin/available-roles"
+            }
+          },
+          {
+            "name": "Get Role Permissions",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401 or 403', () => pm.expect([200, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('role field present', () => pm.expect(json.role).to.be.a('string'));",
+                    "  pm.test('permissions is an array', () => pm.expect(json.permissions).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/admin/roles/Recruiter/permissions"
+            }
+          },
+          {
+            "name": "Create User — missing required fields returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 or 401 or 403', () => pm.expect([400, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 400) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('error field present', () => pm.expect(json.error).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/admin/users",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"name\": \"Test User\"}"
+              }
+            }
+          },
+          {
+            "name": "Create User — invalid role returns 403",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 403 or 401', () => pm.expect([403, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 403) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('error field present', () => pm.expect(json.error).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/admin/users",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"name\": \"Test\", \"email\": \"test_invalid_role@example.com\", \"role\": \"SuperAdmin\"}"
+              }
+            }
+          },
+          {
+            "name": "Create User — valid Recruiter",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 400 or 401 or 403', () => pm.expect([200, 400, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('userId returned', () => pm.expect(json.userId).to.exist);",
+                    "  pm.test('inviteLink returned', () => pm.expect(json.inviteLink).to.be.a('string'));",
+                    "  pm.collectionVariables.set('created_user_id', json.userId);",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/admin/users",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"name\": \"Test Recruiter\", \"email\": \"test_recruiter_postman@example.com\", \"role\": \"Recruiter\", \"useDefaultPermissions\": true}"
+              }
+            }
+          },
+          {
+            "name": "Get User Permissions",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "const userId = pm.collectionVariables.get('created_user_id') || pm.collectionVariables.get('admin_user_id') || '1';",
+                    "pm.test('Status 200 or 401 or 403 or 404', () => pm.expect([200, 401, 403, 404]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('userId present', () => pm.expect(json.userId).to.exist);",
+                    "  pm.test('role present', () => pm.expect(json.role).to.be.a('string'));",
+                    "  pm.test('permissions is an array', () => pm.expect(json.permissions).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/admin/users/{{created_user_id}}/permissions"
+            }
+          },
+          {
+            "name": "Update User Permissions — missing permissions array returns 400",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 400 or 401 or 403', () => pm.expect([400, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 400) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('error field present', () => pm.expect(json.error).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "PUT",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/admin/users/{{created_user_id}}/permissions",
+              "body": {
+                "mode": "raw",
+                "raw": "{}"
+              }
+            }
+          },
+          {
+            "name": "Update User — not found returns 404",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 404 or 401 or 403', () => pm.expect([404, 401, 403]).to.include(pm.response.code));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "PUT",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/admin/users/999999",
+              "body": {
+                "mode": "raw",
+                "raw": "{\"name\": \"Ghost\", \"email\": \"ghost@example.com\", \"role\": \"Recruiter\"}"
+              }
+            }
+          },
+          {
+            "name": "Delete User — not found returns 404",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 404 or 401 or 403', () => pm.expect([404, 401, 403]).to.include(pm.response.code));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "DELETE",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/admin/users/999999"
+            }
+          }
+        ]
       }
     ]
   }

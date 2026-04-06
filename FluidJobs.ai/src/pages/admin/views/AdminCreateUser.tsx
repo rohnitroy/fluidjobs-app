@@ -122,13 +122,17 @@ const AdminCreateUser: React.FC = () => {
                     'Authorization': `Bearer ${token}`
                 }
             });
+            const responseData = response.data;
             setNewUser({ name: '', email: '', phone: '', role: '' });
             setEmailError('');
             setAvailablePermissions([]);
             setSelectedPermissions({});
+            const inviteLink = responseData.inviteLink;
             setSuccessMessage({
-                title: 'User Created & Invited!',
-                message: `User created successfully! An email invitation has been sent to ${newUser.email}.`
+                title: 'User Created!',
+                message: responseData.emailSent
+                    ? `User created successfully! An invitation email has been sent to ${newUser.email}.`
+                    : `User created successfully! Email delivery failed — share this invite link manually:\n${inviteLink}`
             });
             setShowSuccessModal(true);
         } catch (error: any) {

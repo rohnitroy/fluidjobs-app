@@ -65,12 +65,12 @@ router.get('/users', checkPermission('view_users'), async (req, res) => {
     const allowedRoles = roleHierarchy[currentUserRole] || [];
 
     let query = `
-      SELECT u.id, u.name, u.email, u.role, u.created_at,
+      SELECT u.id, u.name, u.email, u.role, u.created_at, u.is_active,
              COUNT(au.account_id) as assigned_accounts
       FROM users u
       LEFT JOIN account_users au ON au.user_id = u.id
       WHERE u.role = ANY($1)
-        AND u.is_active = true
+        AND (u.is_active = true OR u.is_active = false OR u.is_active IS NULL)
     `;
     let params = [allowedRoles];
     let paramCount = 2;
@@ -315,6 +315,7 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       message: 'User created successfully',
       userId: userId,
       tempPassword: tempPassword,
+      inviteLink,
       emailSent,
       emailError: emailError || undefined
     });
