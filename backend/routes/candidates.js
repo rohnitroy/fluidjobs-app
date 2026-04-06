@@ -29,41 +29,33 @@ router.post('/send-invite', async (req, res) => {
       return res.status(400).json({ error: 'Email and name are required' });
     }
 
-    const crypto = require('crypto');
-    const { buildCandidateInviteHtml } = require('../utils/emailTemplates');
+    const { buildCandidateJobInviteHtml } = require('../utils/emailTemplates');
     const { sendEmail } = require('../utils/emailService');
     const pool = require('../config/database');
 
-    const inviteToken = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + 72);
+    // Build the job URL — direct link to the public careers job page
+    let jobUrl = `${process.env.FRONTEND_URL || 'https://fluidjobs.ai'}/careers`;
+    let jobTitle = null;
+    let jobLocation = null;
 
-    const existingUser = await pool.query(
-      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
-      [email]
-    );
-
-    let inviteLink;
-    if (existingUser.rows.length > 0) {
-      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/login`;
-    } else {
-      await pool.query(
-        'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
-        [email, inviteToken, 'Candidate', invitedBy, expiresAt]
-      );
-      inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
-    }
-
-    let jobTitleForInvite = null;
     if (jobId) {
-      const jobResult = await pool.query('SELECT title as job_title FROM jobs_enhanced WHERE id = $1', [jobId]);
-      if (jobResult.rows.length > 0) jobTitleForInvite = jobResult.rows[0].job_title;
+      const jobResult = await pool.query(
+        'SELECT id, job_title, title, locations FROM jobs_enhanced WHERE id = $1',
+        [jobId]
+      );
+      if (jobResult.rows.length > 0) {
+        const job = jobResult.rows[0];
+        jobTitle = job.job_title || job.title;
+        jobLocation = Array.isArray(job.locations) ? job.locations[0] : job.locations;
+        // Build URL: /careers/job/:id
+        jobUrl = `${process.env.FRONTEND_URL || 'https://fluidjobs.ai'}/careers/job/${jobId}`;
+      }
     }
 
     const emailResult = await sendEmail({
       to: email,
-      subject: `You've been invited to Fluid.live`,
-      html: buildCandidateInviteHtml({ name, inviteLink, jobTitle: jobTitleForInvite })
+      subject: jobTitle ? `You're invited to apply for ${jobTitle} at Fluid.live` : `You're invited to explore opportunities at Fluid.live`,
+      html: buildCandidateJobInviteHtml({ name, jobTitle, jobUrl, jobLocation, inviterName })
     });
 
     if (!emailResult.success) {

@@ -300,6 +300,35 @@ const sendStageUpdate = async ({ to, candidateName, jobTitle, newStage }) => {
   return sendEmail({ to, subject: 'Application Update - ' + jobTitle, html: wrap(blueHeader({ subtitle: 'Recruitment Platform' }) + body + stdFooter()) });
 };
 
+
+// ─── Candidate Job Invitation (direct link to job page, no password setup) ───
+
+function buildCandidateJobInviteHtml({ name, jobTitle, jobUrl, jobLocation, inviterName }) {
+  inviterName = inviterName || 'Fluid.live Team';
+  const locationStr = jobLocation ? ' &middot; ' + jobLocation : '';
+
+  const jobCard = jobTitle ? `
+  <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:20px 22px;margin:20px 0;">
+    <div style="font-size:11px;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Open Position</div>
+    <div style="font-size:18px;font-weight:700;color:#111827;margin-bottom:4px;">${jobTitle}</div>
+    <div style="font-size:13px;color:#6b7280;">Fluid.live${locationStr}</div>
+  </div>` : `
+  <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:20px 22px;margin:20px 0;">
+    <div style="font-size:14px;color:#374151;">We have exciting opportunities that match your profile. Explore our current openings.</div>
+  </div>`;
+
+  const body = '<div style="padding:28px;">' +
+    '<p style="margin:0 0 6px;font-size:17px;font-weight:700;color:#111827;">Hi ' + name + ',</p>' +
+    '<p style="margin:0 0 20px;font-size:14px;color:#374151;line-height:1.6;"><strong>' + inviterName + '</strong> from Fluid.live has personally invited you to explore a career opportunity.</p>' +
+    jobCard +
+    '<div style="margin:24px 0 8px;"><a href="' + jobUrl + '" style="display:block;text-align:center;padding:14px 24px;background:#2563EB;color:#fff;text-decoration:none;border-radius:10px;font-size:15px;font-weight:700;">' + (jobTitle ? 'View Job Opening &rarr;' : 'Explore Openings &rarr;') + '</a></div>' +
+    '<p style="text-align:center;font-size:12px;color:#6b7280;margin:8px 0 20px;word-break:break-all;">' + jobUrl + '</p>' +
+    '<p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Contact <a href="mailto:hr@fluid.live" style="color:#2563EB;text-decoration:none;">hr@fluid.live</a></p>' +
+    '</div>';
+
+  return wrap(blueHeader({ subtitle: 'Career Opportunity' }) + body + stdFooter());
+}
+
 module.exports = {
   buildInterviewInvitationHtml,
   buildPasswordResetHtml,
@@ -307,6 +336,7 @@ module.exports = {
   buildNewApplicationHtml,
   buildUserInviteHtml,
   buildCandidateInviteHtml,
+  buildCandidateJobInviteHtml,
   sendApplicationConfirmation,
   sendStageUpdate,
 };

@@ -52,7 +52,7 @@ const AdminSendInvite: React.FC = () => {
 
             setSuccessMessage({
                 title: 'Invitation Sent',
-                message: `Successfully sent invitation to ${inviteEmail}`
+                message: `Job invitation sent to ${inviteEmail}! They will receive a direct link to the job opening.`
             });
             setShowSuccessModal(true);
 
