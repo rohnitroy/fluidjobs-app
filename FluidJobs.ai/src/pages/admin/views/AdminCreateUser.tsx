@@ -122,7 +122,7 @@ const AdminCreateUser: React.FC = () => {
                     'Authorization': `Bearer ${token}`
                 }
             });
-            const responseData = response.data;
+            const responseData = response.data as any;
             setNewUser({ name: '', email: '', phone: '', role: '' });
             setEmailError('');
             setAvailablePermissions([]);
