@@ -67,10 +67,11 @@ router.post('/send-invite', async (req, res) => {
     });
 
     if (!emailResult.success) {
-      return res.status(500).json({ error: 'Failed to send invite email', details: emailResult.error });
+      console.error('Invite email failed (non-fatal):', emailResult.error);
+      // Still return success — invite token is stored, admin can share link manually
     }
 
-    res.json({ success: true, message: `Invite sent to ${email}` });
+    res.json({ success: true, message: `Invite sent to ${email}`, emailSent: emailResult.success });
   } catch (error) {
     console.error('Error sending candidate invite:', error);
     res.status(500).json({ error: error.message });

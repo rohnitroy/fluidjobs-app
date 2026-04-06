@@ -603,7 +603,11 @@ router.post('/forgot-password', async (req, res) => {
 
     if (!emailResult.success) {
       console.error('❌ Failed to send reset email:', emailResult.error);
-      return res.status(500).json({ error: 'Failed to send verification code. Please try again.' });
+      // Return 500 only if email completely failed — code is stored so user can retry
+      return res.status(500).json({ 
+        error: 'Email delivery failed. Please check your email address or try again in a few minutes.',
+        detail: emailResult.error
+      });
     }
 
     console.log('✅ Password reset code sent to:', email);

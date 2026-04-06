@@ -52,4 +52,57 @@ router.get('/cert-status', authenticateToken, async (req, res) => {
     }
 });
 
+// POST /api/server-admin/test-email
+// SuperAdmin only — test SMTP email sending from production
+router.post('/test-email', authenticateToken, async (req, res) => {
+    try {
+        const userRole = (req.user?.role || '').toLowerCase();
+        if (userRole !== 'superadmin') {
+            return res.status(403).json({ success: false, error: 'SuperAdmin only' });
+        }
+
+        const { to } = req.body;
+        if (!to) return res.status(400).json({ error: 'to email required' });
+
+        const nodemailer = require('nodemailer');
+        const user = process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai';
+        const pass = process.env.EMAIL_NOREPLY_PASS;
+
+        if (!pass) {
+            return res.json({ success: false, error: 'EMAIL_NOREPLY_PASS not set in environment' });
+        }
+
+        const t = nodemailer.createTransport({
+            host: 'smtp.dreamhost.com',
+            port: 465,
+            secure: true,
+            auth: { user, pass },
+            tls: { rejectUnauthorized: false },
+            connectionTimeout: 15000
+        });
+
+        // Verify first
+        const verifyResult = await new Promise((resolve) => {
+            t.verify((err) => resolve(err ? { ok: false, err: err.message } : { ok: true }));
+        });
+
+        if (!verifyResult.ok) {
+            return res.json({ success: false, stage: 'verify', error: verifyResult.err, user });
+        }
+
+        // Send test email
+        const info = await t.sendMail({
+            from: `"Fluid.live Test" <${user}>`,
+            to,
+            subject: 'SMTP Test from Render — Fluid.live',
+            text: 'If you receive this, SMTP is working correctly from Render production server.'
+        });
+
+        t.close();
+        res.json({ success: true, messageId: info.messageId, user });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
 module.exports = router;
