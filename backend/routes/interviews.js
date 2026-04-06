@@ -498,6 +498,7 @@ router.post('/send-test', authenticateToken, async (req, res) => {
       candidateName,
       candidateEmail,
       jobTitle,
+      jobId,
       testLink,
       testName,
       instructions,
