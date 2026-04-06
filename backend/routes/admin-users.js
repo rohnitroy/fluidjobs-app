@@ -269,22 +269,19 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
 
     // Store invite token synchronously, send email asynchronously (non-blocking)
     let emailSent = false;
-    let emailError = null;
+    let emailSendError = null;
     try {
       await pool.query(
         'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
         [email, inviteToken, role, createdBy, expiresAt]
       );
     } catch (inviteErr) {
-      emailError = inviteErr.message;
       console.error('Failed to store invite token:', inviteErr);
     }
 
     // Send email in background — don't block the response
     const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
     const inviterName = req.user?.name || 'An Admin';
-    let emailSent = false;
-    let emailSendError = null;
     try {
       const emailResult = await sendEmail({
         to: email,
