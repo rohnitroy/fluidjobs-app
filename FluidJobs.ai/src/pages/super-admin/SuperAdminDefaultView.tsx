@@ -1299,7 +1299,10 @@ const SuperAdminDefaultView: React.FC = () => {
                                 {new Date(user.created_at).toLocaleDateString()}
                               </td>
                               <td className="py-4 px-4 w-1/8">
-                                <span className="px-3 py-1 bg-green-100 text-green-700 rounded-md text-sm font-medium">Active</span>
+                                {(user as any).is_active === false
+                                  ? <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-md text-sm font-medium">Pending Invite</span>
+                                  : <span className="px-3 py-1 bg-green-100 text-green-700 rounded-md text-sm font-medium">Active</span>
+                                }
                               </td>
                               <td className="py-4 px-4 text-right w-1/6">
                                 <div className="flex items-center justify-end space-x-3">

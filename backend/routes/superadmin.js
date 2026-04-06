@@ -788,11 +788,12 @@ router.post('/unrestrict-candidate/:id', async (req, res) => {
 router.get('/users', async (req, res) => {
   try {
     const { search } = req.query;
-    let query = 'SELECT id, name, email, role, created_at FROM users WHERE is_active = true';
+    // Include pending invite users (is_active = false) so SuperAdmin can see them
+    let query = 'SELECT id, name, email, role, is_active, created_at FROM users';
     let params = [];
 
     if (search) {
-      query += ' AND (name ILIKE $1 OR email ILIKE $1)';
+      query += ' WHERE (name ILIKE $1 OR email ILIKE $1)';
       params = [`%${search}%`];
     }
 

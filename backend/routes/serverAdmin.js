@@ -74,11 +74,11 @@ router.post('/test-email', authenticateToken, async (req, res) => {
 
         const t = nodemailer.createTransport({
             host: 'smtp.dreamhost.com',
-            port: 465,
-            secure: true,
+            port: 587,
+            secure: false,
             auth: { user, pass },
             tls: { rejectUnauthorized: false },
-            connectionTimeout: 15000
+            connectionTimeout: 20000
         });
 
         // Verify first

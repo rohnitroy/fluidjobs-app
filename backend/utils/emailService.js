@@ -4,23 +4,30 @@ const nodemailer = require('nodemailer');
 function createTransporter() {
   return nodemailer.createTransport({
     host: 'smtp.dreamhost.com',
-    port: 465,
-    secure: true,
+    port: 587,          // 587 STARTTLS — more reliable on cloud hosts than 465
+    secure: false,      // false = STARTTLS (upgrades after connect)
     auth: {
       user: process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai',
       pass: process.env.EMAIL_NOREPLY_PASS
     },
     tls: {
-      rejectUnauthorized: false  // Allow self-signed certs (Dreamhost sometimes uses these)
+      rejectUnauthorized: false
     },
-    connectionTimeout: 15000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000
+    connectionTimeout: 20000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000
   });
 }
 
 // Startup check (non-blocking, informational only)
-const _startupTransporter = createTransporter();
+const _startupTransporter = nodemailer.createTransport({
+  host: 'smtp.dreamhost.com',
+  port: 587,
+  secure: false,
+  auth: { user: process.env.EMAIL_NOREPLY || 'noreply@fluidjobs.ai', pass: process.env.EMAIL_NOREPLY_PASS },
+  tls: { rejectUnauthorized: false },
+  connectionTimeout: 10000
+});
 _startupTransporter.verify((error) => {
   if (error) {
     console.warn('⚠️  Email SMTP startup check failed:', error.message);
