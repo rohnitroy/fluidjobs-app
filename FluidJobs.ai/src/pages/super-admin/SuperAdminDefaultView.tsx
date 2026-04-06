@@ -903,6 +903,8 @@ const SuperAdminDefaultView: React.FC = () => {
       let errorMsg = 'Error creating user';
       if (error.response?.status === 401) {
         errorMsg = 'Authentication failed. Please log out and log back in.';
+      } else if (error.response?.status === 403) {
+        errorMsg = error.response?.data?.error || 'Permission denied. You may not have create_users permission.';
       } else if (error.response?.data?.error) {
         errorMsg = error.response.data.error;
       }
@@ -1306,6 +1308,22 @@ const SuperAdminDefaultView: React.FC = () => {
                               </td>
                               <td className="py-4 px-4 text-right w-1/6">
                                 <div className="flex items-center justify-end space-x-3">
+                                  {(user as any).is_active === false && (
+                                    <button
+                                      onClick={async () => {
+                                        const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
+                                        try {
+                                          const r = await axios.post(`${API_BASE}/api/superadmin/users/${user.id}/resend-invite`, {}, { headers: { Authorization: `Bearer ${token}` } });
+                                          alert(`Invite resent to ${user.email}`);
+                                        } catch (e: any) {
+                                          alert('Failed to resend: ' + (e.response?.data?.error || e.message));
+                                        }
+                                      }}
+                                      className="text-amber-600 hover:text-amber-700 text-sm font-medium"
+                                    >
+                                      Resend
+                                    </button>
+                                  )}
                                   <button
                                     onClick={() => handleEditUser(user)}
                                     className="text-blue-600 hover:text-blue-700 text-sm font-medium"

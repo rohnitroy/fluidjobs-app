@@ -1152,23 +1152,63 @@ router.delete('/accounts/:id', async (req, res) => {
   }
 });
 
-// Delete user (soft delete - set is_active to false)
+// Delete user (hard delete for pending invite users, soft delete for active users)
 router.delete('/users/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const userResult = await pool.query('SELECT name, email FROM users WHERE id = $1 AND is_active = true', [id]);
+    const userResult = await pool.query('SELECT name, email, is_active FROM users WHERE id = $1', [id]);
     
     if (userResult.rows.length === 0) {
-      return res.status(404).json({ error: 'User not found or already deleted' });
+      return res.status(404).json({ error: 'User not found' });
     }
 
-    // Soft delete: set is_active to false instead of hard delete
-    await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
+    const user = userResult.rows[0];
+
+    if (user.is_active === false) {
+      // Pending invite user — hard delete (they never activated)
+      await pool.query('DELETE FROM users WHERE id = $1', [id]);
+      await pool.query('DELETE FROM user_invites WHERE email = $1', [user.email]).catch(() => {});
+    } else {
+      // Active user — soft delete
+      await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
+    }
     
-    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'USER_DELETED', `Soft deleted user: ${userResult.rows[0]?.name} (${userResult.rows[0]?.email})`, 'user', id, req);
+    await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'USER_DELETED', `Deleted user: ${user.name} (${user.email})`, 'user', id, req);
     res.json({ message: 'User deleted successfully' });
   } catch (error) {
     console.error('Error deleting user:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Resend invite to a pending user
+router.post('/users/:id/resend-invite', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userResult = await pool.query('SELECT name, email, role FROM users WHERE id = $1 AND is_active = false', [id]);
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Pending user not found' });
+    }
+    const { name, email, role } = userResult.rows[0];
+    const inviteToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 48);
+    await pool.query(
+      'INSERT INTO user_invites (email, token, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5)',
+      [email, inviteToken, role, req.user?.id, expiresAt]
+    );
+    const inviteLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/accept-invite?token=${inviteToken}`;
+    const { sendEmail } = require('../utils/emailService');
+    const { buildUserInviteHtml } = require('../utils/emailTemplates');
+    setImmediate(async () => {
+      try {
+        await sendEmail({ to: email, subject: `Your invitation to Fluid.live`, html: buildUserInviteHtml({ name, role, inviteLink, inviterName: 'Fluid.live Team' }) });
+        console.log(`✅ Resent invite to ${email}`);
+      } catch (e) { console.error('Resend invite email error:', e.message); }
+    });
+    res.json({ success: true, message: `Invite resent to ${email}`, inviteLink });
+  } catch (error) {
+    console.error('Error resending invite:', error);
     res.status(500).json({ error: error.message });
   }
 });
