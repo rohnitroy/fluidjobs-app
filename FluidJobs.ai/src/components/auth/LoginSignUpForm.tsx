@@ -104,41 +104,7 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                 console.log('SuperAdmin login network error, trying other logins...');
             }
 
-            // Force admin login for specific emails
-            if (email === 'meetpandya@fluid.live') {
-                try {
-                    const adminResponse = await fetchWithTimeout(`${API_BASE}/api/auth/admin/login`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email, password })
-                    });
-
-                    if (adminResponse.ok) {
-                        const data = await adminResponse.json();
-                        sessionStorage.clear();
-                        localStorage.setItem('token', data.token);
-                        sessionStorage.setItem('fluidjobs_token', data.token);
-                        sessionStorage.setItem('fluidjobs_user', JSON.stringify(data.user));
-                        window.dispatchEvent(new Event('userUpdated'));
-                        const userRole = data.user?.role;
-                        let dashboardPath = '/admin-dashboard';
-                        if (userRole === 'Interviewer') dashboardPath = '/interviewer-dashboard';
-                        else if (userRole === 'Recruiter') dashboardPath = '/recruiter-dashboard';
-                        else if (userRole === 'Sales') dashboardPath = '/sales-dashboard';
-                        else if (userRole === 'HR') dashboardPath = '/hr-dashboard';
-                        setTimeout(() => navigate(dashboardPath), 100);
-                        return;
-                    } else {
-                        const errorData = await adminResponse.json().catch(() => ({ error: 'Invalid credentials' }));
-                        throw new Error(errorData.error);
-                    }
-                } catch (error: any) {
-                    if (error?.name === 'AbortError') throw new Error('Server is taking too long to respond. It may be waking up — please try again in 30 seconds.');
-                    throw new Error(error.message || 'Admin login failed');
-                }
-            }
-
-            // Try admin login for other emails
+            // Try admin login
             try {
                 const adminResponse = await fetchWithTimeout(`${API_BASE}/api/auth/admin/login`, {
                     method: 'POST',
