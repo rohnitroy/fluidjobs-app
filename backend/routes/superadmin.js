@@ -51,95 +51,47 @@ const upload = multer({
 });
 
 // Update SuperAdmin Profile
-router.put('/profile', async (req, res) => {
+router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const { id, name, email, currentPassword, newPassword, profilePicture } = req.body;
+    const requesterId = req.user?.id || req.user?.adminId;
+    const targetId = id || requesterId;
+    if (!targetId) return res.status(400).json({ error: 'User ID is required' });
 
-    if (!id) {
-      return res.status(400).json({ error: 'SuperAdmin ID is required' });
-    }
-
-    // Get current admin data from users table
-    const adminResult = await pool.query('SELECT * FROM users WHERE id = $1 AND role = $2', [id, 'SuperAdmin']);
-    if (adminResult.rows.length === 0) {
-      return res.status(404).json({ error: 'SuperAdmin not found' });
-    }
-
+    const adminResult = await pool.query('SELECT * FROM users WHERE id = $1', [targetId]);
+    if (adminResult.rows.length === 0) return res.status(404).json({ error: 'User not found' });
     const admin = adminResult.rows[0];
 
-    // Check if email is being changed and if it already exists
     if (email && email !== admin.email) {
-      const emailCheck = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id != $2', [email, id]);
-      if (emailCheck.rows.length > 0) {
-        return res.status(400).json({ error: 'Email already in use' });
-      }
+      const emailCheck = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id != $2', [email, targetId]);
+      if (emailCheck.rows.length > 0) return res.status(400).json({ error: 'Email already in use' });
     }
 
-    // If changing password, verify current password
     if (newPassword) {
-      if (!currentPassword) {
-        return res.status(400).json({ error: 'Current password is required to set new password' });
-      }
-
+      if (!currentPassword) return res.status(400).json({ error: 'Current password is required' });
       const validPassword = await bcrypt.compare(currentPassword, admin.password_hash);
-      if (!validPassword) {
-        return res.status(400).json({ error: 'Current password is incorrect' });
-      }
-
-      if (newPassword.length < 8) {
-        return res.status(400).json({ error: 'New password must be at least 8 characters' });
-      }
+      if (!validPassword) return res.status(400).json({ error: 'Current password is incorrect' });
+      if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters' });
     }
 
-    // Build update query
-    let updateFields = [];
-    let updateValues = [];
-    let paramCount = 1;
+    const updateFields = [];
+    const updateValues = [];
+    let p = 1;
+    if (name !== undefined) { updateFields.push('name = $' + p++); updateValues.push(name); }
+    if (email !== undefined) { updateFields.push('email = $' + p++); updateValues.push(email); }
+    if (newPassword) { const h = await bcrypt.hash(newPassword, 10); updateFields.push('password_hash = $' + p++); updateValues.push(h); }
+    if (profilePicture !== undefined) { updateFields.push('profile_picture = $' + p++); updateValues.push(profilePicture); }
 
-    if (name) {
-      updateFields.push(`name = $${paramCount}`);
-      updateValues.push(name);
-      paramCount++;
-    }
+    if (updateFields.length === 0) return res.status(400).json({ error: 'No fields to update' });
 
-    if (email) {
-      updateFields.push(`email = $${paramCount}`);
-      updateValues.push(email);
-      paramCount++;
-    }
-
-    if (newPassword) {
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
-      updateFields.push(`password_hash = $${paramCount}`);
-      updateValues.push(hashedPassword);
-      paramCount++;
-    }
-
-    if (profilePicture) {
-      updateFields.push(`profile_picture = $${paramCount}`);
-      updateValues.push(profilePicture);
-      paramCount++;
-    }
-
-    if (updateFields.length === 0) {
-      return res.status(400).json({ error: 'No fields to update' });
-    }
-
-    updateValues.push(id);
-    const updateQuery = `UPDATE users SET ${updateFields.join(', ')} WHERE id = $${paramCount} RETURNING id, name, email, profile_picture`;
-
+    updateValues.push(targetId);
     const result = await pool.query(
-      'UPDATE users SET ${updateFields.join(', ')} WHERE id = $${paramCount} RETURNING id, name, email, profile_picture',
+      'UPDATE users SET ' + updateFields.join(', ') + ' WHERE id = $' + p + ' RETURNING id, name, email, role, profile_picture',
       updateValues
     );
 
-    await logAudit(id, result.rows[0].name, 'PROFILE_UPDATED', `Profile updated for: ${result.rows[0].name}`, 'superadmin', id, req);
-
-    res.json({
-      success: true,
-      message: 'Profile updated successfully',
-      admin: result.rows[0]
-    });
+    await logAudit(requesterId, result.rows[0].name, 'PROFILE_UPDATED', 'Profile updated for: ' + result.rows[0].name, 'user', targetId, req);
+    res.json({ success: true, message: 'Profile updated successfully', admin: result.rows[0], user: result.rows[0] });
   } catch (error) {
     console.error('Error updating profile:', error);
     res.status(500).json({ error: error.message });

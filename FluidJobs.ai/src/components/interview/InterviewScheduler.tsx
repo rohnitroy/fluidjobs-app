@@ -3,6 +3,9 @@ import { X, Check, AlertCircle, ChevronDown, Clock, User, FileText, AlertTriangl
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const TZ_LABEL = TZ.includes('Calcutta') || TZ.includes('Kolkata') ? 'IST' : (TZ.split('/').pop()?.replace('_', ' ') || TZ);
+
 // ── Icons ─────────────────────────────────────────────────────────────────────
 const GoogleMeetIcon = () => (
   <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
@@ -317,17 +320,24 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">Time *</label>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">Time * <span className="font-normal text-gray-400">({TZ_LABEL})</span></label>
                   <CustomDropdown value={form.time} options={timeOptions} onChange={v => setForm(p => ({ ...p, time: v }))}
                     placeholder="Select time" disabled={loading} icon={<Clock className="w-4 h-4" />} />
                 </div>
               </div>
 
-              {/* Duration */}
+              {/* Duration quick-select */}
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1.5">Duration</label>
-                <CustomDropdown value={form.duration} options={durationOptions} onChange={v => setForm(p => ({ ...p, duration: v }))}
-                  placeholder="Duration" disabled={loading} icon={<Clock className="w-4 h-4" />} />
+                <div className="flex gap-2 flex-wrap">
+                  {[{v:'30',l:'30 min'},{v:'45',l:'45 min'},{v:'60',l:'1 hr'},{v:'90',l:'1.5 hr'},{v:'120',l:'2 hr'}].map(d => (
+                    <button key={d.v} type="button" disabled={loading}
+                      onClick={() => setForm(p => ({ ...p, duration: d.v }))}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${form.duration === d.v ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600'} disabled:opacity-50`}>
+                      {d.l}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Interviewer */}
@@ -364,7 +374,8 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1.5">Notes <span className="font-normal text-gray-400">(optional)</span></label>
                 <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-                  rows={2} disabled={loading} placeholder="Preparation notes, topics to cover..."
+                  rows={2} disabled={loading} placeholder="Topics to evaluate:
+• Technical skills  • Problem solving  • Communication"
                   className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all resize-none disabled:opacity-50"
                 />
               </div>
@@ -393,7 +404,22 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
                 Invitation email sent to candidate and interviewer from your connected Google account.
               </p>
 
-              {/* Error */}
+              {/* Summary preview */}
+              {(form.date || form.time || form.interviewerName) && (
+                <div className="p-3.5 bg-blue-50 border border-blue-100 rounded-xl">
+                  <p className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mb-2">Interview Summary</p>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
+                    <span className="text-gray-400">Candidate</span><span className="font-medium truncate">{candidate.name}</span>
+                    <span className="text-gray-400">Round</span><span className="font-medium">{interviewStage}</span>
+                    {form.date && <><span className="text-gray-400">Date</span><span className="font-medium">{new Date(form.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span></>}
+                    {form.time && <><span className="text-gray-400">Time</span><span className="font-medium">{timeOptions.find(t => t.value === form.time)?.label} {TZ_LABEL}</span></>}
+                    <span className="text-gray-400">Duration</span><span className="font-medium">{{30:'30 min',45:'45 min',60:'1 hour',90:'1.5 hours',120:'2 hours'}[parseInt(form.duration)] || form.duration + ' min'}</span>
+                    {form.interviewerName && <><span className="text-gray-400">Interviewer</span><span className="font-medium truncate">{form.interviewerName}</span></>}
+                  </div>
+                </div>
+              )}
+
+                            {/* Error */}
               {error && (
                 <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-xl">
                   <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
@@ -411,7 +437,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
               <button onClick={handleSchedule} disabled={loading || !form.date || !form.time || !form.interviewerEmail}
                 className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2">
                 {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <GoogleCalendarIcon />}
-                {loading ? 'Scheduling...' : 'Schedule Interview'}
+                {loading ? 'Scheduling...' : 'Schedule & Send Invite'}
               </button>
             </div>
           </>
