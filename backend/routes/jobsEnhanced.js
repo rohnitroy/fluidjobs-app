@@ -1570,7 +1570,7 @@ router.post('/create', async (req, res) => {
     // Check if account is active before allowing job creation
     if (jobData.account_id) {
       const accountCheck = await pool.query(
-        'SELECT is_active FROM accounts WHERE account_id = $1',
+        "SELECT status FROM accounts WHERE account_id = $1",
         [jobData.account_id]
       );
 
@@ -1581,10 +1581,10 @@ router.post('/create', async (req, res) => {
         });
       }
 
-      if (accountCheck.rows[0].is_active === false) {
+      if (accountCheck.rows[0].status !== 'Active') {
         return res.status(403).json({ 
           success: false, 
-          error: 'Cannot create job for inactive account. Please contact administrator.' 
+          error: 'Cannot create job for an inactive account. Please contact your administrator.' 
         });
       }
     }

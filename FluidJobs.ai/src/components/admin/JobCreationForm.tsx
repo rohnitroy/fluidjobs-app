@@ -341,7 +341,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         if (!token) return;
 
         const endpoint = isSuperAdmin
-          ? `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/superadmin/accounts`
+          ? `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/superadmin/accounts?activeOnly=true`
           : `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/my-accounts`;
 
         const response = await fetch(endpoint, {

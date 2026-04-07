@@ -909,6 +909,7 @@ router.get('/my-accounts', authenticateToken, async (req, res) => {
       LEFT JOIN account_users au2 ON au2.account_id = a.account_id
       WHERE au.user_id = $1
         AND a.is_active = true
+        AND a.status = 'Active'
       GROUP BY a.account_id, a.account_name, a.created_at, a.status, a.locations, a.last_activity_at
       ORDER BY a.account_name
     `, [userId]);

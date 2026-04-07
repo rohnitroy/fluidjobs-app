@@ -875,6 +875,7 @@ router.post('/upload-policy', upload.single('policy'), async (req, res) => {
 // Get all accounts for SuperAdmin
 router.get('/accounts', async (req, res) => {
   try {
+    const activeOnly = req.query.activeOnly === 'true';
     const result = await pool.query(`
       SELECT 
         a.account_id,
@@ -890,6 +891,7 @@ router.get('/accounts', async (req, res) => {
       LEFT JOIN account_users au ON au.account_id = a.account_id
       LEFT JOIN users u ON u.id = au.user_id
       WHERE a.is_active = true
+        ${activeOnly ? "AND a.status = 'Active'" : ''}
       GROUP BY a.account_id, a.account_name, a.status, a.locations, a.created_at
       ORDER BY a.created_at DESC
     `);
