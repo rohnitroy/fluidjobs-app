@@ -159,6 +159,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
   const [interviewers, setInterviewers] = useState<any[]>([]);
   const [conflictWarning, setConflictWarning] = useState<string | null>(null);
   const [checkingSlot, setCheckingSlot] = useState(false);
+  const [bookedSlots, setBookedSlots] = useState<Set<string>>(new Set());
 
   const timeOptions: DropdownOption[] = [];
   for (let h = 8; h <= 20; h++) {
@@ -166,7 +167,13 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
       if (h === 20 && m > 0) break;
       const period = h >= 12 ? 'PM' : 'AM';
       const dh = h > 12 ? h - 12 : h === 0 ? 12 : h;
-      timeOptions.push({ value: `${h}:${m.toString().padStart(2,'0')}`, label: `${dh}:${m.toString().padStart(2,'0')} ${period}` });
+      const slotKey = `${h}:${m.toString().padStart(2,'0')}`;
+      const isBooked = bookedSlots.has(slotKey);
+      timeOptions.push({
+        value: slotKey,
+        label: `${dh}:${m.toString().padStart(2,'0')} ${period}`,
+        sub: (form.date && form.interviewerEmail) ? (isBooked ? '🔴 Booked' : '🟢 Available') : undefined
+      });
     }
   }
 
@@ -185,6 +192,12 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
     if (form.date && form.time && form.interviewerEmail) checkSlotAvailability();
   }, [form.date, form.time, form.duration, form.interviewerEmail]);
 
+  // Fetch all booked slots for the day when date or interviewer changes
+  useEffect(() => {
+    if (form.date && form.interviewerEmail) fetchBookedSlots(form.date, form.interviewerEmail);
+    else setBookedSlots(new Set());
+  }, [form.date, form.interviewerEmail]);
+
   const fetchInterviewers = async () => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
@@ -193,6 +206,26 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
       });
       if (res.ok) { const d = await res.json(); setInterviewers(Array.isArray(d) ? d : []); }
     } catch {}
+  };
+
+  const fetchBookedSlots = async (date: string, interviewerEmail: string) => {
+    if (!date || !interviewerEmail) { setBookedSlots(new Set()); return; }
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+      const dayStart = new Date(date + 'T00:00:00').toISOString();
+      const dayEnd = new Date(date + 'T23:59:59').toISOString();
+      const res = await fetch(`${BACKEND_URL}/api/interviews/booked-slots?interviewerEmail=${encodeURIComponent(interviewerEmail)}&date=${date}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const slots = new Set<string>((d.slots || []).map((s: string) => {
+          const dt = new Date(s);
+          return `${dt.getHours()}:${dt.getMinutes().toString().padStart(2,'0')}`;
+        }));
+        setBookedSlots(slots);
+      }
+    } catch { setBookedSlots(new Set()); }
   };
 
   const checkSlotAvailability = async () => {

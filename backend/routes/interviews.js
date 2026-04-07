@@ -451,6 +451,33 @@ router.get('/upcoming', authenticateToken, async (req, res) => {
 });
 
 /**
+ * GET /api/interviews/booked-slots
+ * Get all booked time slots for an interviewer on a given date
+ */
+router.get('/booked-slots', authenticateToken, async (req, res) => {
+  try {
+    const { interviewerEmail, date } = req.query;
+    if (!interviewerEmail || !date) return res.json({ slots: [] });
+
+    const dayStart = new Date(date + 'T00:00:00').toISOString();
+    const dayEnd = new Date(date + 'T23:59:59').toISOString();
+
+    const result = await pool.query(`
+      SELECT start_time FROM interviews
+      WHERE interviewer_email = $1
+        AND status NOT IN ('cancelled', 'completed')
+        AND start_time >= $2
+        AND start_time <= $3
+    `, [interviewerEmail, dayStart, dayEnd]);
+
+    res.json({ slots: result.rows.map(r => r.start_time) });
+  } catch (error) {
+    console.error('Error fetching booked slots:', error);
+    res.json({ slots: [] });
+  }
+});
+
+/**
  * POST /api/interviews/check-availability
  * Check if an interviewer has a conflict at the given time slot
  */

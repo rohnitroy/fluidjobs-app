@@ -260,7 +260,33 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
     }
 
     // DO NOT auto-assign account - only assign if explicitly provided in request
-    // Removed auto-assignment logic that was assigning creator's account to new user
+    // Assign to accounts if provided
+    const { accountIds } = req.body;
+    if (accountIds && Array.isArray(accountIds) && accountIds.length > 0) {
+      try {
+        // Verify the creator has access to these accounts (Admin can only assign their own accounts)
+        const creatorAccounts = await pool.query(
+          'SELECT account_id FROM account_users WHERE user_id = $1',
+          [createdBy]
+        );
+        const allowedAccountIds = new Set(creatorAccounts.rows.map(r => r.account_id));
+        const validAccountIds = accountIds.filter(id =>
+          req.user?.role === 'SuperAdmin' || allowedAccountIds.has(id)
+        );
+        if (validAccountIds.length > 0) {
+          await Promise.allSettled(
+            validAccountIds.map(accountId =>
+              pool.query(
+                'INSERT INTO account_users (account_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+                [accountId, userId]
+              )
+            )
+          );
+        }
+      } catch (accErr) {
+        console.warn('Account assignment warning (non-fatal):', accErr.message);
+      }
+    }
 
     // Generate and store invite token
     const inviteToken = crypto.randomBytes(32).toString('hex');
@@ -453,6 +479,35 @@ router.get('/available-roles', checkPermission('create_users'), async (req, res)
     res.json(availableRoles[currentUserRole] || []);
   } catch (error) {
     console.error('Error fetching available roles:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get accounts accessible to the current admin (for user creation account assignment)
+router.get('/accounts', async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?.adminId;
+    const userRole = req.user?.role;
+
+    let result;
+    if (userRole === 'SuperAdmin') {
+      result = await pool.query(
+        'SELECT account_id, account_name FROM accounts WHERE status != $1 ORDER BY account_name',
+        ['deleted']
+      );
+    } else {
+      result = await pool.query(
+        `SELECT a.account_id, a.account_name
+         FROM accounts a
+         JOIN account_users au ON au.account_id = a.account_id
+         WHERE au.user_id = $1
+         ORDER BY a.account_name`,
+        [userId]
+      );
+    }
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching accounts:', error);
     res.status(500).json({ error: error.message });
   }
 });

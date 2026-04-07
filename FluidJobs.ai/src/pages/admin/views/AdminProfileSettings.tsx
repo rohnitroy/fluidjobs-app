@@ -157,12 +157,32 @@ const AdminProfileSettings: React.FC = () => {
                                     id="profile-picture-input"
                                     type="file"
                                     accept="image/*"
-                                    onChange={(e) => {
+                                    onChange={async (e) => {
                                         const file = e.target.files?.[0];
-                                        if (file) {
-                                            const reader = new FileReader();
-                                            reader.onloadend = () => setProfilePicture(reader.result as string);
-                                            reader.readAsDataURL(file);
+                                        if (!file) return;
+                                        // Show preview immediately
+                                        const reader = new FileReader();
+                                        reader.onloadend = () => setProfilePicture(reader.result as string);
+                                        reader.readAsDataURL(file);
+                                        // Upload to MinIO
+                                        try {
+                                            const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+                                            const formData = new FormData();
+                                            formData.append('profileImage', file);
+                                            const res = await axios.post<{ success: boolean; fileUrl: string }>(
+                                                `${API_BASE}/api/superadmin/profile/upload-picture`,
+                                                formData,
+                                                { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' } }
+                                            );
+                                            if (res.data.success) {
+                                                setProfilePicture(res.data.fileUrl);
+                                                // Update session
+                                                const stored = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
+                                                stored.profile_picture = res.data.fileUrl;
+                                                sessionStorage.setItem('fluidjobs_user', JSON.stringify(stored));
+                                            }
+                                        } catch (err) {
+                                            console.error('Profile picture upload failed:', err);
                                         }
                                     }}
                                     className="hidden"

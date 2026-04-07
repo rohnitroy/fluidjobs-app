@@ -50,6 +50,40 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 
+// Profile picture upload — memory storage → MinIO
+const profileImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = /jpeg|jpg|png|gif|webp/.test(path.extname(file.originalname).toLowerCase());
+    ok ? cb(null, true) : cb(new Error('Only image files are allowed'));
+  }
+});
+
+// POST /api/superadmin/profile/upload-picture
+router.post('/profile/upload-picture', authenticateToken, profileImageUpload.single('profileImage'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    const userId = req.user?.id || req.user?.adminId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { minioClient, MINIO_BUCKET } = require('../config/storage');
+    const safeName = req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const objectName = `profile-images/${Date.now()}-${safeName}`;
+    await minioClient.putObject(MINIO_BUCKET, objectName, req.file.buffer, req.file.buffer.length, { 'Content-Type': req.file.mimetype });
+    const fileUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+
+    // Save to users table
+    await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [fileUrl, userId]);
+
+    // Update session data
+    res.json({ success: true, fileUrl });
+  } catch (error) {
+    console.error('Profile picture upload error:', error.message);
+    res.status(500).json({ error: 'Upload failed: ' + error.message });
+  }
+});
+
 // Update SuperAdmin Profile
 router.put('/profile', authenticateToken, async (req, res) => {
   try {

@@ -10,6 +10,8 @@ const AdminCreateUser: React.FC = () => {
     const navigate = useNavigate();
 
     const [newUser, setNewUser] = useState({ name: '', email: '', phone: '', role: '' });
+    const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
+    const [availableAccounts, setAvailableAccounts] = useState<any[]>([]);
     const [creatingUser, setCreatingUser] = useState(false);
     const [emailError, setEmailError] = useState('');
     const [checkingEmail, setCheckingEmail] = useState(false);
@@ -23,6 +25,19 @@ const AdminCreateUser: React.FC = () => {
     const [successMessage, setSuccessMessage] = useState({ title: '', message: '' });
     const [showErrorModal, setShowErrorModal] = useState(false);
     const [errorMessage, setErrorMessage] = useState({ title: '', message: '' });
+
+    useEffect(() => {
+        const fetchAccounts = async () => {
+            try {
+                const token = sessionStorage.getItem('fluidjobs_token');
+                const res = await axios.get<any[]>(`${API_BASE}/api/admin/accounts`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setAvailableAccounts(Array.isArray(res.data) ? res.data : []);
+            } catch {}
+        };
+        fetchAccounts();
+    }, []);
 
     const checkEmailExists = async (email: string) => {
         if (!email || !email.includes('@')) {
@@ -116,6 +131,7 @@ const AdminCreateUser: React.FC = () => {
                 email: newUser.email,
                 phone: newUser.phone,
                 role: newUser.role,
+                accountIds: selectedAccountIds,
                 customPermissions: Object.entries(selectedPermissions).map(([name, granted]) => ({ name, granted, has_permission: granted }))
             }, {
                 headers: {
@@ -127,6 +143,7 @@ const AdminCreateUser: React.FC = () => {
             setEmailError('');
             setAvailablePermissions([]);
             setSelectedPermissions({});
+            setSelectedAccountIds([]);
             const inviteLink = responseData.inviteLink;
             setSuccessMessage({
                 title: 'User Created!',
@@ -302,6 +319,37 @@ const AdminCreateUser: React.FC = () => {
                                         )}
                                     </div>
                                 </div>
+
+                                {/* Account Assignment (optional) */}
+                                {availableAccounts.length > 0 && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Assign to Account <span className="text-gray-400 font-normal">(optional)</span>
+                                        </label>
+                                        <div className="space-y-2 max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-2 bg-white">
+                                            {availableAccounts.map((acc: any) => (
+                                                <label key={acc.account_id} className="flex items-center gap-2 px-2 py-1.5 hover:bg-gray-50 rounded cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedAccountIds.includes(acc.account_id)}
+                                                        onChange={(e) => {
+                                                            setSelectedAccountIds(prev =>
+                                                                e.target.checked
+                                                                    ? [...prev, acc.account_id]
+                                                                    : prev.filter(id => id !== acc.account_id)
+                                                            );
+                                                        }}
+                                                        className="w-4 h-4 accent-blue-600"
+                                                    />
+                                                    <span className="text-sm text-gray-800">{acc.account_name || acc.name}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                        {selectedAccountIds.length > 0 && (
+                                            <p className="text-xs text-blue-600 mt-1">{selectedAccountIds.length} account(s) selected</p>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
