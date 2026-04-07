@@ -1222,7 +1222,7 @@ router.post('/accounts', async (req, res) => {
   const client = await pool.connect();
   try {
     // Restrict to SuperAdmin only
-    if (req.user.role !== 'SuperAdmin') {
+    if (!['SuperAdmin', 'superadmin'].includes(req.user.role)) {
       return res.status(403).json({ error: 'Only SuperAdmin can create accounts' });
     }
 

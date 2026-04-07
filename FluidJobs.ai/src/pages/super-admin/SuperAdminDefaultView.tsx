@@ -2339,14 +2339,27 @@ const SuperAdminDefaultView: React.FC = () => {
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                        <select
-                          value={newAccount.status}
-                          onChange={(e) => setNewAccount({ ...newAccount, status: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        >
-                          <option value="Active">Active</option>
-                          <option value="Inactive">Inactive</option>
-                        </select>
+                        <div className="flex gap-3">
+                          {['Active', 'Inactive'].map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => setNewAccount({ ...newAccount, status: s })}
+                              className={`flex-1 py-3 rounded-lg font-medium text-sm border-2 transition-all ${
+                                newAccount.status === s
+                                  ? s === 'Active'
+                                    ? 'bg-green-500 border-green-500 text-white shadow-md'
+                                    : 'bg-red-500 border-red-500 text-white shadow-md'
+                                  : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                              }`}
+                            >
+                              <span className="flex items-center justify-center gap-2">
+                                <span className={`w-2 h-2 rounded-full ${newAccount.status === s ? 'bg-white' : s === 'Active' ? 'bg-green-400' : 'bg-red-400'}`} />
+                                {s}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
@@ -2356,16 +2369,13 @@ const SuperAdminDefaultView: React.FC = () => {
                             value={newAccount.locations.length > 0 ? newAccount.locations[0] : locationSearch}
                             onChange={(e) => {
                               setLocationSearch(e.target.value);
+                              setNewAccount({ ...newAccount, locations: [] });
                               setShowLocationDropdown(e.target.value.length > 0);
-                              if (e.target.value === '') {
-                                setNewAccount({ ...newAccount, locations: [] });
-                              }
                             }}
                             onFocus={() => {
-                              setNewAccount({ ...newAccount, locations: [] });
-                              setShowLocationDropdown(true);
+                              if (newAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length > 0);
                             }}
-                            onBlur={() => setTimeout(() => setShowLocationDropdown(false), 200)}
+                            onBlur={() => setTimeout(() => setShowLocationDropdown(false), 300)}
                             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                             placeholder="Search location..."
                           />
@@ -2376,6 +2386,7 @@ const SuperAdminDefaultView: React.FC = () => {
                                 .map((location) => (
                                   <div
                                     key={location}
+                                    onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => {
                                       setNewAccount({ ...newAccount, locations: [location] });
                                       setLocationSearch('');
@@ -2713,14 +2724,27 @@ const SuperAdminDefaultView: React.FC = () => {
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                      <select
-                        value={selectedAccount.status}
-                        onChange={(e) => setSelectedAccount({ ...selectedAccount, status: e.target.value })}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      >
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                      </select>
+                      <div className="flex gap-3">
+                        {['Active', 'Inactive'].map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setSelectedAccount({ ...selectedAccount, status: s })}
+                            className={`flex-1 py-3 rounded-lg font-medium text-sm border-2 transition-all ${
+                              selectedAccount.status === s
+                                ? s === 'Active'
+                                  ? 'bg-green-500 border-green-500 text-white shadow-md'
+                                  : 'bg-red-500 border-red-500 text-white shadow-md'
+                                : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                            }`}
+                          >
+                            <span className="flex items-center justify-center gap-2">
+                              <span className={`w-2 h-2 rounded-full ${selectedAccount.status === s ? 'bg-white' : s === 'Active' ? 'bg-green-400' : 'bg-red-400'}`} />
+                              {s}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
                     <div>
@@ -2731,16 +2755,13 @@ const SuperAdminDefaultView: React.FC = () => {
                           value={selectedAccount.locations && selectedAccount.locations.length > 0 ? selectedAccount.locations[0] : locationSearch}
                           onChange={(e) => {
                             setLocationSearch(e.target.value);
+                            setSelectedAccount({ ...selectedAccount, locations: [] });
                             setShowLocationDropdown(e.target.value.length > 0);
-                            if (e.target.value === '') {
-                              setSelectedAccount({ ...selectedAccount, locations: [] });
-                            }
                           }}
                           onFocus={() => {
-                            setSelectedAccount({ ...selectedAccount, locations: [] });
-                            setShowLocationDropdown(true);
+                            if (!selectedAccount.locations || selectedAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length > 0);
                           }}
-                          onBlur={() => setTimeout(() => setShowLocationDropdown(false), 200)}
+                          onBlur={() => setTimeout(() => setShowLocationDropdown(false), 300)}
                           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           placeholder="Search location..."
                         />
@@ -2751,6 +2772,7 @@ const SuperAdminDefaultView: React.FC = () => {
                               .map((location) => (
                                 <div
                                   key={location}
+                                  onMouseDown={(e) => e.preventDefault()}
                                   onClick={() => {
                                     setSelectedAccount({ ...selectedAccount, locations: [location] });
                                     setLocationSearch('');
@@ -3038,14 +3060,27 @@ const SuperAdminDefaultView: React.FC = () => {
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                      <select
-                        value={newAccount.status}
-                        onChange={(e) => setNewAccount({ ...newAccount, status: e.target.value })}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      >
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                      </select>
+                      <div className="flex gap-3">
+                        {['Active', 'Inactive'].map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setNewAccount({ ...newAccount, status: s })}
+                            className={`flex-1 py-3 rounded-lg font-medium text-sm border-2 transition-all ${
+                              newAccount.status === s
+                                ? s === 'Active'
+                                  ? 'bg-green-500 border-green-500 text-white shadow-md'
+                                  : 'bg-red-500 border-red-500 text-white shadow-md'
+                                : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                            }`}
+                          >
+                            <span className="flex items-center justify-center gap-2">
+                              <span className={`w-2 h-2 rounded-full ${newAccount.status === s ? 'bg-white' : s === 'Active' ? 'bg-green-400' : 'bg-red-400'}`} />
+                              {s}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
                     <div>
@@ -3056,16 +3091,13 @@ const SuperAdminDefaultView: React.FC = () => {
                           value={newAccount.locations.length > 0 ? newAccount.locations[0] : locationSearch}
                           onChange={(e) => {
                             setLocationSearch(e.target.value);
+                            setNewAccount({ ...newAccount, locations: [] });
                             setShowLocationDropdown(e.target.value.length > 0);
-                            if (e.target.value === '') {
-                              setNewAccount({ ...newAccount, locations: [] });
-                            }
                           }}
                           onFocus={() => {
-                            setNewAccount({ ...newAccount, locations: [] });
-                            setShowLocationDropdown(true);
+                            if (newAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length > 0);
                           }}
-                          onBlur={() => setTimeout(() => setShowLocationDropdown(false), 200)}
+                          onBlur={() => setTimeout(() => setShowLocationDropdown(false), 300)}
                           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           placeholder="Search location..."
                         />
@@ -3076,6 +3108,7 @@ const SuperAdminDefaultView: React.FC = () => {
                               .map((location) => (
                                 <div
                                   key={location}
+                                  onMouseDown={(e) => e.preventDefault()}
                                   onClick={() => {
                                     setNewAccount({ ...newAccount, locations: [location] });
                                     setLocationSearch('');
