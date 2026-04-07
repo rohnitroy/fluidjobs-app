@@ -381,14 +381,20 @@ router.delete('/users/:id', checkPermission('delete_users'), async (req, res) =>
   try {
     const { id } = req.params;
     const deletedBy = req.user?.id;
+    const currentUserRole = req.user?.role;
 
     // Get user details before deletion
-    const userResult = await pool.query('SELECT name, email FROM users WHERE id = $1', [id]);
+    const userResult = await pool.query('SELECT name, email, role FROM users WHERE id = $1', [id]);
     if (userResult.rows.length === 0) {
       return res.status(404).json({ error: 'User not found' });
     }
 
     const user = userResult.rows[0];
+
+    // Admin cannot delete SuperAdmin or other Admins
+    if (currentUserRole === 'Admin' && ['SuperAdmin', 'Admin'].includes(user.role)) {
+      return res.status(403).json({ error: 'You do not have permission to delete this user' });
+    }
 
     // Check for assigned accounts
     const accountsResult = await pool.query(
@@ -402,8 +408,8 @@ router.delete('/users/:id', checkPermission('delete_users'), async (req, res) =>
       });
     }
 
-    // Delete user (this will cascade delete user_permissions)
-    await pool.query('DELETE FROM users WHERE id = $1', [id]);
+    // Soft delete — set is_active = false to preserve FK references
+    await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
 
     await logAudit(
       deletedBy,

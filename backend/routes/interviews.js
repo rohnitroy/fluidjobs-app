@@ -151,8 +151,9 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
       console.error('❌ Failed to send candidate email:', emailResult.error);
     }
 
-    // Send email notification to INTERVIEWER (if different from candidate)
-    if (interviewerEmail && interviewerEmail !== candidateEmail) {
+    // Send email notification to INTERVIEWER only if different from the scheduler's own email
+    const schedulerEmail = req.user?.email;
+    if (interviewerEmail && interviewerEmail !== candidateEmail && interviewerEmail !== schedulerEmail) {
       const startDate = new Date(startDateTime);
       const dateStr = startDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
       const timeStr = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
