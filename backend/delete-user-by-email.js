@@ -31,6 +31,12 @@ if (!email) {
     for (const row of check.rows) {
       await pool.query('DELETE FROM account_users WHERE user_id = $1', [row.id]);
       await pool.query('DELETE FROM user_permissions WHERE user_id = $1', [row.id]);
+      // Null out granted_by references pointing to this user
+      await pool.query('UPDATE user_permissions SET granted_by = NULL WHERE granted_by = $1', [row.id]);
+      // Null out invited_by references in user_invites
+      await pool.query('UPDATE user_invites SET invited_by = NULL WHERE invited_by = $1', [row.id]);
+      // Null out any audit log references
+      await pool.query('UPDATE audit_logs SET user_id = NULL WHERE user_id = $1', [row.id]).catch(() => null);
       console.log(`Cleaned up related records for user id=${row.id}`);
     }
 

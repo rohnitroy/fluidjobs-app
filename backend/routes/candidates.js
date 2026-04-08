@@ -6,6 +6,7 @@ const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
 const { sendEmail } = require('../utils/emailService');
 const { buildCandidateInviteHtml } = require('../utils/emailTemplates');
+const { emit } = require('../services/realtimeService');
 
 // Send invite to a candidate (portal login link) — auth optional, uses soft token check
 router.post('/send-invite', async (req, res) => {
@@ -216,6 +217,8 @@ router.post('/', async (req, res) => {
 
     await logAudit(null, 'System', 'CANDIDATE_CREATED', `New candidate: ${full_name} (${email})`, 'candidate', candidateId, req);
 
+    emit('candidate_added', { accountId: null, candidateId, name: full_name });
+
     res.status(201).json({
       status: 'success',
       data: result.rows[0]
@@ -403,6 +406,8 @@ router.put('/:id', async (req, res) => {
 
     await logAudit(null, 'System', 'CANDIDATE_UPDATED', `Candidate updated: ${dbFields.full_name || id}`, 'candidate', id, req);
 
+    emit('candidate_updated', { accountId: null, candidateId: id });
+
     res.json({
       status: 'success',
       data: result.rows[0]
@@ -518,6 +523,13 @@ router.put('/:id/stage', async (req, res) => {
         `Candidate ${id} moved to stage: ${newStage}${feedbackText ? ` | Feedback: ${feedbackText}` : ''}`,
         'candidate', id, req);
     } catch (auditErr) { }
+
+    // Emit real-time event
+    try {
+      const jobRow = jobIdVal ? await pool.query('SELECT account_id FROM jobs_enhanced WHERE id = $1', [jobIdVal]) : { rows: [] };
+      const accountId = jobRow.rows[0]?.account_id || null;
+      emit('candidate_stage_moved', { accountId, jobId: jobIdVal, candidateId: id, newStage });
+    } catch (_) {}
 
     res.json({
       success: true,

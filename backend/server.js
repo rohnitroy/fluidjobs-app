@@ -137,6 +137,7 @@ app.use('/api/suggestions', require('./routes/suggestions'));
 app.use('/api/google-oauth', require('./routes/googleOAuth'));
 app.use('/api/interviews', require('./routes/interviews'));
 app.use('/api/server-admin', require('./routes/serverAdmin'));
+app.use('/api/realtime', require('./routes/realtime'));
 
 // Stub notification endpoint - silences 404 until notification system is implemented
 app.post('/api/notifications/stage-update', (req, res) => {

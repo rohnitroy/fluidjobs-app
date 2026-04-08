@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
+const { emit } = require('../services/realtimeService');
 const router = express.Router();
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -813,6 +814,13 @@ router.post('/update', authenticateToken, async (req, res) => {
                 [newStage, JSON.stringify(updatedHistory), updatedBy || 'Admin', jobId, candidateId]
             );
         }
+
+        // Resolve accountId for RBAC broadcast
+        try {
+            const jobRow = await pool.query('SELECT account_id FROM jobs_enhanced WHERE id = $1', [jobId]);
+            const accountId = jobRow.rows[0]?.account_id || null;
+            emit('candidate_stage_moved', { accountId, jobId, candidateId, newStage, updatedBy });
+        } catch (_) {}
 
         res.json({ 
             success: true, 
