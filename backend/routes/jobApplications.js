@@ -7,29 +7,12 @@ const axios = require('axios');
 const pdfParse = require('pdf-parse');
 const router = express.Router();
 const { sendApplicationConfirmation, sendStageUpdate } = require('../utils/emailTemplates');
-
-const SARVAM_API_KEY = process.env.SARVAM_API_KEY;
-const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
+const { parseAndAnalyzeResume } = require('../services/sarvamVisionService');
 
 async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
   try {
-    if (!SARVAM_API_KEY) {
+    if (!process.env.SARVAM_API_KEY) {
       console.warn(`⚠️ SARVAM_API_KEY not set — skipping resume analysis for application #${applicationId}`);
-      return;
-    }
-
-    // Extract text from PDF
-    let resumeText = '';
-    try {
-      const pdfData = await pdfParse(fileBuffer);
-      resumeText = pdfData.text || '';
-    } catch (pdfErr) {
-      console.warn(`⚠️ PDF parse failed for application #${applicationId}:`, pdfErr.message);
-      return;
-    }
-
-    if (!resumeText.trim()) {
-      console.warn(`⚠️ No text extracted from resume for application #${applicationId}`);
       return;
     }
 
@@ -39,45 +22,24 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
       [jobId]
     );
     const job = jobResult.rows[0] || {};
-    const jobDescription = job.description || '';
-    const jobTitle = job.title || '';
 
-    const prompt = `You are an expert technical recruiter. Analyze the following resume and job description.
+    console.log(`🔍 Analyzing resume for application #${applicationId} (job: ${job.title})`);
 
-RESUME:
-${resumeText.slice(0, 4000)}
-
-JOB TITLE: ${jobTitle}
-JOB DESCRIPTION:
-${jobDescription.slice(0, 2000)}
-
-Return ONLY a valid JSON object (no markdown, no explanation) in this exact format:
-{"skills":["skill1","skill2"],"score":75,"matched_skills":["skill1"],"missing_skills":["skill2"],"summary":"One sentence summary"}
-
-Rules:
-- "skills": up to 15 key technical and professional skills extracted from the resume
-- "score": 0-100 match score of resume vs job description
-- "matched_skills": skills from resume that match the JD requirements
-- "missing_skills": key JD requirements not found in resume
-- "summary": brief one-sentence assessment`;
-
-    console.log(`🔍 Analyzing resume for application #${applicationId} (job: ${jobTitle})`);
-
-    const response = await axios.post(
-      SARVAM_API_URL,
-      { model: 'sarvam-105b', messages: [{ role: 'user', content: prompt }], temperature: 0.1, max_tokens: 1000 },
-      { headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SARVAM_API_KEY}` }, timeout: 30000 }
+    // Use Vision API if enabled, falls back to pdf-parse automatically
+    const result = await parseAndAnalyzeResume(
+      fileBuffer,
+      job.title || '',
+      job.description || '',
+      async (buf) => {
+        const pdfData = await pdfParse(buf);
+        return pdfData.text || '';
+      }
     );
 
-    let raw = response.data?.choices?.[0]?.message?.content || '';
-    raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
-
-    let result;
-    try { result = JSON.parse(raw); } catch {
-      const scoreMatch = raw.match(/"score"\s*:\s*(\d+)/);
-      result = { skills: [], score: scoreMatch ? parseInt(scoreMatch[1]) : 0 };
+    if (!result) {
+      console.warn(`⚠️ Resume analysis returned no result for application #${applicationId}`);
+      return;
     }
-
     await pool.query(
       `UPDATE job_applications SET resume_score = $1, extracted_skills = $2 WHERE application_id = $3`,
       [result.score || 0, JSON.stringify(result.skills || []), applicationId]

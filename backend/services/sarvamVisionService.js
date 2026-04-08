@@ -1,0 +1,171 @@
+/**
+ * Sarvam Document Intelligence Service
+ * Uses the sarvamai SDK to parse resume PDFs and extract structured data.
+ * Falls back gracefully if SARVAM_VISION_ENABLED is not set.
+ */
+
+const { SarvamAIClient } = require('sarvamai');
+const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const AdmZip = require('adm-zip');
+
+const ENABLED = process.env.SARVAM_VISION_ENABLED === 'true';
+const API_KEY = process.env.SARVAM_API_KEY;
+const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
+
+/**
+ * Parse a resume PDF buffer using Sarvam Document Intelligence.
+ * Returns extracted HTML text from the document.
+ * @param {Buffer} pdfBuffer
+ * @returns {Promise<string>} extracted text/HTML
+ */
+async function extractResumeText(pdfBuffer) {
+  if (!ENABLED || !API_KEY) {
+    return null; // Caller falls back to pdf-parse
+  }
+
+  // Write buffer to a temp file (SDK requires a file path)
+  const tmpPath = path.join(os.tmpdir(), `resume_${Date.now()}.pdf`);
+  const outZip = path.join(os.tmpdir(), `resume_out_${Date.now()}.zip`);
+
+  try {
+    fs.writeFileSync(tmpPath, pdfBuffer);
+
+    const client = new SarvamAIClient({ apiSubscriptionKey: API_KEY });
+
+    const job = await client.documentIntelligence.createJob({
+      language: 'en-IN',
+      outputFormat: 'html'
+    });
+
+    await job.uploadFile(tmpPath);
+    await job.start();
+
+    const status = await job.waitUntilComplete();
+    if (status.job_state !== 'COMPLETED') {
+      console.warn(`[SarvamVision] Job ended with state: ${status.job_state}`);
+      return null;
+    }
+
+    await job.downloadOutput(outZip);
+
+    // Extract HTML from the ZIP
+    const zip = new AdmZip(outZip);
+    const entries = zip.getEntries();
+    let htmlContent = '';
+    for (const entry of entries) {
+      if (entry.entryName.endsWith('.html') || entry.entryName.endsWith('.htm')) {
+        htmlContent += entry.getData().toString('utf8');
+      }
+    }
+
+    return htmlContent || null;
+  } catch (err) {
+    console.warn('[SarvamVision] Document Intelligence failed:', err.message);
+    return null;
+  } finally {
+    // Clean up temp files
+    try { fs.unlinkSync(tmpPath); } catch (_) {}
+    try { fs.unlinkSync(outZip); } catch (_) {}
+  }
+}
+
+/**
+ * Analyze extracted resume text against a job description using Sarvam 105B.
+ * Returns structured JSON: { skills, score, matched_skills, missing_skills, summary }
+ * @param {string} resumeText
+ * @param {string} jobTitle
+ * @param {string} jobDescription
+ */
+async function analyzeResumeWithLLM(resumeText, jobTitle = '', jobDescription = '') {
+  if (!API_KEY) return null;
+
+  const prompt = `You are an expert technical recruiter. Analyze the following resume and job description.
+
+RESUME:
+${resumeText.slice(0, 5000)}
+
+JOB TITLE: ${jobTitle}
+JOB DESCRIPTION:
+${jobDescription.slice(0, 2000)}
+
+Return ONLY a valid JSON object (no markdown, no explanation) in this exact format:
+{"skills":["skill1","skill2"],"score":75,"matched_skills":["skill1"],"missing_skills":["skill2"],"summary":"One sentence summary"}
+
+Rules:
+- "skills": up to 15 key technical and professional skills extracted from the resume
+- "score": 0-100 match score of resume vs job description (base on resume quality if no JD)
+- "matched_skills": skills from resume that match the JD requirements
+- "missing_skills": key JD requirements not found in resume
+- "summary": brief one-sentence assessment`;
+
+  const response = await axios.post(
+    SARVAM_API_URL,
+    {
+      model: 'sarvam-105b',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.1,
+      max_tokens: 1000
+    },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_KEY}`
+      },
+      timeout: 30000
+    }
+  );
+
+  let raw = response.data?.choices?.[0]?.message?.content || '';
+  raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
+
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const scoreMatch = raw.match(/"score"\s*:\s*(\d+)/);
+    return {
+      skills: [],
+      score: scoreMatch ? parseInt(scoreMatch[1]) : 0,
+      matched_skills: [],
+      missing_skills: [],
+      summary: 'Analysis completed'
+    };
+  }
+}
+
+/**
+ * Full pipeline: PDF buffer → Vision extraction → 105B analysis → structured result
+ * Falls back to plain pdf-parse if Vision is disabled or fails.
+ * @param {Buffer} pdfBuffer
+ * @param {string} jobTitle
+ * @param {string} jobDescription
+ * @param {Function} fallbackTextExtractor - async fn(buffer) => string (pdf-parse)
+ */
+async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallbackTextExtractor) {
+  let resumeText = null;
+
+  // Try Vision API first
+  if (ENABLED) {
+    resumeText = await extractResumeText(pdfBuffer);
+    if (resumeText) {
+      console.log('[SarvamVision] Successfully extracted resume via Document Intelligence');
+    }
+  }
+
+  // Fall back to pdf-parse
+  if (!resumeText && fallbackTextExtractor) {
+    try {
+      resumeText = await fallbackTextExtractor(pdfBuffer);
+    } catch (e) {
+      console.warn('[SarvamVision] Fallback text extraction failed:', e.message);
+    }
+  }
+
+  if (!resumeText) return null;
+
+  return analyzeResumeWithLLM(resumeText, jobTitle, jobDescription);
+}
+
+module.exports = { parseAndAnalyzeResume, extractResumeText, analyzeResumeWithLLM };
