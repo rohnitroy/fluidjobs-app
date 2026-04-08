@@ -7,6 +7,7 @@ const fs = require('fs');
 const pdfParse = require('pdf-parse');
 const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
+const { emit } = require('../services/realtimeService');
 const router = express.Router();
 
 // MinIO for fresh presigned image URLs
@@ -475,6 +476,12 @@ router.put('/:id', authenticateToken, async (req, res) => {
     }
 
     await logAudit(userId, userName, 'JOB_UPDATED', `Job ID ${id} updated by ${userName}`, 'job', id, req);
+
+    // Emit realtime event
+    try {
+      const jobRow = await pool.query('SELECT account_id FROM jobs_enhanced WHERE id = $1', [id]);
+      emit('job_updated', { accountId: jobRow.rows[0]?.account_id || null, jobId: id });
+    } catch (_) {}
 
     res.json({
       success: true,
@@ -1657,6 +1664,8 @@ router.post('/create', async (req, res) => {
     }
 
     await logAudit(jobData.created_by_user_id, jobData.userName || 'User', 'JOB_CREATED', `Created job: ${jobData.job_title}`, 'job', result.rows[0].id, req);
+
+    emit('job_created', { accountId: jobData.account_id || null, jobId: result.rows[0].id, title: jobData.job_title });
 
     res.json({
       success: true,

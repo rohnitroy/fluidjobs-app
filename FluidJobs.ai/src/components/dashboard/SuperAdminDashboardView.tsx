@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Search } from 'lucide-react';
+import { useRealtime } from '../../hooks/useRealtime';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -65,6 +66,16 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  // Real-time updates for SuperAdmin dashboard
+  useRealtime({
+    job_created:   () => { fetchStats(); fetchAccounts(); },
+    job_updated:   () => { fetchStats(); },
+    user_created:  () => { fetchUsers(); fetchStats(); },
+    user_deleted:  () => { fetchUsers(); fetchStats(); },
+    candidate_stage_moved: () => { fetchStats(); },
+    interview_scheduled:   () => { fetchStats(); },
+  });
 
   const fetchStats = async () => {
     try {

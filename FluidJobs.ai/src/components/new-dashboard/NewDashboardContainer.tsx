@@ -12,6 +12,7 @@ import ErrorBoundary from './ErrorBoundary';
 import { ErrorToastContainer, useErrorHandler } from './ErrorHandler';
 import { Candidate, InterviewStage, CandidateStatus } from './types';
 import { CandidateService } from '../../services/candidateService';
+import { useRealtime } from '../../hooks/useRealtime';
 
 // Context for hoisting header actions
 export interface DashboardHeaderContextType {
@@ -395,6 +396,30 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     fetchCandidates();
     fetchAssignments();
   }, [fetchUsers, fetchCandidates, fetchAssignments]);
+
+  // Real-time updates — refresh relevant data when backend emits events
+  useRealtime({
+    candidate_stage_moved: (e) => {
+      // Only refresh if this event is for the current job
+      if (!effectiveJobId || String(e.jobId) === String(effectiveJobId)) {
+        fetchCandidates();
+        fetchAssignments();
+      }
+    },
+    candidate_added:    () => { fetchCandidates(); },
+    candidate_updated:  (e) => {
+      if (!effectiveJobId || String(e.jobId) === String(effectiveJobId)) fetchCandidates();
+    },
+    job_created:        () => { fetchJobDetails(); },
+    job_updated:        (e) => {
+      if (!effectiveJobId || String(e.jobId) === String(effectiveJobId)) fetchJobDetails();
+    },
+    user_created:       () => { fetchUsers(); },
+    user_deleted:       () => { fetchUsers(); },
+    interview_scheduled:(e) => {
+      if (!effectiveJobId || String(e.jobId) === String(effectiveJobId)) fetchCandidates();
+    },
+  });
 
   const handleViewProfile = useCallback((candidateId: string) => {
     const candidate = candidates.find(c => c.id === candidateId);

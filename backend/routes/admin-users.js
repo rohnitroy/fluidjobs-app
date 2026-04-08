@@ -8,6 +8,7 @@ const pool = require('../config/database');
 const { authenticateAdmin } = require('../middleware/adminAuth');
 const { checkPermission, getUserPermissions, getRolePermissions, setUserPermission } = require('../middleware/permissions');
 const { logAudit } = require('../middleware/auditLogger');
+const { emit } = require('../services/realtimeService');
 
 // Check if email exists in users table - NO AUTH REQUIRED (public endpoint for form validation)
 router.post('/check-email', async (req, res) => {
@@ -336,6 +337,8 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       req
     );
 
+    emit('user_created', { accountId: null, userId, userName: name, role });
+
     res.json({
       message: 'User created successfully',
       userId: userId,
@@ -446,6 +449,8 @@ router.delete('/users/:id', checkPermission('delete_users'), async (req, res) =>
       id,
       req
     );
+
+    emit('user_deleted', { accountId: null, userId: id, userName: user.name });
 
     res.json({ message: 'User deleted successfully' });
   } catch (error) {

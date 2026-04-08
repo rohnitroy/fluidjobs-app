@@ -6,6 +6,7 @@ const gmailService = require('../services/gmailService');
 const calendarService = require('../services/calendarService');
 const googleOAuthService = require('../services/googleOAuthService');
 const { buildAssessmentInvitationHtml, buildInterviewInvitationHtml } = require('../utils/emailTemplates');
+const { emit } = require('../services/realtimeService');
 
 /**
  * POST /api/interviews/schedule
@@ -129,6 +130,12 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
 
     const interviewId = insertResult.rows[0].id;
     console.log(`✅ Interview saved to database: ${interviewId}`);
+
+    // Emit realtime event
+    try {
+      const jobRow = await pool.query('SELECT account_id FROM jobs_enhanced WHERE id = $1', [jobId]);
+      emit('interview_scheduled', { accountId: jobRow.rows[0]?.account_id || null, jobId, candidateId, interviewId });
+    } catch (_) {}
 
     // Send email invitation to CANDIDATE
     const emailResult = await gmailService.sendInterviewInvitation(userId, {
