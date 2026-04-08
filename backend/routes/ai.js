@@ -93,7 +93,7 @@ ${compensationHtmlTemplate}
         const response = await axios.post(
             SARVAM_API_URL,
             {
-                model: "sarvam-30b", // Update to the exact Sarvam model name if different
+                model: "sarvam-105b", // Updated from 30b — better reasoning and structured output
                 messages: [{ role: "user", content: prompt }],
                 temperature: 0.7,
                 max_tokens: 4000
@@ -359,7 +359,7 @@ RESPONSE STYLE:
         const response = await axios.post(
             SARVAM_API_URL,
             {
-                model: "sarvam-30b",
+                model: "sarvam-105b",
                 messages: apiMessages,
                 temperature: 0.2,
                 max_tokens: 2000
@@ -431,7 +431,7 @@ Reply with ONLY a JSON object in this exact format, with no markdown:
         const response = await axios.post(
             SARVAM_API_URL,
             {
-                model: "sarvam-30b",
+                model: "sarvam-105b",
                 messages: [{ role: "user", content: prompt }],
                 temperature: 0.1,
                 max_tokens: 4000
@@ -518,7 +518,7 @@ Rules:
     const response = await axios.post(
       SARVAM_API_URL,
       {
-        model: 'sarvam-30b',
+        model: 'sarvam-105b',
         messages: [{ role: 'user', content: prompt }],
         temperature: 0.1,
         max_tokens: 1000

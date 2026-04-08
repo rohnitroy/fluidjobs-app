@@ -1441,7 +1441,7 @@ Return ONLY the HTML content, nothing else.`;
     const sarvamRes = await axios.post(
       SARVAM_API_URL,
       {
-        model: 'sarvam-30b',
+        model: 'sarvam-105b',
         messages: [{ role: 'user', content: prompt }],
         temperature: 0.3,
         max_tokens: 3000

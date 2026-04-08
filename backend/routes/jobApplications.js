@@ -65,7 +65,7 @@ Rules:
 
     const response = await axios.post(
       SARVAM_API_URL,
-      { model: 'sarvam-30b', messages: [{ role: 'user', content: prompt }], temperature: 0.1, max_tokens: 1000 },
+      { model: 'sarvam-105b', messages: [{ role: 'user', content: prompt }], temperature: 0.1, max_tokens: 1000 },
       { headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SARVAM_API_KEY}` }, timeout: 30000 }
     );
 

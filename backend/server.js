@@ -112,7 +112,6 @@ app.use('/api/jobs-enhanced', require('./routes/jobsEnhanced'));
 app.use('/api/jobs', require('./routes/jobsEnhanced'));
 app.use('/api/upload', require('./routes/fileUpload'));
 app.use('/api/resume', require('./routes/resumeParser'));
-app.use('/api/gemini', require('./routes/geminiReviewer'));
 app.use('/api/job-attachments', require('./routes/jobAttachments'));
 app.use('/api/saved-jobs', require('./routes/savedJobs'));
 app.use('/api/job-applications', require('./routes/jobApplications'));
