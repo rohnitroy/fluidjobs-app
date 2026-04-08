@@ -7,18 +7,17 @@ require('dotenv').config();
 
 // MinIO Configuration — connects to s3.fluidjobs.ai:9002 via Nginx SSL proxy
 const minioClient = new Minio.Client({
-  endPoint: 's3.fluidjobs.ai',
-  port: 9002,
-  useSSL: true,
-  accessKey: 'admin',
-  secretKey: 'Fluid@bucket2026',
-  // Accept renewed Let's Encrypt cert — needed until Nginx propagates new cert
+  endPoint: process.env.MINIO_ENDPOINT || 's3.fluidjobs.ai',
+  port: parseInt(process.env.MINIO_PORT || '9002'),
+  useSSL: process.env.MINIO_USE_SSL !== 'false',
+  accessKey: process.env.MINIO_ACCESS_KEY || 'admin',
+  secretKey: process.env.MINIO_SECRET_KEY || 'Fluid@bucket2026',
   transportAgent: new https.Agent({
     rejectUnauthorized: false
   })
 });
 
-const MINIO_BUCKET = 'fluidjobsai';
+const MINIO_BUCKET = process.env.MINIO_BUCKET || 'fluidjobsai';
 
 // Create uploads directories
 const uploadsDir = path.join(__dirname, '../uploads');

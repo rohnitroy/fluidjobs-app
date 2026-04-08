@@ -101,6 +101,23 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// MinIO connectivity check — hit /api/health/minio to verify bucket access
+app.get('/api/health/minio', async (req, res) => {
+  try {
+    const { minioClient, MINIO_BUCKET } = require('./config/storage');
+    const exists = await minioClient.bucketExists(MINIO_BUCKET);
+    res.json({
+      status: exists ? 'OK' : 'BUCKET_NOT_FOUND',
+      bucket: MINIO_BUCKET,
+      endpoint: process.env.MINIO_ENDPOINT || 's3.fluidjobs.ai',
+      port: process.env.MINIO_PORT || '9002',
+      bucketExists: exists
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'ERROR', error: err.message });
+  }
+});
+
 // Routes
 app.use('/api/database', require('./routes/database'));
 app.use('/api/candidates', require('./routes/candidates'));

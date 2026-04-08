@@ -73,31 +73,18 @@ async function uploadCvToMinio(file) {
   return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
 }
 
-// Local filesystem fallback when MinIO is unavailable
-async function uploadCvToLocal(file) {
-  const fs = require('fs');
-  const uploadDir = path.join(__dirname, '../uploads/applications');
-  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-  const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-  const filename = `${Date.now()}-${safe}`;
-  const filepath = path.join(uploadDir, filename);
-  fs.writeFileSync(filepath, file.buffer);
-  // Return a relative path that the backend can serve
-  return `/uploads/applications/${filename}`;
-}
+// Local filesystem fallback when MinIO is unavailable — DISABLED
+// Resumes must go to MinIO to be accessible across devices.
+// If MinIO is down, we return null and log clearly rather than silently saving locally.
 
-// Safe wrapper — tries MinIO first, falls back to local storage
+// Safe wrapper — tries MinIO, returns null on failure (no local fallback)
 async function safeUploadCvToMinio(file) {
   try {
     return await uploadCvToMinio(file);
   } catch (err) {
-    console.warn('[public-apply] MinIO upload failed, using local storage:', err.message);
-    try {
-      return await uploadCvToLocal(file);
-    } catch (localErr) {
-      console.warn('[public-apply] Local storage also failed:', localErr.message);
-      return null;
-    }
+    console.error('[public-apply] ❌ MinIO upload FAILED — resume will NOT be stored:', err.message);
+    console.error('[public-apply] Check MinIO connectivity: MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY');
+    return null; // Application proceeds but resume is not saved
   }
 }
 

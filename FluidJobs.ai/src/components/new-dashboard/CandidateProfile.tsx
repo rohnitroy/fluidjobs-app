@@ -1297,9 +1297,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 <div className="space-y-2 mt-6">
                   <button
                     onClick={async () => {
-                      // Normalize URL: fix wrong bucket name, convert local paths to full URL
-                      let rawUrl = resumeUrl.startsWith('http')
-                        ? resumeUrl.replace('fluidjobsai/', 'fluidai-bucket/')
+                      const rawUrl = resumeUrl.startsWith('http')
+                        ? resumeUrl
                         : `${BACKEND_URL}${resumeUrl}`;
                       window.open(rawUrl, '_blank');
                     }}
@@ -1309,8 +1308,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   </button>
                   <button
                     onClick={async () => {
-                      let rawUrl = resumeUrl.startsWith('http')
-                        ? resumeUrl.replace('fluidjobsai/', 'fluidai-bucket/')
+                      const rawUrl = resumeUrl.startsWith('http')
+                        ? resumeUrl
                         : `${BACKEND_URL}${resumeUrl}`;
                       const link = document.createElement('a');
                       link.href = rawUrl;
