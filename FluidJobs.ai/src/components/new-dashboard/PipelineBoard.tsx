@@ -53,7 +53,7 @@ import { usePipelineOptimizations } from './usePipelineOptimizations';
 import OptimizedCandidateRow from './OptimizedCandidateRow';
 import { StageJumpModal, FeedbackReviewModal } from './StageJumpModals';
 import { HMReviewModal } from './HMReviewModal';
-import { CandidateCardComponents } from './CandidateCardComponents';
+import { CandidateCardActions } from './CandidateCardComponents';
 import InterviewScheduler from '../interview/InterviewScheduler';
 import TestLinkScheduler from '../interview/TestLinkScheduler';
 

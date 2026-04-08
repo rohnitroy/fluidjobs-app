@@ -4,12 +4,10 @@
  * Falls back gracefully if SARVAM_VISION_ENABLED is not set.
  */
 
-const { SarvamAIClient } = require('sarvamai');
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const AdmZip = require('adm-zip');
 
 const ENABLED = process.env.SARVAM_VISION_ENABLED === 'true';
 const API_KEY = process.env.SARVAM_API_KEY;
@@ -25,6 +23,10 @@ async function extractResumeText(pdfBuffer) {
   if (!ENABLED || !API_KEY) {
     return null; // Caller falls back to pdf-parse
   }
+
+  // Lazy-require heavy packages only when Vision is actually used
+  const { SarvamAIClient } = require('sarvamai');
+  const AdmZip = require('adm-zip');
 
   // Write buffer to a temp file (SDK requires a file path)
   const tmpPath = path.join(os.tmpdir(), `resume_${Date.now()}.pdf`);
