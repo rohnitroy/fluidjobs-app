@@ -41,8 +41,21 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
       return;
     }
     await pool.query(
-      `UPDATE job_applications SET resume_score = $1, extracted_skills = $2 WHERE application_id = $3`,
-      [result.score || 0, JSON.stringify(result.skills || []), applicationId]
+      `UPDATE job_applications
+       SET resume_score    = $1,
+           extracted_skills = $2,
+           matched_skills   = $3,
+           missing_skills   = $4,
+           ai_summary       = $5
+       WHERE application_id = $6`,
+      [
+        result.score || 0,
+        JSON.stringify(result.skills || []),
+        JSON.stringify(result.matched_skills || []),
+        JSON.stringify(result.missing_skills || []),
+        result.summary || null,
+        applicationId
+      ]
     );
     console.log(`✅ Resume analyzed for application #${applicationId}: score=${result.score}, skills=${(result.skills || []).length}`);
   } catch (err) {
@@ -682,6 +695,9 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           COALESCE(ja.resume_path, c.resume_link) as resume_path,
           ja.resume_score,
           ja.extracted_skills,
+          ja.matched_skills,
+          ja.missing_skills,
+          ja.ai_summary,
           COALESCE(cps.current_stage, 'Applied') as current_stage,
           COALESCE(cps.stage_history, '[]'::jsonb) as stage_history,
           'active' as pipeline_status,
@@ -742,6 +758,9 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       resume_path: row.resume_path,
       resumeScore: row.resume_score || 0,
       skills: Array.isArray(row.extracted_skills) ? row.extracted_skills : (row.extracted_skills ? row.extracted_skills : []),
+      matchedSkills: Array.isArray(row.matched_skills) ? row.matched_skills : (row.matched_skills ? row.matched_skills : []),
+      missingSkills: Array.isArray(row.missing_skills) ? row.missing_skills : (row.missing_skills ? row.missing_skills : []),
+      aiSummary: row.ai_summary || null,
       hiringManagerId: '',
       hiringManager: 'Not Assigned',
       jobTitle: '',

@@ -88,16 +88,47 @@ const OptimizedCandidateRow: React.FC<OptimizedCandidateRowProps> = memo(({
           {/* Health dot */}
           <div className={`w-2 h-2 rounded-full flex-shrink-0 ${healthDot}`} title={auditStatus.status} />
           <div className="min-w-0">
-            <button
-              onClick={(e) => { e.stopPropagation(); onViewProfile(candidate.id); }}
-              className="text-sm font-semibold text-gray-900 hover:text-blue-600 transition-colors truncate block max-w-[160px]"
-              title={candidate.name}
-            >
-              {candidate.name}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={(e) => { e.stopPropagation(); onViewProfile(candidate.id); }}
+                className="text-sm font-semibold text-gray-900 hover:text-blue-600 transition-colors truncate block max-w-[140px]"
+                title={candidate.name}
+              >
+                {candidate.name}
+              </button>
+              {resumeScore >= 80 && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-green-100 text-green-700 text-[9px] font-bold rounded-full border border-green-200 flex-shrink-0">
+                  ⚡ {resumeScore}%
+                </span>
+              )}
+              {resumeScore >= 60 && resumeScore < 80 && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[9px] font-bold rounded-full border border-amber-200 flex-shrink-0">
+                  ⚡ {resumeScore}%
+                </span>
+              )}
+              {resumeScore > 0 && resumeScore < 60 && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-red-50 text-red-600 text-[9px] font-bold rounded-full border border-red-200 flex-shrink-0">
+                  ⚡ {resumeScore}%
+                </span>
+              )}
+            </div>
             <span className="text-xs text-gray-400 truncate block max-w-[160px]" title={(candidate as any).email}>
               {(candidate as any).email || '—'}
             </span>
+            {/* Top matched skills */}
+            {(() => {
+              const matched: string[] = (candidate as any).matchedSkills || [];
+              const fallback: string[] = (candidate as any).skills || [];
+              const display = (matched.length > 0 ? matched : fallback).slice(0, 3);
+              if (display.length === 0) return null;
+              return (
+                <div className="flex flex-wrap gap-0.5 mt-1">
+                  {display.map(s => (
+                    <span key={s} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-medium rounded border border-blue-100">{s}</span>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </div>
       </td>

@@ -101,6 +101,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilters, setActiveFilters] = useState<any>({});
+  const [aiFilter, setAiFilter] = useState<'all' | 'top' | 'review'>('all');
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -484,7 +485,17 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       }
 
       return matchesQuery && matchesSource && matchesJob && matchesDate && matchesExperience && matchesLocation;
+    }).filter(c => {
+      // AI score filter
+      const score = (c as any).resumeScore || 0;
+      if (aiFilter === 'top') return score >= 75;
+      if (aiFilter === 'review') return score >= 50 && score < 75;
+      return true;
     }).sort((a, b) => {
+      // When AI filter is active, sort by score first
+      if (aiFilter === 'top' || aiFilter === 'review') {
+        return ((b as any).resumeScore || 0) - ((a as any).resumeScore || 0);
+      }
       if (activeFilters.sort === 'oldest') {
         return new Date(a.applicationDate || a.appliedDate).getTime() - new Date(b.applicationDate || b.appliedDate).getTime();
       }
@@ -497,7 +508,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       // Default Newest
       return new Date(b.applicationDate || b.appliedDate).getTime() - new Date(a.applicationDate || a.appliedDate).getTime();
     });
-  }, [candidates, activeFilters]);
+  }, [candidates, activeFilters, aiFilter]);
 
   // Pagination calculations
   const paginationInfo = useMemo((): PaginationInfo => {
@@ -674,6 +685,24 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
               <X className="w-4 h-4" />
             </button>
           )}
+
+          {/* AI Match Filter */}
+          <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg p-0.5">
+            {(['all', 'top', 'review'] as const).map(f => (
+              <button
+                key={f}
+                onClick={() => setAiFilter(f)}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  aiFilter === f
+                    ? f === 'top' ? 'bg-green-500 text-white shadow-sm' : f === 'review' ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-gray-700 shadow-sm'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {f === 'top' && <Sparkles className="w-3 h-3" />}
+                {f === 'all' ? 'All' : f === 'top' ? 'Top Matches' : 'Needs Review'}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Download, Mail, Phone, Linkedin, FileText, MapPin, Calendar, Building, DollarSign, User, Clock, Briefcase, Check, X, AlertCircle, MessageSquare, XCircle, Lock } from 'lucide-react';
+import { ArrowLeft, Download, Mail, Phone, Linkedin, FileText, MapPin, Calendar, Building, DollarSign, User, Clock, Briefcase, Check, X, AlertCircle, MessageSquare, XCircle, Lock, Sparkles } from 'lucide-react';
 import { Candidate, InterviewStage, CandidateStatus } from './types';
 import { CandidateService } from '../../services/candidateService';
 import { ValidationService } from '../../services';
@@ -1322,6 +1322,94 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     <Download className="w-4 h-4" /> Download CV
                   </button>
                 </div>
+                );
+              })()}
+
+              {/* AI Insights Card */}
+              {(() => {
+                const score = (candidate as any).resumeScore || candidate.resumeScore || 0;
+                const matchedSkills: string[] = (candidate as any).matchedSkills || [];
+                const missingSkills: string[] = (candidate as any).missingSkills || [];
+                const allSkills: string[] = (candidate as any).skills || [];
+                const aiSummary: string | null = (candidate as any).aiSummary || null;
+                const otherSkills = allSkills.filter(s => !matchedSkills.includes(s)).slice(0, 5);
+
+                // Only show if we have meaningful AI data
+                if (score === 0 && matchedSkills.length === 0 && !aiSummary) return null;
+
+                const scoreColor = score >= 80 ? 'text-green-600' : score >= 60 ? 'text-amber-600' : 'text-red-600';
+                const ringColor = score >= 80 ? '#22c55e' : score >= 60 ? '#f59e0b' : '#ef4444';
+                const circumference = 2 * Math.PI * 20;
+                const dashOffset = circumference - (score / 100) * circumference;
+
+                return (
+                  <div className="mt-4 rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/60 to-white p-4">
+                    <div className="flex items-center gap-1.5 mb-3">
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                      <span className="text-[11px] font-bold text-indigo-700 uppercase tracking-widest">AI Insights</span>
+                    </div>
+
+                    {/* Score ring */}
+                    <div className="flex items-center gap-3 mb-3">
+                      <svg width="52" height="52" viewBox="0 0 52 52">
+                        <circle cx="26" cy="26" r="20" fill="none" stroke="#e5e7eb" strokeWidth="5" />
+                        <circle
+                          cx="26" cy="26" r="20" fill="none"
+                          stroke={ringColor} strokeWidth="5"
+                          strokeDasharray={circumference}
+                          strokeDashoffset={dashOffset}
+                          strokeLinecap="round"
+                          transform="rotate(-90 26 26)"
+                        />
+                        <text x="26" y="30" textAnchor="middle" fontSize="11" fontWeight="700" fill={ringColor}>{score}</text>
+                      </svg>
+                      <div>
+                        <p className={`text-lg font-bold leading-none ${scoreColor}`}>{score}%</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">Match Score</p>
+                      </div>
+                    </div>
+
+                    {/* Matched skills */}
+                    {matchedSkills.length > 0 && (
+                      <div className="mb-2">
+                        <p className="text-[10px] font-semibold text-gray-500 mb-1.5">Matched</p>
+                        <div className="flex flex-wrap gap-1">
+                          {matchedSkills.slice(0, 6).map(s => (
+                            <span key={s} className="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-medium rounded-full border border-green-200">{s}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Missing skills */}
+                    {missingSkills.length > 0 && (
+                      <div className="mb-2">
+                        <p className="text-[10px] font-semibold text-gray-500 mb-1.5">Missing</p>
+                        <div className="flex flex-wrap gap-1">
+                          {missingSkills.slice(0, 4).map(s => (
+                            <span key={s} className="px-2 py-0.5 bg-red-50 text-red-600 text-[10px] font-medium rounded-full border border-red-200">{s}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Other extracted skills */}
+                    {otherSkills.length > 0 && (
+                      <div className="mb-2">
+                        <p className="text-[10px] font-semibold text-gray-500 mb-1.5">Other Skills</p>
+                        <div className="flex flex-wrap gap-1">
+                          {otherSkills.map(s => (
+                            <span key={s} className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-medium rounded-full border border-gray-200">{s}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* AI Summary */}
+                    {aiSummary && (
+                      <p className="text-[11px] text-gray-500 leading-relaxed mt-2 border-t border-indigo-100 pt-2 line-clamp-2">{aiSummary}</p>
+                    )}
+                  </div>
                 );
               })()}
             </div>

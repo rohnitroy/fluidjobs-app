@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, memo, createContext, useContext } from 'react';
 import { useNavigate, useParams, useBlocker } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Users, Kanban, TrendingUp, Settings, UserCircle, ChevronDown, Check } from 'lucide-react';
+import { ArrowLeft, BarChart3, Users, Kanban, TrendingUp, Settings, UserCircle, ChevronDown, Check, Sparkles } from 'lucide-react';
 
 import AnalyticsWidget from './AnalyticsWidget';
 import PipelineBoard from './PipelineBoard';
@@ -623,7 +623,53 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'executive-summary':
         return (
           <ErrorBoundary>
-            <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
+            <div className="flex flex-col gap-6 h-full overflow-auto">
+              <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
+              {/* Top Candidates widget — only shown when viewing a specific job */}
+              {effectiveJobId && pipelineCandidates.length > 0 && (() => {
+                const topCandidates = [...pipelineCandidates]
+                  .filter(c => ((c as any).resumeScore || 0) > 0)
+                  .sort((a, b) => ((b as any).resumeScore || 0) - ((a as any).resumeScore || 0))
+                  .slice(0, 5);
+                if (topCandidates.length === 0) return null;
+                return (
+                  <div className="mx-6 mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-indigo-500" />
+                      <h3 className="text-sm font-bold text-gray-900">Top Candidates for this Job</h3>
+                      <span className="ml-auto text-xs text-gray-400">Ranked by AI match score</span>
+                    </div>
+                    <div className="divide-y divide-gray-50">
+                      {topCandidates.map((c, i) => {
+                        const score = (c as any).resumeScore || 0;
+                        const matched: string[] = (c as any).matchedSkills || (c as any).skills || [];
+                        const scoreColor = score >= 80 ? 'text-green-600 bg-green-50 border-green-200' : score >= 60 ? 'text-amber-600 bg-amber-50 border-amber-200' : 'text-red-600 bg-red-50 border-red-200';
+                        return (
+                          <div key={c.id} className="flex items-center gap-4 px-5 py-3 hover:bg-gray-50 transition-colors">
+                            <span className="text-xs font-bold text-gray-300 w-4">#{i + 1}</span>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-semibold text-gray-900 truncate">{c.name}</p>
+                              <div className="flex flex-wrap gap-1 mt-0.5">
+                                {matched.slice(0, 3).map(s => (
+                                  <span key={s} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-medium rounded border border-blue-100">{s}</span>
+                                ))}
+                              </div>
+                            </div>
+                            <span className={`px-2 py-1 rounded-full text-xs font-bold border ${scoreColor}`}>{score}%</span>
+                            <button
+                              onClick={() => handleViewProfile(c.id)}
+                              className="text-xs text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                            >
+                              View →
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
           </ErrorBoundary>
         );
       case 'hiring-pipeline':
