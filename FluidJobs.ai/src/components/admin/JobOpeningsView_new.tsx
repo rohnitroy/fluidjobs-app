@@ -731,18 +731,9 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
               >
                 {/* Job Banner */}
                 {(() => {
-                  const gradients = [
-                    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-                    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-                    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-                    'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-                    'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
-                  ];
-                  const idx = job.title.charCodeAt(0) % gradients.length;
                   if (job.image) {
                     return (
-                      <div className="h-28 bg-gray-100 overflow-hidden" style={{ background: gradients[idx] }}>
+                      <div className="h-28 overflow-hidden" style={{ background: 'linear-gradient(180deg, #F5F5F5, #E5E7EB)' }}>
                         <img
                           src={job.image}
                           alt={job.title}
@@ -753,8 +744,8 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
                     );
                   }
                   return (
-                    <div className="h-28 flex items-center justify-center" style={{ background: gradients[idx] }}>
-                      <span className="text-white/90 text-sm font-semibold tracking-wide text-center px-3">
+                    <div className="h-28 flex items-center justify-center" style={{ background: 'linear-gradient(180deg, #F5F5F5, #E5E7EB)' }}>
+                      <span className="text-gray-400 text-sm font-medium tracking-wide text-center px-3">
                         {job.job_domain || job.title}
                       </span>
                     </div>
