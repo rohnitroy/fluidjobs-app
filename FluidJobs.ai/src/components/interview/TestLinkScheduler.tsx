@@ -31,7 +31,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
     testName: '',
     testLink: '',
     instructions: '',
-    deadline: ''
+    deadline: ''  // date only (YYYY-MM-DD), EOD set on send
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +78,10 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
           testLink: formData.testLink.trim(),
           testName: formData.testName.trim() || 'Online Assessment',
           instructions: formData.instructions.trim(),
+          // Set deadline to EOD 23:59:59 of selected date
           deadline: formData.deadline
+            ? new Date(`${formData.deadline}T23:59:59`).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : undefined
         })
       });
 
@@ -102,8 +105,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 max-h-[90vh] flex flex-col">
+    <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 max-h-[90vh] flex flex-col">
 
         {/* Header */}
         <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-4 flex items-center justify-between rounded-t-2xl flex-shrink-0">
@@ -144,7 +146,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
                   <p className="text-sm font-semibold text-gray-900 truncate">{candidate.name}</p>
                   <p className="text-xs text-gray-500 truncate">{candidate.email}</p>
                 </div>
-                <span className="ml-auto text-xs font-medium px-2 py-1 bg-purple-100 text-purple-700 rounded-lg flex-shrink-0">Assignment Stage</span>
+                <span className="ml-auto text-xs font-medium px-2 py-1 bg-purple-100 text-purple-700 rounded-lg flex-shrink-0">Assessment Stage</span>
               </div>
 
               {/* Test Name */}
@@ -185,16 +187,22 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                   <Clock className="inline w-3.5 h-3.5 mr-1 text-gray-400" />
-                  Deadline (optional)
+                  Deadline Date (optional) — auto-set to end of day
                 </label>
                 <input
-                  type="datetime-local"
+                  type="date"
                   name="deadline"
                   value={formData.deadline}
                   onChange={handleChange}
-                  min={new Date().toISOString().slice(0, 16)}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                  min={new Date().toISOString().slice(0, 10)}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white cursor-pointer"
+                  style={{ colorScheme: 'light' }}
                 />
+                {formData.deadline && (
+                  <p className="text-[11px] text-gray-400 mt-1">
+                    Deadline will be set to {new Date(`${formData.deadline}T23:59:59`).toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} at 11:59 PM
+                  </p>
+                )}
               </div>
 
               {/* Instructions */}
@@ -253,7 +261,6 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
           </>
         )}
       </div>
-    </div>
   );
 };
 

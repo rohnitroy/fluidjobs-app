@@ -53,9 +53,15 @@ import { usePipelineOptimizations } from './usePipelineOptimizations';
 import OptimizedCandidateRow from './OptimizedCandidateRow';
 import { StageJumpModal, FeedbackReviewModal } from './StageJumpModals';
 import { HMReviewModal } from './HMReviewModal';
-import { CandidateCardActions } from './CandidateCardComponents';
+import { CandidateCardComponents } from './CandidateCardComponents';
 import InterviewScheduler from '../interview/InterviewScheduler';
 import TestLinkScheduler from '../interview/TestLinkScheduler';
+
+// Display name overrides — DB values stay unchanged, only UI labels change
+const STAGE_DISPLAY_NAMES: Record<string, string> = {
+  'Assignment': 'Assessment',
+};
+const stageDisplayName = (stage: string): string => STAGE_DISPLAY_NAMES[stage] || stage;
 
 // Production pipeline stages - unified with InterviewStage enum
 const BOARD_STAGES = [
@@ -2071,7 +2077,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                         <div className="text-gray-400">
                           {getStageIcon(stage)}
                         </div>
-                        <h3 className="text-xs font-poppins font-semibold text-gray-900 uppercase tracking-wider">{stage}</h3>
+                        <h3 className="text-xs font-poppins font-semibold text-gray-900 uppercase tracking-wider">{stageDisplayName(stage)}</h3>
                         <span className="inline-flex items-center justify-center bg-gray-100 text-gray-600 text-[10px] font-medium px-1.5 py-0.5 rounded-full">
                           {columnCandidates.length}
                         </span>
@@ -3891,7 +3897,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 >
                   <option value="">All Stages</option>
                   {ALL_STAGES.map(stage => (
-                    <option key={stage} value={stage}>{stage}</option>
+                    <option key={stage} value={stage}>{stageDisplayName(stage)}</option>
                   ))}
                 </select>
                 <select
@@ -4291,7 +4297,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     stageStatus === 'not-visited' ? 'text-amber-700' :
                                       'text-gray-500'
                                   }`}>
-                                  {stage}
+                                  {stageDisplayName(stage)}
                                 </h4>
                                 {stageStatus === 'current' && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-medium rounded border border-blue-200 mt-1">

@@ -1500,7 +1500,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                   stageStatus === 'not-visited' ? 'text-amber-700' :
                                     'text-gray-500'
                                 }`}>
-                                {stage}
+                                {stage === 'Assignment' ? 'Assessment' : stage}
                               </h4>
                               {stageStatus === 'current' && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-medium rounded border border-blue-200 mt-1">
@@ -1990,25 +1990,27 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           message="Candidate details updated successfully."
         />
 
-        {/* Interview Scheduler Modal */}
+        {/* Interview Scheduler — full-page inline view */}
         {showInterviewScheduler && (
-          <InterviewScheduler
-            isOpen={showInterviewScheduler}
-            onClose={() => setShowInterviewScheduler(false)}
-            candidate={{
-              id: candidate.id,
-              name: candidate.name,
-              email: candidate.email,
-              phone: candidate.phone
-            }}
-            jobTitle={candidate.position || candidate.jobTitle || 'Position'}
-            jobId={jobId || ''}
-            interviewStage={schedulerStage || candidate.currentStage}
-            onScheduleSuccess={() => {
-              console.log('Interview scheduled successfully');
-              setShowInterviewScheduler(false);
-            }}
-          />
+          <div className="fixed inset-0 z-50 bg-white overflow-auto">
+            <InterviewScheduler
+              isOpen={showInterviewScheduler}
+              onClose={() => setShowInterviewScheduler(false)}
+              candidate={{
+                id: candidate.id,
+                name: candidate.name,
+                email: candidate.email,
+                phone: candidate.phone
+              }}
+              jobTitle={candidate.position || candidate.jobTitle || 'Position'}
+              jobId={jobId || ''}
+              interviewStage={schedulerStage || candidate.currentStage}
+              onScheduleSuccess={() => {
+                console.log('Interview scheduled successfully');
+                setShowInterviewScheduler(false);
+              }}
+            />
+          </div>
         )}
 
         {/* Assignment Score Popup */}
@@ -2055,21 +2057,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           </div>
         )}
 
-        {/* Send Test Link Modal */}
+        {/* Assessment Scheduler — full-page inline view */}
         {showTestLinkModal && (
-          <TestLinkScheduler
-            isOpen={showTestLinkModal}
-            onClose={() => setShowTestLinkModal(false)}
-            candidate={{
-              id: candidate.id,
-              name: candidate.name,
-              email: candidate.email,
-              phone: candidate.phone
-            }}
-            jobTitle={candidate.position || candidate.jobTitle || 'Position'}
-            jobId={jobId || ''}
-            onSendSuccess={() => setShowTestLinkModal(false)}
-          />
+          <div className="fixed inset-0 z-50 bg-white overflow-auto flex items-center justify-center">
+            <TestLinkScheduler
+              isOpen={showTestLinkModal}
+              onClose={() => setShowTestLinkModal(false)}
+              candidate={{
+                id: candidate.id,
+                name: candidate.name,
+                email: candidate.email,
+                phone: candidate.phone
+              }}
+              jobTitle={candidate.position || candidate.jobTitle || 'Position'}
+              jobId={jobId || ''}
+              onSendSuccess={() => setShowTestLinkModal(false)}
+            />
+          </div>
         )}
 
       </div>
