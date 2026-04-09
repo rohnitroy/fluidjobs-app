@@ -774,12 +774,25 @@ router.post('/unrestrict-candidate/:id', async (req, res) => {
 router.get('/users', async (req, res) => {
   try {
     const { search } = req.query;
-    // Include pending invite users (is_active = false) so SuperAdmin can see them
-    let query = 'SELECT id, name, email, role, is_active, created_at FROM users';
+    // Show active users + pending invite users (have valid unexpired invite), exclude soft-deleted
+    let query = `SELECT id, name, email, role, is_active, created_at FROM users
+      WHERE (
+        is_active = true
+        OR is_active IS NULL
+        OR (
+          is_active = false
+          AND EXISTS (
+            SELECT 1 FROM user_invites ui
+            WHERE LOWER(ui.email) = LOWER(users.email)
+              AND ui.used = false
+              AND ui.expires_at > NOW()
+          )
+        )
+      )`;
     let params = [];
 
     if (search) {
-      query += ' WHERE (name ILIKE $1 OR email ILIKE $1)';
+      query += ' AND (name ILIKE $1 OR email ILIKE $1)';
       params = [`%${search}%`];
     }
 

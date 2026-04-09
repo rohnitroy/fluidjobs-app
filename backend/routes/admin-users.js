@@ -71,7 +71,19 @@ router.get('/users', checkPermission('view_users'), async (req, res) => {
       FROM users u
       LEFT JOIN account_users au ON au.user_id = u.id
       WHERE u.role = ANY($1)
-        AND (u.is_active = true OR u.is_active = false OR u.is_active IS NULL)
+        AND (
+          u.is_active = true
+          OR u.is_active IS NULL
+          OR (
+            u.is_active = false
+            AND EXISTS (
+              SELECT 1 FROM user_invites ui
+              WHERE LOWER(ui.email) = LOWER(u.email)
+                AND ui.used = false
+                AND ui.expires_at > NOW()
+            )
+          )
+        )
     `;
     let params = [allowedRoles];
     let paramCount = 2;
