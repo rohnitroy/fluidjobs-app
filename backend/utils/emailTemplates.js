@@ -12,9 +12,9 @@ ${inner}
 
 function blueHeader({ subtitle = 'Recruitment Platform', badgeText = '', extraHtml = '' } = {}) {
   const badge = badgeText
-    ? `<span style="background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;white-space:nowrap;">${badgeText}</span>`
+    ? `<span style="background:#f1f5f9;color:#1e293b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;white-space:nowrap;border:1px solid #e2e8f0;">${badgeText}</span>`
     : '';
-  return `<div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:20px 28px;">
+  return `<div style="background:#ffffff;padding:20px 28px;border-bottom:1px solid #e5e7eb;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td style="vertical-align:middle;">
       <table cellpadding="0" cellspacing="0" border="0"><tr>
@@ -22,7 +22,7 @@ function blueHeader({ subtitle = 'Recruitment Platform', badgeText = '', extraHt
           <img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" />
         </td>
         <td style="vertical-align:middle;">
-          <div style="color:rgba(255,255,255,0.75);font-size:12px;">${subtitle}</div>
+          <div style="color:#64748b;font-size:12px;">${subtitle}</div>
         </td>
       </tr></table>
     </td>
@@ -129,16 +129,16 @@ function buildPasswordResetHtml({ userName, verificationCode }) {
 
 function buildAssessmentInvitationHtml({ candidateName, jobTitle, testName, testLink, deadline, instructions }) {
   const shortLink = testLink ? testLink.replace(/^https?:\/\//, '').slice(0, 42) + '...' : '';
-  const deadlinePill = deadline ? `<div style="margin-top:12px;display:inline-block;background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;">Complete by: ${deadline}</div>` : '';
+  const deadlinePill = deadline ? `<div style="margin-top:12px;display:inline-block;background:#f1f5f9;color:#1e293b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;border:1px solid #e2e8f0;">Complete by: ${deadline}</div>` : '';
 
-  const header = `<div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:22px 28px 20px;">
+  const header = `<div style="background:#ffffff;padding:22px 28px 20px;border-bottom:1px solid #e5e7eb;">
   <table cellpadding="0" cellspacing="0" border="0"><tr>
     <td style="vertical-align:middle;padding-right:12px;"><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" /></td>
-    <td style="vertical-align:middle;"><div style="color:#fff;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div></td>
+    <td style="vertical-align:middle;"><div style="color:#1e293b;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div></td>
   </tr></table>
   <div style="margin-top:14px;">
-    <div style="color:#fff;font-size:18px;font-weight:700;">Technical Assessment: ${jobTitle}</div>
-    <div style="color:rgba(255,255,255,0.75);font-size:12px;margin-top:4px;">Assessment invited by Fluid.live Recruitment Team</div>
+    <div style="color:#111827;font-size:18px;font-weight:700;">Technical Assessment: ${jobTitle}</div>
+    <div style="color:#64748b;font-size:12px;margin-top:4px;">Assessment invited by Fluid.live Recruitment Team</div>
     ${deadlinePill}
   </div>
 </div>`;
@@ -177,18 +177,18 @@ function buildNewApplicationHtml({ fullName, email, phone, experience, currentCo
     ? new Date(appliedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST'
     : new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST';
 
-  const header = '<div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:22px 28px 20px;">' +
+  const header = '<div style="background:#ffffff;padding:22px 28px 20px;border-bottom:1px solid #e5e7eb;">' +
     '<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
     '<td style="vertical-align:middle;"><table cellpadding="0" cellspacing="0" border="0"><tr>' +
     '<td style="vertical-align:middle;padding-right:12px;"><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;display:block;" /></td>' +
-    '<td style="vertical-align:middle;"><div style="color:#fff;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div><div style="color:rgba(255,255,255,0.75);font-size:12px;">New Application Alert</div></td>' +
+    '<td style="vertical-align:middle;"><div style="color:#1e293b;font-size:17px;font-weight:700;line-height:1.2;">Fluid.live</div><div style="color:#64748b;font-size:12px;">New Application Alert</div></td>' +
     '</tr></table></td>' +
-    '<td style="text-align:right;vertical-align:middle;"><span style="background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;">' + jobTitle + '</span></td>' +
+    '<td style="text-align:right;vertical-align:middle;"><span style="background:#f1f5f9;color:#1e293b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;border:1px solid #e2e8f0;">' + jobTitle + '</span></td>' +
     '</tr></table>' +
     '<div style="margin-top:18px;"><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
-    '<td style="vertical-align:middle;width:52px;"><div style="width:44px;height:44px;background:rgba(255,255,255,0.22);border-radius:50%;text-align:center;line-height:44px;font-size:15px;font-weight:700;color:#fff;">' + initials + '</div></td>' +
-    '<td style="vertical-align:middle;padding-left:12px;"><div style="color:#fff;font-size:17px;font-weight:700;">' + fullName + '</div><div style="color:rgba(255,255,255,0.75);font-size:12px;margin-top:2px;">' + summary + '</div></td>' +
-    '<td style="text-align:right;vertical-align:middle;"><span style="background:rgba(255,255,255,0.22);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;">New</span></td>' +
+    '<td style="vertical-align:middle;width:52px;"><div style="width:44px;height:44px;background:#e2e8f0;border-radius:50%;text-align:center;line-height:44px;font-size:15px;font-weight:700;color:#475569;">' + initials + '</div></td>' +
+    '<td style="vertical-align:middle;padding-left:12px;"><div style="color:#111827;font-size:17px;font-weight:700;">' + fullName + '</div><div style="color:#64748b;font-size:12px;margin-top:2px;">' + summary + '</div></td>' +
+    '<td style="text-align:right;vertical-align:middle;"><span style="background:#dcfce7;color:#16a34a;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;">New</span></td>' +
     '</tr></table></div></div>';
 
   const rows = detailRow('Email', '<a href="mailto:' + email + '" style="color:#2563EB;text-decoration:none;">' + email + '</a>') +
