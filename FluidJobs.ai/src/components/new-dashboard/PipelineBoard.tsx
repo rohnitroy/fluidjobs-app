@@ -2058,7 +2058,11 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
           <div className="flex gap-6 pb-4 select-none h-full min-h-[600px]">
             {activeStages.map(stage => {
-              const columnCandidates = activeCandidates.filter(c => c.stage === stage);
+              // Terminal stages use full candidates list (not filtered); active stages use activeCandidates
+              const isTerminal = TERMINAL_OUTCOMES.includes(stage);
+              const columnCandidates = isTerminal
+                ? candidates.filter(c => c.stage === stage)
+                : activeCandidates.filter(c => c.stage === stage);
               const stageSelectedCount = columnCandidates.filter(c => selectedCandidates.has(c.id)).length;
               const isStageFullySelected = columnCandidates.length > 0 && stageSelectedCount === columnCandidates.length;
 
@@ -2726,6 +2730,16 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                               {/* Action area — Score popup + Test link for Assignment stage */}
                               <div className="flex items-center gap-2 mt-2 flex-wrap">
+                                {/* Assessment sent confirmation badge */}
+                                {(() => {
+                                  const sent = (candidate.stageHistory || []).find((e: any) => e.type === 'assessment_sent');
+                                  return sent ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-50 text-green-700 border border-green-200">
+                                      <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/></svg>
+                                      Assessment Sent
+                                    </span>
+                                  ) : null;
+                                })()}
                                 {assignmentScore === null ? (
                                   <button
                                     onClick={(e) => { e.stopPropagation(); setBoardScoreCandidate(candidate); setBoardPendingScore(''); setShowBoardScorePopup(true); }}
@@ -2747,7 +2761,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 transition-colors"
                                 >
                                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
-                                  Send Test
+                                  {(candidate.stageHistory || []).find((e: any) => e.type === 'assessment_sent') ? 'Resend' : 'Send Test'}
                                 </button>
                               </div>
 
@@ -2977,6 +2991,19 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                               {/* Recruiter Assignment Tag - clickable on all stages */}
                               {renderRecruiterTag(candidate, true)}
+
+                              {/* Interview scheduled confirmation badge */}
+                              {(() => {
+                                const scheduled = (candidate.stageHistory || []).find(
+                                  (e: any) => e.type === 'interview_scheduled' && e.interviewStage === stage
+                                );
+                                return scheduled ? (
+                                  <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                    <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/></svg>
+                                    Interview Scheduled
+                                  </div>
+                                ) : null;
+                              })()}
 
                               {/* Action area */}
 
@@ -4885,13 +4912,13 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         );
       })()}
 
-      {/* ���� Action Reason Modal (Reject / Drop / Hold) ���������������������������������������������� */}
+      {/* Action Reason Modal (Reject / Drop / Hold) */}
       {actionCandidate && actionType && (() => {
         const config = {
           Reject: {
             title: 'Reject Candidate',
             label: 'Rejection Reason',
-            placeholder: 'Enter reason for rejection��',
+            placeholder: 'Enter reason for rejection...',
             btnClass: 'bg-red-600 hover:bg-red-700 text-white',
             headerClass: 'bg-red-50 border-red-100',
             titleClass: 'text-red-700',
@@ -4901,7 +4928,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           Drop: {
             title: 'Drop Candidate',
             label: 'Drop Reason',
-            placeholder: 'Enter reason for dropping��',
+            placeholder: 'Enter reason for dropping...',
             btnClass: 'bg-gray-700 hover:bg-gray-800 text-white',
             headerClass: 'bg-gray-50 border-gray-100',
             titleClass: 'text-gray-800',
@@ -4911,7 +4938,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           Hold: {
             title: 'Put on Hold',
             label: 'Hold Reason',
-            placeholder: 'Enter reason for putting on hold��',
+            placeholder: 'Enter reason for putting on hold...',
             btnClass: 'bg-amber-500 hover:bg-amber-600 text-white',
             headerClass: 'bg-amber-50 border-amber-100',
             titleClass: 'text-amber-700',
@@ -4953,7 +4980,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   disabled={actionLoading}
                   className={`flex-1 py-2.5 font-semibold rounded-xl transition-colors text-sm disabled:opacity-50 ${config.btnClass}`}
                 >
-                  {actionLoading ? 'Processing��' : `Confirm ${actionType}`}
+                  {actionLoading ? 'Processing...' : `Confirm ${actionType}`}
                 </button>
               </div>
             </div>

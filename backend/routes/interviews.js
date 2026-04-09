@@ -137,6 +137,30 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
       emit('interview_scheduled', { accountId: jobRow.rows[0]?.account_id || null, jobId, candidateId, interviewId });
     } catch (_) {}
 
+    // Save interview_scheduled to stage_history for confirmation indicator
+    if (candidateId && jobId) {
+      try {
+        await pool.query(`
+          UPDATE candidate_pipeline_stages
+          SET stage_history = stage_history || $1::jsonb
+          WHERE candidate_id = $2 AND job_id = $3
+        `, [
+          JSON.stringify([{
+            type: 'interview_scheduled',
+            interviewStage,
+            interviewId,
+            scheduledAt: new Date().toISOString(),
+            scheduledBy: userId,
+            meetLink: meetLink || null
+          }]),
+          candidateId,
+          parseInt(jobId)
+        ]);
+      } catch (e) {
+        console.warn('Could not save interview info to stage history:', e.message);
+      }
+    }
+
     // Send email invitation to CANDIDATE
     const emailResult = await gmailService.sendInterviewInvitation(userId, {
       candidateName,
@@ -593,8 +617,6 @@ router.post('/send-test', authenticateToken, async (req, res) => {
         console.warn('Could not save test info to stage history:', e.message);
       }
     }
-
-    console.log(`✅ Assessment email sent to ${candidateEmail} by user ${userId}`);
     res.json({ success: true, message: `Assessment email sent to ${candidateEmail}`, messageId: emailResult.messageId });
 
   } catch (error) {
