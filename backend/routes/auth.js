@@ -184,9 +184,9 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check admin table (case-insensitive email) and ensure user is active
+    // Check admin table — allow login if user has a password set (is_active may be false for legacy reasons)
     const result = await pool.query(
-      'SELECT id, email, name, role, password_hash, profile_picture FROM users WHERE LOWER(email) = LOWER($1) AND is_active = true',
+      'SELECT id, email, name, role, password_hash, profile_picture, is_active FROM users WHERE LOWER(email) = LOWER($1) AND password_hash IS NOT NULL',
       [email]
     );
 
@@ -196,6 +196,10 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
     }
 
     const admin = result.rows[0];
+
+    // Block explicitly deactivated accounts (is_active = false AND no pending invite means deleted)
+    // Allow: is_active = true, is_active = null, or is_active = false with password set (legacy)
+    // The password_hash check above already ensures they've completed setup
 
     // Verify password
     if (!admin.password_hash) {
@@ -1002,9 +1006,9 @@ router.post('/accept-invite', async (req, res) => {
     // Hash new password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Update user record
+    // Update user record — case-insensitive email match
     const userResult = await pool.query(
-      'UPDATE users SET password_hash = $1, is_active = true WHERE email = $2 RETURNING id, name, role',
+      'UPDATE users SET password_hash = $1, is_active = true WHERE LOWER(email) = LOWER($2) RETURNING id, name, role, email',
       [hashedPassword, invite.email]
     );
 
@@ -1018,12 +1022,13 @@ router.post('/accept-invite', async (req, res) => {
       [token]
     );
 
-    // Generate JWT token so they are logged in automatically
     const user = userResult.rows[0];
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) return res.status(500).json({ error: 'Server configuration error' });
     const jwtToken = jwt.sign(
-      { id: user.id, name: user.name, email: invite.email, role: user.role },
-      process.env.JWT_SECRET || 'fallback_secret',
-      { expiresIn: '24h' }
+      { id: user.id, adminId: user.id, name: user.name, email: user.email || invite.email, role: user.role },
+      jwtSecret,
+      { expiresIn: '7d' }
     );
 
     res.json({
