@@ -191,7 +191,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      await logAudit(null, email, 'LOGIN_FAILED', `Failed admin login attempt for ${email}`, null, null, req);
+      try { await logAudit(null, email, 'LOGIN_FAILED', `Failed admin login attempt for ${email}`, null, null, req); } catch (_) {}
       return res.status(401).json({ error: 'Invalid credentials or account is inactive' });
     }
 
@@ -204,7 +204,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
 
     const isValidPassword = await bcrypt.compare(password, admin.password_hash);
     if (!isValidPassword) {
-      await logAudit(admin.id, admin.name, 'LOGIN_FAILED', `Failed admin login attempt for ${email}`, 'user', admin.id, req);
+      try { await logAudit(admin.id, admin.name, 'LOGIN_FAILED', `Failed admin login attempt for ${email}`, 'user', admin.id, req); } catch (_) {}
       return res.status(401).json({ error: 'Invalid password' });
     }
 
@@ -671,9 +671,9 @@ router.post('/reset-password', async (req, res) => {
     );
 
     if (companyUserResult.rows.length > 0) {
-      // Update password in users table
+      // Update password in users table and ensure account is active
       await pool.query(
-        'UPDATE users SET password_hash = $1 WHERE LOWER(email) = LOWER($2)',
+        'UPDATE users SET password_hash = $1, is_active = true WHERE LOWER(email) = LOWER($2)',
         [hashedPassword, email]
       );
     } else {
