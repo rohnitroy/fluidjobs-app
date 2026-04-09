@@ -471,7 +471,12 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         return exp >= min && exp <= (max || 100);
       })();
 
-      const matchesLocation = !activeFilters.location || (c.location || '').toLowerCase().includes(activeFilters.location.toLowerCase());
+      const matchesLocation = !activeFilters.location || (() => {
+        const q = activeFilters.location.toLowerCase();
+        // Check all possible location fields — different endpoints use different field names
+        const loc = (c.location || (c as any).city || (c as any).currentCity || '').toLowerCase();
+        return loc.includes(q);
+      })();
 
       let matchesDate = true;
       if (activeFilters.fromDate) {

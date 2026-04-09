@@ -1640,6 +1640,30 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                 );
                               })()}
 
+                              {/* Interview scheduled confirmation — shown on interview stages */}
+                              {INTERVIEW_STAGES.includes(stage) && (() => {
+                                const rawHistory = (candidate as any).stageHistory || [];
+                                const scheduled = rawHistory.filter((e: any) => e.type === 'interview_scheduled' && e.interviewStage === stage);
+                                if (scheduled.length === 0) return null;
+                                const latest = scheduled[scheduled.length - 1];
+                                return (
+                                  <div className="mt-2 p-2.5 bg-blue-50 border border-blue-100 rounded-lg">
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <svg className="w-3 h-3 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/></svg>
+                                      <span className="text-xs font-semibold text-blue-700">Interview Scheduled</span>
+                                    </div>
+                                    <p className="text-[10px] text-blue-600">
+                                      {new Date(latest.scheduledAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                    {latest.meetLink && (
+                                      <a href={latest.meetLink} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">
+                                        Join Meet
+                                      </a>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
                               {/* Recruiter Information */}
                               {stageData.recruiterName && (
                                 <div className="flex items-center gap-2 flex-wrap">

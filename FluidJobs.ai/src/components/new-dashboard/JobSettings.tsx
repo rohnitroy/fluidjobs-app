@@ -221,8 +221,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const originalLocations = useRef(JSON.stringify(selectedLocations));
   const originalCoverImage = useRef<string | null>(null);
   const originalTeamAssignments = useRef(JSON.stringify({}));
+  const jobLoadedRef = useRef(false); // guard: don't report dirty until initial load completes
 
   const isDirty = () => {
+    if (!jobLoadedRef.current) return false; // not loaded yet — never dirty
     return JSON.stringify(jobDetails) !== originalJobDetails.current ||
       JSON.stringify(selectedLocations) !== originalLocations.current ||
       selectedImage !== originalCoverImage.current ||
@@ -235,7 +237,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     
     console.log(`%c[JobSettings] Loading job ${jobId}`, 'color: purple; font-weight: bold');
     
-    // CRITICAL: Reset ALL state immediately to prevent status bleeding between jobs
+    // Reset loaded flag so dirty detection is suppressed during load
+    jobLoadedRef.current = false;
     setJobDetails({
       title: 'Loading...',
       domain: '',
@@ -372,13 +375,14 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         // Also init education input
         if (data.education) setEducationInput(data.education);
 
-        // Refresh snapshot with FULL data
+        // Refresh snapshot with FULL data — mark as loaded so isDirty() becomes active
         setTimeout(() => {
           setJobDetails(latest => {
             originalJobDetails.current = JSON.stringify(latest);
+            jobLoadedRef.current = true; // now safe to detect real changes
             return latest;
           });
-        }, 100);
+        }, 150);
 
         // Load the saved cover image
         if (data.selectedImage || data.selected_image) {

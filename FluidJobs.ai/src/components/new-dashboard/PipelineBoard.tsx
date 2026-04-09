@@ -63,6 +63,19 @@ const STAGE_DISPLAY_NAMES: Record<string, string> = {
 };
 const stageDisplayName = (stage: string): string => STAGE_DISPLAY_NAMES[stage] || stage;
 
+// Stage-specific card hover border/shadow colors
+const getCardHoverClass = (stage: string): string => {
+  switch (stage) {
+    case 'Rejected':    return 'hover:border-red-300 hover:shadow-[0_4px_20px_-4px_rgba(239,68,68,0.3)]';
+    case 'On Hold':     return 'hover:border-yellow-300 hover:shadow-[0_4px_20px_-4px_rgba(234,179,8,0.3)]';
+    case 'Dropped':     return 'hover:border-gray-400 hover:shadow-[0_4px_20px_-4px_rgba(107,114,128,0.3)]';
+    case 'No Show':     return 'hover:border-gray-400 hover:shadow-[0_4px_20px_-4px_rgba(107,114,128,0.3)]';
+    case 'Selected':
+    case 'Joined':      return 'hover:border-blue-400 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.4)]';
+    default:            return 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]';
+  }
+};
+
 // Production pipeline stages - unified with InterviewStage enum
 const BOARD_STAGES = [
   InterviewStage.APPLIED,
@@ -2639,7 +2652,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
                                 : assignmentScore !== null
                                   ? 'border-gray-100 hover:-translate-y-0.5 hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                                  : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
                                 }`}
                             >
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
@@ -2906,7 +2919,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
                                 }`}
                             >
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
@@ -3028,7 +3041,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
@@ -3146,7 +3159,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
@@ -3257,7 +3270,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
@@ -3530,7 +3543,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]'
+                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
