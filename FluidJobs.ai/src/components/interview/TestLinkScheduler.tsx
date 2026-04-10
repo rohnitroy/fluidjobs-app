@@ -107,105 +107,99 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
     }
   };
 
-  // ─── Shared input class ───────────────────────────────────────────────────
-  const inputCls = 'w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-violet-400 focus:border-violet-400 outline-none transition-all bg-white';
+  const inp = 'w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-violet-400 focus:border-violet-400 outline-none transition-all bg-white';
 
   return (
-    <div className="w-full h-full flex flex-col bg-gray-50">
+    <div className="w-full h-full flex flex-col bg-white">
 
-      {/* Header */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-violet-100 flex items-center justify-center">
-            <FileText className="w-5 h-5 text-violet-600" />
+      {/* ── Compact header + candidate info in one bar ─────────────────────── */}
+      <div className="flex-shrink-0 border-b border-gray-100 px-6 py-3 flex items-center gap-4 bg-white">
+        {/* Icon + title */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-violet-100 flex items-center justify-center flex-shrink-0">
+            <FileText className="w-4 h-4 text-violet-600" />
           </div>
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900 leading-tight">Send Assessment</h2>
-            <p className="text-xs text-gray-400 mt-0.5">{candidate.name} &middot; {candidate.email}</p>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-900 leading-tight">Send Assessment</p>
+            <p className="text-xs text-gray-400 truncate">{candidate.name} &middot; {candidate.email}</p>
           </div>
         </div>
+
+        {/* Spacer */}
+        <div className="flex-1" />
+
+        {/* Stage badge */}
+        <span className="text-[11px] font-semibold px-2.5 py-1 bg-violet-50 text-violet-600 rounded-full border border-violet-100 flex-shrink-0">
+          Assessment Stage
+        </span>
+
+        {/* Close */}
         <button
           onClick={onClose}
-          className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+          className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors flex-shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Success */}
+      {/* ── Success ────────────────────────────────────────────────────────── */}
       {success ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center px-8">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-            <Check className="w-8 h-8 text-green-600" />
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center px-8">
+          <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
+            <Check className="w-7 h-7 text-green-600" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">Assessment Sent!</h3>
+            <h3 className="text-base font-semibold text-gray-900 mb-1">Assessment Sent!</h3>
             <p className="text-sm text-gray-500">
-              Email delivered to <span className="font-medium text-gray-700">{candidate.email}</span> via your connected Google account.
+              Delivered to <span className="font-medium text-gray-700">{candidate.email}</span> via your connected Google account.
             </p>
           </div>
         </div>
       ) : (
         <>
-          {/* Scrollable body */}
-          <div className="flex-1 overflow-y-auto">
-            <div className="max-w-2xl mx-auto px-8 py-8 space-y-5">
+          {/* ── Form — full width, flat, no inner scroll ─────────────────── */}
+          <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div className="space-y-4">
 
-              {/* Candidate card */}
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-violet-600 text-white flex items-center justify-center font-semibold text-sm flex-shrink-0">
-                  {candidate.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-gray-900 truncate">{candidate.name}</p>
-                  <p className="text-xs text-gray-400 truncate mt-0.5">{candidate.email}</p>
-                </div>
-                <span className="text-[11px] font-semibold px-2.5 py-1 bg-violet-50 text-violet-600 rounded-full border border-violet-100 flex-shrink-0">
-                  Assessment Stage
-                </span>
-              </div>
-
-              {/* Section 1 — Template */}
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-5">
-                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-3">Assessment Template</p>
+              {/* Row 1 — Template picker (full width) */}
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Assessment Template</label>
                 <div ref={pickerRef} className="relative">
                   <button
                     type="button"
                     onClick={() => { setPickerOpen(v => !v); setPickerSearch(''); }}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm bg-white hover:border-violet-400 focus:ring-2 focus:ring-violet-400 focus:border-violet-400 outline-none transition-all"
+                    className={inp + ' flex items-center justify-between'}
                   >
                     <span className={formData.testName ? 'text-gray-900 font-medium' : 'text-gray-400'}>
                       {formData.testName || 'Select assessment template'}
                     </span>
-                    <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${pickerOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ml-2 ${pickerOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {pickerOpen && (
                     <div className="absolute z-30 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
-                      <div className="p-2.5 border-b border-gray-100">
+                      <div className="p-2 border-b border-gray-100">
                         <div className="relative">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
                           <input
                             autoFocus
                             type="text"
                             value={pickerSearch}
                             onChange={e => setPickerSearch(e.target.value)}
                             placeholder="Search assessments..."
-                            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-violet-400 focus:border-violet-400 outline-none"
+                            className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-violet-400 focus:border-violet-400 outline-none"
                           />
                         </div>
                       </div>
-                      <div className="max-h-52 overflow-y-auto">
+                      <div className="max-h-48 overflow-y-auto">
                         {filteredAssessments.length === 0 ? (
-                          <p className="text-xs text-gray-400 text-center py-5">No assessments found</p>
+                          <p className="text-xs text-gray-400 text-center py-4">No assessments found</p>
                         ) : filteredAssessments.map(a => (
                           <button
                             key={a.name}
                             type="button"
                             onClick={() => selectAssessment(a)}
-                            className={`w-full text-left px-4 py-3 text-sm flex items-center justify-between transition-colors ${
-                              formData.testName === a.name
-                                ? 'bg-violet-50 text-violet-700 font-medium'
-                                : 'text-gray-700 hover:bg-gray-50'
+                            className={`w-full text-left px-3 py-2.5 text-sm flex items-center justify-between transition-colors ${
+                              formData.testName === a.name ? 'bg-violet-50 text-violet-700 font-medium' : 'text-gray-700 hover:bg-gray-50'
                             }`}
                           >
                             <span>{a.name}</span>
@@ -218,87 +212,84 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
                 </div>
               </div>
 
-              {/* Section 2 — Name + Deadline */}
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-5">
-                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-4">Details</p>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1.5">Assessment Name</label>
-                    <input
-                      type="text"
-                      name="testName"
-                      value={formData.testName}
-                      onChange={handleChange}
-                      placeholder="e.g. React Technical Test"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1.5 flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-gray-400" />
-                      Deadline Date <span className="text-gray-400 font-normal">(optional)</span>
-                    </label>
-                    <input
-                      type="date"
-                      name="deadline"
-                      value={formData.deadline}
-                      onChange={handleChange}
-                      min={new Date().toISOString().slice(0, 10)}
-                      className={inputCls + ' cursor-pointer'}
-                      style={{ colorScheme: 'light' }}
-                    />
-                    {formData.deadline && (
-                      <p className="text-[11px] text-gray-400 mt-1.5">
-                        Due {new Date(`${formData.deadline}T23:59:59`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} &middot; 11:59 PM
-                      </p>
-                    )}
-                  </div>
+              {/* Row 2 — Name + Deadline (2-col) */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1.5">Assessment Name</label>
+                  <input
+                    type="text"
+                    name="testName"
+                    value={formData.testName}
+                    onChange={handleChange}
+                    placeholder="e.g. React Technical Test"
+                    className={inp}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1.5 flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-gray-400" />
+                    Deadline Date <span className="font-normal text-gray-400">(optional)</span>
+                  </label>
+                  <input
+                    type="date"
+                    name="deadline"
+                    value={formData.deadline}
+                    onChange={handleChange}
+                    min={new Date().toISOString().slice(0, 10)}
+                    className={inp + ' cursor-pointer'}
+                    style={{ colorScheme: 'light' }}
+                  />
+                  {formData.deadline && (
+                    <p className="text-[11px] text-gray-400 mt-1">
+                      Due {new Date(`${formData.deadline}T23:59:59`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} &middot; 11:59 PM
+                    </p>
+                  )}
                 </div>
               </div>
 
-              {/* Section 3 — Link */}
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-5">
-                <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-3">
-                  Assessment Link <span className="text-red-400 normal-case font-normal">*</span>
+              {/* Row 3 — Link (full width) */}
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">
+                  Assessment Link <span className="text-red-400">*</span>
                 </label>
                 <div className="relative">
-                  <Link className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Link className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
                   <input
                     type="url"
                     name="testLink"
                     value={formData.testLink}
                     onChange={handleChange}
                     placeholder="https://tests.mettl.com/authenticateKey/..."
-                    className={inputCls + ' pl-10'}
+                    className={inp + ' pl-9'}
                   />
                 </div>
               </div>
 
-              {/* Section 4 — Instructions */}
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-5">
-                <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-3">
-                  Instructions <span className="text-gray-400 normal-case font-normal">(optional)</span>
+              {/* Row 4 — Instructions (full width, compact) */}
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">
+                  Instructions <span className="font-normal text-gray-400">(optional)</span>
                 </label>
                 <textarea
                   name="instructions"
                   value={formData.instructions}
                   onChange={handleChange}
-                  rows={4}
-                  placeholder="Any specific instructions for the candidate — time limit, tools allowed, etc."
-                  className={inputCls + ' resize-none'}
+                  rows={2}
+                  placeholder="Any specific instructions for the candidate..."
+                  className={inp + ' resize-none'}
                 />
               </div>
 
               {/* Error */}
               {error && (
-                <div className="flex items-start gap-2.5 px-4 py-3 bg-red-50 border border-red-200 rounded-xl">
+                <div className="flex items-start gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg">
                   <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
                   <p className="text-sm text-red-700">{error}</p>
                 </div>
               )}
 
               {/* Sender note */}
-              <p className="text-xs text-gray-400 flex items-center gap-1.5 pb-2">
+              <p className="text-xs text-gray-400 flex items-center gap-1.5">
                 <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -307,18 +298,18 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
             </div>
           </div>
 
-          {/* Footer */}
-          <div className="flex-shrink-0 bg-white border-t border-gray-200 px-8 py-4 flex items-center justify-between">
+          {/* ── Sticky footer ─────────────────────────────────────────────── */}
+          <div className="flex-shrink-0 border-t border-gray-100 px-6 py-3 flex items-center justify-between bg-white">
             <button
               onClick={onClose}
-              className="px-5 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={handleSend}
               disabled={loading || !formData.testLink.trim()}
-              className="px-6 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {loading
                 ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
