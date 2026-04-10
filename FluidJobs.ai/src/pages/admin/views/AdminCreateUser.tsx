@@ -18,6 +18,7 @@ const AdminCreateUser: React.FC = () => {
     const [newUser, setNewUser] = useState({ name: '', email: '', phone: '', role: '' });
     const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
     const [availableAccounts, setAvailableAccounts] = useState<any[]>([]);
+    const [availableRoles, setAvailableRoles] = useState<{ value: string; label: string }[]>([]);
     const [creatingUser, setCreatingUser] = useState(false);
     const [emailError, setEmailError] = useState('');
     const [checkingEmail, setCheckingEmail] = useState(false);
@@ -42,7 +43,35 @@ const AdminCreateUser: React.FC = () => {
                 setAvailableAccounts(Array.isArray(res.data) ? res.data : []);
             } catch {}
         };
+        const fetchRoles = async () => {
+            try {
+                const token = getToken();
+                const res = await axios.get<{ value: string; label: string }[]>(
+                    `${API_BASE}/api/admin/available-roles`,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                if (Array.isArray(res.data) && res.data.length > 0) {
+                    setAvailableRoles(res.data);
+                } else {
+                    // Fallback for Admin role
+                    setAvailableRoles([
+                        { value: 'Recruiter', label: 'Recruiter' },
+                        { value: 'HR', label: 'HR' },
+                        { value: 'Sales', label: 'Sales' },
+                        { value: 'Interviewer', label: 'Interviewer' },
+                    ]);
+                }
+            } catch {
+                setAvailableRoles([
+                    { value: 'Recruiter', label: 'Recruiter' },
+                    { value: 'HR', label: 'HR' },
+                    { value: 'Sales', label: 'Sales' },
+                    { value: 'Interviewer', label: 'Interviewer' },
+                ]);
+            }
+        };
         fetchAccounts();
+        fetchRoles();
     }, []);
 
     const checkEmailExists = async (email: string) => {
@@ -320,17 +349,17 @@ const AdminCreateUser: React.FC = () => {
                                         {showRoleDropdown && (
                                             <div className="absolute bottom-full mb-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto z-50">
                                                 <div className="p-2">
-                                                    {['Recruiter', 'HR', 'Sales', 'Interviewer'].map(role => (
+                                                    {availableRoles.map(r => (
                                                         <div
-                                                            key={role}
+                                                            key={r.value}
                                                             onClick={() => {
-                                                                setNewUser({ ...newUser, role });
+                                                                setNewUser({ ...newUser, role: r.value });
                                                                 setShowRoleDropdown(false);
-                                                                fetchRolePermissions(role);
+                                                                fetchRolePermissions(r.value);
                                                             }}
                                                             className="px-3 py-2 hover:bg-blue-100 cursor-pointer text-sm rounded text-gray-900 bg-white mb-1 transition-colors duration-200"
                                                         >
-                                                            {role}
+                                                            {r.label}
                                                         </div>
                                                     ))}
                                                 </div>
