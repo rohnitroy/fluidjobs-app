@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Users, Briefcase, UserCheck } from 'lucide-react';
 import Loader from '../Loader';
+import { usePermissions } from '../../contexts/PermissionsContext';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -37,6 +38,7 @@ interface AdminDashboardViewProps {
 }
 
 const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, onAccountsUpdate, onStatsUpdate, dashboardDateRange }) => {
+  const { hasPermission } = usePermissions();
   const [stats, setStats] = useState<DashboardStats>({
     active_jobs: 0,
     active_candidates: 0,
@@ -50,25 +52,10 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
-  const adminName = admin.name || 'Admin';
-  const userRole = admin.role || 'User';
   
-  // Normalize role - handle special cases like HR (all caps)
-  const normalizeRole = (role: string): string => {
-    const upperRole = role.toUpperCase();
-    // Special cases that should remain all caps
-    if (upperRole === 'HR') return 'HR';
-    // Standard capitalization for other roles
-    return role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
-  };
-  
-  const normalizedRole = normalizeRole(userRole);
-  
-  const isSalesRole = normalizedRole === 'Sales';
-  const isInterviewerRole = normalizedRole === 'Interviewer';
-  const hideCandidatesCard = isSalesRole || isInterviewerRole;
-  const canCreateJobs = ['Admin', 'Recruiter', 'Sales'].includes(normalizedRole);
-  const canManageCandidates = ['Admin', 'HR', 'Recruiter'].includes(normalizedRole);
+  const canCreateJobs = hasPermission('create_job');
+  const canManageCandidates = hasPermission('view_candidates');
+  const hideCandidatesCard = !canManageCandidates;
 
   useEffect(() => {
     const timer = setTimeout(() => {

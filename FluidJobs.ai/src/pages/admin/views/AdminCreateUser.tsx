@@ -1,13 +1,19 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import SuccessModal from '../../../components/SuccessModal';
 import ErrorModal from '../../../components/ErrorModal';
+import PermissionsSelector, { PermissionItem } from '../../../components/admin/PermissionsSelector';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
 const AdminCreateUser: React.FC = () => {
     const navigate = useNavigate();
+
+    const getToken = () =>
+        getToken() ||
+        localStorage.getItem('superadmin_token') ||
+        localStorage.getItem('token') || '';
 
     const [newUser, setNewUser] = useState({ name: '', email: '', phone: '', role: '' });
     const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
@@ -18,7 +24,7 @@ const AdminCreateUser: React.FC = () => {
     const [showCountryCodeDropdown, setShowCountryCodeDropdown] = useState(false);
     const [selectedCountryCode, setSelectedCountryCode] = useState('+91');
     const [showRoleDropdown, setShowRoleDropdown] = useState(false);
-    const [availablePermissions, setAvailablePermissions] = useState<any[]>([]);
+    const [availablePermissions, setAvailablePermissions] = useState<PermissionItem[]>([]);
     const [selectedPermissions, setSelectedPermissions] = useState<{ [key: string]: boolean }>({});
 
     const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -29,7 +35,7 @@ const AdminCreateUser: React.FC = () => {
     useEffect(() => {
         const fetchAccounts = async () => {
             try {
-                const token = sessionStorage.getItem('fluidjobs_token');
+                const token = getToken();
                 const res = await axios.get<any[]>(`${API_BASE}/api/admin/accounts`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
@@ -47,7 +53,7 @@ const AdminCreateUser: React.FC = () => {
 
         setCheckingEmail(true);
         try {
-            const token = sessionStorage.getItem('fluidjobs_token');
+            const token = getToken();
             const response = await axios.post<{ exists: boolean }>(`${API_BASE}/api/admin/users/check-email`, 
                 { email },
                 {
@@ -79,30 +85,43 @@ const AdminCreateUser: React.FC = () => {
         }
 
         try {
-            const token = sessionStorage.getItem('fluidjobs_token');
-            const response = await axios.get<{ permissions: any[] }>(`${API_BASE}/api/admin/roles/${role}/permissions`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            
+            const token = getToken();
+            // Fetch ALL permissions with role defaults pre-applied
+            const response = await axios.get<{ userId: string; role: string; permissions: PermissionItem[] }>(
+                `${API_BASE}/api/admin/users/role-defaults/${role}`,
+                { headers: { 'Authorization': `Bearer ${token}` } }
+            );
+
             if (response.data && response.data.permissions) {
                 setAvailablePermissions(response.data.permissions);
-                const defaultPermissions: { [key: string]: boolean } = {};
-                response.data.permissions.forEach((perm: any) => {
-                    defaultPermissions[perm.name] = perm.has_permission;
+                const defaults: { [key: string]: boolean } = {};
+                response.data.permissions.forEach((perm) => {
+                    defaults[perm.name] = perm.has_permission;
                 });
-                setSelectedPermissions(defaultPermissions);
+                setSelectedPermissions(defaults);
             }
         } catch (error: any) {
-            console.error('Error fetching role permissions:', error.response?.data || error.message);
+            // Fallback: use the existing roles/:role/permissions endpoint
+            try {
+                const token = getToken();
+                const response = await axios.get<{ permissions: PermissionItem[] }>(
+                    `${API_BASE}/api/admin/roles/${role}/permissions`,
+                    { headers: { 'Authorization': `Bearer ${token}` } }
+                );
+                if (response.data?.permissions) {
+                    setAvailablePermissions(response.data.permissions);
+                    const defaults: { [key: string]: boolean } = {};
+                    response.data.permissions.forEach((perm) => {
+                        defaults[perm.name] = perm.has_permission;
+                    });
+                    setSelectedPermissions(defaults);
+                }
+            } catch (fallbackErr: any) {
+                console.error('Error fetching role permissions:', fallbackErr.response?.data || fallbackErr.message);
+            }
         }
     };
 
-    const handlePermissionToggle = (permissionName: string, granted: boolean) => {
-        setSelectedPermissions(prev => ({
-            ...prev,
-            [permissionName]: granted
-        }));
-    };
 
     const handleCreateUser = async () => {
         if (!newUser.name || !newUser.email || !newUser.role) {
@@ -125,7 +144,7 @@ const AdminCreateUser: React.FC = () => {
 
         setCreatingUser(true);
         try {
-            const token = sessionStorage.getItem('fluidjobs_token');
+            const token = getToken();
             const response = await axios.post(`${API_BASE}/api/admin/users`, {
                 name: newUser.name,
                 email: newUser.email,
@@ -149,7 +168,7 @@ const AdminCreateUser: React.FC = () => {
                 title: 'User Created!',
                 message: responseData.emailSent
                     ? `User created successfully! An invitation email has been sent to ${newUser.email}.`
-                    : `User created successfully! Email delivery failed — share this invite link manually:\n${inviteLink}`
+                    : `User created successfully! Email delivery failed â€” share this invite link manually:\n${inviteLink}`
             });
             setShowSuccessModal(true);
         } catch (error: any) {
@@ -355,63 +374,28 @@ const AdminCreateUser: React.FC = () => {
 
                         {/* Right Container - Permissions */}
                         {newUser.role && availablePermissions.length > 0 && (
-                            <div className="flex-1 bg-blue-50 rounded-lg p-6">
-                                <div className="flex justify-between items-center mb-4">
-                                    <h4 className="text-lg font-medium text-blue-900">{newUser.role} Permissions</h4>
-                                    <div className="flex space-x-2">
-                                        <button
-                                            onClick={() => {
-                                                const defaults: { [key: string]: boolean } = {};
-                                                availablePermissions.forEach(p => defaults[p.name] = p.has_permission);
-                                                setSelectedPermissions(defaults);
-                                            }}
-                                            className="px-2 py-1 text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 rounded font-medium"
-                                        >
-                                            Standard
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                const readOnly: { [key: string]: boolean } = {};
-                                                availablePermissions.forEach(p => readOnly[p.name] = p.name.startsWith('view_'));
-                                                setSelectedPermissions(readOnly);
-                                            }}
-                                            className="px-2 py-1 text-xs bg-gray-200 text-gray-700 hover:bg-gray-300 rounded font-medium"
-                                        >
-                                            Read-Only
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="max-h-96 overflow-y-auto space-y-4">
-                                    {Object.entries(availablePermissions.reduce((acc: Record<string, any[]>, perm: any) => {
-                                        if (!acc[perm.category]) acc[perm.category] = [];
-                                        acc[perm.category].push(perm);
-                                        return acc;
-                                    }, {})).map(([category, permissions]) => (
-                                        <div key={category} className="bg-white rounded-lg p-4">
-                                            <h5 className="text-sm font-semibold text-gray-800 mb-3 capitalize">
-                                                {category.replace('_', ' ')}
-                                            </h5>
-                                            <div className="space-y-2">
-                                                {(permissions as any[]).map((perm: any) => (
-                                                    <div key={perm.name} className="flex items-center justify-between p-2 bg-gray-50 rounded text-sm">
-                                                        <div className="flex-1">
-                                                            <span className="font-medium text-gray-700">{perm.description}</span>
-                                                            <div className="text-xs text-gray-500 mt-1">
-                                                                {perm.source === 'custom' ? 'Custom' : 'Role Default'}
-                                                            </div>
-                                                        </div>
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={selectedPermissions[perm.name] || false}
-                                                            onChange={(e) => handlePermissionToggle(perm.name, e.target.checked)}
-                                                            className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
+                            <div className="flex-1 bg-blue-50 rounded-lg p-6 flex flex-col" style={{ maxHeight: '600px' }}>
+                                <PermissionsSelector
+                                    title={`${newUser.role} Permissions`}
+                                    permissions={availablePermissions.map(p => ({
+                                        ...p,
+                                        has_permission: selectedPermissions[p.name] ?? p.has_permission,
+                                    }))}
+                                    onChange={(name, granted) =>
+                                        setSelectedPermissions(prev => ({ ...prev, [name]: granted }))
+                                    }
+                                    showPresets
+                                    onSetStandard={() => {
+                                        const defaults: { [key: string]: boolean } = {};
+                                        availablePermissions.forEach(p => { defaults[p.name] = p.has_permission; });
+                                        setSelectedPermissions(defaults);
+                                    }}
+                                    onSetReadOnly={() => {
+                                        const readOnly: { [key: string]: boolean } = {};
+                                        availablePermissions.forEach(p => { readOnly[p.name] = p.name.startsWith('view_'); });
+                                        setSelectedPermissions(readOnly);
+                                    }}
+                                />
                             </div>
                         )}
                     </div>
@@ -463,3 +447,4 @@ const AdminCreateUser: React.FC = () => {
 };
 
 export default AdminCreateUser;
+

@@ -110,7 +110,7 @@ router.get('/users', checkPermission('view_users'), async (req, res) => {
   }
 });
 
-// Get user permissions
+// Get user permissions (all permissions with current user state)
 router.get('/users/:id/permissions', checkPermission('manage_permissions'), async (req, res) => {
   try {
     const { id } = req.params;
@@ -122,15 +122,57 @@ router.get('/users/:id/permissions', checkPermission('manage_permissions'), asyn
     }
 
     const userRole = userResult.rows[0].role;
-    const permissions = await getUserPermissions(id, userRole);
+
+    // Return ALL permissions with effective state (role default + user override)
+    const result = await pool.query(`
+      SELECT
+        p.name,
+        p.description,
+        p.category,
+        COALESCE(up.granted, rp.is_default, false) AS has_permission,
+        CASE
+          WHEN up.granted IS NOT NULL THEN 'custom'
+          WHEN rp.is_default IS NOT NULL THEN 'role_default'
+          ELSE 'none'
+        END AS source
+      FROM permissions p
+      LEFT JOIN role_permissions rp ON rp.permission_id = p.id AND rp.role = $2
+      LEFT JOIN user_permissions up ON up.permission_id = p.id AND up.user_id = $1
+      ORDER BY p.category, p.name
+    `, [id, userRole]);
 
     res.json({
       userId: id,
       role: userRole,
-      permissions: permissions
+      permissions: result.rows
     });
   } catch (error) {
     console.error('Error fetching user permissions:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get ALL permissions with role defaults pre-applied (for user creation form)
+router.get('/users/role-defaults/:role', async (req, res) => {
+  try {
+    const { role } = req.params;
+
+    // Get all permissions with role default flag
+    const result = await pool.query(`
+      SELECT
+        p.name,
+        p.description,
+        p.category,
+        COALESCE(rp.is_default, false) AS has_permission,
+        'role_default' AS source
+      FROM permissions p
+      LEFT JOIN role_permissions rp ON rp.permission_id = p.id AND rp.role = $1
+      ORDER BY p.category, p.name
+    `, [role]);
+
+    res.json({ role, permissions: result.rows });
+  } catch (error) {
+    console.error('Error fetching role defaults:', error);
     res.status(500).json({ error: error.message });
   }
 });

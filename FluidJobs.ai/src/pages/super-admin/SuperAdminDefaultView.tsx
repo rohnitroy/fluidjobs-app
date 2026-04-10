@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
@@ -18,6 +18,8 @@ import { DateFilterDropdown } from '../../components/DateFilterDropdown';
 import NewDashboardContainer from '../../components/new-dashboard/NewDashboardContainer';
 import AnalyticsWidget from '../../components/new-dashboard/AnalyticsWidget';
 import GoogleAccountConnection from '../../components/settings/GoogleAccountConnection';
+import AdminUserManagement from '../../components/admin/AdminUserManagement';
+import AdminCreateUser from '../admin/views/AdminCreateUser';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -572,7 +574,7 @@ const SuperAdminDefaultView: React.FC = () => {
       });
       setRejectedJobs(sortedJobs);
     } catch (error) {
-      console.error('❌ Error fetching rejected jobs:', error);
+      console.error('âŒ Error fetching rejected jobs:', error);
     }
   };
 
@@ -603,7 +605,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
       setAllApprovals(sorted);
     } catch (error) {
-      console.error('❌ Error fetching all approvals:', error);
+      console.error('âŒ Error fetching all approvals:', error);
     }
   };
 
@@ -1245,110 +1247,11 @@ const SuperAdminDefaultView: React.FC = () => {
             activeTab === 'users' && (
               <div className="flex flex-col h-full overflow-hidden">
                 <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
-                  <div className="flex justify-between items-center mb-4">
-                    <div>
-                      <h1 className="text-3xl font-semibold text-gray-900">Users</h1>
-                      <p className="text-gray-600">Manage user accounts and their roles.</p>
-                    </div>
-                    <button
-                      onClick={() => setActiveTab('create-user-page')}
-                      className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 flex items-center space-x-2"
-                    >
-                      <Plus size={20} />
-                      <span>Create New User</span>
-                    </button>
-                  </div>
-                  {/* Search Bar */}
-                  <div className="relative">
-                    <Search className="absolute left-4 top-3.5 text-gray-400" size={20} />
-                    <input
-                      type="text"
-                      placeholder="Search users by name, email or role..."
-                      value={searchQuery}
-                      onChange={(e) => {
-                        setSearchQuery(e.target.value);
-                        if (e.target.value === '') fetchUsers();
-                      }}
-                      onKeyPress={(e) => e.key === 'Enter' && fetchUsers()}
-                      className="w-full max-w-md pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
+                  <h1 className="text-3xl font-semibold text-gray-900">Users</h1>
+                  <p className="text-gray-600">Manage user accounts, roles and permissions.</p>
                 </div>
-
-                <div className="flex-1 overflow-hidden px-8 py-6">
-                  <div className="bg-white rounded-lg border border-gray-200 h-full flex flex-col">
-                    <div className="flex-1 overflow-auto">
-                      <table className="w-full">
-                        <thead className="bg-gray-50 sticky top-0 z-10">
-                          <tr>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/5">
-                              <div className="flex items-center space-x-1">
-                                <span>Name</span>
-                                <ArrowUpDown size={14} className="text-gray-400" />
-                              </div>
-                            </th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/4">Email</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Phone</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Role</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/6">Date Joined</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Status</th>
-                            <th className="py-4 px-4 w-1/6"></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {users.map((user) => (
-                            <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50">
-                              <td className="py-4 px-4 text-sm text-gray-900 w-1/5">{user.name}</td>
-                              <td className="py-4 px-4 text-sm text-gray-600 w-1/4">{user.email}</td>
-                              <td className="py-4 px-4 text-sm text-gray-600 w-1/8">{(user as any).phone || '—'}</td>
-                              <td className="py-4 px-4 text-sm text-gray-600 w-1/8">{user.role || 'Admin'}</td>
-                              <td className="py-4 px-4 text-sm text-gray-600 w-1/6">
-                                {new Date(user.created_at).toLocaleDateString()}
-                              </td>
-                              <td className="py-4 px-4 w-1/8">
-                                {(user as any).is_active === false
-                                  ? <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-md text-sm font-medium">Pending Invite</span>
-                                  : <span className="px-3 py-1 bg-green-100 text-green-700 rounded-md text-sm font-medium">Active</span>
-                                }
-                              </td>
-                              <td className="py-4 px-4 text-right w-1/6">
-                                <div className="flex items-center justify-end space-x-3">
-                                  {(user as any).is_active === false && (
-                                    <button
-                                      onClick={async () => {
-                                        const token = localStorage.getItem('superadmin_token') || sessionStorage.getItem('fluidjobs_token');
-                                        try {
-                                          const r = await axios.post(`${API_BASE}/api/superadmin/users/${user.id}/resend-invite`, {}, { headers: { Authorization: `Bearer ${token}` } });
-                                          alert(`Invite resent to ${user.email}`);
-                                        } catch (e: any) {
-                                          alert('Failed to resend: ' + (e.response?.data?.error || e.message));
-                                        }
-                                      }}
-                                      className="text-amber-600 hover:text-amber-700 text-sm font-medium"
-                                    >
-                                      Resend
-                                    </button>
-                                  )}
-                                  <button
-                                    onClick={() => handleEditUser(user)}
-                                    className="text-blue-600 hover:text-blue-700 text-sm font-medium"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteUser(user)}
-                                    className="text-red-600 hover:text-red-700 text-sm font-medium"
-                                  >
-                                    Delete
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                <div className="flex-1 overflow-auto px-8 py-6">
+                  <AdminUserManagement />
                 </div>
               </div>
             )
@@ -1611,11 +1514,11 @@ const SuperAdminDefaultView: React.FC = () => {
                             doc.setTextColor(15, 23, 42);
                             doc.setFontSize(11);
                             doc.setFont('helvetica', 'bold');
-                            doc.text('Fluid.live — Audit Logs', 10, 31);
+                            doc.text('Fluid.live â€” Audit Logs', 10, 31);
                             doc.setFontSize(8);
                             doc.setFont('helvetica', 'normal');
                             doc.setTextColor(100, 116, 139);
-                            doc.text(`Generated: ${new Date().toLocaleString('en-IN')}  ·  Total: ${logs.length} entries`, pageWidth - 10, 31, { align: 'right' });
+                            doc.text(`Generated: ${new Date().toLocaleString('en-IN')}  Â·  Total: ${logs.length} entries`, pageWidth - 10, 31, { align: 'right' });
 
                             // Table
                             const rows = logs.map((log: any) => {
@@ -1624,8 +1527,8 @@ const SuperAdminDefaultView: React.FC = () => {
                                 d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
                                 d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
                                 log.user_name || 'System',
-                                log.user_role || '—',
-                                log.action_type || '—',
+                                log.user_role || 'â€”',
+                                log.action_type || 'â€”',
                                 (log.action_description || '').slice(0, 80)
                               ];
                             });
@@ -1650,7 +1553,7 @@ const SuperAdminDefaultView: React.FC = () => {
                               doc.setFillColor(...brandBlue);
                               doc.rect(0, pageHeight - 12, pageWidth, 12, 'F');
                               doc.setFontSize(7); doc.setFont('helvetica', 'normal'); doc.setTextColor(255,255,255);
-                              doc.text(`© ${new Date().getFullYear()} Fluid.live — Confidential`, 10, pageHeight - 4.5);
+                              doc.text(`Â© ${new Date().getFullYear()} Fluid.live â€” Confidential`, 10, pageHeight - 4.5);
                               doc.text(`Page ${p} of ${totalPages}`, pageWidth - 10, pageHeight - 4.5, { align: 'right' });
                             }
                             doc.save(`audit-logs-${new Date().toISOString().slice(0,10)}.pdf`);
@@ -1811,7 +1714,7 @@ const SuperAdminDefaultView: React.FC = () => {
                                     </span>
                                   </td>
                                   <td className="px-5 py-3.5 text-sm text-gray-600 max-w-xs">
-                                    <p className="truncate" title={log.action_description}>{log.action_description || '—'}</p>
+                                    <p className="truncate" title={log.action_description}>{log.action_description || 'â€”'}</p>
                                   </td>
                                 </tr>
                               );
@@ -2079,283 +1982,12 @@ const SuperAdminDefaultView: React.FC = () => {
           }
 
           {
+          {
             activeTab === 'create-user-page' && (
-              <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
-                  <h1 className="text-3xl font-semibold text-gray-900">Create New User</h1>
-                  <p className="text-gray-600">Add a new user to the system</p>
-                </div>
-                <div className="flex-1 overflow-auto px-8 py-6">
-                  <div className="bg-white rounded-lg border border-gray-200 p-6 w-full max-w-6xl mx-auto">
-                    <div className="flex gap-6">
-                      {/* Left Container - Form Fields */}
-                      <div className="flex-1 bg-gray-50 rounded-lg p-6">
-                        <h4 className="text-lg font-medium text-gray-900 mb-4">User Details</h4>
-                        <div className="space-y-4">
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
-                            <input
-                              type="email"
-                              value={newUser.email}
-                              onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                              onBlur={(e) => checkEmailExists(e.target.value)}
-                              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${emailError ? 'border-red-500' : 'border-gray-300'
-                                }`}
-                              placeholder="Enter email address"
-                            />
-                            {checkingEmail && <p className="text-xs text-blue-500 mt-1">Checking email...</p>}
-                            {emailError && <p className="text-xs text-red-500 mt-1">{emailError}</p>}
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Name *</label>
-                            <input
-                              type="text"
-                              value={newUser.name}
-                              onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              placeholder="Enter full name"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-                            <div className="flex gap-2">
-                              {/* Country Code Dropdown */}
-                              <div className="relative country-code-dropdown-container" style={{ width: '120px' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => setShowCountryCodeDropdown(!showCountryCodeDropdown)}
-                                  className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-900 flex items-center justify-between"
-                                >
-                                  <span className="text-sm">{selectedCountryCode}</span>
-                                  <svg className={`w-4 h-4 transition-transform ${showCountryCodeDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                  </svg>
-                                </button>
-                                {showCountryCodeDropdown && (
-                                  <div className="absolute top-full mt-1 w-64 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto z-50">
-                                    <div className="p-2">
-                                      {[
-                                        { code: '+91', country: 'India' },
-                                        { code: '+1', country: 'USA/Canada' },
-                                        { code: '+44', country: 'UK' },
-                                        { code: '+61', country: 'Australia' },
-                                        { code: '+971', country: 'UAE' },
-                                        { code: '+65', country: 'Singapore' },
-                                        { code: '+49', country: 'Germany' },
-                                        { code: '+33', country: 'France' },
-                                        { code: '+81', country: 'Japan' },
-                                        { code: '+86', country: 'China' },
-                                        { code: '+82', country: 'South Korea' },
-                                        { code: '+7', country: 'Russia' },
-                                        { code: '+55', country: 'Brazil' },
-                                        { code: '+27', country: 'South Africa' },
-                                        { code: '+234', country: 'Nigeria' },
-                                        { code: '+92', country: 'Pakistan' },
-                                        { code: '+880', country: 'Bangladesh' },
-                                        { code: '+62', country: 'Indonesia' },
-                                        { code: '+63', country: 'Philippines' },
-                                        { code: '+60', country: 'Malaysia' },
-                                        { code: '+66', country: 'Thailand' },
-                                        { code: '+84', country: 'Vietnam' },
-                                        { code: '+94', country: 'Sri Lanka' },
-                                        { code: '+977', country: 'Nepal' }
-                                      ].map(({ code, country }) => (
-                                        <div
-                                          key={code}
-                                          onClick={() => {
-                                            setSelectedCountryCode(code);
-                                            setShowCountryCodeDropdown(false);
-                                            const phoneWithoutCode = newUser.phone.replace(/^\+\d+/, '');
-                                            setNewUser({ ...newUser, phone: code + phoneWithoutCode });
-                                          }}
-                                          className="px-3 py-2 hover:bg-blue-100 cursor-pointer text-sm rounded text-gray-900 bg-white mb-1 transition-colors duration-200"
-                                        >
-                                          {code} - {country}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                              
-                              {/* Phone Number Input */}
-                              <input
-                                type="tel"
-                                value={newUser.phone}
-                                onChange={(e) => {
-                                  setNewUser({ ...newUser, phone: e.target.value });
-                                }}
-                                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="9876543210"
-                              />
-                            </div>
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Role *</label>
-                            <div className="relative role-dropdown-container">
-                              <button
-                                type="button"
-                                onClick={() => setShowRoleDropdown(!showRoleDropdown)}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-900 flex items-center justify-between"
-                              >
-                                <span>{newUser.role || 'Select role'}</span>
-                                <svg className={`w-5 h-5 transition-transform ${showRoleDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                </svg>
-                              </button>
-                              {showRoleDropdown && (
-                                <div className="absolute bottom-full mb-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto z-50">
-                                  <div className="p-2">
-                                    {['SuperAdmin', 'Admin', 'Recruiter', 'HR', 'Sales', 'Interviewer'].map(role => (
-                                      <div
-                                        key={role}
-                                        onClick={() => {
-                                          setNewUser({ ...newUser, role });
-                                          setShowRoleDropdown(false);
-                                          fetchRolePermissions(role);
-                                        }}
-                                        className="px-3 py-2 hover:bg-blue-100 cursor-pointer text-sm rounded text-gray-900 bg-white mb-1 transition-colors duration-200"
-                                      >
-                                        {role}
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right Container - Permissions */}
-                      {newUser.role && availablePermissions.length > 0 && (
-                        <div className="flex-1 bg-blue-50 rounded-lg p-6">
-                          <div className="flex justify-between items-center mb-4">
-                            <h4 className="text-lg font-medium text-blue-900">{newUser.role} Permissions</h4>
-                            <div className="flex space-x-2">
-                              <button
-                                onClick={() => {
-                                  const defaults: { [key: string]: boolean } = {};
-                                  availablePermissions.forEach(p => defaults[p.name] = p.has_permission);
-                                  setSelectedPermissions(defaults);
-                                }}
-                                className="px-2 py-1 text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 rounded font-medium"
-                              >
-                                Standard
-                              </button>
-                              <button
-                                onClick={() => {
-                                  const readOnly: { [key: string]: boolean } = {};
-                                  availablePermissions.forEach(p => readOnly[p.name] = p.name.startsWith('view_'));
-                                  setSelectedPermissions(readOnly);
-                                }}
-                                className="px-2 py-1 text-xs bg-gray-200 text-gray-700 hover:bg-gray-300 rounded font-medium"
-                              >
-                                Read-Only
-                              </button>
-                            </div>
-                          </div>
-                          <div className="max-h-96 overflow-y-auto space-y-4">
-                            {Object.entries(availablePermissions.reduce((acc: Record<string, any[]>, perm: any) => {
-                              if (!acc[perm.category]) acc[perm.category] = [];
-                              acc[perm.category].push(perm);
-                              return acc;
-                            }, {})).map(([category, permissions]) => (
-                              <div key={category} className="bg-white rounded-lg p-4">
-                                <h5 className="text-sm font-semibold text-gray-800 mb-3 capitalize">
-                                  {category.replace('_', ' ')}
-                                </h5>
-                                <div className="space-y-2">
-                                  {(permissions as any[]).map((perm: any) => (
-                                    <div key={perm.name} className="flex items-center justify-between p-2 bg-gray-50 rounded text-sm">
-                                      <div className="flex-1">
-                                        <span className="font-medium text-gray-700">{perm.description}</span>
-                                        <div className="text-xs text-gray-500 mt-1">
-                                          {perm.source === 'custom' ? 'Custom' : 'Role Default'}
-                                        </div>
-                                      </div>
-                                      <input
-                                        type="checkbox"
-                                        checked={selectedPermissions[perm.name] || false}
-                                        onChange={(e) => handlePermissionToggle(perm.name, e.target.checked)}
-                                        className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                                      />
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <hr className="border-gray-200 my-6" />
-
-                    {/* Assign Account */}
-                    {accounts.length > 0 && (
-                      <div className="mb-6">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Assign to Account (optional)</label>
-                        <div className="border border-gray-300 rounded-lg p-3 max-h-48 overflow-y-auto bg-white">
-                          {accounts.map((account: any) => (
-                            <div key={account.id} className="flex items-center gap-3 py-2 px-2 hover:bg-gray-50 rounded">
-                              <input
-                                type="checkbox"
-                                checked={selectedAccountIdsForUser.includes(account.id)}
-                                onChange={() => setSelectedAccountIdsForUser(prev =>
-                                  prev.includes(account.id)
-                                    ? prev.filter(id => id !== account.id)
-                                    : [...prev, account.id]
-                                )}
-                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                              />
-                              <div>
-                                <p className="text-sm font-medium text-gray-900">{account.name}</p>
-                                <p className="text-xs text-gray-500">{account.status}</p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        {selectedAccountIdsForUser.length > 0 && (
-                          <p className="text-xs text-blue-600 mt-1">{selectedAccountIdsForUser.length} account(s) selected</p>
-                        )}
-                      </div>
-                    )}
-
-                    <hr className="border-gray-200 my-6" />
-
-                    <div className="flex space-x-3">
-                      <button
-                        onClick={() => {
-                          setActiveTab('dashboard');
-                          setNewUser({ name: '', email: '', phone: '', role: '' });
-                          setEmailError('');
-                          setAvailablePermissions([]);
-                          setSelectedPermissions({});
-                          setSelectedAccountIdsForUser([]);
-                        }}
-                        className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={async () => {
-                          await handleCreateUser();
-                          setActiveTab('users');
-                        }}
-                        disabled={creatingUser || !newUser.name || !newUser.email || !newUser.role}
-                        className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
-                      >
-                        <span>{creatingUser ? 'Creating...' : 'Create & Send Invite'}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <AdminCreateUser />
             )
           }
 
-          {
             activeTab === 'create-account-page' && (
               <div className="flex flex-col h-full overflow-hidden">
                 <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
@@ -2960,7 +2592,7 @@ const SuperAdminDefaultView: React.FC = () => {
                     </p>
                     {!transferTargetUserId && (
                       <p className="text-sm text-amber-600 bg-amber-50 p-2 rounded">
-                        ⚠️ If no user is selected, accounts will be assigned to SuperAdmin
+                        âš ï¸ If no user is selected, accounts will be assigned to SuperAdmin
                       </p>
                     )}
                   </div>

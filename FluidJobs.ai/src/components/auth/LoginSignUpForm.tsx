@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ForgotPasswordModal from '../ForgotPasswordModal';
 import { useAuth } from '../../contexts/AuthProvider';
 import Loader from '../Loader';
+import { usePermissions } from '../../contexts/PermissionsContext';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -58,6 +59,7 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
     const [wakingUp, setWakingUp] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
+    const { loadPermissions } = usePermissions();
 
     // Fetch with a timeout — returns Response or throws on timeout
     const fetchWithTimeout = (url: string, options: RequestInit, ms = 15000): Promise<Response> => {
@@ -118,6 +120,7 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     sessionStorage.setItem('fluidjobs_token', data.token);
                     sessionStorage.setItem('fluidjobs_user', JSON.stringify(data.user));
                     window.dispatchEvent(new Event('userUpdated'));
+                    await loadPermissions();
                     const userRole = data.user?.role;
                     let dashboardPath = '/admin-dashboard';
                     if (userRole === 'Interviewer') dashboardPath = '/interviewer-dashboard';
