@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { X, Check, AlertCircle, ChevronDown, Clock, User, FileText, AlertTriangle } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -6,7 +6,7 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const TZ_LABEL = TZ.includes('Calcutta') || TZ.includes('Kolkata') ? 'IST' : (TZ.split('/').pop()?.replace('_', ' ') || TZ);
 
-// ── Icons ─────────────────────────────────────────────────────────────────────
+// ΓöÇΓöÇ Icons ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const GoogleMeetIcon = () => (
   <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
     <path d="M20.5 7.5L17 11V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4l3.5 3.5V7.5z" fill="#00897B"/>
@@ -23,7 +23,7 @@ const GoogleCalendarIcon = () => (
   </svg>
 );
 
-// ── Custom Dropdown ───────────────────────────────────────────────────────────
+// ΓöÇΓöÇ Custom Dropdown ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 interface DropdownOption { value: string; label: string; sub?: string; }
 interface CustomDropdownProps {
   value: string; options: DropdownOption[]; onChange: (v: string) => void;
@@ -72,7 +72,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ value, options, onChang
   );
 };
 
-// ── Interviewer Combobox ──────────────────────────────────────────────────────
+// ΓöÇΓöÇ Interviewer Combobox ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 interface InterviewerComboboxProps {
   value: string; name: string; interviewers: any[];
   onSelect: (email: string, name: string) => void;
@@ -136,7 +136,7 @@ const InterviewerCombobox: React.FC<InterviewerComboboxProps> = ({ value, name, 
   );
 };
 
-// ── Main Component ────────────────────────────────────────────────────────────
+// ΓöÇΓöÇ Main Component ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 interface InterviewSchedulerProps {
   isOpen: boolean; onClose: () => void;
   candidate: { id: string; name: string; email: string; phone?: string; };
@@ -150,7 +150,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
   const [form, setForm] = useState({
     date: '', time: '', duration: '60',
     interviewerEmail: '', interviewerName: '',
-    meetingTitle: `${interviewStage} — ${candidate.name}`,
+    meetingTitle: `${interviewStage} ΓÇö ${candidate.name}`,
     notes: '', sendCalendarInvite: true, createMeetLink: true
   });
   const [loading, setLoading] = useState(false);
@@ -172,7 +172,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
       timeOptions.push({
         value: slotKey,
         label: `${dh}:${m.toString().padStart(2,'0')} ${period}`,
-        sub: (form.date && form.interviewerEmail) ? (isBooked ? '🔴 Booked' : '🟢 Available') : undefined
+        sub: (form.date && form.interviewerEmail) ? (isBooked ? '≡ƒö┤ Booked' : '≡ƒƒó Available') : undefined
       });
     }
   }
@@ -245,7 +245,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
       });
       if (res.ok) {
         const d = await res.json();
-        if (!d.available) setConflictWarning(`⚠️ ${form.interviewerName || form.interviewerEmail} already has an interview at this time.`);
+        if (!d.available) setConflictWarning(`ΓÜá∩╕Å ${form.interviewerName || form.interviewerEmail} already has an interview at this time.`);
       }
     } catch {} finally { setCheckingSlot(false); }
   };
@@ -302,7 +302,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-gray-900">Schedule Interview</h2>
-              <p className="text-xs text-gray-400">{interviewStage} · {jobTitle}</p>
+              <p className="text-xs text-gray-400">{interviewStage} ┬╖ {jobTitle}</p>
             </div>
           </div>
           <button onClick={onClose} disabled={loading} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
@@ -408,7 +408,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
                 <label className="block text-xs font-semibold text-gray-600 mb-1.5">Notes <span className="font-normal text-gray-400">(optional)</span></label>
                 <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
                   rows={2} disabled={loading} placeholder="Topics to evaluate:
-• Technical skills  • Problem solving  • Communication"
+ΓÇó Technical skills  ΓÇó Problem solving  ΓÇó Communication"
                   className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all resize-none disabled:opacity-50"
                 />
               </div>
@@ -434,7 +434,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
               {/* Email note */}
               <p className="text-xs text-gray-400 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 flex-shrink-0" />
-                Invitation email sent to candidate and interviewer from your connected Google account.
+                    <span className="font-medium">{({"30":"30 min","45":"45 min","60":"1 hour","90":"1.5 hours","120":"2 hours"})[form.duration] || form.duration + " min"}</span>
               </p>
 
               {/* Summary preview */}
@@ -481,3 +481,4 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
 };
 
 export default InterviewScheduler;
+

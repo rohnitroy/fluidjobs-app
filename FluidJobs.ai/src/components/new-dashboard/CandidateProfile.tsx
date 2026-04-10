@@ -2035,9 +2035,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           message="Candidate details updated successfully."
         />
 
-        {/* Interview Scheduler — full-page inline view */}
+        {/* Interview Scheduler — fills the candidate profile panel */}
         {showInterviewScheduler && (
-          <div className="fixed inset-0 z-50 bg-white overflow-auto">
+          <div className="absolute inset-0 z-50 bg-white overflow-auto flex flex-col">
             <InterviewScheduler
               isOpen={showInterviewScheduler}
               onClose={() => setShowInterviewScheduler(false)}
