@@ -186,7 +186,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
 
     // Check admin table — allow login if user has a password set (is_active may be false for legacy reasons)
     const result = await pool.query(
-      'SELECT id, email, name, role, password_hash, profile_picture, is_active FROM users WHERE LOWER(email) = LOWER($1) AND password_hash IS NOT NULL',
+      'SELECT id, email, name, role, password_hash, is_active FROM users WHERE LOWER(email) = LOWER($1) AND password_hash IS NOT NULL',
       [email]
     );
 
