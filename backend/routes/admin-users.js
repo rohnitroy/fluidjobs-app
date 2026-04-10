@@ -551,8 +551,9 @@ router.get('/accounts', async (req, res) => {
     let result;
     if (userRole === 'SuperAdmin') {
       result = await pool.query(
-        'SELECT account_id, account_name FROM accounts WHERE status != $1 ORDER BY account_name',
-        ['deleted']
+        `SELECT account_id, account_name FROM accounts
+         WHERE status = 'Active'
+         ORDER BY account_name`,
       );
     } else {
       result = await pool.query(
@@ -560,6 +561,7 @@ router.get('/accounts', async (req, res) => {
          FROM accounts a
          JOIN account_users au ON au.account_id = a.account_id
          WHERE au.user_id = $1
+           AND a.status = 'Active'
          ORDER BY a.account_name`,
         [userId]
       );

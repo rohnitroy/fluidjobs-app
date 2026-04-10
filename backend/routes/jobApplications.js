@@ -378,15 +378,19 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       }
 
       try {
-        // 2. Internal notification to all SuperAdmin / Admin / Recruiter / HR users
+        // 2. Internal notification — only users assigned to the job's account
         const notifyResult = await pool.query(`
           SELECT DISTINCT u.email, u.name, u.role
           FROM users u
-          WHERE u.role IN ('SuperAdmin', 'Admin', 'Recruiter', 'HR')
+          JOIN account_users au ON au.user_id = u.id
+          JOIN jobs_enhanced j ON j.account_id = au.account_id
+          WHERE j.id = $1
+            AND u.role IN ('SuperAdmin', 'Admin', 'Recruiter', 'HR')
             AND u.email IS NOT NULL
             AND u.email != ''
+            AND (u.is_active = true OR u.is_active IS NULL)
           LIMIT 50
-        `);
+        `, [parseInt(jobId)]);
 
         const summary = [
           experience ? `${experience} yrs experience` : null,

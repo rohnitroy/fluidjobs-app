@@ -16,11 +16,13 @@ router.post('/send-invite', async (req, res) => {
     const token = authHeader && authHeader.split(' ')[1];
     let invitedBy = null;
     let inviterName = 'Fluid.live Team';
+    let inviterUserId = null;
     if (token) {
       try {
         const jwt = require('jsonwebtoken');
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         invitedBy = decoded.id;
+        inviterUserId = decoded.id || decoded.adminId;
         inviterName = decoded.name || inviterName;
       } catch (e) { /* token invalid — continue without user */ }
     }
@@ -32,6 +34,7 @@ router.post('/send-invite', async (req, res) => {
 
     const { buildCandidateJobInviteHtml } = require('../utils/emailTemplates');
     const { sendEmail } = require('../utils/emailService');
+    const gmailService = require('../services/gmailService');
     const pool = require('../config/database');
 
     // Build the job URL — direct link to the public careers job page
@@ -48,20 +51,32 @@ router.post('/send-invite', async (req, res) => {
         const job = jobResult.rows[0];
         jobTitle = job.title;
         jobLocation = Array.isArray(job.locations) ? job.locations[0] : job.locations;
-        // Build URL: /careers/job/:id
         jobUrl = `${process.env.FRONTEND_URL || 'https://fluidjobs.ai'}/careers/job/${jobId}`;
       }
     }
 
-    const emailResult = await sendEmail({
-      to: email,
-      subject: jobTitle ? `You're invited to apply for ${jobTitle} at Fluid.live` : `You're invited to explore opportunities at Fluid.live`,
-      html: buildCandidateJobInviteHtml({ name, jobTitle, jobUrl, jobLocation, inviterName })
-    });
+    const subject = jobTitle
+      ? `You're invited to apply for ${jobTitle} at Fluid.live`
+      : `You're invited to explore opportunities at Fluid.live`;
+    const htmlBody = buildCandidateJobInviteHtml({ name, jobTitle, jobUrl, jobLocation, inviterName });
+
+    let emailResult;
+
+    // Try sender's connected Google account first (same as interview/assessment emails)
+    if (inviterUserId) {
+      emailResult = await gmailService.sendEmail(inviterUserId, { to: email, subject, htmlBody });
+      if (emailResult.success) {
+        console.log(`✅ Candidate invite sent via Gmail (user ${inviterUserId}) to ${email}`);
+      } else {
+        console.warn(`⚠️ Gmail send failed for user ${inviterUserId}, falling back to default email service`);
+        emailResult = await sendEmail({ to: email, subject, html: htmlBody });
+      }
+    } else {
+      emailResult = await sendEmail({ to: email, subject, html: htmlBody });
+    }
 
     if (!emailResult.success) {
       console.error('Invite email failed (non-fatal):', emailResult.error);
-      // Still return success — invite token is stored, admin can share link manually
     } else {
       console.log(`✅ Candidate invite email sent to ${email}`);
     }
