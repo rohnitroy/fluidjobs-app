@@ -2102,9 +2102,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           </div>
         )}
 
-        {/* Assessment Scheduler — full-page inline view */}
+        {/* Assessment Scheduler — slides in over the main content area */}
         {showTestLinkModal && (
-          <div className="fixed inset-0 z-50 bg-white overflow-auto flex items-center justify-center">
+          <div className="absolute inset-0 z-50 bg-white overflow-auto flex flex-col">
             <TestLinkScheduler
               isOpen={showTestLinkModal}
               onClose={() => setShowTestLinkModal(false)}

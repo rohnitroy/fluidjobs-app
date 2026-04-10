@@ -146,10 +146,10 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 max-h-[90vh] flex flex-col">
+    <div className="w-full h-full flex flex-col bg-white">
 
         {/* Header */}
-        <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-4 flex items-center justify-between rounded-t-2xl flex-shrink-0">
+        <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-4 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center">
               <FileText className="w-5 h-5 text-white" />
@@ -176,7 +176,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
         ) : (
           <>
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
 
               {/* Candidate info pill */}
               <div className="bg-purple-50 border border-purple-100 rounded-xl p-3 flex items-center gap-3">
@@ -208,7 +208,6 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
 
                 {pickerOpen && (
                   <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
-                    {/* Search */}
                     <div className="p-2 border-b border-gray-100">
                       <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -222,8 +221,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
                         />
                       </div>
                     </div>
-                    {/* Options */}
-                    <div className="max-h-48 overflow-y-auto">
+                    <div className="max-h-44 overflow-y-auto">
                       {filteredAssessments.length === 0 ? (
                         <p className="text-xs text-gray-400 text-center py-4">No assessments found</p>
                       ) : (
@@ -232,7 +230,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
                             key={a.name}
                             type="button"
                             onClick={() => selectAssessment(a)}
-                            className={`w-full text-left px-3 py-2.5 text-sm hover:bg-purple-50 transition-colors flex items-center justify-between group ${
+                            className={`w-full text-left px-3 py-2.5 text-sm hover:bg-purple-50 transition-colors flex items-center justify-between ${
                               formData.testName === a.name ? 'bg-purple-50 text-purple-700 font-medium' : 'text-gray-800'
                             }`}
                           >
@@ -248,22 +246,42 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
                 )}
               </div>
 
-              {/* Test Name */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Assessment Name
-                </label>
-                <input
-                  type="text"
-                  name="testName"
-                  value={formData.testName}
-                  onChange={handleChange}
-                  placeholder="e.g. React Technical Test, Case Study..."
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
-                />
+              {/* Two-column row: Assessment Name + Deadline */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">Assessment Name</label>
+                  <input
+                    type="text"
+                    name="testName"
+                    value={formData.testName}
+                    onChange={handleChange}
+                    placeholder="e.g. React Technical Test…"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    <Clock className="inline w-3 h-3 mr-1 text-gray-400" />
+                    Deadline Date (optional)
+                  </label>
+                  <input
+                    type="date"
+                    name="deadline"
+                    value={formData.deadline}
+                    onChange={handleChange}
+                    min={new Date().toISOString().slice(0, 10)}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white cursor-pointer"
+                    style={{ colorScheme: 'light' }}
+                  />
+                  {formData.deadline && (
+                    <p className="text-[10px] text-gray-400 mt-1">
+                      Due {new Date(`${formData.deadline}T23:59:59`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} at 11:59 PM
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {/* Test Link */}
+              {/* Assessment Link */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                   Assessment Link <span className="text-red-500">*</span>
@@ -275,33 +293,10 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
                     name="testLink"
                     value={formData.testLink}
                     onChange={handleChange}
-                    placeholder="https://..."
-                    autoFocus
+                    placeholder="https://tests.mettl.com/..."
                     className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
                   />
                 </div>
-              </div>
-
-              {/* Deadline */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                  <Clock className="inline w-3.5 h-3.5 mr-1 text-gray-400" />
-                  Deadline Date (optional) — auto-set to end of day
-                </label>
-                <input
-                  type="date"
-                  name="deadline"
-                  value={formData.deadline}
-                  onChange={handleChange}
-                  min={new Date().toISOString().slice(0, 10)}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white cursor-pointer"
-                  style={{ colorScheme: 'light' }}
-                />
-                {formData.deadline && (
-                  <p className="text-[11px] text-gray-400 mt-1">
-                    Deadline will be set to {new Date(`${formData.deadline}T23:59:59`).toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} at 11:59 PM
-                  </p>
-                )}
               </div>
 
               {/* Instructions */}
@@ -337,7 +332,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="bg-gray-50 px-6 py-4 flex justify-end gap-2 border-t border-gray-200 rounded-b-2xl flex-shrink-0">
+            <div className="bg-gray-50 px-6 py-4 flex justify-end gap-2 border-t border-gray-200 flex-shrink-0">
               <button
                 onClick={onClose}
                 className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium text-sm transition-colors"
@@ -359,7 +354,7 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
             </div>
           </>
         )}
-      </div>
+    </div>
   );
 };
 

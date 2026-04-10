@@ -2,6 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, AlertCircle, MessageSquare, User as LucideUser, ChevronDown, Check } from 'lucide-react';
 import { PipelineCandidate, StageTransition } from './types';
 
+// Stage display name mapping — DB value stays 'Assignment', UI shows 'Assessment'
+const STAGE_DISPLAY: Record<string, string> = { 'Assignment': 'Assessment' };
+const displayStage = (s: string) => STAGE_DISPLAY[s] || s;
+
 // ── Custom Stage Dropdown ─────────────────────────────────────────────────────
 interface CustomStageDropdownProps {
     value: string | null;
@@ -33,7 +37,7 @@ const CustomStageDropdown: React.FC<CustomStageDropdownProps> = ({ value, option
                     ? isForward ? 'border-blue-500 ring-2 ring-blue-100' : 'border-amber-500 ring-2 ring-amber-100'
                     : 'border-gray-300 hover:border-gray-400'}`}
             >
-                <span className={value ? 'text-gray-900 font-medium' : 'text-gray-400'}>{value || placeholder}</span>
+                <span className={value ? 'text-gray-900 font-medium' : 'text-gray-400'}>{value ? displayStage(value) : placeholder}</span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''} ${isOpen ? (isForward ? 'text-blue-600' : 'text-amber-600') : 'text-gray-400'}`} />
             </button>
             {isOpen && (
@@ -45,7 +49,7 @@ const CustomStageDropdown: React.FC<CustomStageDropdownProps> = ({ value, option
                                 className={`w-full px-4 py-2.5 text-left flex items-center justify-between transition-all ${value === opt
                                     ? isForward ? 'bg-blue-50 text-blue-700 font-medium' : 'bg-amber-50 text-amber-700 font-medium'
                                     : 'text-gray-700 hover:bg-gray-50'}`}>
-                                <span>{opt}</span>
+                                <span>{displayStage(opt)}</span>
                                 {value === opt && <Check className={`w-4 h-4 ${isForward ? 'text-blue-600' : 'text-amber-600'}`} />}
                             </button>
                         ))}
@@ -123,7 +127,7 @@ export const StageJumpModal: React.FC<StageJumpModalProps> = ({
                     <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
                         <div className="text-xs font-medium text-gray-500 mb-1">{candidates.length === 1 ? 'Current Stage' : 'Moving From'}</div>
                         <div className="text-sm font-semibold text-gray-900">
-                            {candidates.length === 1 ? candidates[0].stage : Array.from(new Set(candidates.map(c => c.stage))).join(', ')}
+                            {candidates.length === 1 ? displayStage(candidates[0].stage) : Array.from(new Set(candidates.map(c => displayStage(c.stage)))).join(', ')}
                         </div>
                     </div>
 
@@ -139,7 +143,7 @@ export const StageJumpModal: React.FC<StageJumpModalProps> = ({
                     {hasMultipleAssignees && targetStage && (
                         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                         <p className="text-xs font-semibold text-blue-800 mb-2">
-                                Select {['CV Shortlist', 'Screening', 'HM Review'].includes(targetStage) ? 'recruiter(s)' : 'interviewer(s)'} for {targetStage} <span className="text-red-500">*</span>
+                            Select {['CV Shortlist', 'Screening', 'HM Review'].includes(targetStage) ? 'recruiter(s)' : 'interviewer(s)'} for {displayStage(targetStage)} <span className="text-red-500">*</span>
                             </p>
                             <div className="space-y-1.5">
                                 {stageAssignees.map(a => (
