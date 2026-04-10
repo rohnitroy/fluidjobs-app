@@ -190,6 +190,7 @@ export interface Candidate {
   maritalStatus?: string;
   resumeScore?: number;
   skills?: string[];
+  linkedinUrl?: string | null;
   modeOfJob?: string; // Work mode in previous company
   candidateJobStatuses?: { job_id: number, job_title: string, status: string }[];
 
