@@ -1,8 +1,22 @@
-import React, { useState } from 'react';
-import { X, Link, FileText, Clock, Send, AlertCircle, Check, CheckCircle } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { X, Link, FileText, Clock, Send, AlertCircle, Check, ChevronDown, Search } from 'lucide-react';
 import { useNotification } from '../../contexts/NotificationContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+
+// Predefined Mettl assessments
+const PREDEFINED_ASSESSMENTS = [
+  { name: 'Compulsory Screening',          link: 'https://tests.mettl.com/authenticateKey/5zzhsjd8n4' },
+  { name: 'HR Screening',                  link: 'https://tests.mettl.com/authenticateKey/61jjlcuq68' },
+  { name: 'HR Manager',                    link: 'https://tests.mettl.com/authenticateKey/79pxim4kqo' },
+  { name: 'Accounting',                    link: 'https://tests.mettl.com/authenticateKey/5isjidd534' },
+  { name: 'QA Manual',                     link: 'https://tests.mettl.com/authenticateKey/8dte2nm7sw' },
+  { name: 'QA Automation with Selenium',   link: 'https://tests.mettl.com/authenticateKey/7y08x8awow' },
+  { name: 'Python Developer',              link: 'https://tests.mettl.com/authenticateKey/8tkxtgsc1s' },
+  { name: 'Java Backend',                  link: 'https://tests.mettl.com/authenticateKey/5jxyf04xs0' },
+  { name: 'Frontend Developer',            link: 'https://tests.mettl.com/authenticateKey/2j912scyyo' },
+  { name: 'Leadership Assessment',         link: 'https://tests.mettl.com/authenticateKey/4e69samolc' },
+];
 
 interface TestLinkSchedulerProps {
   isOpen: boolean;
@@ -31,11 +45,38 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
     testName: '',
     testLink: '',
     instructions: '',
-    deadline: ''  // date only (YYYY-MM-DD), EOD set on send
+    deadline: ''
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  // Assessment picker state
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState('');
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  // Close picker on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const filteredAssessments = PREDEFINED_ASSESSMENTS.filter(a =>
+    a.name.toLowerCase().includes(pickerSearch.toLowerCase())
+  );
+
+  const selectAssessment = (a: { name: string; link: string }) => {
+    setFormData(prev => ({ ...prev, testName: a.name, testLink: a.link }));
+    setPickerOpen(false);
+    setPickerSearch('');
+    if (error) setError(null);
+  };
 
   if (!isOpen) return null;
 
@@ -147,6 +188,64 @@ const TestLinkScheduler: React.FC<TestLinkSchedulerProps> = ({
                   <p className="text-xs text-gray-500 truncate">{candidate.email}</p>
                 </div>
                 <span className="ml-auto text-xs font-medium px-2 py-1 bg-purple-100 text-purple-700 rounded-lg flex-shrink-0">Assessment Stage</span>
+              </div>
+
+              {/* Assessment Picker */}
+              <div ref={pickerRef} className="relative">
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Select Predefined Assessment
+                </label>
+                <button
+                  type="button"
+                  onClick={() => { setPickerOpen(v => !v); setPickerSearch(''); }}
+                  className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white hover:border-purple-400 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                >
+                  <span className={formData.testName ? 'text-gray-900' : 'text-gray-400'}>
+                    {formData.testName || 'Choose an assessment…'}
+                  </span>
+                  <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {pickerOpen && (
+                  <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+                    {/* Search */}
+                    <div className="p-2 border-b border-gray-100">
+                      <div className="relative">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                        <input
+                          autoFocus
+                          type="text"
+                          value={pickerSearch}
+                          onChange={e => setPickerSearch(e.target.value)}
+                          placeholder="Search assessments…"
+                          className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none"
+                        />
+                      </div>
+                    </div>
+                    {/* Options */}
+                    <div className="max-h-48 overflow-y-auto">
+                      {filteredAssessments.length === 0 ? (
+                        <p className="text-xs text-gray-400 text-center py-4">No assessments found</p>
+                      ) : (
+                        filteredAssessments.map(a => (
+                          <button
+                            key={a.name}
+                            type="button"
+                            onClick={() => selectAssessment(a)}
+                            className={`w-full text-left px-3 py-2.5 text-sm hover:bg-purple-50 transition-colors flex items-center justify-between group ${
+                              formData.testName === a.name ? 'bg-purple-50 text-purple-700 font-medium' : 'text-gray-800'
+                            }`}
+                          >
+                            <span>{a.name}</span>
+                            {formData.testName === a.name && (
+                              <Check className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Test Name */}
