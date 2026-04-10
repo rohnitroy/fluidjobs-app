@@ -775,7 +775,7 @@ router.get('/users', async (req, res) => {
   try {
     const { search } = req.query;
     // Show active users + pending invite users (have valid unexpired invite), exclude soft-deleted
-    let query = `SELECT id, name, email, role, is_active, created_at FROM users
+    let query = `SELECT id, name, email, phone, role, is_active, created_at FROM users
       WHERE (
         is_active = true
         OR is_active IS NULL

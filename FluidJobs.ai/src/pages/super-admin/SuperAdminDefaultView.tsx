@@ -169,6 +169,7 @@ const SuperAdminDefaultView: React.FC = () => {
   const [selectedPermissions, setSelectedPermissions] = useState<{ [key: string]: boolean }>({});
   const [showCountryCodeDropdown, setShowCountryCodeDropdown] = useState(false);
   const [selectedCountryCode, setSelectedCountryCode] = useState('+91');
+  const [selectedAccountIdsForUser, setSelectedAccountIdsForUser] = useState<number[]>([]);
   const [showEditAccountModal, setShowEditAccountModal] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<any>(null);
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
@@ -879,6 +880,7 @@ const SuperAdminDefaultView: React.FC = () => {
         email: newUser.email,
         phone: newUser.phone,
         role: newUser.role,
+        accountIds: selectedAccountIdsForUser.length > 0 ? selectedAccountIdsForUser : undefined,
         customPermissions: Object.entries(selectedPermissions).map(([name, granted]) => ({ name, granted, has_permission: granted }))
       }, {
         headers: {
@@ -889,6 +891,7 @@ const SuperAdminDefaultView: React.FC = () => {
       setEmailError('');
       setAvailablePermissions([]);
       setSelectedPermissions({});
+      setSelectedAccountIdsForUser([]);
       fetchUsers();
       setSuccessMessage({
         title: 'User Created & Invited!',
@@ -1285,6 +1288,7 @@ const SuperAdminDefaultView: React.FC = () => {
                               </div>
                             </th>
                             <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/4">Email</th>
+                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Phone</th>
                             <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Role</th>
                             <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/6">Date Joined</th>
                             <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Status</th>
@@ -1296,6 +1300,7 @@ const SuperAdminDefaultView: React.FC = () => {
                             <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50">
                               <td className="py-4 px-4 text-sm text-gray-900 w-1/5">{user.name}</td>
                               <td className="py-4 px-4 text-sm text-gray-600 w-1/4">{user.email}</td>
+                              <td className="py-4 px-4 text-sm text-gray-600 w-1/8">{(user as any).phone || '—'}</td>
                               <td className="py-4 px-4 text-sm text-gray-600 w-1/8">{user.role || 'Admin'}</td>
                               <td className="py-4 px-4 text-sm text-gray-600 w-1/6">
                                 {new Date(user.created_at).toLocaleDateString()}
@@ -2287,6 +2292,38 @@ const SuperAdminDefaultView: React.FC = () => {
 
                     <hr className="border-gray-200 my-6" />
 
+                    {/* Assign Account */}
+                    {accounts.length > 0 && (
+                      <div className="mb-6">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Assign to Account (optional)</label>
+                        <div className="border border-gray-300 rounded-lg p-3 max-h-48 overflow-y-auto bg-white">
+                          {accounts.map((account: any) => (
+                            <div key={account.id} className="flex items-center gap-3 py-2 px-2 hover:bg-gray-50 rounded">
+                              <input
+                                type="checkbox"
+                                checked={selectedAccountIdsForUser.includes(account.id)}
+                                onChange={() => setSelectedAccountIdsForUser(prev =>
+                                  prev.includes(account.id)
+                                    ? prev.filter(id => id !== account.id)
+                                    : [...prev, account.id]
+                                )}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                              />
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">{account.name}</p>
+                                <p className="text-xs text-gray-500">{account.status}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        {selectedAccountIdsForUser.length > 0 && (
+                          <p className="text-xs text-blue-600 mt-1">{selectedAccountIdsForUser.length} account(s) selected</p>
+                        )}
+                      </div>
+                    )}
+
+                    <hr className="border-gray-200 my-6" />
+
                     <div className="flex space-x-3">
                       <button
                         onClick={() => {
@@ -2295,6 +2332,7 @@ const SuperAdminDefaultView: React.FC = () => {
                           setEmailError('');
                           setAvailablePermissions([]);
                           setSelectedPermissions({});
+                          setSelectedAccountIdsForUser([]);
                         }}
                         className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition"
                       >

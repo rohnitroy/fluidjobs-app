@@ -623,13 +623,14 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             (SELECT u2.name FROM job_candidate_assignments jca2 JOIN users u2 ON u2.id = jca2.assigned_recruiter_id WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_name,
             (SELECT jca2.assigned_recruiter_id FROM job_candidate_assignments jca2 WHERE jca2.candidate_id = c.candidate_id ORDER BY jca2.assigned_at DESC LIMIT 1) as assigned_recruiter_id
           FROM candidates c
-          LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
-          LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
+          INNER JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+          INNER JOIN jobs_enhanced j ON ja.job_id = j.id
           LEFT JOIN accounts a ON j.account_id = a.account_id
           LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = c.candidate_id
+          WHERE j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1)
           ORDER BY COALESCE(ja.applied_at, c.created_at) DESC
         `;
-        // No params needed — LEFT JOIN shows all candidates regardless of account
+        params.push(userId);
       }
     }
 
