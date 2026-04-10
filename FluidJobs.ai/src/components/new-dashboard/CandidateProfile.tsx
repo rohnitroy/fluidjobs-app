@@ -883,9 +883,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 <span className="px-2.5 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase rounded-full border border-emerald-100">
                   {candidate.currentStage}
                 </span>
-                <span className="px-2.5 py-1 bg-blue-50 text-blue-600 text-[10px] font-black uppercase rounded-full border border-blue-100">
-                  {candidate.source}
-                </span>
+                {candidate.source && candidate.source !== 'Applied' && candidate.source !== candidate.currentStage && (
+                  <span className="px-2.5 py-1 bg-blue-50 text-blue-600 text-[10px] font-black uppercase rounded-full border border-blue-100">
+                    {candidate.source}
+                  </span>
+                )}
                 {candidate.isRestricted && (
                   <span className="px-2.5 py-1 bg-red-50 text-red-600 text-[10px] font-black uppercase rounded-full border border-red-100">
                     RESTRICTED
@@ -899,15 +901,32 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               <div className="flex gap-2 justify-center mb-8">
-                <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all">
+                <a
+                  href={`mailto:${displayCandidate.email}`}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all"
+                  title={`Email ${displayCandidate.email}`}
+                >
                   <Mail className="w-4 h-4" />
-                </button>
-                <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all">
-                  <Phone className="w-4 h-4" />
-                </button>
-                <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all">
-                  <Linkedin className="w-4 h-4" />
-                </button>
+                </a>
+                {(candidate as any).linkedinUrl ? (
+                  <a
+                    href={(candidate as any).linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all"
+                    title="View LinkedIn Profile"
+                  >
+                    <Linkedin className="w-4 h-4" />
+                  </a>
+                ) : (
+                  <button
+                    disabled
+                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 text-slate-300 cursor-not-allowed"
+                    title="LinkedIn not available"
+                  >
+                    <Linkedin className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <div className="space-y-4 text-left pt-6 border-t border-slate-100">
@@ -1218,13 +1237,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         if (!raw) return '—';
                         try {
                           const d = new Date(raw);
-                          const dd = String(d.getDate()).padStart(2, '0');
-                          const mm = String(d.getMonth() + 1).padStart(2, '0');
-                          const yyyy = d.getFullYear();
-                          const hh = String(d.getHours()).padStart(2, '0');
-                          const min = String(d.getMinutes()).padStart(2, '0');
-                          const ss = String(d.getSeconds()).padStart(2, '0');
-                          return `${dd}/${mm}/${yyyy} ${hh}:${min}:${ss} IST`;
+                          if (isNaN(d.getTime())) return raw;
+                          return d.toLocaleString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false
+                          }).replace(',', ' ·');
                         } catch { return raw; }
                       })()}</span>
                     </div>

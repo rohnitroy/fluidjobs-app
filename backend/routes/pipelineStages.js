@@ -570,6 +570,7 @@ router.get('/:jobId', authenticateToken, async (req, res) => {
                 c.expected_ctc,
                 c.current_ctc,
                 c.location as candidate_location,
+                c.linkedin_url,
                 ja.applied_at,
                 ja.application_id
             FROM candidate_pipeline_stages cps

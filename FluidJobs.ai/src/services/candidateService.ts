@@ -132,6 +132,7 @@ export class CandidateService {
       maritalStatus: dbCandidate.marital_status,
       resumeScore: dbCandidate.resume_score || 0,
       skills: [], // Would be populated from a separate skills table in production
+      linkedinUrl: dbCandidate.linkedin_url || null,
 
       // Permissions (will be added by the caller if user context is available)
       permissions: {
@@ -319,6 +320,7 @@ export class CandidateService {
             skills: [],
             isOnHold: s.current_stage === 'On Hold',
             resumeScore: s.resume_score || 0,
+            linkedinUrl: s.linkedin_url || null,
           }));
         }
       }
