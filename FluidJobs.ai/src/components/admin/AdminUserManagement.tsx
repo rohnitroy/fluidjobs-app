@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Plus, X } from 'lucide-react';
 import SuccessModal from '../SuccessModal';
 import ErrorModal from '../ErrorModal';

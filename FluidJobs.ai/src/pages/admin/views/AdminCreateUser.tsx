@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import SuccessModal from '../../../components/SuccessModal';
@@ -11,7 +11,7 @@ const AdminCreateUser: React.FC = () => {
     const navigate = useNavigate();
 
     const getToken = () =>
-        getToken() ||
+        sessionStorage.getItem('fluidjobs_token') ||
         localStorage.getItem('superadmin_token') ||
         localStorage.getItem('token') || '';
 
