@@ -365,11 +365,15 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [assignModalCandidate, setAssignModalCandidate] = useState<PipelineCandidate | null>(null);
   const [assigningInProgress, setAssigningInProgress] = useState(false);
   const [assignDropdownRecruiterId, setAssignDropdownRecruiterId] = useState<string>('');
+  const [assignDropdownOpen, setAssignDropdownOpen] = useState(false);
+  const [assignDropdownSearch, setAssignDropdownSearch] = useState('');
 
   // Bulk Recruiter Assignment Modal state
   const [showBulkAssignRecruiterModal, setShowBulkAssignRecruiterModal] = useState(false);
   const [bulkAssignRecruiterId, setBulkAssignRecruiterId] = useState<string>('');
   const [bulkAssigningInProgress, setBulkAssigningInProgress] = useState(false);
+  const [bulkAssignDropdownOpen, setBulkAssignDropdownOpen] = useState(false);
+  const [bulkAssignDropdownSearch, setBulkAssignDropdownSearch] = useState('');
 
   // Interview Scheduler Modal state
   const [showInterviewScheduler, setShowInterviewScheduler] = useState(false);
@@ -601,7 +605,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
    */
   const renderRecruiterTag = (candidate: PipelineCandidate, isClickable: boolean = true) => {
     const recruiterInfo = getRecruiterDisplay(candidate);
-    const canAssignRecruiter = ['admin', 'superadmin'].includes(currentUserData.role?.toLowerCase() || '');
+    const canAssignRecruiter = ['admin', 'superadmin', 'recruiter'].includes(currentUserData.role?.toLowerCase() || '');
     
     const content = (
       <div className="space-y-1.5">
@@ -2295,7 +2299,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {(() => {
                                 const recruiterInfo = getRecruiterDisplay(candidate);
                                 // Only Admin, SuperAdmin, and Recruiter can assign recruiters
-                                const canAssignRecruiter = ['admin', 'superadmin'].includes(currentUserData.role?.toLowerCase() || '');
+                                const canAssignRecruiter = ['admin', 'superadmin', 'recruiter'].includes(currentUserData.role?.toLowerCase() || '');
                                 return (
                                   <div className="mb-3">
                                     <button
@@ -4712,25 +4716,75 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Select Recruiter</label>
                     <div className="relative">
-                      <select
-                        value={assignDropdownRecruiterId}
-                        onChange={e => setAssignDropdownRecruiterId(e.target.value)}
-                        className="w-full appearance-none border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-9"
+                      {/* Custom dropdown trigger */}
+                      <button
+                        type="button"
+                        onClick={() => { setAssignDropdownOpen(v => !v); setAssignDropdownSearch(''); }}
+                        className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                       >
-                        <option value="">-- Choose a recruiter --</option>
-                        {jobRecruiters.map(r => (
-                          <option key={r.id} value={String(r.id)}>{r.name}</option>
-                        ))}
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                      </div>
+                        <span className={assignDropdownRecruiterId ? 'text-gray-900 font-medium' : 'text-gray-400'}>
+                          {assignDropdownRecruiterId
+                            ? jobRecruiters.find(r => String(r.id) === assignDropdownRecruiterId)?.name || 'Select recruiter'
+                            : 'Choose a recruiter'}
+                        </span>
+                        <svg className={`w-4 h-4 text-gray-400 transition-transform ${assignDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      {/* Dropdown panel */}
+                      {assignDropdownOpen && (
+                        <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
+                          {/* Search */}
+                          <div className="p-2 border-b border-gray-100">
+                            <div className="relative">
+                              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                              </svg>
+                              <input
+                                autoFocus
+                                type="text"
+                                value={assignDropdownSearch}
+                                onChange={e => setAssignDropdownSearch(e.target.value)}
+                                placeholder="Search recruiters…"
+                                className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none"
+                              />
+                            </div>
+                          </div>
+                          {/* Options */}
+                          <div className="max-h-48 overflow-y-auto">
+                            {jobRecruiters
+                              .filter(r => r.name.toLowerCase().includes(assignDropdownSearch.toLowerCase()))
+                              .map(r => (
+                                <button
+                                  key={r.id}
+                                  type="button"
+                                  onClick={() => { setAssignDropdownRecruiterId(String(r.id)); setAssignDropdownOpen(false); setAssignDropdownSearch(''); }}
+                                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-blue-50 transition-colors ${String(r.id) === assignDropdownRecruiterId ? 'bg-blue-50' : ''}`}
+                                >
+                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                                    {r.name.charAt(0).toUpperCase()}
+                                  </div>
+                                  <span className={`flex-1 text-left ${String(r.id) === assignDropdownRecruiterId ? 'font-semibold text-blue-700' : 'text-gray-800'}`}>{r.name}</span>
+                                  {String(r.id) === assignDropdownRecruiterId && (
+                                    <Check className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                                  )}
+                                </button>
+                              ))}
+                            {jobRecruiters.filter(r => r.name.toLowerCase().includes(assignDropdownSearch.toLowerCase())).length === 0 && (
+                              <p className="text-xs text-gray-400 text-center py-4">No recruiters found</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
+
+                    {/* Selected recruiter preview card */}
                     {assignDropdownRecruiterId && (() => {
                       const r = jobRecruiters.find(r => String(r.id) === assignDropdownRecruiterId);
                       return r ? (
-                        <div className="mt-2 flex items-center gap-2 p-2.5 bg-blue-50 border border-blue-100 rounded-xl">
-                          <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                        <div className="mt-2 flex items-center gap-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
                             {r.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
@@ -4743,7 +4797,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => { setShowAssignModal(false); setAssignModalCandidate(null); setAssignDropdownRecruiterId(''); }}
+                      onClick={() => { setShowAssignModal(false); setAssignModalCandidate(null); setAssignDropdownRecruiterId(''); setAssignDropdownOpen(false); }}
                       className="flex-1 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm"
                     >
                       Cancel
@@ -4869,25 +4923,68 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Select Recruiter</label>
                     <div className="relative">
-                      <select
-                        value={bulkAssignRecruiterId}
-                        onChange={e => setBulkAssignRecruiterId(e.target.value)}
-                        className="w-full appearance-none border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent pr-9"
+                      <button
+                        type="button"
+                        onClick={() => { setBulkAssignDropdownOpen(v => !v); setBulkAssignDropdownSearch(''); }}
+                        className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white hover:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-500 transition-all"
                       >
-                        <option value="">-- Choose a recruiter --</option>
-                        {jobRecruiters.map(r => (
-                          <option key={r.id} value={String(r.id)}>{r.name}</option>
-                        ))}
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                      </div>
+                        <span className={bulkAssignRecruiterId ? 'text-gray-900 font-medium' : 'text-gray-400'}>
+                          {bulkAssignRecruiterId
+                            ? jobRecruiters.find(r => String(r.id) === bulkAssignRecruiterId)?.name || 'Select recruiter'
+                            : 'Choose a recruiter'}
+                        </span>
+                        <svg className={`w-4 h-4 text-gray-400 transition-transform ${bulkAssignDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+                      {bulkAssignDropdownOpen && (
+                        <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
+                          <div className="p-2 border-b border-gray-100">
+                            <div className="relative">
+                              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                              </svg>
+                              <input
+                                autoFocus
+                                type="text"
+                                value={bulkAssignDropdownSearch}
+                                onChange={e => setBulkAssignDropdownSearch(e.target.value)}
+                                placeholder="Search recruiters…"
+                                className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-green-400 outline-none"
+                              />
+                            </div>
+                          </div>
+                          <div className="max-h-48 overflow-y-auto">
+                            {jobRecruiters
+                              .filter(r => r.name.toLowerCase().includes(bulkAssignDropdownSearch.toLowerCase()))
+                              .map(r => (
+                                <button
+                                  key={r.id}
+                                  type="button"
+                                  onClick={() => { setBulkAssignRecruiterId(String(r.id)); setBulkAssignDropdownOpen(false); setBulkAssignDropdownSearch(''); }}
+                                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-green-50 transition-colors ${String(r.id) === bulkAssignRecruiterId ? 'bg-green-50' : ''}`}
+                                >
+                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                                    {r.name.charAt(0).toUpperCase()}
+                                  </div>
+                                  <span className={`flex-1 text-left ${String(r.id) === bulkAssignRecruiterId ? 'font-semibold text-green-700' : 'text-gray-800'}`}>{r.name}</span>
+                                  {String(r.id) === bulkAssignRecruiterId && (
+                                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                                  )}
+                                </button>
+                              ))}
+                            {jobRecruiters.filter(r => r.name.toLowerCase().includes(bulkAssignDropdownSearch.toLowerCase())).length === 0 && (
+                              <p className="text-xs text-gray-400 text-center py-4">No recruiters found</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                     {bulkAssignRecruiterId && (() => {
                       const r = jobRecruiters.find(r => String(r.id) === bulkAssignRecruiterId);
                       return r ? (
-                        <div className="mt-2 flex items-center gap-2 p-2.5 bg-green-50 border border-green-100 rounded-xl">
-                          <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                        <div className="mt-2 flex items-center gap-3 p-3 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-100 rounded-xl">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
                             {r.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
@@ -4900,7 +4997,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => { setShowBulkAssignRecruiterModal(false); setBulkAssignRecruiterId(''); }}
+                      onClick={() => { setShowBulkAssignRecruiterModal(false); setBulkAssignRecruiterId(''); setBulkAssignDropdownOpen(false); }}
                       className="flex-1 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm"
                     >
                       Cancel
