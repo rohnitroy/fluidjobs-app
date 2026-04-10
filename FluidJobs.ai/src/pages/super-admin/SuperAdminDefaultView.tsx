@@ -1982,12 +1982,12 @@ const SuperAdminDefaultView: React.FC = () => {
           }
 
           {
-          {
             activeTab === 'create-user-page' && (
               <AdminCreateUser />
             )
           }
 
+          {
             activeTab === 'create-account-page' && (
               <div className="flex flex-col h-full overflow-hidden">
                 <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
