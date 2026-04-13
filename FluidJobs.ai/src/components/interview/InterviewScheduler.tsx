@@ -5,6 +5,7 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const TZ_LABEL = TZ.includes('Calcutta') || TZ.includes('Kolkata') ? 'IST' : (TZ.split('/').pop()?.replace('_', ' ') || TZ);
+const DURATION_LABELS: Record<string, string> = { '30': '30 min', '45': '45 min', '60': '1 hour', '90': '1.5 hours', '120': '2 hours' };
 
 // ΓöÇΓöÇ Icons ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const GoogleMeetIcon = () => (
