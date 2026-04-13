@@ -5098,30 +5098,28 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         );
       })()}
 
-      {/* Interview Scheduler Modal */}
+      {/* Interview Scheduler — fills the main content area as an overlay */}
       {showInterviewScheduler && selectedCandidateForInterview && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[560px] max-h-[92vh] flex flex-col overflow-hidden">
-            <InterviewScheduler
-              isOpen={showInterviewScheduler}
-              onClose={() => {
-                setShowInterviewScheduler(false);
-                setSelectedCandidateForInterview(null);
-              }}
-              candidate={{
-                id: selectedCandidateForInterview.id,
-                name: selectedCandidateForInterview.name,
-                email: selectedCandidateForInterview.email,
-                phone: selectedCandidateForInterview.phone
-              }}
-              jobTitle={selectedCandidateForInterview.jobTitle || 'Position'}
-              jobId={jobId || ''}
-              interviewStage={selectedCandidateForInterview.stage}
-              onScheduleSuccess={() => {
-                console.log('Interview scheduled successfully');
-              }}
-            />
-          </div>
+        <div className="fixed inset-0 z-50 bg-white flex flex-col">
+          <InterviewScheduler
+            isOpen={showInterviewScheduler}
+            onClose={() => {
+              setShowInterviewScheduler(false);
+              setSelectedCandidateForInterview(null);
+            }}
+            candidate={{
+              id: selectedCandidateForInterview.id,
+              name: selectedCandidateForInterview.name,
+              email: selectedCandidateForInterview.email,
+              phone: selectedCandidateForInterview.phone
+            }}
+            jobTitle={selectedCandidateForInterview.jobTitle || 'Position'}
+            jobId={jobId || ''}
+            interviewStage={selectedCandidateForInterview.stage}
+            onScheduleSuccess={() => {
+              console.log('Interview scheduled successfully');
+            }}
+          />
         </div>
       )}
 

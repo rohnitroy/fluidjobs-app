@@ -8,15 +8,15 @@ const TZ_LABEL = TZ.includes('Calcutta') || TZ.includes('Kolkata') ? 'IST' : (TZ
 
 // ΓöÇΓöÇ Icons ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const GoogleMeetIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
-    <path d="M20.5 7.5L17 11V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4l3.5 3.5V7.5z" fill="#00897B"/>
-    <rect x="3" y="5" width="14" height="14" rx="2" fill="#00BCD4" opacity="0.15"/>
-  </svg>
+  <img src="https://fonts.gstatic.com/s/i/productlogos/meet_2020q4/v6/web-512dp/logo_meet_2020q4_color_2x_web_512dp.png"
+    alt="Google Meet" className="w-4 h-4 object-contain" />
 );
 
 const GoogleCalendarIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-4 h-4">
-    <rect x="3" y="4" width="18" height="17" rx="2" fill="#fff" stroke="#4285F4" strokeWidth="1.5"/>
+  <img src="https://fonts.gstatic.com/s/i/productlogos/calendar_2020q4/v14/web-512dp/logo_calendar_2020q4_color_2x_web_512dp.png"
+    alt="Google Calendar" className="w-4 h-4 object-contain" />
+);
+
     <path d="M3 9h18" stroke="#4285F4" strokeWidth="1.5"/>
     <path d="M8 2v4M16 2v4" stroke="#4285F4" strokeWidth="1.5" strokeLinecap="round"/>
     <text x="12" y="18" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#4285F4">G</text>
@@ -150,7 +150,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
   const [form, setForm] = useState({
     date: '', time: '', duration: '60',
     interviewerEmail: '', interviewerName: '',
-    meetingTitle: `${interviewStage} ΓÇö ${candidate.name}`,
+    meetingTitle: ` - `,
     notes: '', sendCalendarInvite: true, createMeetLink: true
   });
   const [loading, setLoading] = useState(false);
@@ -407,7 +407,7 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1.5">Notes <span className="font-normal text-gray-400">(optional)</span></label>
                 <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-                  rows={2} disabled={loading} placeholder="Topics to evaluate:
+                  rows={2} disabled={loading} placeholder="Topics to evaluate, key skills to assess..."
 ΓÇó Technical skills  ΓÇó Problem solving  ΓÇó Communication"
                   className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all resize-none disabled:opacity-50"
                 />
