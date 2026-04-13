@@ -17,12 +17,6 @@ const GoogleCalendarIcon = () => (
     alt="Google Calendar" className="w-4 h-4 object-contain" />
 );
 
-    <path d="M3 9h18" stroke="#4285F4" strokeWidth="1.5"/>
-    <path d="M8 2v4M16 2v4" stroke="#4285F4" strokeWidth="1.5" strokeLinecap="round"/>
-    <text x="12" y="18" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#4285F4">G</text>
-  </svg>
-);
-
 // ΓöÇΓöÇ Custom Dropdown ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 interface DropdownOption { value: string; label: string; sub?: string; }
 interface CustomDropdownProps {
