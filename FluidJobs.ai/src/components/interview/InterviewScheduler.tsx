@@ -401,11 +401,11 @@ const InterviewScheduler: React.FC<InterviewSchedulerProps> = ({
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1.5">Notes <span className="font-normal text-gray-400">(optional)</span></label>
                 <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-                  rows={2} disabled={loading} placeholder="Topics to evaluate, key skills to assess..."
-                  rows={2} disabled={loading} placeholder="Topics to evaluate, key skills to assess..."
+                  rows={2} disabled={loading}
+                  placeholder="Topics to evaluate, key skills to assess..."
                   className={inp + " resize-none"} />
-                />
               </div>
+
 
               {/* Options */}
               <div className="flex gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-100">
