@@ -58,6 +58,12 @@ router.post('/schedule', authenticateToken, async (req, res) => {
         attendees.push(interviewerEmail);
       }
 
+      // Get organizer's own email to exclude from attendees (avoids bounce-back)
+      const authClient = await require('../services/googleOAuthService').getAuthenticatedClient(userId);
+      const organizerEmail = authClient?.email;
+
+      const filteredAttendees = attendees.filter(e => e !== organizerEmail);
+
       const eventResult = await calendarService.createEvent(userId, {
         summary: meetingTitle || `${interviewStage} - ${candidateName}`,
         description: `
@@ -71,7 +77,7 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
         `.trim(),
         startDateTime,
         endDateTime,
-        attendees,
+        attendees: filteredAttendees,
         sendNotifications: true
       });
 
@@ -182,38 +188,8 @@ ${additionalNotes ? `\nAdditional Notes:\n${additionalNotes}` : ''}
       console.error('❌ Failed to send candidate email:', emailResult.error);
     }
 
-    // Send email notification to INTERVIEWER only if different from the scheduler's own email
-    const schedulerEmail = req.user?.email;
-    if (interviewerEmail && interviewerEmail !== candidateEmail && interviewerEmail !== schedulerEmail) {
-      const startDate = new Date(startDateTime);
-      const dateStr = startDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-      const timeStr = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
-      await gmailService.sendEmail(userId, {
-        to: interviewerEmail,
-        subject: `Interview Scheduled: ${interviewStage} — ${candidateName}`,
-        htmlBody: `<!DOCTYPE html><html><body style="margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f9fafb;">
-<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
-  <div style="background:linear-gradient(135deg,#1e40af,#3b82f6);padding:24px 32px;">
-    <h2 style="margin:0;color:#fff;font-size:18px;font-weight:700;">Interview Scheduled</h2>
-    <p style="margin:6px 0 0;color:#bfdbfe;font-size:14px;">${interviewStage} · ${jobTitle}</p>
-  </div>
-  <div style="padding:28px 32px;">
-    <p style="margin:0 0 16px;font-size:15px;color:#374151;">Hi ${interviewerName || 'there'},</p>
-    <p style="margin:0 0 20px;font-size:15px;color:#374151;line-height:1.6;">You have been assigned to interview <strong>${candidateName}</strong> for the <strong>${jobTitle}</strong> position.</p>
-    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:20px;margin:0 0 20px;">
-      <div style="margin-bottom:10px;"><span style="font-size:12px;color:#0369a1;font-weight:600;">📅 DATE</span><br><span style="font-size:15px;font-weight:700;color:#0c4a6e;">${dateStr}</span></div>
-      <div style="margin-bottom:10px;"><span style="font-size:12px;color:#0369a1;font-weight:600;">🕐 TIME</span><br><span style="font-size:15px;font-weight:700;color:#0c4a6e;">${timeStr} (${duration} minutes)</span></div>
-      <div style="margin-bottom:${meetLink ? '16px' : '0'};"><span style="font-size:12px;color:#0369a1;font-weight:600;">👤 CANDIDATE</span><br><span style="font-size:15px;font-weight:700;color:#0c4a6e;">${candidateName}</span><br><span style="font-size:13px;color:#0369a1;">${candidateEmail}</span></div>
-      ${meetLink ? `<a href="${meetLink}" style="display:inline-block;padding:10px 20px;background:#0f766e;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;">🎥 Join Google Meet</a>` : ''}
-    </div>
-    ${additionalNotes ? `<p style="margin:0;font-size:14px;color:#374151;line-height:1.6;"><strong>Notes:</strong> ${additionalNotes}</p>` : ''}
-  </div>
-  <div style="padding:14px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;color:#9ca3af;">Fluid.live Hiring Platform</div>
-</div></body></html>`
-      }).catch(e => console.warn('Interviewer email failed:', e.message));
-      console.log(`✅ Interviewer notification sent to ${interviewerEmail}`);
-    }
+    // NOTE: Interviewer already receives a Google Calendar invite via sendUpdates:'all'
+    // No need to send a separate email — that was causing duplicate emails.
 
     res.json({
       success: true,
