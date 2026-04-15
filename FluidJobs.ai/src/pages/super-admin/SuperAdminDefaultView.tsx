@@ -314,10 +314,15 @@ const SuperAdminDefaultView: React.FC = () => {
     try {
       setSendingInvite(true);
 
+      const token = localStorage.getItem('superadmin_token') ||
+        sessionStorage.getItem('fluidjobs_token') ||
+        localStorage.getItem('token') || '';
+
       const inviteResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || `${API_BASE}`}/api/candidates/send-invite`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           email: inviteEmail,
