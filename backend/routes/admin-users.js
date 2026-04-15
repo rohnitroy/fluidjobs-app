@@ -459,6 +459,155 @@ router.put('/users/:id', checkPermission('edit_users'), async (req, res) => {
   }
 });
 
+// Get user's assigned accounts
+router.get('/users/:id/accounts', checkPermission('view_users'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const currentUserId = req.user?.id;
+    const currentUserRole = req.user?.role;
+
+    // Get user details
+    const userResult = await pool.query('SELECT name, email, role FROM users WHERE id = $1', [id]);
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    // Admin can only see accounts they have access to
+    let accountsQuery;
+    let params;
+    
+    if (currentUserRole === 'Admin') {
+      // Get accounts that both the admin and target user have access to
+      accountsQuery = `
+        SELECT DISTINCT a.account_id, a.account_name
+        FROM account_users au
+        JOIN accounts a ON a.account_id = au.account_id
+        WHERE au.user_id = $1
+          AND EXISTS (
+            SELECT 1 FROM account_users au2 
+            WHERE au2.account_id = a.account_id 
+            AND au2.user_id = $2
+          )
+        ORDER BY a.account_name
+      `;
+      params = [id, currentUserId];
+    } else {
+      // SuperAdmin can see all accounts
+      accountsQuery = `
+        SELECT a.account_id, a.account_name
+        FROM account_users au
+        JOIN accounts a ON a.account_id = au.account_id
+        WHERE au.user_id = $1
+        ORDER BY a.account_name
+      `;
+      params = [id];
+    }
+
+    const result = await pool.query(accountsQuery, params);
+    res.json({ accounts: result.rows });
+  } catch (error) {
+    console.error('Error fetching user accounts:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Transfer accounts from one user to another (Admin version with restrictions)
+router.post('/users/:id/transfer-accounts', checkPermission('delete_users'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { targetUserId } = req.body;
+    const currentUserId = req.user?.id;
+    const currentUserRole = req.user?.role;
+
+    // If no target specified, assign to current admin
+    const finalTargetUserId = targetUserId || currentUserId;
+
+    if (!finalTargetUserId) {
+      return res.status(400).json({ error: 'Target user ID is required' });
+    }
+
+    // Get source user details
+    const sourceUser = await pool.query('SELECT name, email, role FROM users WHERE id = $1', [id]);
+    if (sourceUser.rows.length === 0) {
+      return res.status(404).json({ error: 'Source user not found' });
+    }
+
+    // Get target user details
+    const targetUser = await pool.query('SELECT name, email, role FROM users WHERE id = $1', [finalTargetUserId]);
+    if (targetUser.rows.length === 0) {
+      return res.status(404).json({ error: 'Target user not found' });
+    }
+
+    // Admin restrictions
+    if (currentUserRole === 'Admin') {
+      // Admin cannot transfer from SuperAdmin or other Admins
+      if (['SuperAdmin', 'Admin'].includes(sourceUser.rows[0].role)) {
+        return res.status(403).json({ error: 'Cannot transfer accounts from this user' });
+      }
+      // Admin cannot transfer to SuperAdmin
+      if (targetUser.rows[0].role === 'SuperAdmin') {
+        return res.status(403).json({ error: 'Cannot transfer accounts to SuperAdmin' });
+      }
+      // Admin can only transfer accounts they have access to
+      const adminAccounts = await pool.query(
+        'SELECT account_id FROM account_users WHERE user_id = $1',
+        [currentUserId]
+      );
+      const adminAccountIds = new Set(adminAccounts.rows.map(r => r.account_id));
+      
+      const sourceAccounts = await pool.query(
+        'SELECT account_id FROM account_users WHERE user_id = $1',
+        [id]
+      );
+      
+      // Check if all source accounts are accessible to the admin
+      for (const acc of sourceAccounts.rows) {
+        if (!adminAccountIds.has(acc.account_id)) {
+          return res.status(403).json({ error: 'You do not have access to all accounts assigned to this user' });
+        }
+      }
+    }
+
+    // Get accounts to transfer
+    const accountsResult = await pool.query(
+      'SELECT account_id, (SELECT account_name FROM accounts WHERE account_id = au.account_id) as account_name FROM account_users au WHERE user_id = $1',
+      [id]
+    );
+
+    if (accountsResult.rows.length === 0) {
+      return res.json({ message: 'No accounts to transfer' });
+    }
+
+    // Transfer accounts
+    await pool.query(
+      'UPDATE account_users SET user_id = $1 WHERE user_id = $2',
+      [finalTargetUserId, id]
+    );
+
+    const accountNames = accountsResult.rows.map(r => r.account_name).join(', ');
+    await logAudit(
+      currentUserId,
+      req.user?.name,
+      'ACCOUNTS_TRANSFERRED',
+      `Transferred accounts (${accountNames}) from user ${sourceUser.rows[0].name} to user ${targetUser.rows[0].name}`,
+      'user',
+      parseInt(id),
+      req
+    );
+
+    emit('accounts_transferred', { 
+      fromUserId: id, 
+      toUserId: finalTargetUserId, 
+      accountCount: accountsResult.rows.length 
+    });
+
+    res.json({ message: 'Accounts transferred successfully' });
+  } catch (error) {
+    console.error('Transfer accounts error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Delete user
 router.delete('/users/:id', checkPermission('delete_users'), async (req, res) => {
   try {

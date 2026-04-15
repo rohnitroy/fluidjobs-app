@@ -1,5 +1,6 @@
 // FluidJobs.ai Frontend
 import React, { useState } from 'react';
+import { PermissionsProvider } from './contexts/PermissionsContext';
 import { createBrowserRouter, createRoutesFromElements, Route, Navigate, RouterProvider, useNavigate } from 'react-router-dom';
 import LoginPage from './pages/auth/LoginPage';
 import CandidateRegistrationPage from './pages/auth/CandidateRegistrationPage';
@@ -274,6 +275,7 @@ const router = createBrowserRouter(
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
+        <Route path="settings/integrations" element={<AdminIntegrations />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
         <Route path="ai-mentor" element={<AIMentor />} />
@@ -364,9 +366,11 @@ function App() {
   }
 
   return (
-    <NotificationProvider>
-      <RouterProvider router={router} />
-    </NotificationProvider>
+    <PermissionsProvider>
+      <NotificationProvider>
+        <RouterProvider router={router} />
+      </NotificationProvider>
+    </PermissionsProvider>
   );
 }
 
