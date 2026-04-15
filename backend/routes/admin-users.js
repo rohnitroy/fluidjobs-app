@@ -552,7 +552,8 @@ router.get('/accounts', async (req, res) => {
     if (userRole === 'SuperAdmin') {
       result = await pool.query(
         `SELECT account_id, account_name FROM accounts
-         WHERE status = 'Active'
+         WHERE (is_active = true OR is_active IS NULL)
+           AND status = 'Active'
          ORDER BY account_name`,
       );
     } else {
@@ -561,6 +562,7 @@ router.get('/accounts', async (req, res) => {
          FROM accounts a
          JOIN account_users au ON au.account_id = a.account_id
          WHERE au.user_id = $1
+           AND (a.is_active = true OR a.is_active IS NULL)
            AND a.status = 'Active'
          ORDER BY a.account_name`,
         [userId]
