@@ -395,54 +395,52 @@ const AdminDashboard: React.FC = () => {
             )}
           </nav>
 
-          {/* Settings Direct Navigation - Same as SuperAdmin */}
-          {(canManageUsers || canViewPermissions) && (
-            <div className="px-4 mb-4 settings-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
-              <div className="relative">
-                <button
-                  onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                  className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg text-left transition-all ${
-                    location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <Settings size={20} className="flex-shrink-0" />
-                  {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Settings</span>}
-                </button>
+          {/* Settings Direct Navigation - Available for all roles (Integrations for everyone, User Management for admins) */}
+          <div className="px-4 mb-4 settings-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
+            <div className="relative">
+              <button
+                onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg text-left transition-all ${
+                  location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <Settings size={20} className="flex-shrink-0" />
+                {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Settings</span>}
+              </button>
 
-                {isSidebarExpanded && isSettingsOpen && (
-                  <>
-                  <div className="fixed inset-0 z-10" onClick={() => setIsSettingsOpen(false)} />
-                  <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-2xl shadow-2xl overflow-hidden z-20 border border-gray-200">
-                    <div className="p-2">
+              {isSidebarExpanded && isSettingsOpen && (
+                <>
+                <div className="fixed inset-0 z-10" onClick={() => setIsSettingsOpen(false)} />
+                <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-2xl shadow-2xl overflow-hidden z-20 border border-gray-200">
+                  <div className="p-2">
+                    <button
+                      onClick={() => {
+                        navigate('settings/integrations');
+                        setIsSettingsOpen(false);
+                      }}
+                      className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
+                      >
+                      <Mail size={18} />
+                      <span className="text-sm font-medium">Integrations</span>
+                    </button>
+                    {canManageUsers && (
                       <button
                         onClick={() => {
-                          navigate('settings/integrations');
+                          navigate('settings/user-management');
                           setIsSettingsOpen(false);
                         }}
                         className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
-                        >
-                        <Mail size={18} />
-                        <span className="text-sm font-medium">Integrations</span>
+                      >
+                        <Users size={18} />
+                        <span className="text-sm font-medium">User Management</span>
                       </button>
-                      {canManageUsers && (
-                        <button
-                          onClick={() => {
-                            navigate('settings/user-management');
-                            setIsSettingsOpen(false);
-                          }}
-                          className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
-                        >
-                          <Users size={18} />
-                          <span className="text-sm font-medium">User Management</span>
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
-                  </>
-                )}
-              </div>
+                </div>
+                </>
+              )}
             </div>
-          )}
+          </div>
 
           <div className="p-4 overflow-visible relative profile-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
             <div
