@@ -322,7 +322,6 @@ export class CandidateService {
               management: { interviewer: '', date: '', feedbackDate: '', status: 'Pending' as const },
             },
             comments: [],
-            skills: [],
             isOnHold: s.current_stage === 'On Hold',
             resumeScore: s.application_resume_score || s.resume_score || 0,
             resumeUrl: s.resume_link || s.resume_path || null,
