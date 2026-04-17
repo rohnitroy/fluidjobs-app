@@ -79,13 +79,13 @@ router.post('/send-invite', async (req, res) => {
       console.error('Invite email failed (non-fatal):', emailResult.error);
     } else {
       console.log(`✅ Candidate invite email sent to ${email}`);
-      // Log to email_logs for tracking
+      // Log to email_logs for tracking — store candidate name in template_name field
       try {
         await pool.query(`
-          INSERT INTO email_logs (sender_user_id, sender_email, recipient_email, subject, delivery_status, email_type, sent_at)
-          VALUES ($1, $2, $3, $4, 'sent', 'candidate_invite', NOW())
+          INSERT INTO email_logs (sender_user_id, sender_email, recipient_email, subject, delivery_status, email_type, template_name, sent_at)
+          VALUES ($1, $2, $3, $4, 'sent', 'candidate_invite', $5, NOW())
           ON CONFLICT DO NOTHING
-        `, [inviterUserId || null, 'noreply@fluidjobs.ai', email, subject]);
+        `, [inviterUserId || null, 'noreply@fluidjobs.ai', email, subject, name]);
       } catch (logErr) {
         console.warn('Invite log write failed (non-fatal):', logErr.message);
       }
@@ -113,21 +113,29 @@ router.get('/invite-logs', async (req, res) => {
         el.delivery_status,
         el.sent_at,
         el.sender_email,
-        c.full_name AS candidate_name,
+        -- Use stored name (template_name) first, then candidates table, then extract from subject
+        COALESCE(
+          el.template_name,
+          c.full_name,
+          CASE
+            WHEN el.subject LIKE 'You''re invited to apply for%' THEN NULL
+            ELSE NULL
+          END
+        ) AS candidate_name,
         c.candidate_id,
         u.name AS sender_name,
-        -- Extract job title from subject line as fallback
+        -- Extract job title from subject
         CASE
           WHEN el.subject LIKE '%invited to apply for%'
             THEN TRIM(SPLIT_PART(SPLIT_PART(el.subject, 'invited to apply for ', 2), ' at Fluid', 1))
+          WHEN el.subject LIKE '%invited to explore%'
+            THEN 'General Opportunity'
           ELSE NULL
         END AS job_title
       FROM email_logs el
-      LEFT JOIN candidates c ON c.email = el.recipient_email
+      LEFT JOIN candidates c ON LOWER(c.email) = LOWER(el.recipient_email)
       LEFT JOIN users u ON u.id = el.sender_user_id
-      WHERE el.email_type IN ('candidate_invite', 'gmail_api')
-         OR el.subject LIKE '%invited to apply%'
-         OR el.subject LIKE '%invited to explore%'
+      WHERE el.email_type = 'candidate_invite'
       ORDER BY el.sent_at DESC
       LIMIT 200
     `);
