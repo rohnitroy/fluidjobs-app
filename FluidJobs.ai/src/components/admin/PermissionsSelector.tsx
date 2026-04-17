@@ -73,6 +73,7 @@ const PermissionsSelector: React.FC<PermissionsSelectorProps> = ({
               <button
                 type="button"
                 onClick={onSetStandard}
+                title="Reset to role default permissions"
                 className="px-3 py-1 text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md font-medium transition"
               >
                 Standard
@@ -80,6 +81,7 @@ const PermissionsSelector: React.FC<PermissionsSelectorProps> = ({
               <button
                 type="button"
                 onClick={onSetReadOnly}
+                title="Set only view/read permissions"
                 className="px-3 py-1 text-xs bg-gray-100 text-gray-600 hover:bg-gray-200 rounded-md font-medium transition"
               >
                 Read-Only

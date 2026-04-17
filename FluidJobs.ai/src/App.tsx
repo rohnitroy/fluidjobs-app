@@ -1,6 +1,7 @@
 // FluidJobs.ai Frontend
 import React, { useState } from 'react';
 import { PermissionsProvider } from './contexts/PermissionsContext';
+import ToastProvider from './components/Toast';
 import { createBrowserRouter, createRoutesFromElements, Route, Navigate, RouterProvider, useNavigate } from 'react-router-dom';
 import LoginPage from './pages/auth/LoginPage';
 import CandidateRegistrationPage from './pages/auth/CandidateRegistrationPage';
@@ -368,7 +369,9 @@ function App() {
   return (
     <PermissionsProvider>
       <NotificationProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </NotificationProvider>
     </PermissionsProvider>
   );

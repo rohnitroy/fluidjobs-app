@@ -72,6 +72,9 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
   const [showEditRoleDropdown, setShowEditRoleDropdown] = useState(false);
   const [editPermissions, setEditPermissions] = useState<Permission[]>([]);
   const [editPermissionsLoading, setEditPermissionsLoading] = useState(false);
+  const [userAccounts, setUserAccounts] = useState<any[]>([]);
+  const [transferTargetUserId, setTransferTargetUserId] = useState('');
+  const [deletingUser, setDeletingUser] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -376,16 +379,62 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     }
   };
 
-  const handleDeleteUser = (user: User) => {
+  const handleDeleteUser = async (user: User) => {
     setSelectedUser(user);
+    setTransferTargetUserId('');
+    setUserAccounts([]);
+    
+    // Fetch user's assigned accounts
+    try {
+      const token = getToken();
+      const response = await fetch(`${API_BASE}/api/admin/users/${user.id}/accounts`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setUserAccounts(data.accounts || []);
+      }
+    } catch (error) {
+      console.error('Error fetching user accounts:', error);
+    }
+    
     setShowDeleteConfirmModal(true);
   };
 
   const confirmDeleteUser = async () => {
     if (!selectedUser) return;
     
+    setDeletingUser(true);
+    
     try {
       const token = getToken();
+      
+      // If user has accounts, transfer them first
+      if (userAccounts.length > 0) {
+        const targetId = transferTargetUserId ? parseInt(transferTargetUserId) : null;
+        
+        const transferResponse = await fetch(`${API_BASE}/api/admin/users/${selectedUser.id}/transfer-accounts`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            targetUserId: targetId
+          })
+        });
+        
+        if (!transferResponse.ok) {
+          const error = await transferResponse.json();
+          throw new Error(error.error || 'Failed to transfer accounts');
+        }
+      }
+      
+      // Now delete the user
       const response = await fetch(`${API_BASE}/api/admin/users/${selectedUser.id}`, {
         method: 'DELETE',
         headers: {
@@ -397,9 +446,13 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       if (response.ok) {
         setShowDeleteConfirmModal(false);
         setSelectedUser(null);
+        setUserAccounts([]);
+        setTransferTargetUserId('');
         setSuccessMessage({
           title: 'Success!',
-          message: 'User deleted successfully'
+          message: userAccounts.length > 0 
+            ? 'Accounts transferred and user deleted successfully'
+            : 'User deleted successfully'
         });
         setShowSuccessModal(true);
         fetchUsers();
@@ -409,7 +462,6 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
           const error = await response.json();
           errorMsg = error.error || errorMsg;
         } catch (e) {
-          // Response might not have JSON body
           errorMsg = `Failed to delete user (Status: ${response.status})`;
         }
         setShowDeleteConfirmModal(false);
@@ -419,14 +471,16 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
         });
         setShowErrorModal(true);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting user:', error);
       setShowDeleteConfirmModal(false);
       setErrorMessage({
         title: 'Error',
-        message: 'Failed to delete user'
+        message: error.message || 'Failed to delete user'
       });
       setShowErrorModal(true);
+    } finally {
+      setDeletingUser(false);
     }
   };
 
@@ -808,6 +862,8 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
                 onClick={() => {
                   setShowDeleteConfirmModal(false);
                   setSelectedUser(null);
+                  setUserAccounts([]);
+                  setTransferTargetUserId('');
                 }}
                 className="text-gray-400 hover:text-gray-600"
               >
@@ -816,12 +872,49 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
             </div>
 
             <div className="mb-6">
-              <p className="text-sm text-gray-700 mb-4">
-                Are you sure you want to delete <strong>{selectedUser.name}</strong>?
-              </p>
-              <p className="text-sm text-red-600">
-                This action cannot be undone.
-              </p>
+              {userAccounts.length > 0 ? (
+                <>
+                  <p className="text-sm text-gray-700 mb-4">
+                    <strong>{selectedUser.name}</strong> has {userAccounts.length} assigned account(s):
+                  </p>
+                  <ul className="list-disc list-inside text-sm text-gray-600 mb-4">
+                    {userAccounts.map((account) => (
+                      <li key={account.account_id}>{account.account_name}</li>
+                    ))}
+                  </ul>
+                  <p className="text-sm text-gray-700 mb-2">
+                    Select a user to transfer these accounts to:
+                  </p>
+                  {!transferTargetUserId && (
+                    <p className="text-sm text-amber-600 bg-amber-50 p-2 rounded mb-4">
+                      ⚠️ If no user is selected, accounts will be assigned to you
+                    </p>
+                  )}
+                  <div className="mb-4">
+                    <select
+                      value={transferTargetUserId}
+                      onChange={(e) => setTransferTargetUserId(e.target.value)}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="">Select user (or assign to yourself)</option>
+                      {users.filter(u => u.id !== selectedUser.id && u.role !== 'SuperAdmin').map((user) => (
+                        <option key={user.id} value={user.id}>
+                          {user.name} ({user.email}) - {user.role}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-gray-700 mb-4">
+                    Are you sure you want to delete <strong>{selectedUser.name}</strong>?
+                  </p>
+                  <p className="text-sm text-red-600">
+                    This action cannot be undone.
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="flex space-x-3">
@@ -829,16 +922,25 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
                 onClick={() => {
                   setShowDeleteConfirmModal(false);
                   setSelectedUser(null);
+                  setUserAccounts([]);
+                  setTransferTargetUserId('');
                 }}
                 className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition"
+                disabled={deletingUser}
               >
                 Cancel
               </button>
               <button
                 onClick={confirmDeleteUser}
-                className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition"
+                disabled={deletingUser}
+                className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Delete User
+                {deletingUser
+                  ? 'Deleting...'
+                  : userAccounts.length > 0
+                    ? (transferTargetUserId ? 'Transfer & Delete' : 'Assign to Me & Delete')
+                    : 'Delete User'
+                }
               </button>
             </div>
           </div>
