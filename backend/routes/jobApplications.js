@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const pool = require('../config/database');
@@ -12,7 +12,7 @@ const { parseAndAnalyzeResume } = require('../services/sarvamVisionService');
 async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
   try {
     if (!process.env.SARVAM_API_KEY) {
-      console.warn(`⚠️ SARVAM_API_KEY not set — skipping resume analysis for application #${applicationId}`);
+      console.warn(`âš ï¸ SARVAM_API_KEY not set â€” skipping resume analysis for application #${applicationId}`);
       return;
     }
 
@@ -23,7 +23,7 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
     );
     const job = jobResult.rows[0] || {};
 
-    console.log(`🔍 Analyzing resume for application #${applicationId} (job: ${job.title})`);
+    console.log(`ðŸ” Analyzing resume for application #${applicationId} (job: ${job.title})`);
 
     // Use Vision API if enabled, falls back to pdf-parse automatically
     const result = await parseAndAnalyzeResume(
@@ -37,7 +37,7 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
     );
 
     if (!result) {
-      console.warn(`⚠️ Resume analysis returned no result for application #${applicationId}`);
+      console.warn(`âš ï¸ Resume analysis returned no result for application #${applicationId}`);
       return;
     }
     await pool.query(
@@ -57,13 +57,13 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
         applicationId
       ]
     );
-    console.log(`✅ Resume analyzed for application #${applicationId}: score=${result.score}, skills=${(result.skills || []).length}`);
+    console.log(`âœ… Resume analyzed for application #${applicationId}: score=${result.score}, skills=${(result.skills || []).length}`);
   } catch (err) {
-    console.warn(`⚠️ Resume analysis failed for application #${applicationId}:`, err.message);
+    console.warn(`âš ï¸ Resume analysis failed for application #${applicationId}:`, err.message);
   }
 }
 
-// ── Multer setup for public CV uploads — memory storage → MinIO ───────────────
+// â”€â”€ Multer setup for public CV uploads â€” memory storage â†’ MinIO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const { minioClient, MINIO_BUCKET } = require('../config/storage');
 
 const cvUpload = multer({
@@ -86,22 +86,22 @@ async function uploadCvToMinio(file) {
   return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
 }
 
-// Local filesystem fallback when MinIO is unavailable — DISABLED
+// Local filesystem fallback when MinIO is unavailable â€” DISABLED
 // Resumes must go to MinIO to be accessible across devices.
 // If MinIO is down, we return null and log clearly rather than silently saving locally.
 
-// Safe wrapper — tries MinIO, returns null on failure (no local fallback)
+// Safe wrapper â€” tries MinIO, returns null on failure (no local fallback)
 async function safeUploadCvToMinio(file) {
   try {
     return await uploadCvToMinio(file);
   } catch (err) {
-    console.error('[public-apply] ❌ MinIO upload FAILED — resume will NOT be stored:', err.message);
+    console.error('[public-apply] âŒ MinIO upload FAILED â€” resume will NOT be stored:', err.message);
     console.error('[public-apply] Check MinIO connectivity: MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY');
     return null; // Application proceeds but resume is not saved
   }
 }
 
-// ── CHECK REJECTED CANDIDATE (public, no auth) ────────────────────────────────
+// â”€â”€ CHECK REJECTED CANDIDATE (public, no auth) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Called from careers page before form submission to warn about rejection cooldown
 router.post('/check-rejected', async (req, res) => {
   try {
@@ -154,7 +154,7 @@ router.post('/check-rejected', async (req, res) => {
     const remainingDays = cooldownDays - diffDays;
 
     if (remainingDays <= 0) {
-      // Cooldown expired — allow re-application
+      // Cooldown expired â€” allow re-application
       return res.json({ success: true, isRejected: false });
     }
 
@@ -171,11 +171,11 @@ router.post('/check-rejected', async (req, res) => {
 
   } catch (error) {
     console.error('[check-rejected] Error:', error.message);
-    return res.json({ success: true, isRejected: false }); // Fail open — don't block application
+    return res.json({ success: true, isRejected: false }); // Fail open â€” don't block application
   }
 });
 
-// ── PUBLIC APPLY (no auth) ─────────────────────────────────────────────────────
+// â”€â”€ PUBLIC APPLY (no auth) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Called from the careers page application form
 router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
   try {
@@ -192,7 +192,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name, email and phone are required.' });
     }
 
-    // General application (no specific job) — store candidate only, no job_applications record
+    // General application (no specific job) â€” store candidate only, no job_applications record
     if (!jobId) {
       let candidateId;
       const existing = await pool.query(
@@ -221,7 +221,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         candidateId = newId;
       }
       const resumePath = req.file ? await safeUploadCvToMinio(req.file) : null;
-      console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
+      console.log(`âœ… General application: ${fullName} (${email}) â†’ candidate ${candidateId}`);
       return res.json({ success: true, message: 'Application submitted successfully! We will review your profile and get in touch.', candidateId });
     }
 
@@ -320,7 +320,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     // 5. Create the job application record
-    // user_id is nullable for public applicants — pass NULL (requires user_id to be nullable)
+    // user_id is nullable for public applicants â€” pass NULL (requires user_id to be nullable)
     // If the column still has NOT NULL, we pass empty string as fallback
     let appResult;
     try {
@@ -331,7 +331,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         [parseInt(jobId), candidateId, resumePath]
       );
     } catch (insertErr) {
-      // Fallback: user_id column may still have NOT NULL — use empty string
+      // Fallback: user_id column may still have NOT NULL â€” use empty string
       if (insertErr.message && insertErr.message.includes('user_id')) {
         appResult = await pool.query(
           `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
@@ -345,7 +345,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     const newApplicationId = appResult.rows[0].application_id;
-    console.log(`✅ Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] → app#${newApplicationId}`);
+    console.log(`âœ… Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] â†’ app#${newApplicationId}`);
 
     // 6. Create the initial pipeline stage entry so the candidate appears in 'Applied' column
     const initHistory = JSON.stringify([{
@@ -367,18 +367,18 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       setImmediate(() => analyzeResumeInBackground(newApplicationId, req.file.buffer, parseInt(jobId)));
     }
 
-    // ── Email automation (non-blocking) ──────────────────────────────────────
+    // â”€â”€ Email automation (non-blocking) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     setImmediate(async () => {
       try {
         // 1. Confirmation email to candidate
         await sendApplicationConfirmation(email, fullName, job.title, 'Fluid.live');
-        console.log(`✅ Application confirmation sent to ${email}`);
+        console.log(`âœ… Application confirmation sent to ${email}`);
       } catch (e) {
-        console.warn('⚠️ Confirmation email failed:', e.message);
+        console.warn('âš ï¸ Confirmation email failed:', e.message);
       }
 
       try {
-        // 2. Internal notification — only users assigned to the job's account
+        // 2. Internal notification â€” only users assigned to the job's account
         const notifyResult = await pool.query(`
           SELECT DISTINCT u.email, u.name, u.role
           FROM users u
@@ -397,7 +397,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           currentCompany || lastCompany ? `at ${currentCompany || lastCompany}` : null,
           currentCity ? `based in ${currentCity}` : null,
           noticePeriod ? `notice: ${noticePeriod}` : null,
-        ].filter(Boolean).join(' · ');
+        ].filter(Boolean).join(' Â· ');
 
         const { sendEmail } = require('../utils/emailService');
         const { buildNewApplicationHtml } = require('../utils/emailTemplates');
@@ -405,7 +405,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         for (const staff of notifyResult.rows) {
           await sendEmail({
             to: staff.email,
-            subject: `New Application: ${fullName} — ${job.title}`,
+            subject: `New Application: ${fullName} â€” ${job.title}`,
             html: buildNewApplicationHtml({
               fullName,
               email,
@@ -420,9 +420,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             })
           }).catch(() => {});
         }
-        console.log(`✅ Internal notification sent to ${notifyResult.rows.length} staff member(s)`);
+        console.log(`âœ… Internal notification sent to ${notifyResult.rows.length} staff member(s)`);
       } catch (e) {
-        console.warn('⚠️ Internal notification failed:', e.message);
+        console.warn('âš ï¸ Internal notification failed:', e.message);
       }
     });
 
@@ -433,7 +433,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     });
 
   } catch (error) {
-    console.error('❌ Public apply error:', error.message, error.stack);
+    console.error('âŒ Public apply error:', error.message, error.stack);
     return res.status(500).json({ success: false, message: 'Failed to submit application. Please try again.', debug: error.message });
   }
 });
@@ -483,7 +483,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
     // Build query using ONLY verified database columns
     // job_applications: application_id, job_id, candidate_id, user_id, status, applied_at, cover_letter, resume_path
     // candidates: candidate_id, full_name, email, phone_number, created_at, experience_years, current_company, notice_period, expected_ctc, current_ctc, etc.
-    // users: id, name, email (admin users — we join if candidate_id links to candidates table first)
+    // users: id, name, email (admin users â€” we join if candidate_id links to candidates table first)
     let query;
     const params = [];
 
@@ -511,6 +511,11 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc,
             COALESCE(ja.resume_path, c.resume_link) as resume_path,
+            COALESCE(ja.resume_score, 0) as resume_score,
+            ja.extracted_skills,
+            ja.matched_skills,
+            ja.missing_skills,
+            ja.ai_summary,
             -- Recruiter assignment (latest per candidate across all jobs)
             (SELECT u2.name FROM job_candidate_assignments jca2
              JOIN users u2 ON u2.id = jca2.assigned_recruiter_id
@@ -528,7 +533,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
         `;
         params.push(filterJobId);
       } else {
-        // No job filter — return ALL candidates (including bulk-imported with no applications)
+        // No job filter â€” return ALL candidates (including bulk-imported with no applications)
         query = `
           SELECT DISTINCT ON (c.candidate_id)
             c.candidate_id as id,
@@ -550,6 +555,11 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
             c.expected_ctc::text as expected_ctc,
             c.current_ctc::text as current_ctc,
             COALESCE(ja.resume_path, c.resume_link) as resume_path,
+            COALESCE(ja.resume_score, 0) as resume_score,
+            ja.extracted_skills,
+            ja.matched_skills,
+            ja.missing_skills,
+            ja.ai_summary,
             -- Recruiter assignment (latest per candidate across all jobs)
             (SELECT u2.name FROM job_candidate_assignments jca2
              JOIN users u2 ON u2.id = jca2.assigned_recruiter_id
@@ -647,7 +657,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
   }
 });
 
-// ── GET /by-job/:jobId — Job-specific candidates for the Hiring Pipeline ──────
+// â”€â”€ GET /by-job/:jobId â€” Job-specific candidates for the Hiring Pipeline â”€â”€â”€â”€â”€â”€
 // Returns candidates who applied to a specific job, with their current pipeline stage
 router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
   try {
@@ -659,7 +669,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
     // Verify access: SuperAdmin always allowed; other roles must belong to the job's account
     if (!isSuperAdmin) {
       const roleLC = userRole.toLowerCase();
-      // Recruiters, HR, Interviewers, Sales, Admin — check account membership OR assigned to this job
+      // Recruiters, HR, Interviewers, Sales, Admin â€” check account membership OR assigned to this job
       const access = await pool.query(
         `SELECT 1 FROM jobs_enhanced j
          WHERE j.id = $1
@@ -787,7 +797,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       noticePeriodText: row.notice_period || '',
       // Stage history from candidate_pipeline_stages (stacked feedback)
       stageHistory: Array.isArray(row.stage_history) ? row.stage_history : [],
-      // Recruiter assignment — persisted in job_candidate_assignments
+      // Recruiter assignment â€” persisted in job_candidate_assignments
       assignedRecruiters: row.assigned_recruiter_id
         ? [{ recruiterId: row.assigned_recruiter_id, recruiterName: row.assigned_recruiter_name || 'Recruiter' }]
         : [],
@@ -926,3 +936,4 @@ router.delete('/:jobId', authenticateToken, async (req, res) => {
 });
 
 module.exports = router;
+

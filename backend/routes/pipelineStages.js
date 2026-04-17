@@ -571,8 +571,16 @@ router.get('/:jobId', authenticateToken, async (req, res) => {
                 c.current_ctc,
                 c.location as candidate_location,
                 c.linkedin_url,
+                COALESCE(c.resume_link, ja.resume_path) as resume_link,
+                c.resume_score,
                 ja.applied_at,
-                ja.application_id
+                ja.application_id,
+                ja.resume_path,
+                COALESCE(ja.resume_score, c.resume_score, 0) as application_resume_score,
+                ja.extracted_skills,
+                ja.matched_skills,
+                ja.missing_skills,
+                ja.ai_summary
             FROM candidate_pipeline_stages cps
             JOIN candidates c ON cps.candidate_id = c.candidate_id
             LEFT JOIN job_applications ja ON ja.job_id = cps.job_id AND ja.candidate_id = cps.candidate_id

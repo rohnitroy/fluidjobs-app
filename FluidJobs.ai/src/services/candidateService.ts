@@ -230,6 +230,11 @@ export class CandidateService {
             lastUpdateDate: new Date(app.date || Date.now()).toISOString(),
             resumeUrl: app.resume_path || null,
             permissions: { canCreate: true, canBulkEdit: true },
+            resumeScore: app.resume_score || 0,
+            skills: (() => { try { return JSON.parse(app.extracted_skills || '[]'); } catch { return []; } })(),
+            matchedSkills: (() => { try { return JSON.parse(app.matched_skills || '[]'); } catch { return []; } })(),
+            missingSkills: (() => { try { return JSON.parse(app.missing_skills || '[]'); } catch { return []; } })(),
+            aiSummary: app.ai_summary || null,
             // Recruiter assignment from admin/list query
             assignedRecruiters: app.assigned_recruiter_id
               ? [{ recruiterId: app.assigned_recruiter_id, recruiterName: app.assigned_recruiter_name || 'Recruiter' }]
@@ -319,8 +324,19 @@ export class CandidateService {
             comments: [],
             skills: [],
             isOnHold: s.current_stage === 'On Hold',
-            resumeScore: s.resume_score || 0,
+            resumeScore: s.application_resume_score || s.resume_score || 0,
+            resumeUrl: s.resume_link || s.resume_path || null,
             linkedinUrl: s.linkedin_url || null,
+            skills: (() => {
+              try { return JSON.parse(s.extracted_skills || '[]'); } catch { return []; }
+            })(),
+            matchedSkills: (() => {
+              try { return JSON.parse(s.matched_skills || '[]'); } catch { return []; }
+            })(),
+            missingSkills: (() => {
+              try { return JSON.parse(s.missing_skills || '[]'); } catch { return []; }
+            })(),
+            aiSummary: s.ai_summary || null,
           }));
         }
       }
