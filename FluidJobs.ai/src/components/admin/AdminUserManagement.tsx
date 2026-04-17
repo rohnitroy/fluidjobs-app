@@ -397,6 +397,9 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       if (response.ok) {
         const data = await response.json();
         setUserAccounts(data.accounts || []);
+      } else {
+        // If we can't fetch accounts, assume there might be some and show a safe message
+        console.warn('Could not fetch user accounts, proceeding with caution');
       }
     } catch (error) {
       console.error('Error fetching user accounts:', error);
@@ -461,14 +464,24 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
         try {
           const error = await response.json();
           errorMsg = error.error || errorMsg;
+          // If accounts exist but weren't loaded, re-fetch and show transfer modal
+          if (errorMsg.includes('assigned accounts')) {
+            const token2 = getToken();
+            const accRes = await fetch(`${API_BASE}/api/admin/users/${selectedUser.id}/accounts`, {
+              headers: { Authorization: `Bearer ${token2}` }
+            });
+            if (accRes.ok) {
+              const accData = await accRes.json();
+              setUserAccounts(accData.accounts || []);
+              setDeletingUser(false);
+              return; // Keep modal open with accounts now loaded
+            }
+          }
         } catch (e) {
           errorMsg = `Failed to delete user (Status: ${response.status})`;
         }
         setShowDeleteConfirmModal(false);
-        setErrorMessage({
-          title: 'Error',
-          message: errorMsg
-        });
+        setErrorMessage({ title: 'Error', message: errorMsg });
         setShowErrorModal(true);
       }
     } catch (error: any) {
