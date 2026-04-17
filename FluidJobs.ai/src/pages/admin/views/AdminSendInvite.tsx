@@ -22,8 +22,19 @@ interface InviteLog {
     job_title: string | null;
 }
 
-const AdminSendInvite: React.FC = () => {
-    const { jobs } = useOutletContext<AdminDashboardContextType>();
+interface AdminSendInviteProps {
+    /** Pass jobs directly when used outside of a route outlet (e.g. SuperAdmin inline view) */
+    jobsProp?: any[];
+}
+
+const AdminSendInvite: React.FC<AdminSendInviteProps> = ({ jobsProp }) => {
+    // Support both outlet context (Admin/Recruiter routes) and direct prop (SuperAdmin inline)
+    let outletJobs: any[] = [];
+    try {
+        const ctx = useOutletContext<AdminDashboardContextType>();
+        outletJobs = ctx?.jobs || [];
+    } catch (_) { /* not in outlet context */ }
+    const jobs = jobsProp ?? outletJobs;
 
     const [inviteEmail, setInviteEmail] = useState('');
     const [inviteName, setInviteName] = useState('');
