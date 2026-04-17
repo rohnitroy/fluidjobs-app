@@ -110,18 +110,19 @@ async function getUserPermissions(userId, userRole) {
 }
 
 /**
- * Get role default permissions
+ * Get role default permissions — returns ALL permissions with role default flag
  */
 async function getRolePermissions(role) {
   try {
     const result = await pool.query(`
-      SELECT p.name, p.description, p.category, rp.is_default
+      SELECT p.name, p.description, p.category,
+             COALESCE(rp.is_default, false) AS is_default,
+             COALESCE(rp.is_default, false) AS has_permission
       FROM permissions p
-      JOIN role_permissions rp ON rp.permission_id = p.id
-      WHERE rp.role = $1
+      LEFT JOIN role_permissions rp ON rp.permission_id = p.id AND rp.role = $1
       ORDER BY p.category, p.name
     `, [role]);
-    
+
     return result.rows;
   } catch (error) {
     console.error('Error getting role permissions:', error);

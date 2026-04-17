@@ -111,7 +111,7 @@ router.get('/users', checkPermission('view_users'), async (req, res) => {
 });
 
 // Get user permissions (all permissions with current user state)
-router.get('/users/:id/permissions', checkPermission('manage_permissions'), async (req, res) => {
+router.get('/users/:id/permissions', checkPermission('view_users'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -203,7 +203,7 @@ router.get('/roles/:role/permissions', async (req, res) => {
 });
 
 // Update user permissions
-router.put('/users/:id/permissions', checkPermission('manage_permissions'), async (req, res) => {
+router.put('/users/:id/permissions', checkPermission('edit_users'), async (req, res) => {
   try {
     const { id } = req.params;
     const { permissions } = req.body; // Array of {name, granted}
@@ -299,15 +299,16 @@ router.post('/users', checkPermission('create_users'), async (req, res) => {
       userId = result.rows[0].id;
     }
 
-    // Apply permissions — run in parallel for speed, skip missing permissions
+    // Apply permissions — save ALL custom permissions (both granted and denied)
+    // This ensures unchecked permissions are explicitly stored as false, not reverted to role defaults
     try {
       const permsToApply = useDefaultPermissions
-        ? (await getRolePermissions(role)).filter(p => p.has_permission).map(p => p.name)
-        : (customPermissions || []).filter(p => p.has_permission).map(p => p.name);
+        ? (await getRolePermissions(role)).map(p => ({ name: p.name, granted: p.is_default || false }))
+        : (customPermissions || []).map(p => ({ name: p.name, granted: p.has_permission || false }));
 
       if (permsToApply.length > 0) {
         await Promise.allSettled(
-          permsToApply.map(name => setUserPermission(userId, name, true, createdBy))
+          permsToApply.map(p => setUserPermission(userId, p.name, p.granted, createdBy))
         );
       }
     } catch (permErr) {
