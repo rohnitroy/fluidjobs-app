@@ -32,20 +32,20 @@ class GmailService {
         return s.replace(/→/g, '->').replace(/←/g, '<-').replace(/[^\x00-\x7F]/g, '');
       };
 
-      const messageParts = [
+      // Build headers array (filter out empty optional headers, but keep the blank separator line)
+      const headers = [
         `From: "Fluid.live" <${authClient.email}>`,
         `To: ${to}`,
-        subject ? `Subject: ${encodeSubject(subject)}` : '',
-        cc ? `Cc: ${cc}` : '',
-        bcc ? `Bcc: ${bcc}` : '',
-        replyTo ? `Reply-To: ${replyTo}` : '',
+        subject ? `Subject: ${encodeSubject(subject)}` : null,
+        cc ? `Cc: ${cc}` : null,
+        bcc ? `Bcc: ${bcc}` : null,
+        replyTo ? `Reply-To: ${replyTo}` : null,
         'MIME-Version: 1.0',
         'Content-Type: text/html; charset=utf-8',
-        '',
-        htmlBody || ''
-      ];
+      ].filter(Boolean);
 
-      const message = messageParts.filter(Boolean).join('\n');
+      // RFC 2822 requires exactly one blank line between headers and body
+      const message = headers.join('\r\n') + '\r\n\r\n' + (htmlBody || '');
 
       // Encode message in base64url format
       const encodedMessage = Buffer.from(message)

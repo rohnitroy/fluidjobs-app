@@ -79,11 +79,62 @@ router.post('/send-invite', async (req, res) => {
       console.error('Invite email failed (non-fatal):', emailResult.error);
     } else {
       console.log(`✅ Candidate invite email sent to ${email}`);
+      // Log to email_logs for tracking
+      try {
+        await pool.query(`
+          INSERT INTO email_logs (sender_user_id, sender_email, recipient_email, subject, delivery_status, email_type, sent_at)
+          VALUES ($1, $2, $3, $4, 'sent', 'candidate_invite', NOW())
+          ON CONFLICT DO NOTHING
+        `, [inviterUserId || null, 'noreply@fluidjobs.ai', email, subject]);
+      } catch (logErr) {
+        console.warn('Invite log write failed (non-fatal):', logErr.message);
+      }
     }
 
     res.json({ success: true, message: `Invite sent to ${email}`, emailSent: emailResult.success, emailError: emailResult.error || undefined });
   } catch (error) {
     console.error('Error sending candidate invite:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/candidates/invite-logs — fetch candidate invite history
+router.get('/invite-logs', async (req, res) => {
+  try {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (!token) return res.status(401).json({ error: 'Unauthorized' });
+
+    const result = await pool.query(`
+      SELECT
+        el.email_log_id,
+        el.recipient_email,
+        el.subject,
+        el.delivery_status,
+        el.sent_at,
+        el.sender_email,
+        c.full_name AS candidate_name,
+        c.candidate_id,
+        u.name AS sender_name,
+        -- Extract job title from subject line as fallback
+        CASE
+          WHEN el.subject LIKE '%invited to apply for%'
+            THEN TRIM(SPLIT_PART(SPLIT_PART(el.subject, 'invited to apply for ', 2), ' at Fluid', 1))
+          ELSE NULL
+        END AS job_title
+      FROM email_logs el
+      LEFT JOIN candidates c ON c.email = el.recipient_email
+      LEFT JOIN users u ON u.id = el.sender_user_id
+      WHERE el.email_type IN ('candidate_invite', 'gmail_api')
+         OR el.subject LIKE '%invited to apply%'
+         OR el.subject LIKE '%invited to explore%'
+      ORDER BY el.sent_at DESC
+      LIMIT 200
+    `);
+
+    res.json({ success: true, logs: result.rows });
+  } catch (error) {
+    console.error('Error fetching invite logs:', error);
     res.status(500).json({ error: error.message });
   }
 });

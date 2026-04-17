@@ -1,12 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import axios from 'axios';
-import { Mail, Check, X } from 'lucide-react';
+import { Mail, Check, X, RefreshCw, Clock, CheckCircle, XCircle } from 'lucide-react';
 import SuccessModal from '../../../components/SuccessModal';
 import ErrorModal from '../../../components/ErrorModal';
 
 interface AdminDashboardContextType {
     jobs: any[];
+}
+
+interface InviteLog {
+    email_log_id: string;
+    recipient_email: string;
+    subject: string;
+    delivery_status: string;
+    sent_at: string;
+    sender_email: string;
+    candidate_name: string | null;
+    candidate_id: string | null;
+    sender_name: string | null;
+    job_title: string | null;
 }
 
 const AdminSendInvite: React.FC = () => {
@@ -24,54 +37,75 @@ const AdminSendInvite: React.FC = () => {
     const [showErrorModal, setShowErrorModal] = useState(false);
     const [errorMessage, setErrorMessage] = useState({ title: '', message: '' });
 
+    const [inviteLogs, setInviteLogs] = useState<InviteLog[]>([]);
+    const [logsLoading, setLogsLoading] = useState(false);
+
+    const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+    const getToken = () =>
+        sessionStorage.getItem('fluidjobs_token') ||
+        localStorage.getItem('superadmin_token') ||
+        localStorage.getItem('admin_token') ||
+        localStorage.getItem('token') || '';
+
+    const fetchInviteLogs = useCallback(async () => {
+        setLogsLoading(true);
+        try {
+            const res = await axios.get<{ success: boolean; logs: InviteLog[] }>(
+                `${API_BASE}/api/candidates/invite-logs`,
+                { headers: { Authorization: `Bearer ${getToken()}` } }
+            );
+            setInviteLogs(res.data.logs || []);
+        } catch (e) {
+            // non-fatal
+        } finally {
+            setLogsLoading(false);
+        }
+    }, [API_BASE]);
+
+    useEffect(() => { fetchInviteLogs(); }, [fetchInviteLogs]);
+
     const handleSendInvite = async () => {
         if (!inviteEmail || !inviteName || !selectedJobId) {
-            setErrorMessage({
-                title: 'Validation Error',
-                message: 'Please fill in all required fields'
-            });
+            setErrorMessage({ title: 'Validation Error', message: 'Please fill in all required fields' });
             setShowErrorModal(true);
             return;
         }
 
         try {
             setSendingInvite(true);
-            const token = sessionStorage.getItem('fluidjobs_token') ||
-                localStorage.getItem('superadmin_token') ||
-                localStorage.getItem('admin_token') ||
-                localStorage.getItem('token') || '';
-            const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
-
             await axios.post(`${API_BASE}/api/candidates/send-invite`, {
                 email: inviteEmail,
                 name: inviteName,
                 jobId: selectedJobId
-            }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            }, { headers: { Authorization: `Bearer ${getToken()}` } });
 
             setSuccessMessage({
                 title: 'Invitation Sent',
                 message: `Job invitation sent to ${inviteEmail}! They will receive a direct link to the job opening.`
             });
             setShowSuccessModal(true);
-
-            // Reset form
             setInviteEmail('');
             setInviteName('');
             setInvitePhone('');
             setSelectedJobId('');
-
+            // Refresh logs after sending
+            setTimeout(fetchInviteLogs, 1500);
         } catch (error: any) {
-            console.error('Error sending invite:', error);
-            setErrorMessage({
-                title: 'Error',
-                message: error.response?.data?.error || 'Failed to send invitation'
-            });
+            setErrorMessage({ title: 'Error', message: error.response?.data?.error || 'Failed to send invitation' });
             setShowErrorModal(true);
         } finally {
             setSendingInvite(false);
         }
+    };
+
+    const statusBadge = (status: string) => {
+        if (status === 'sent' || status === 'delivered') {
+            return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs font-medium"><CheckCircle size={11} />Sent</span>;
+        }
+        if (status === 'failed') {
+            return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-xs font-medium"><XCircle size={11} />Failed</span>;
+        }
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full text-xs font-medium"><Clock size={11} />Pending</span>;
     };
 
     return (
@@ -80,7 +114,8 @@ const AdminSendInvite: React.FC = () => {
                 <h1 className="text-3xl font-semibold text-gray-900">Send Invitation</h1>
                 <p className="text-gray-600">Invite candidates to apply for job openings</p>
             </div>
-            <div className="flex-1 overflow-auto px-8 py-6">
+            <div className="flex-1 overflow-auto px-8 py-6 space-y-8">
+                {/* Send Invite Form */}
                 <div className="bg-white rounded-lg border border-gray-200 p-6">
                     <div className="max-w-md mx-auto">
                         <div className="flex items-center space-x-3 mb-4">
@@ -143,10 +178,7 @@ const AdminSendInvite: React.FC = () => {
                                                 {jobs.map(job => (
                                                     <div
                                                         key={job.job_id}
-                                                        onClick={() => {
-                                                            setSelectedJobId(job.job_id.toString());
-                                                            setShowJobDropdown(false);
-                                                        }}
+                                                        onClick={() => { setSelectedJobId(job.job_id.toString()); setShowJobDropdown(false); }}
                                                         className="px-3 py-2 hover:bg-blue-50 cursor-pointer text-sm rounded-lg text-gray-900 mb-1 transition-colors"
                                                     >
                                                         <div className="font-medium">{job.job_title}</div>
@@ -168,38 +200,79 @@ const AdminSendInvite: React.FC = () => {
                                 className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
                             >
                                 {sendingInvite ? (
-                                    <>
-                                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                        <span>Sending...</span>
-                                    </>
+                                    <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /><span>Sending...</span></>
                                 ) : (
-                                    <>
-                                        <Mail size={20} />
-                                        <span>Send Invitation</span>
-                                    </>
+                                    <><Mail size={20} /><span>Send Invitation</span></>
                                 )}
                             </button>
                         </div>
                     </div>
                 </div>
+
+                {/* Invitation Tracking Table */}
+                <div className="bg-white rounded-lg border border-gray-200">
+                    <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                        <div>
+                            <h2 className="text-lg font-semibold text-gray-900">Invitation History</h2>
+                            <p className="text-sm text-gray-500">Track all sent candidate invitations</p>
+                        </div>
+                        <button
+                            onClick={fetchInviteLogs}
+                            disabled={logsLoading}
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition"
+                        >
+                            <RefreshCw size={14} className={logsLoading ? 'animate-spin' : ''} />
+                            Refresh
+                        </button>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead className="bg-gray-50 border-b border-gray-100">
+                                <tr>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">Candidate</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">Email</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">Job Role</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">Sent By</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">Date & Time</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50">
+                                {logsLoading ? (
+                                    <tr><td colSpan={6} className="text-center py-8 text-gray-400">Loading...</td></tr>
+                                ) : inviteLogs.length === 0 ? (
+                                    <tr><td colSpan={6} className="text-center py-8 text-gray-400">No invitations sent yet</td></tr>
+                                ) : (
+                                    inviteLogs.map(log => (
+                                        <tr key={log.email_log_id} className="hover:bg-gray-50 transition">
+                                            <td className="px-4 py-3 font-medium text-gray-900">
+                                                {log.candidate_name || <span className="text-gray-400 italic">Unknown</span>}
+                                            </td>
+                                            <td className="px-4 py-3 text-gray-600">{log.recipient_email}</td>
+                                            <td className="px-4 py-3 text-gray-600">
+                                                {log.job_title || <span className="text-gray-400">—</span>}
+                                            </td>
+                                            <td className="px-4 py-3 text-gray-600">
+                                                {log.sender_name || log.sender_email || <span className="text-gray-400">—</span>}
+                                            </td>
+                                            <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                                                {new Date(log.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                            </td>
+                                            <td className="px-4 py-3">{statusBadge(log.delivery_status)}</td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
             {showSuccessModal && (
-                <SuccessModal
-                    isOpen={showSuccessModal}
-                    title={successMessage.title}
-                    message={successMessage.message}
-                    onClose={() => setShowSuccessModal(false)}
-                />
+                <SuccessModal isOpen={showSuccessModal} title={successMessage.title} message={successMessage.message} onClose={() => setShowSuccessModal(false)} />
             )}
-
             {showErrorModal && (
-                <ErrorModal
-                    isOpen={showErrorModal}
-                    title={errorMessage.title}
-                    message={errorMessage.message}
-                    onClose={() => setShowErrorModal(false)}
-                />
+                <ErrorModal isOpen={showErrorModal} title={errorMessage.title} message={errorMessage.message} onClose={() => setShowErrorModal(false)} />
             )}
         </div>
     );
