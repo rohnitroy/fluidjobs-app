@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search,
   MoreHorizontal,
@@ -57,7 +57,7 @@ import { CandidateCardActions } from './CandidateCardComponents';
 import InterviewScheduler from '../interview/InterviewScheduler';
 import TestLinkScheduler from '../interview/TestLinkScheduler';
 
-// Display name overrides — DB values stay unchanged, only UI labels change
+// Display name overrides â€” DB values stay unchanged, only UI labels change
 const STAGE_DISPLAY_NAMES: Record<string, string> = {
   'Assignment': 'Assessment',
 };
@@ -71,7 +71,7 @@ const getCardHoverClass = (stage: string): string => {
     case 'Dropped':     return 'hover:border-gray-400 hover:shadow-[0_4px_20px_-4px_rgba(107,114,128,0.3)]';
     case 'No Show':     return 'hover:border-gray-400 hover:shadow-[0_4px_20px_-4px_rgba(107,114,128,0.3)]';
     case 'Selected':
-    case 'Joined':      return 'hover:border-blue-400 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.4)]';
+    case 'Joined':      return 'hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]';
     default:            return 'hover:border-blue-300 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.3)]';
   }
 };
@@ -179,7 +179,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   // Use candidates from props instead of hardcoded ones
   const [candidates, setCandidates] = useState<PipelineCandidate[]>(propCandidates || []);
   // viewMode is controlled externally (from NewDashboardContainer) for persistence
-  // Use externalViewMode directly — no local state needed to avoid sync issues
+  // Use externalViewMode directly â€” no local state needed to avoid sync issues
   const viewMode = externalViewMode || 'board';
   const setViewMode = (_: 'board' | 'list') => {}; // no-op, controlled by parent
   // Fallback: Try to get user from authService if hook returns null
@@ -208,7 +208,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     if (jobStages && jobStages.length > 0) {
       const middleStages = jobStages.map(s => STAGE_ALIAS[s.name] || s.name);
 
-      // Canonical order for known stages — ensures HM Review always precedes CV Shortlist
+      // Canonical order for known stages â€” ensures HM Review always precedes CV Shortlist
       // regardless of the order they were saved in the DB
       const CANONICAL_ORDER: Record<string, number> = {
         [InterviewStage.SCREENING]: 1,
@@ -436,9 +436,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     return candidate.assignedRecruiters || [];
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // ENHANCED RECRUITER TRACKING FUNCTIONS
-  // ═══════════════════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   /**
    * Fetch current recruiter for a candidate
@@ -704,7 +704,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     });
   };
 
-  // Confirm the action �� move candidate to the target stage
+  // Confirm the action ï¿½ï¿½ move candidate to the target stage
   const handleConfirmAction = async () => {
     if (!actionCandidate || !actionType) return;
     const stageMap: Record<string, string> = {
@@ -777,7 +777,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         setShowBoardScorePopup(false);
         setBoardPendingScore('');
         setBoardScoreCandidate(null);
-        showBoardToast('✓ Score saved successfully');
+        showBoardToast('âœ“ Score saved successfully');
       } else {
         alert('Failed to save score.');
       }
@@ -1627,7 +1627,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         )
       );
 
-      // Check for permission errors – if any 403, show the error message
+      // Check for permission errors â€“ if any 403, show the error message
       const permissionError = results.find(r => !r.success && r.error);
       if (permissionError) {
         alert(permissionError.error);
@@ -1815,7 +1815,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }),
       });
 
-      // 2. If Reject � also move stage to Rejected via the normal update endpoint
+      // 2. If Reject ï¿½ also move stage to Rejected via the normal update endpoint
       if (decision === 'Reject') {
         await fetch(`${BACKEND_URL}/api/pipeline-stages/update`, {
           method: 'POST',
@@ -2295,7 +2295,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </span>
                               </div>
 
-                              {/* Recruiter Assignment Tag — clickable, shows assigned recruiter(s) or amber prompt */}
+                              {/* Recruiter Assignment Tag â€” clickable, shows assigned recruiter(s) or amber prompt */}
                               {(() => {
                                 const recruiterInfo = getRecruiterDisplay(candidate);
                                 // Only Admin, SuperAdmin, and Recruiter can assign recruiters
@@ -2656,7 +2656,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
                                 : assignmentScore !== null
                                   ? 'border-gray-100 hover:-translate-y-0.5 hover:border-green-300 hover:shadow-[0_4px_20px_-4px_rgba(34,197,94,0.3)]'
-                                  : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
+                                  : `border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}`
                                 }`}
                             >
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
@@ -2700,7 +2700,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               </div>
 
-                              {/* Assignment Score � from real stageHistory */}
+                              {/* Assignment Score ï¿½ from real stageHistory */}
                               <div className="mb-3">
                                 {assignmentScore !== null ? (
                                   <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
@@ -2745,7 +2745,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </div>
                               ) : null; })()}
 
-                              {/* Action area — Score popup + Test link for Assignment stage */}
+                              {/* Action area â€” Score popup + Test link for Assignment stage */}
                               <div className="flex items-center gap-2 mt-2 flex-wrap">
                                 {/* Assessment sent confirmation badge */}
                                 {(() => {
@@ -2923,7 +2923,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
+                                : `border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}`
                                 }`}
                             >
                               {/* Top row: checkbox + candidate name + skip badge + action buttons */}
@@ -3045,7 +3045,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
+                                : `border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}`
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
@@ -3163,7 +3163,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
+                                : `border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}`
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
@@ -3274,7 +3274,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
+                                : `border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}`
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
@@ -3547,7 +3547,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               key={candidate.id}
                               className={`group bg-white p-5 rounded-xl border transition-all duration-200 cursor-pointer relative ${selectedCandidates.has(candidate.id)
                                 ? 'border-l-[3px] border-l-amber-400 bg-amber-50/10 border-y-transparent border-r-transparent'
-                                : 'border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}'
+                                : `border-gray-100 hover:-translate-y-0.5 ${getCardHoverClass(stage)}`
                               }`}
                             >
                               {/* Top row: checkbox + candidate name + action buttons */}
@@ -3604,7 +3604,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     {offerAgingDays}d ago
                                   </div>
                                 ) : (
-                                  <span className="text-[10px] text-gray-400">�</span>
+                                  <span className="text-[10px] text-gray-400">ï¿½</span>
                                 )}
                               </div>
 
@@ -3803,7 +3803,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               </div>
                             )}
 
-                            {/* Recruiter Assignment Tag — same as Applied card, shown on all stages */}
+                            {/* Recruiter Assignment Tag â€” same as Applied card, shown on all stages */}
                             {(() => {
                               const assigned = getAssignedRecruiters(candidate);
                               return (
@@ -3860,7 +3860,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
       ) : (
         /* Audit Intelligence Mode - List View */
         <div className="space-y-4 pb-6">
-          {/* Pipeline Health Strip — 4 key metrics */}
+          {/* Pipeline Health Strip â€” 4 key metrics */}
           <div className="grid grid-cols-4 gap-3">
             <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center gap-4">
               <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
@@ -3903,14 +3903,14 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
               <div>
                 <div className="flex items-baseline gap-2">
                   <p className="text-2xl font-bold text-green-600">{healthMetrics.healthyPercent}%</p>
-                  <p className="text-sm font-semibold text-red-500">{healthMetrics.criticalPercent}% ⚠</p>
+                  <p className="text-sm font-semibold text-red-500">{healthMetrics.criticalPercent}% âš </p>
                 </div>
-                <p className="text-xs text-gray-500 font-medium">Healthy · Critical</p>
+                <p className="text-xs text-gray-500 font-medium">Healthy Â· Critical</p>
               </div>
             </div>
           </div>
 
-          {/* Bottleneck indicator — only show if there is one */}
+          {/* Bottleneck indicator â€” only show if there is one */}
           {healthMetrics.bottleneckStage !== 'None' && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center gap-3">
               <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
@@ -3983,7 +3983,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                   {Array.from(auditFilters).map(f => (
                     <span key={f} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-medium">
                       {f.replace(/-/g, ' ')}
-                      <button onClick={() => toggleAuditFilter(f)} className="hover:text-blue-900 ml-0.5">×</button>
+                      <button onClick={() => toggleAuditFilter(f)} className="hover:text-blue-900 ml-0.5">Ã—</button>
                     </span>
                   ))}
                 </div>
@@ -4115,7 +4115,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
               </button>
             </div>
             <div className="mb-4">
-              <label className="block text-xs font-medium text-gray-600 mb-1.5">Score (0 – 100)</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1.5">Score (0 â€“ 100)</label>
               <input
                 type="number" min="0" max="100"
                 value={boardPendingScore}
@@ -4262,7 +4262,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                     <p className="text-sm text-gray-600">{selectedCandidateTimeline.jobTitle || 'AI Lead'}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-xs text-gray-500">Applied: {selectedCandidateTimeline.appliedDate}</span>
-                      <span className="text-xs text-gray-400">·</span>
+                      <span className="text-xs text-gray-400">Â·</span>
                       <span className={`text-xs font-medium ${selectedCandidateTimeline.aging > 14 ? 'text-red-600' :
                         selectedCandidateTimeline.aging > 7 ? 'text-orange-600' :
                           'text-gray-600'
@@ -4428,7 +4428,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                             {/* Not Visited State Message */}
                             {stageStatus === 'not-visited' && (
-                              <p className="text-xs text-amber-600 mt-1">Not visited yet — can be visited later</p>
+                              <p className="text-xs text-amber-600 mt-1">Not visited yet â€” can be visited later</p>
                             )}
 
                             {/* Skipped State Message */}
@@ -4572,7 +4572,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }}
       />
 
-{/* ������ Recruiter Assign Modal �������������������������������������������������������������������������������������������� */}
+{/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Recruiter Assign Modal ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */}
       {showAssignModal && assignModalCandidate && (() => {
         const isAdminOrSuper = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(currentUser?.role || '');
         const isRecruiter = ['Recruiter', 'recruiter'].includes(currentUser?.role || '');
@@ -4675,7 +4675,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                 </div>
               )}
 
-              {/* All candidates visible to all roles �� visibility note */}
+              {/* All candidates visible to all roles ï¿½ï¿½ visibility note */}
               <p className="text-xs text-gray-400 mb-4 flex items-center gap-1">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-300"></span>
                 All team members can see every candidate in the pipeline
@@ -4746,7 +4746,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 type="text"
                                 value={assignDropdownSearch}
                                 onChange={e => setAssignDropdownSearch(e.target.value)}
-                                placeholder="Search recruiters…"
+                                placeholder="Search recruitersâ€¦"
                                 className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none"
                               />
                             </div>
@@ -4822,7 +4822,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         );
       })()}
 
-      {/* ████ Bulk Recruiter Assign Modal ████████████████████████████████████████████████████████████ */}
+      {/* â–ˆâ–ˆâ–ˆâ–ˆ Bulk Recruiter Assign Modal â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ */}
       {showBulkAssignRecruiterModal && (() => {
         const selectedCandidatesList = candidates.filter(c => selectedCandidates.has(c.id));
         const isAdminOrSuper = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(currentUser?.role || '');
@@ -4949,7 +4949,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 type="text"
                                 value={bulkAssignDropdownSearch}
                                 onChange={e => setBulkAssignDropdownSearch(e.target.value)}
-                                placeholder="Search recruiters…"
+                                placeholder="Search recruitersâ€¦"
                                 className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-green-400 outline-none"
                               />
                             </div>
@@ -5098,7 +5098,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         );
       })()}
 
-      {/* Interview Scheduler — fills the main content area as an overlay */}
+      {/* Interview Scheduler â€” fills the main content area as an overlay */}
       {showInterviewScheduler && selectedCandidateForInterview && (
         <div className="fixed inset-0 z-50 bg-white flex flex-col">
           <InterviewScheduler
@@ -5128,6 +5128,8 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 };
 
 export default PipelineBoard;
+
+
 
 
 
