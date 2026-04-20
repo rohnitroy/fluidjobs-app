@@ -126,9 +126,19 @@ Rules:
   try {
     return JSON.parse(raw);
   } catch {
+    // Try to extract JSON from the response if it's wrapped in text
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      try {
+        return JSON.parse(jsonMatch[0]);
+      } catch (_) {}
+    }
     const scoreMatch = raw.match(/"score"\s*:\s*(\d+)/);
+    const skillsMatch = raw.match(/"skills"\s*:\s*\[([^\]]*)\]/);
+    const skills = skillsMatch ? skillsMatch[1].split(',').map(s => s.trim().replace(/"/g, '')).filter(Boolean) : [];
+    console.warn('[SarvamVision] JSON parse failed, raw response:', raw.slice(0, 200));
     return {
-      skills: [],
+      skills,
       score: scoreMatch ? parseInt(scoreMatch[1]) : 0,
       matched_skills: [],
       missing_skills: [],

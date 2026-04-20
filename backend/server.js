@@ -240,6 +240,9 @@ async function initDb() {
     await pool.query(`ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS source VARCHAR(100) DEFAULT 'Database'`).catch(() => {});
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_picture TEXT`).catch(() => {});
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT`).catch(() => {});
+
+    // Log AI configuration status
+    console.log(`🤖 Sarvam AI: key=${process.env.SARVAM_API_KEY ? 'SET' : 'MISSING'}, vision=${process.env.SARVAM_VISION_ENABLED || 'false'}`);
     // Backfill source for candidates with no job applications (they were bulk-imported or manually added)
     await pool.query(`
       UPDATE public.candidates

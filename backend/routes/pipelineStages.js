@@ -556,7 +556,10 @@ router.get('/:jobId/:candidateId', authenticateToken, async (req, res) => {
 // Get all candidates with their pipeline stages for a specific job
 router.get('/:jobId', authenticateToken, async (req, res) => {
     try {
-        const { jobId } = req.params;
+        const jobId = parseInt(req.params.jobId);
+        if (isNaN(jobId)) {
+            return res.status(400).json({ success: false, error: 'Invalid jobId' });
+        }
 
         const result = await pool.query(`
             SELECT

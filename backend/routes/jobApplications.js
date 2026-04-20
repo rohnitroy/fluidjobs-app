@@ -316,7 +316,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       await pool.query(
         'UPDATE candidates SET resume_link = $1 WHERE candidate_id = $2',
         [resumePath, candidateId]
-      ).catch(e => console.warn('[public-apply] Could not update resume_link:', e.message));
+      ).catch(e => console.error('[public-apply] ❌ Could not update resume_link:', e.message, e.stack));
     }
 
     // 5. Create the job application record
@@ -936,4 +936,6 @@ router.delete('/:jobId', authenticateToken, async (req, res) => {
 });
 
 module.exports = router;
+
+
 
