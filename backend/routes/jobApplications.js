@@ -78,28 +78,29 @@ const cvUpload = multer({
 async function uploadCvToMinio(file) {
   const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
   const objectName = `applications/${Date.now()}-${safe}`;
-  // Add 10s timeout to prevent hanging
+  const minioPublicUrl = process.env.MINIO_PUBLIC_URL || `https://s3.fluidjobs.ai:9002`;
+  // 30s timeout — large PDFs can take time
   await Promise.race([
     minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype }),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('MinIO upload timeout')), 10000))
+    new Promise((_, reject) => setTimeout(() => reject(new Error('MinIO upload timeout after 30s')), 30000))
   ]);
-  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+  const url = `${minioPublicUrl}/${MINIO_BUCKET}/${objectName}`;
+  console.log(`[uploadCvToMinio] ✅ Uploaded to: ${url}`);
+  return url;
 }
 
-// Local filesystem fallback when MinIO is unavailable â€” DISABLED
-// Resumes must go to MinIO to be accessible across devices.
-// If MinIO is down, we return null and log clearly rather than silently saving locally.
-
-// Safe wrapper â€” tries MinIO, returns null on failure (no local fallback)
+// Safe wrapper — tries MinIO, returns null on failure (no local fallback)
 async function safeUploadCvToMinio(file) {
   try {
-    return await uploadCvToMinio(file);
+    const url = await uploadCvToMinio(file);
+    return url;
   } catch (err) {
-    console.error('[public-apply] âŒ MinIO upload FAILED â€” resume will NOT be stored:', err.message);
-    console.error('[public-apply] Check MinIO connectivity: MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY');
+    console.error('[public-apply] ❌ MinIO upload FAILED — resume will NOT be stored:', err.message);
+    console.error('[public-apply] MinIO config: endpoint=' + process.env.MINIO_ENDPOINT + ' port=' + process.env.MINIO_PORT + ' bucket=' + MINIO_BUCKET);
     return null; // Application proceeds but resume is not saved
   }
 }
+
 
 // â”€â”€ CHECK REJECTED CANDIDATE (public, no auth) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Called from careers page before form submission to warn about rejection cooldown
@@ -936,6 +937,8 @@ router.delete('/:jobId', authenticateToken, async (req, res) => {
 });
 
 module.exports = router;
+
+
 
 
 

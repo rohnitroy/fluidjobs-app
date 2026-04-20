@@ -1,23 +1,23 @@
-const multer = require('multer');
+﻿const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const Minio = require('minio');
 const https = require('https');
 require('dotenv').config();
 
-// MinIO Configuration — connects to s3.fluidjobs.ai:9002 via Nginx SSL proxy
+// MinIO Configuration â€” connects to s3.fluidjobs.ai via Nginx SSL proxy
 const minioClient = new Minio.Client({
   endPoint: process.env.MINIO_ENDPOINT || 's3.fluidjobs.ai',
-  port: parseInt(process.env.MINIO_PORT || '9002'),
+  port: parseInt(process.env.MINIO_PORT || '9100'),
   useSSL: process.env.MINIO_USE_SSL !== 'false',
-  accessKey: process.env.MINIO_ACCESS_KEY || 'admin',
-  secretKey: process.env.MINIO_SECRET_KEY || 'Fluid@bucket2026',
+  accessKey: process.env.MINIO_ACCESS_KEY || 'fluidaiadmin',
+  secretKey: process.env.MINIO_SECRET_KEY || 'Fluidbucket@123',
   transportAgent: new https.Agent({
     rejectUnauthorized: false
   })
 });
 
-const MINIO_BUCKET = process.env.MINIO_BUCKET || 'fluidjobsai';
+const MINIO_BUCKET = process.env.MINIO_BUCKET || 'fluidai-bucket';
 
 // Create uploads directories
 const uploadsDir = path.join(__dirname, '../uploads');
@@ -27,7 +27,7 @@ if (!fs.existsSync(jobAttachmentsDir)) {
   fs.mkdirSync(jobAttachmentsDir, { recursive: true });
 }
 
-console.log('✅ VPS filesystem storage initialized');
+console.log('âœ… VPS filesystem storage initialized');
 
 // Multer disk storage for VPS
 const multerStorage = multer.diskStorage({
@@ -68,12 +68,12 @@ async function uploadToGCS(file, folder = 'uploads') {
       { 'Content-Type': file.mimetype }
     );
 
-    const publicUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
-    console.log('✅ File uploaded to MinIO:', publicUrl);
+    const publicUrl = `${process.env.MINIO_PUBLIC_URL || 'https://s3.fluidjobs.ai:9100'}/${MINIO_BUCKET}/${objectName}`;
+    console.log('âœ… File uploaded to MinIO:', publicUrl);
     return publicUrl;
 
   } catch (error) {
-    console.error('❌ MinIO Upload Error:', error);
+    console.error('âŒ MinIO Upload Error:', error);
     throw error;
   }
 }
@@ -94,12 +94,12 @@ async function uploadJobPDF(file, jobId, jobTitle) {
       { 'Content-Type': 'application/pdf' }
     );
 
-    const publicUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
-    console.log('✅ Job PDF uploaded to MinIO:', publicUrl);
+    const publicUrl = `${process.env.MINIO_PUBLIC_URL || 'https://s3.fluidjobs.ai:9100'}/${MINIO_BUCKET}/${objectName}`;
+    console.log('âœ… Job PDF uploaded to MinIO:', publicUrl);
     return { publicUrl, fileName };
 
   } catch (error) {
-    console.error('❌ Job PDF Upload Error:', error);
+    console.error('âŒ Job PDF Upload Error:', error);
     throw error;
   }
 }
@@ -120,11 +120,11 @@ async function uploadToLocal(file, folder = 'uploads') {
       { 'Content-Type': file.mimetype }
     );
 
-    const publicUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
-    console.log('✅ File uploaded to MinIO:', publicUrl);
+    const publicUrl = `${process.env.MINIO_PUBLIC_URL || 'https://s3.fluidjobs.ai:9100'}/${MINIO_BUCKET}/${objectName}`;
+    console.log('âœ… File uploaded to MinIO:', publicUrl);
     return publicUrl;
   } catch (error) {
-    console.error('❌ MinIO Upload Error:', error);
+    console.error('âŒ MinIO Upload Error:', error);
     throw error;
   }
 }
