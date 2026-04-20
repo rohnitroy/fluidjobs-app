@@ -98,6 +98,37 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   const [titleWarning, setTitleWarning] = useState('');
   const [isCheckingTitle, setIsCheckingTitle] = useState(false);
   const titleCheckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Drag-and-drop for hiring stages
+  const stageDragIndexRef = useRef<number | null>(null);
+  const [stageDragOverIndex, setStageDragOverIndex] = useState<number | null>(null);
+
+  const handleHiringDragStart = (e: React.DragEvent, index: number) => {
+    if (hiringStages[index].isMandatory) { e.preventDefault(); return; }
+    stageDragIndexRef.current = index;
+    e.dataTransfer.effectAllowed = 'move';
+  };
+  const handleHiringDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    const from = stageDragIndexRef.current;
+    if (from === null || from === index || hiringStages[index].isMandatory) return;
+    e.dataTransfer.dropEffect = 'move';
+    setStageDragOverIndex(index);
+  };
+  const handleHiringDrop = (e: React.DragEvent, toIndex: number) => {
+    e.preventDefault();
+    const fromIndex = stageDragIndexRef.current;
+    if (fromIndex === null || fromIndex === toIndex) { stageDragIndexRef.current = null; setStageDragOverIndex(null); return; }
+    if (hiringStages[toIndex].isMandatory || hiringStages[fromIndex].isMandatory) { stageDragIndexRef.current = null; setStageDragOverIndex(null); return; }
+    const newStages = [...hiringStages];
+    const [moved] = newStages.splice(fromIndex, 1);
+    newStages.splice(toIndex, 0, moved);
+    newStages.forEach((s, i) => s.order = i + 1);
+    setHiringStages(newStages);
+    stageDragIndexRef.current = null;
+    setStageDragOverIndex(null);
+  };
+  const handleHiringDragEnd = () => { stageDragIndexRef.current = null; setStageDragOverIndex(null); };
   const [openResponsibilityDropdown, setOpenResponsibilityDropdown] = useState<string | null>(null);
   const responsibilityDropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -2140,7 +2171,22 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
 
                       <div className="space-y-3">
                         {hiringStages.map((stage, index) => (
-                          <div key={stage.id} className={`group flex items-center gap-3 p-4 bg-gray-50 rounded-lg border ${stage.isMandatory ? 'border-amber-200 bg-amber-50' : 'border-gray-200'} hover:border-blue-300 transition-all`}>
+                          <div key={stage.id}
+                            className={`group flex items-center gap-3 p-4 rounded-lg border transition-all ${
+                              stage.isMandatory ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-gray-50 hover:border-blue-300'
+                            } ${stageDragOverIndex === index ? 'border-blue-400 bg-blue-50 scale-[1.01]' : ''}`}
+                            draggable={!stage.isMandatory}
+                            onDragStart={(e) => handleHiringDragStart(e, index)}
+                            onDragOver={(e) => handleHiringDragOver(e, index)}
+                            onDrop={(e) => handleHiringDrop(e, index)}
+                            onDragEnd={handleHiringDragEnd}
+                          >
+                            {/* Drag handle */}
+                            <div className={`flex-shrink-0 transition-opacity ${stage.isMandatory ? 'opacity-20 cursor-not-allowed' : 'opacity-40 group-hover:opacity-80 cursor-grab active:cursor-grabbing'}`}>
+                              <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"/>
+                              </svg>
+                            </div>
                             <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium flex-shrink-0 ${stage.isMandatory ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-600'}`}>
                               {index + 1}
                             </span>

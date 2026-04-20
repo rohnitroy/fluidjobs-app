@@ -1109,7 +1109,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     if (index > 0) {
       const newStages = [...jobDetails.interviewStages];
       [newStages[index - 1], newStages[index]] = [newStages[index], newStages[index - 1]];
-      // Update order
       newStages.forEach((s, i) => s.order = i + 1);
       setJobDetails(prev => ({ ...prev, interviewStages: newStages }));
     }
@@ -1119,11 +1118,48 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     if (index < jobDetails.interviewStages.length - 1) {
       const newStages = [...jobDetails.interviewStages];
       [newStages[index], newStages[index + 1]] = [newStages[index + 1], newStages[index]];
-      // Update order
       newStages.forEach((s, i) => s.order = i + 1);
       setJobDetails(prev => ({ ...prev, interviewStages: newStages }));
     }
   };
+
+  // Drag-and-drop state for stage reordering
+  const dragIndexRef = useRef<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const handleStageDragStart = (e: React.DragEvent, index: number) => {
+    if (jobDetails.interviewStages[index].isMandatory) { e.preventDefault(); return; }
+    dragIndexRef.current = index;
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleStageDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    const from = dragIndexRef.current;
+    if (from === null || from === index) return;
+    // Block drop onto or adjacent to mandatory stages
+    const stages = jobDetails.interviewStages;
+    if (stages[index].isMandatory) return;
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverIndex(index);
+  };
+
+  const handleStageDrop = (e: React.DragEvent, toIndex: number) => {
+    e.preventDefault();
+    const fromIndex = dragIndexRef.current;
+    if (fromIndex === null || fromIndex === toIndex) { dragIndexRef.current = null; setDragOverIndex(null); return; }
+    const stages = jobDetails.interviewStages;
+    if (stages[toIndex].isMandatory || stages[fromIndex].isMandatory) { dragIndexRef.current = null; setDragOverIndex(null); return; }
+    const newStages = [...stages];
+    const [moved] = newStages.splice(fromIndex, 1);
+    newStages.splice(toIndex, 0, moved);
+    newStages.forEach((s, i) => s.order = i + 1);
+    setJobDetails(prev => ({ ...prev, interviewStages: newStages }));
+    dragIndexRef.current = null;
+    setDragOverIndex(null);
+  };
+
+  const handleStageDragEnd = () => { dragIndexRef.current = null; setDragOverIndex(null); };
 
   const updateStageName = (index: number, newName: string) => {
     setJobDetails(prev => ({
@@ -2639,9 +2675,18 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                         : 'bg-blue-100 text-blue-600';
 
                     return (
-                      <div key={index} className="group flex items-center gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
+                      <div key={index}
+                        className={`group flex items-center gap-3 p-4 bg-gray-50 rounded-lg border transition-all ${
+                          stage.isMandatory ? 'border-amber-200 bg-amber-50' : 'border-gray-200 hover:border-gray-300'
+                        } ${dragOverIndex === index ? 'border-blue-400 bg-blue-50 scale-[1.01]' : ''}`}
+                        draggable={!stage.isMandatory}
+                        onDragStart={(e) => handleStageDragStart(e, index)}
+                        onDragOver={(e) => handleStageDragOver(e, index)}
+                        onDrop={(e) => handleStageDrop(e, index)}
+                        onDragEnd={handleStageDragEnd}
+                      >
                         {/* Drag Handle */}
-                        <div className="flex flex-col gap-1 opacity-40 group-hover:opacity-60 cursor-move">
+                        <div className={`flex flex-col gap-1 transition-opacity ${stage.isMandatory ? 'opacity-20 cursor-not-allowed' : 'opacity-40 group-hover:opacity-80 cursor-grab active:cursor-grabbing'}`}>
                           <GripVertical className="w-4 h-4 text-gray-400" />
                         </div>
 
