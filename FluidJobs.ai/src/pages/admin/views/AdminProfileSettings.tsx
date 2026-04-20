@@ -176,10 +176,19 @@ const AdminProfileSettings: React.FC = () => {
                                             );
                                             if (res.data.success) {
                                                 setProfilePicture(res.data.fileUrl);
-                                                // Update session
-                                                const stored = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
-                                                stored.profile_picture = res.data.fileUrl;
-                                                sessionStorage.setItem('fluidjobs_user', JSON.stringify(stored));
+                                                // Update all stored user objects so picture persists on reload
+                                                const updateStoredUser = (key: string, storage: Storage) => {
+                                                    try {
+                                                        const stored = JSON.parse(storage.getItem(key) || '{}');
+                                                        if (stored && (stored.id || stored.email)) {
+                                                            stored.profile_picture = res.data.fileUrl;
+                                                            storage.setItem(key, JSON.stringify(stored));
+                                                        }
+                                                    } catch (_) {}
+                                                };
+                                                updateStoredUser('fluidjobs_user', sessionStorage);
+                                                updateStoredUser('superadmin', localStorage);
+                                                updateStoredUser('currentUser', localStorage);
                                             }
                                         } catch (err) {
                                             console.error('Profile picture upload failed:', err);

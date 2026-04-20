@@ -1770,12 +1770,42 @@ const SuperAdminDefaultView: React.FC = () => {
                             id="profile-picture-input"
                             type="file"
                             accept="image/*"
-                            onChange={(e) => {
+                            onChange={async (e) => {
                               const file = e.target.files?.[0];
-                              if (file) {
-                                const reader = new FileReader();
-                                reader.onloadend = () => setProfilePicture(reader.result as string);
-                                reader.readAsDataURL(file);
+                              if (!file) return;
+                              // Show preview immediately
+                              const reader = new FileReader();
+                              reader.onloadend = () => setProfilePicture(reader.result as string);
+                              reader.readAsDataURL(file);
+                              // Upload to MinIO
+                              try {
+                                const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
+                                const formData = new FormData();
+                                formData.append('profileImage', file);
+                                const res = await fetch(`${API_BASE}/api/superadmin/profile/upload-picture`, {
+                                  method: 'POST',
+                                  headers: { Authorization: `Bearer ${token}` },
+                                  body: formData
+                                });
+                                const data = await res.json();
+                                if (data.success && data.fileUrl) {
+                                  setProfilePicture(data.fileUrl);
+                                  // Persist to all stored user objects
+                                  const updateStored = (key: string, storage: Storage) => {
+                                    try {
+                                      const stored = JSON.parse(storage.getItem(key) || '{}');
+                                      if (stored && (stored.id || stored.email)) {
+                                        stored.profile_picture = data.fileUrl;
+                                        storage.setItem(key, JSON.stringify(stored));
+                                      }
+                                    } catch (_) {}
+                                  };
+                                  updateStored('superadmin', localStorage);
+                                  updateStored('fluidjobs_user', sessionStorage);
+                                  updateStored('currentUser', localStorage);
+                                }
+                              } catch (err) {
+                                console.error('Profile picture upload failed:', err);
                               }
                             }}
                             className="hidden"

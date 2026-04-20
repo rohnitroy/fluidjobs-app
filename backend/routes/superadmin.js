@@ -73,8 +73,14 @@ router.post('/profile/upload-picture', authenticateToken, profileImageUpload.sin
     await minioClient.putObject(MINIO_BUCKET, objectName, req.file.buffer, req.file.buffer.length, { 'Content-Type': req.file.mimetype });
     const fileUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
 
-    // Save to users table
-    await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [fileUrl, userId]);
+    // Save to users table — use ADD COLUMN IF NOT EXISTS pattern for safety
+    try {
+      await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [fileUrl, userId]);
+    } catch (colErr) {
+      // Column may not exist yet — try adding it first
+      await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_picture TEXT').catch(() => {});
+      await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [fileUrl, userId]);
+    }
 
     // Update session data
     res.json({ success: true, fileUrl });
