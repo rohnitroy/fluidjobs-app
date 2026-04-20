@@ -13,7 +13,7 @@ const AuthCallback: React.FC = () => {
       try {
         sessionStorage.setItem('fluidjobs_token', token);
 
-        let user = {
+        let user: { id: string; email: string; name: string; role: string; profile_picture?: string | null } = {
           id: 'oauth-user',
           email: 'oauth@user.com',
           name: 'OAuth User',
