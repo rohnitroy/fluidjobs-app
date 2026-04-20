@@ -43,7 +43,7 @@ const TopNavBar: React.FC = () => {
           className="w-8 h-8 object-contain"
           style={{ background: 'transparent', mixBlendMode: 'multiply' }}
         />
-        <span className="font-semibold text-[#283593] text-xl">FluidJobs.ai</span>
+        <span className="font-bold text-xl tracking-wide" style={{ color: 'rgba(66, 133, 244, 1)', fontFamily: "'Inter', 'Segoe UI', sans-serif", letterSpacing: '0.01em' }}>fluidjobs.ai</span>
       </div>
 
 

@@ -62,8 +62,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     style={{ width: '2.5rem', height: '2.5rem' }}
                 />
                 {isExpanded && (
-                    <span className="ml-3 text-base font-semibold text-blue-600 tracking-tight whitespace-nowrap">
-                        FluidJobs.ai
+                    <span className="ml-3 text-lg font-bold tracking-wide whitespace-nowrap" style={{ color: 'rgba(66, 133, 244, 1)', fontFamily: "'Inter', 'Segoe UI', sans-serif", letterSpacing: '0.01em' }}>
+                        fluidjobs.ai
                     </span>
                 )}
             </div>

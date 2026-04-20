@@ -150,7 +150,7 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
             {/* Logo Header - Top Center */}
             <div className="absolute top-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2">
                 <img src="/images/FLuid Live Icon light theme.png" alt="FluidJobs.ai Logo" className="h-8 w-8 object-contain" />
-                <span className="text-xl font-bold" style={{ color: 'rgba(66, 133, 244, 1)' }}>FluidJobs.ai</span>
+                <span className="text-xl font-bold tracking-wide" style={{ color: 'rgba(66, 133, 244, 1)', fontFamily: "'Inter', 'Segoe UI', sans-serif", letterSpacing: '0.01em' }}>fluidjobs.ai</span>
             </div>
 
             <div className="w-full max-w-xl flex flex-col">

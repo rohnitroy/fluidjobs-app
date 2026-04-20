@@ -110,7 +110,7 @@ const DesktopLoginPage: React.FC = () => {
               alt="FluidJobs.ai Logo" 
               className="w-8 h-8 object-contain"
             />
-            <span className="font-heading font-bold text-2xl" style={{ color: 'rgba(66, 133, 244, 1)' }}>FluidJobs.ai</span>
+            <span className="font-bold text-2xl tracking-wide" style={{ color: 'rgba(66, 133, 244, 1)', fontFamily: "'Inter', 'Segoe UI', sans-serif", letterSpacing: '0.01em' }}>fluidjobs.ai</span>
           </div>
         </motion.div>
 
