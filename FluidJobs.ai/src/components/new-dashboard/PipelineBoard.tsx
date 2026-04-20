@@ -60,6 +60,7 @@ import TestLinkScheduler from '../interview/TestLinkScheduler';
 // Display name overrides â€” DB values stay unchanged, only UI labels change
 const STAGE_DISPLAY_NAMES: Record<string, string> = {
   'Assignment': 'Assessment',
+  'Assessment': 'Assessment',
 };
 const stageDisplayName = (stage: string): string => STAGE_DISPLAY_NAMES[stage] || stage;
 
@@ -192,6 +193,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   // Normalize legacy stage names -> canonical InterviewStage enum values
   const STAGE_ALIAS: Record<string, string> = {
     'Technical Assessment': InterviewStage.ASSIGNMENT,
+    'Assessment': InterviewStage.ASSIGNMENT,
     'Assignment Result': InterviewStage.ASSIGNMENT,
     'Phone Screening': InterviewStage.SCREENING,
     'Application Review': InterviewStage.CV_SHORTLIST,

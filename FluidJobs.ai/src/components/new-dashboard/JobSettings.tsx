@@ -305,7 +305,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           // Apply canonical order so HM Review always precedes CV Shortlist
           const CANONICAL_ORDER: Record<string, number> = {
             'Screening': 1, 'HM Review': 2, 'CV Shortlist': 3,
-            'Assignment': 4, 'L1 Technical': 5, 'L2 Technical': 6,
+            'Assessment': 4, 'Assignment': 4, 'L1 Technical': 5, 'L2 Technical': 6,
             'L3 Technical': 7, 'L4 Technical': 8, 'HR Round': 9, 'Management Round': 10,
           };
           loaded.sort((a, b) => {
@@ -814,7 +814,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const predefinedStages = [
     'HM Review',
     'CV Shortlist',
-    'Assignment',
+    'Assessment',
     'L1 Technical',
     'L2 Technical',
     'L3 Technical',
