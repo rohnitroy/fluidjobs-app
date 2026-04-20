@@ -238,6 +238,8 @@ const SuperAdminDefaultView: React.FC = () => {
 
   React.useEffect(() => {
     setProfileData({ name: admin.name || '', email: admin.email || '', currentPassword: '', newPassword: '', confirmPassword: '' });
+    // Initialize profile picture from stored admin object
+    setProfilePicture(admin.profile_picture || admin.profilePicture || null);
   }, []);
 
   React.useEffect(() => {

@@ -1067,5 +1067,25 @@ router.get('/account-users/:accountId', authenticateToken, async (req, res) => {
   }
 });
 
+// GET /api/auth/me — return current user with latest profile_picture
+router.get('/me', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?.adminId;
+    if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+
+    const result = await pool.query(
+      'SELECT id, name, email, role, profile_picture FROM users WHERE id = $1',
+      [userId]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+
+    const u = result.rows[0];
+    res.json({ id: u.id, name: u.name, email: u.email, role: u.role, profile_picture: u.profile_picture || null });
+  } catch (error) {
+    console.error('Error in /me:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;
 module.exports.authenticateToken = authenticateToken;

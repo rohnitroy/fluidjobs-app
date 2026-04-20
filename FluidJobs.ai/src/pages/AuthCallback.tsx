@@ -26,13 +26,34 @@ const AuthCallback: React.FC = () => {
             id: decodedToken.candidateId || decodedToken.id || 'oauth-user',
             email: decodedToken.email || 'oauth@user.com',
             name: decodedToken.name || decodedToken.fullName || 'OAuth User',
-            role: decodedToken.role || role
+            role: decodedToken.role || role,
+            profile_picture: decodedToken.profile_picture || decodedToken.profilePicture || null
           };
         } catch {
           // Use defaults if token decode fails
         }
 
         sessionStorage.setItem('fluidjobs_user', JSON.stringify(user));
+
+        // Fetch latest profile from backend to get profile_picture
+        try {
+          const profileRes = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (profileRes.ok) {
+            const profileData = await profileRes.json();
+            const enrichedUser = {
+              ...user,
+              profile_picture: profileData.profile_picture || profileData.user?.profile_picture || user.profile_picture || null,
+              name: profileData.name || profileData.user?.name || user.name
+            };
+            sessionStorage.setItem('fluidjobs_user', JSON.stringify(enrichedUser));
+            // Also update localStorage for SuperAdmin
+            if (enrichedUser.role === 'SuperAdmin') {
+              localStorage.setItem('superadmin', JSON.stringify(enrichedUser));
+            }
+          }
+        } catch (_) { /* non-fatal */ }
 
         // Candidate Dashboard is DISABLED — only internal roles get access
         const internalRoles = ['SuperAdmin', 'Admin', 'HR', 'Sales', 'Recruiter', 'Interviewer'];

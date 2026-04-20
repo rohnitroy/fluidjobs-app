@@ -123,15 +123,24 @@ router.get('/callback', async (req, res) => {
 
     // Check users table first (internal users)
     const adminResult = await pool.query(
-      'SELECT id, email, name, role FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
+      'SELECT id, email, name, role, profile_picture FROM users WHERE LOWER(email) = LOWER($1) AND (is_active = true OR is_active IS NULL)',
       [email]
     );
+
+    const googleProfilePicture = data.picture || null;
 
     let userPayload;
     if (adminResult.rows.length > 0) {
       const u = adminResult.rows[0];
       console.log('✅ Internal user found:', u.id, 'role:', u.role);
-      userPayload = { id: u.id, candidateId: u.id, email: u.email, name: u.name || name, role: u.role };
+
+      // Store Google profile picture if user doesn't have one yet
+      const picToUse = u.profile_picture || googleProfilePicture;
+      if (googleProfilePicture && !u.profile_picture) {
+        await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [googleProfilePicture, u.id]).catch(() => {});
+      }
+
+      userPayload = { id: u.id, candidateId: u.id, email: u.email, name: u.name || name, role: u.role, profile_picture: picToUse };
     } else {
       // Check candidates table
       const candidateResult = await pool.query(

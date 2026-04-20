@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Camera } from 'lucide-react';
 import SuccessModal from '../../../components/SuccessModal';
 import ErrorModal from '../../../components/ErrorModal';
+import { useCurrentUser } from '../../../hooks/useCurrentUser';
 
 interface AdminDashboardContextType {
     admin: any;
@@ -12,10 +13,12 @@ interface AdminDashboardContextType {
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
 const AdminProfileSettings: React.FC = () => {
-    const { admin } = useOutletContext<AdminDashboardContextType>();
+    const { admin: adminCtx } = useOutletContext<AdminDashboardContextType>();
+    // Use reactive hook so profile picture updates immediately without reload
+    const { user: adminLive, profilePicture: livePicture, refreshUser } = useCurrentUser();
+    const admin = adminLive || adminCtx;
 
     const [profileData, setProfileData] = useState({ name: '', email: '', currentPassword: '', newPassword: '', confirmPassword: '' });
-    // Show existing profile picture (Google or uploaded) or null for initials
     const [profilePicture, setProfilePicture] = useState<string | null>(null);
 
     const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -31,10 +34,9 @@ const AdminProfileSettings: React.FC = () => {
             newPassword: '',
             confirmPassword: ''
         });
-        // Load existing profile picture (Google OAuth sets profile_picture, manual upload sets it too)
-        const existingPic = admin.profile_picture || admin.profilePicture || null;
-        setProfilePicture(existingPic);
-    }, [admin]);
+        // Use live picture from hook (covers Google OAuth + manual upload)
+        setProfilePicture(livePicture || admin.profile_picture || admin.profilePicture || null);
+    }, [admin, livePicture]);
 
     const handleSaveProfile = async () => {
         try {
@@ -311,4 +313,5 @@ const AdminProfileSettings: React.FC = () => {
 };
 
 export default AdminProfileSettings;
+
 
