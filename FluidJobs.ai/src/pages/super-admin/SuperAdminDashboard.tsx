@@ -4,10 +4,13 @@ import axios from 'axios';
 import SuperAdminSidebar from '../../components/super-admin/SuperAdminSidebar';
 import SuperAdminBreadcrumbs from '../../components/super-admin/SuperAdminBreadcrumbs';
 import Loader from '../../components/Loader';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 
 const SuperAdminDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const admin = JSON.parse(localStorage.getItem('superadmin') || '{}');
+  const adminStored = JSON.parse(localStorage.getItem('superadmin') || '{}');
+  const { user: adminLive, profilePicture } = useCurrentUser();
+  const admin = adminLive || adminStored;
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -74,7 +77,7 @@ const SuperAdminDashboard: React.FC = () => {
         setIsExpanded={setIsSidebarExpanded}
         adminName={admin.name}
         adminEmail={admin.email}
-        adminProfilePicture={admin.profile_picture}
+        adminProfilePicture={profilePicture || admin.profile_picture}
         stats={stats}
         onLogout={handleLogout}
       />

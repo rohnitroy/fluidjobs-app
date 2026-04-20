@@ -277,11 +277,14 @@ class GoogleOAuthService {
     try {
       const result = await pool.query(`
         SELECT 
-          connected_email,
-          last_sync_at,
-          token_expiry
-        FROM user_google_tokens
-        WHERE user_id = $1
+          ugt.connected_email,
+          ugt.last_sync_at,
+          ugt.token_expiry,
+          u.profile_picture,
+          u.name
+        FROM user_google_tokens ugt
+        LEFT JOIN users u ON u.id = ugt.user_id
+        WHERE ugt.user_id = $1
       `, [userId]);
 
       if (result.rows.length === 0) {
@@ -293,7 +296,9 @@ class GoogleOAuthService {
         connected: true,
         email: data.connected_email,
         lastSync: data.last_sync_at,
-        tokenExpiry: data.token_expiry
+        tokenExpiry: data.token_expiry,
+        profilePhoto: data.profile_picture || null,
+        name: data.name || null
       };
     } catch (error) {
       console.error(`❌ Error getting connection status for user ${userId}:`, error);

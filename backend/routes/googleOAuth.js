@@ -222,7 +222,9 @@ router.get('/status', authenticateToken, async (req, res) => {
       success: true,
       connected: status.connected,
       email: status.email || null,
-      lastSync: status.lastSync || null
+      lastSync: status.lastSync || null,
+      profilePhoto: status.profilePhoto || null,
+      name: status.name || null
     });
   } catch (error) {
     console.error('❌ Error getting connection status:', error);

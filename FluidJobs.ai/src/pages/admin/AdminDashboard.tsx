@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Users, FileText, Settings, LogOut, Check, Plus, Briefcase, Mail, User, Building2, BarChart3, CheckCircle, Bot } from 'lucide-react';
@@ -6,9 +6,11 @@ import AdminBreadcrumbs from '../../components/admin/AdminBreadcrumbs';
 import { DateFilterDropdown } from '../../components/DateFilterDropdown';
 import SuccessModal from '../../components/SuccessModal';
 import ErrorModal from '../../components/ErrorModal';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 
 const AdminDashboard: React.FC = () => {
-  const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
+  const { user: adminLive, profilePicture } = useCurrentUser();
+  const admin = adminLive || JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -64,7 +66,7 @@ const AdminDashboard: React.FC = () => {
   const dashboardBasePath = getDashboardBasePath();
   
   // Permission-based access control (checks actual user permissions from database)
-  // Admin role gets full access by default — permissions are additive for lower roles
+  // Admin role gets full access by default â€” permissions are additive for lower roles
   const isAdminRole = normalizedRole === 'Admin';
   const canCreateJobs = isAdminRole || userPermissions.includes('create_job') || ['Recruiter', 'Sales'].includes(normalizedRole);
   const canManageUsers = isAdminRole || userPermissions.includes('create_users');
@@ -163,7 +165,7 @@ const AdminDashboard: React.FC = () => {
     try {
       const token = sessionStorage.getItem('fluidjobs_token');
       if (!token) return;
-      // Use superadmin edit-requests endpoint — count pending items
+      // Use superadmin edit-requests endpoint â€” count pending items
       const response = await axios.get<any>(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/superadmin/edit-requests?status=pending`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -450,9 +452,9 @@ const AdminDashboard: React.FC = () => {
               {isSidebarExpanded ? (
                 <>
                   <div className="flex items-center space-x-3">
-                    {admin.profile_picture ? (
+                    {profilePicture ? (
                       <img 
-                        src={admin.profile_picture} 
+                        src={profilePicture} 
                         alt={admin.name || 'User'} 
                         className="w-10 h-10 rounded-lg object-cover"
                         onError={(e) => {
@@ -467,7 +469,7 @@ const AdminDashboard: React.FC = () => {
                     ) : null}
                     <div 
                       className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
-                      style={{ display: admin.profile_picture ? 'none' : 'flex' }}
+                      style={{ display: profilePicture ? 'none' : 'flex' }}
                     >
                       {admin.name?.charAt(0) || 'A'}
                     </div>
@@ -482,9 +484,9 @@ const AdminDashboard: React.FC = () => {
                 </>
               ) : (
                 <>
-                  {admin.profile_picture ? (
+                  {profilePicture ? (
                     <img 
-                      src={admin.profile_picture} 
+                      src={profilePicture} 
                       alt={admin.name || 'User'} 
                       className="w-10 h-10 rounded-lg object-cover"
                       onError={(e) => {
@@ -499,7 +501,7 @@ const AdminDashboard: React.FC = () => {
                   ) : null}
                   <div 
                     className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
-                    style={{ display: admin.profile_picture ? 'none' : 'flex' }}
+                    style={{ display: profilePicture ? 'none' : 'flex' }}
                   >
                     {admin.name?.charAt(0) || 'A'}
                   </div>
@@ -573,3 +575,4 @@ const AdminDashboard: React.FC = () => {
 };
 
 export default AdminDashboard;
+
