@@ -117,8 +117,6 @@ async function safeUploadCvToMinio(file) {
     }
   }
 }
-  }
-}
 
 
 // â”€â”€ CHECK REJECTED CANDIDATE (public, no auth) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
