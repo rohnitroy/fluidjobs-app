@@ -106,12 +106,30 @@ app.get('/api/health/minio', async (req, res) => {
   try {
     const { minioClient, MINIO_BUCKET } = require('./config/storage');
     const exists = await minioClient.bucketExists(MINIO_BUCKET);
+    // Also try a test write to verify write permissions
+    let writeOk = false;
+    let writeError = null;
+    try {
+      const testKey = `health-check/${Date.now()}.txt`;
+      const buf = Buffer.from('ok');
+      await Promise.race([
+        minioClient.putObject(MINIO_BUCKET, testKey, buf, buf.length, { 'Content-Type': 'text/plain' }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('write timeout')), 8000))
+      ]);
+      writeOk = true;
+      // Clean up test object
+      minioClient.removeObject(MINIO_BUCKET, testKey).catch(() => {});
+    } catch (we) {
+      writeError = we.message;
+    }
     res.json({
       status: exists ? 'OK' : 'BUCKET_NOT_FOUND',
       bucket: MINIO_BUCKET,
       endpoint: process.env.MINIO_ENDPOINT || 's3.fluidjobs.ai',
       port: process.env.MINIO_PORT || '9002',
-      bucketExists: exists
+      bucketExists: exists,
+      writeTest: writeOk ? 'PASS' : 'FAIL',
+      writeError
     });
   } catch (err) {
     res.status(500).json({ status: 'ERROR', error: err.message });

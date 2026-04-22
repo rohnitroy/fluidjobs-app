@@ -831,7 +831,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const getStageOwner = useCallback((stage: string, candidate?: any) => {
     // 1. Check per-candidate stage assignments from stageHistory (set during stage jump)
     if (candidate) {
-      const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+      const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
       const historyAssignees: string[] = stageEntry?.assignees ?? [];
       if (historyAssignees.length > 0) {
         return { name: historyAssignees.join(', '), role: '', label: 'Assigned' };
@@ -2367,7 +2367,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {/* Team owner for this stage — check stageHistory first, then stageAssignedUsers from backend, then job-level teamAssignments */}
                               {(() => {
                                 // 1. Check stageHistory for assignees set during stage move
-                                const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                                const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                                 const historyAssignees: string[] = stageEntry?.assignees ?? [];
                                 if (historyAssignees.length > 0) {
                                   return (
@@ -2424,7 +2424,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'CV Shortlist') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
                           
                           return (
@@ -2527,7 +2527,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'HM Review') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
                           
                           const review = candidate.hmReview;
@@ -2965,7 +2965,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'L1 Technical') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
                           const assignmentScore = assignmentEntry?.assignmentScore ?? null;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
@@ -3085,7 +3085,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'L2 Technical') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
                           const assignmentScore = assignmentEntry?.assignmentScore ?? null;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
@@ -3200,7 +3200,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'L3 Technical') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
                           const assignmentScore = assignmentEntry?.assignmentScore ?? null;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
@@ -3316,7 +3316,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'L4 Technical') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const assignmentEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === 'Assignment' && e.assignmentScore !== undefined) as any;
                           const assignmentScore = assignmentEntry?.assignmentScore ?? null;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
@@ -3415,7 +3415,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'HR Round') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
 
                           return (
@@ -3502,7 +3502,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'Management Round') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const stageAssigneeNames = stageEntry?.assignees ?? null;
 
                           return (
@@ -3589,7 +3589,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'Selected') {
                           // Read real data from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const movedAt = stageEntry?.timestamp ? new Date(stageEntry.timestamp) : null;
                           const offerAgingDays = movedAt ? Math.floor((Date.now() - movedAt.getTime()) / 86400000) : null;
                           const assignees = stageEntry?.assignees ?? null;
@@ -3688,7 +3688,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
                         if (stage === 'Joined') {
                           // Read real joined date from stageHistory
-                          const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                          const stageEntry = [...(candidate.stageHistory || [])].reverse().find((e: any) => e.toStage === stage) as any;
                           const joinedDateString = stageEntry?.timestamp
                             ? new Date(stageEntry.timestamp).toLocaleDateString('en-GB')
                             : new Date(candidate.appliedDate).toLocaleDateString('en-GB');
@@ -5180,6 +5180,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 };
 
 export default PipelineBoard;
+
 
 
 
