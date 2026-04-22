@@ -1319,6 +1319,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   <button
                     onClick={async () => {
                       try {
+                        // If it's a relative path (old data), route through backend
+                        if (!resumeUrl.startsWith('http')) {
+                          window.open(`${BACKEND_URL}${resumeUrl}`, '_blank');
+                          return;
+                        }
                         const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
                         const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
                           headers: { Authorization: `Bearer ${token}` }
@@ -1326,7 +1331,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         const data = await res.json();
                         window.open(data.url || resumeUrl, '_blank');
                       } catch {
-                        window.open(resumeUrl, '_blank');
+                        window.open(resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`, '_blank');
                       }
                     }}
                     className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
@@ -1336,6 +1341,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   <button
                     onClick={async () => {
                       try {
+                        // If it's a relative path (old data), route through backend
+                        if (!resumeUrl.startsWith('http')) {
+                          const link = document.createElement('a');
+                          link.href = `${BACKEND_URL}${resumeUrl}`;
+                          link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
+                          link.target = '_blank';
+                          link.click();
+                          return;
+                        }
                         const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
                         const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
                           headers: { Authorization: `Bearer ${token}` }
@@ -1348,7 +1362,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         link.click();
                       } catch {
                         const link = document.createElement('a');
-                        link.href = resumeUrl;
+                        link.href = resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`;
                         link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
                         link.target = '_blank';
                         link.click();
