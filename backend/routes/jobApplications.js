@@ -89,15 +89,34 @@ async function uploadCvToMinio(file) {
   return url;
 }
 
-// Safe wrapper — tries MinIO, returns null on failure (no local fallback)
+// Safe wrapper — tries MinIO, falls back to local filesystem if MinIO fails
 async function safeUploadCvToMinio(file) {
   try {
     const url = await uploadCvToMinio(file);
     return url;
   } catch (err) {
-    console.error('[public-apply] ❌ MinIO upload FAILED — resume will NOT be stored:', err.message);
+    console.error('[public-apply] ❌ MinIO upload FAILED:', err.message);
     console.error('[public-apply] MinIO config: endpoint=' + process.env.MINIO_ENDPOINT + ' port=' + process.env.MINIO_PORT + ' bucket=' + MINIO_BUCKET);
-    return null; // Application proceeds but resume is not saved
+
+    // Fallback: save to local filesystem so resume is not lost
+    try {
+      const uploadsDir = require('path').join(__dirname, '../uploads/applications');
+      const fs = require('fs');
+      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+      const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const filename = `${Date.now()}-${safe}`;
+      const filepath = require('path').join(uploadsDir, filename);
+      fs.writeFileSync(filepath, file.buffer);
+      const backendUrl = process.env.BACKEND_URL || 'https://api.fluidjobs.ai';
+      const url = `${backendUrl}/uploads/applications/${filename}`;
+      console.log('[public-apply] ⚠️ Saved resume to local filesystem as fallback:', url);
+      return url;
+    } catch (fsErr) {
+      console.error('[public-apply] ❌ Local filesystem fallback also failed:', fsErr.message);
+      return null;
+    }
+  }
+}
   }
 }
 
