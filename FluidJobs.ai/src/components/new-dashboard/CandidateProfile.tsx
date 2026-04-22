@@ -1318,10 +1318,16 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 <div className="space-y-2 mt-6">
                   <button
                     onClick={async () => {
-                      const rawUrl = resumeUrl.startsWith('http')
-                        ? resumeUrl
-                        : `${BACKEND_URL}${resumeUrl}`;
-                      window.open(rawUrl, '_blank');
+                      try {
+                        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
+                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
+                          headers: { Authorization: `Bearer ${token}` }
+                        });
+                        const data = await res.json();
+                        window.open(data.url || resumeUrl, '_blank');
+                      } catch {
+                        window.open(resumeUrl, '_blank');
+                      }
                     }}
                     className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
                   >
@@ -1329,14 +1335,24 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   </button>
                   <button
                     onClick={async () => {
-                      const rawUrl = resumeUrl.startsWith('http')
-                        ? resumeUrl
-                        : `${BACKEND_URL}${resumeUrl}`;
-                      const link = document.createElement('a');
-                      link.href = rawUrl;
-                      link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
-                      link.target = '_blank';
-                      link.click();
+                      try {
+                        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
+                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
+                          headers: { Authorization: `Bearer ${token}` }
+                        });
+                        const data = await res.json();
+                        const link = document.createElement('a');
+                        link.href = data.url || resumeUrl;
+                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
+                        link.target = '_blank';
+                        link.click();
+                      } catch {
+                        const link = document.createElement('a');
+                        link.href = resumeUrl;
+                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
+                        link.target = '_blank';
+                        link.click();
+                      }
                     }}
                     className="w-full py-3 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
                   >

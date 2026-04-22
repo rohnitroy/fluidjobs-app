@@ -64,17 +64,28 @@ router.get('/presigned-url', async (req, res) => {
     const { url } = req.query;
     if (!url) return res.status(400).json({ error: 'url param required' });
 
-    // Extract object name from full URL: https://s3.fluidjobs.ai:9002/fluidjobsai/<objectName>
+    // Extract object name from full URL
     let objectName;
     try {
       const parsed = new URL(url);
-      // pathname = /fluidjobsai/applications/xxx.pdf  → strip leading /bucket/
       objectName = decodeURIComponent(parsed.pathname.slice(1)).replace(new RegExp(`^${MINIO_BUCKET}/`), '');
     } catch {
       return res.status(400).json({ error: 'Invalid url' });
     }
 
-    const signed = await minioClient.presignedGetObject(MINIO_BUCKET, objectName, 60 * 60); // 1 hour
+    let signed = await minioClient.presignedGetObject(MINIO_BUCKET, objectName, 60 * 60); // 1 hour
+
+    // Replace internal MinIO host with public-facing URL so browser can access it
+    const publicBase = process.env.MINIO_PUBLIC_URL || 'https://s3.fluidjobs.ai:9002';
+    try {
+      const signedParsed = new URL(signed);
+      const publicParsed = new URL(publicBase);
+      signedParsed.hostname = publicParsed.hostname;
+      signedParsed.port = publicParsed.port;
+      signedParsed.protocol = publicParsed.protocol;
+      signed = signedParsed.toString();
+    } catch (_) {}
+
     res.json({ success: true, url: signed });
   } catch (error) {
     console.error('Presigned URL error:', error);
