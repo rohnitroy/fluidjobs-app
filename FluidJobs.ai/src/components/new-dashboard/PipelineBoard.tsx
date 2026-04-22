@@ -827,7 +827,22 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   }, [teamAssignments, users]);
 
   // Helper to get all owners for a stage (for card display)
-  const getStageOwner = useCallback((stage: string) => {
+  // Checks per-candidate stage assignments first, then job-level teamAssignments
+  const getStageOwner = useCallback((stage: string, candidate?: any) => {
+    // 1. Check per-candidate stage assignments from stageHistory (set during stage jump)
+    if (candidate) {
+      const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+      const historyAssignees: string[] = stageEntry?.assignees ?? [];
+      if (historyAssignees.length > 0) {
+        return { name: historyAssignees.join(', '), role: '', label: 'Assigned' };
+      }
+      // 2. Check stageAssignedUsers from backend (loaded on page refresh)
+      const stageUsers: any[] = candidate.stageAssignedUsers || [];
+      if (stageUsers.length > 0) {
+        return { name: stageUsers.map((u: any) => u.userName || u.name).join(', '), role: '', label: 'Assigned' };
+      }
+    }
+    // 3. Fall back to job-level teamAssignments
     const assignees = getStageAssignees(stage);
     if (assignees.length > 0) {
       return {
@@ -2348,9 +2363,25 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               })()}
 
 
-                              {/* Team owner for this stage */}
+                              {/* Team owner for this stage — check stageHistory first, then job-level teamAssignments */}
                               {(() => {
-                                const owner = getStageOwner(stage); return owner ? (
+                                const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
+                                const historyAssignees: string[] = stageEntry?.assignees ?? [];
+                                if (historyAssignees.length > 0) {
+                                  return (
+                                    <div className="mb-3">
+                                      <div className="flex items-center gap-2 text-xs">
+                                        <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                          <LucideUser className="w-2 h-2 text-indigo-600" />
+                                        </div>
+                                        <span className="text-gray-500">Assigned:</span>
+                                        <span className="font-medium text-indigo-700">{historyAssignees.join(', ')}</span>
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                const owner = getStageOwner(stage, candidate);
+                                return owner ? (
                                   <div className="mb-3">
                                     <div className="flex items-center gap-2 text-xs">
                                       <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
@@ -2457,7 +2488,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Interviewer:</span>
                                   <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
                                     <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
@@ -2592,7 +2623,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Reviewer:</span>
                                   <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
                                     <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
@@ -2735,7 +2766,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               {renderRecruiterTag(candidate, true)}
 
                               {/* Stage Assignee - only show if NOT already shown above */}
-                              {!assignees && (() => { const owner = getStageOwner(stage); return owner ? (
+                              {!assignees && (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
                                     <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
@@ -2896,7 +2927,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Reviewer:</span>
                                   <span className="font-medium text-indigo-700">{assignees.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
                                     <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
@@ -2986,7 +3017,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Interviewer:</span>
                                   <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-3 flex items-center gap-2 text-xs">
                                   <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
                                     <LucideUser className="w-2 h-2 text-indigo-600" />
@@ -3106,7 +3137,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Interviewer:</span>
                                   <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-3 flex items-center gap-2 text-xs">
                                   <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
                                     <LucideUser className="w-2 h-2 text-indigo-600" />
@@ -3224,7 +3255,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Interviewer:</span>
                                   <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-3 flex items-center gap-2 text-xs">
                                   <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
                                     <LucideUser className="w-2 h-2 text-indigo-600" />
@@ -3335,7 +3366,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Interviewer:</span>
                                   <span className="font-medium text-indigo-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-3 flex items-center gap-2 text-xs">
                                   <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
                                     <LucideUser className="w-2 h-2 text-indigo-600" />
@@ -3432,7 +3463,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Assigned:</span>
                                   <span className="font-medium text-amber-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-3 flex items-center gap-2 text-xs">
                                   <div className="w-4 h-4 rounded-full bg-amber-100 flex items-center justify-center">
                                     <LucideUser className="w-2 h-2 text-amber-600" />
@@ -3519,7 +3550,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">Assigned:</span>
                                   <span className="font-medium text-purple-700">{stageAssigneeNames.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-3 flex items-center gap-2 text-xs">
                                   <div className="w-4 h-4 rounded-full bg-purple-100 flex items-center justify-center">
                                     <LucideUser className="w-2 h-2 text-purple-600" />
@@ -3619,7 +3650,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                   <span className="text-gray-600">HR:</span>
                                   <span className="font-medium text-indigo-700">{assignees.join(', ')}</span>
                                 </div>
-                              ) : (() => { const owner = getStageOwner(stage); return owner ? (
+                              ) : (() => { const owner = getStageOwner(stage, candidate); return owner ? (
                                 <div className="mb-4">
                                   <div className="flex items-center gap-2 text-xs">
                                     <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
@@ -5130,6 +5161,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 };
 
 export default PipelineBoard;
+
 
 
 

@@ -583,7 +583,16 @@ router.get('/:jobId', authenticateToken, async (req, res) => {
                 ja.extracted_skills,
                 ja.matched_skills,
                 ja.missing_skills,
-                ja.ai_summary
+                ja.ai_summary,
+                -- Latest stage user assignment for current stage
+                (SELECT csua.assigned_user_names
+                 FROM candidate_stage_user_assignments csua
+                 WHERE csua.candidate_id = cps.candidate_id
+                   AND csua.job_id = cps.job_id
+                   AND csua.stage_name = cps.current_stage
+                   AND csua.is_active = TRUE
+                 ORDER BY csua.stage_entered_at DESC
+                 LIMIT 1) as stage_assigned_user_names
             FROM candidate_pipeline_stages cps
             JOIN candidates c ON cps.candidate_id = c.candidate_id
             LEFT JOIN job_applications ja ON ja.job_id = cps.job_id AND ja.candidate_id = cps.candidate_id

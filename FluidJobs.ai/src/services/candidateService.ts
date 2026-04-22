@@ -336,6 +336,10 @@ export class CandidateService {
               try { return JSON.parse(s.missing_skills || '[]'); } catch { return []; }
             })(),
             aiSummary: s.ai_summary || null,
+            // Stage assignees for current stage — used to show assigned member on card
+            stageAssignedUsers: Array.isArray(s.stage_assigned_user_names)
+              ? s.stage_assigned_user_names.map((name: string) => ({ userId: 0, userName: name }))
+              : [],
           }));
         }
       }
