@@ -837,9 +837,10 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         return { name: historyAssignees.join(', '), role: '', label: 'Assigned' };
       }
       // 2. Check stageAssignedUsers from backend (loaded on page refresh)
-      const stageUsers: any[] = candidate.stageAssignedUsers || [];
+      const stageUsers: any[] = (candidate as any).stageAssignedUsers || [];
       if (stageUsers.length > 0) {
-        return { name: stageUsers.map((u: any) => u.userName || u.name).join(', '), role: '', label: 'Assigned' };
+        const names = stageUsers.map((u: any) => u.userName || u.name).filter(Boolean).join(', ');
+        if (names) return { name: names, role: '', label: 'Assigned' };
       }
     }
     // 3. Fall back to job-level teamAssignments
@@ -2363,8 +2364,9 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               })()}
 
 
-                              {/* Team owner for this stage — check stageHistory first, then job-level teamAssignments */}
+                              {/* Team owner for this stage — check stageHistory first, then stageAssignedUsers from backend, then job-level teamAssignments */}
                               {(() => {
+                                // 1. Check stageHistory for assignees set during stage move
                                 const stageEntry = (candidate.stageHistory || []).find((e: any) => e.toStage === stage) as any;
                                 const historyAssignees: string[] = stageEntry?.assignees ?? [];
                                 if (historyAssignees.length > 0) {
@@ -2380,6 +2382,23 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                     </div>
                                   );
                                 }
+                                // 2. Check stageAssignedUsers from backend (assigned separately from stage move)
+                                const stageUsers: any[] = (candidate as any).stageAssignedUsers || [];
+                                if (stageUsers.length > 0) {
+                                  const names = stageUsers.map((u: any) => u.userName || u.name).filter(Boolean).join(', ');
+                                  if (names) return (
+                                    <div className="mb-3">
+                                      <div className="flex items-center gap-2 text-xs">
+                                        <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white">
+                                          <LucideUser className="w-2 h-2 text-indigo-600" />
+                                        </div>
+                                        <span className="text-gray-500">Assigned:</span>
+                                        <span className="font-medium text-indigo-700">{names}</span>
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                // 3. Fall back to job-level teamAssignments
                                 const owner = getStageOwner(stage, candidate);
                                 return owner ? (
                                   <div className="mb-3">
