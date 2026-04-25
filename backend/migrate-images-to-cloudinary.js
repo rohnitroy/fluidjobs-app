@@ -1,24 +1,16 @@
 ﻿/**
  * migrate-images-to-cloudinary.js
+ * Run this ON THE VPS where MinIO data is stored at /mnt/data/fluidjobsai/
  * 
- * Migrates job cover images from MinIO to Cloudinary.
- * 
- * What it does:
- * 1. Reads all images from job_cover_images table
- * 2. Downloads each image from MinIO (via s3.fluidjobs.ai:9002)
- * 3. Uploads to Cloudinary
- * 4. Updates job_cover_images.image_url with new Cloudinary URL
- * 5. Updates jobs_enhanced.selected_image where it matches old MinIO URLs
- * 
- * Run from backend directory: node migrate-images-to-cloudinary.js
+ * node migrate-images-to-cloudinary.js
  */
 
 require('dotenv').config();
-const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
 const cloudinary = require('cloudinary').v2;
 const { Pool } = require('pg');
 
-// Configure Cloudinary
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'dgtbb6msw',
   api_key: process.env.CLOUDINARY_API_KEY || '995257156513724',
@@ -26,15 +18,35 @@ cloudinary.config({
   secure: true
 });
 
-// Database connection
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: false
 });
 
-const MINIO_BASE_URL = 'https://s3.fluidjobs.ai:9002/fluidjobsai';
+// MinIO data directory on VPS
+const MINIO_DATA_DIR = process.env.MINIO_DATA_DIR || '/mnt/data/fluidjobsai';
+const MINIO_BUCKET = 'fluidjobsai';
 
-async function uploadBufferToCloudinary(buffer, filename, folder) {
+function getLocalPath(objectPath) {
+  // objectPath can be:
+  // - full URL: https://s3.fluidjobs.ai:9002/fluidjobsai/FLuidJobs AI - Image Deck/...
+  // - object path: FLuidJobs AI - Image Deck/Management/photo.jpg
+  let relPath = objectPath;
+  if (relPath.startsWith('http')) {
+    try {
+      const u = new URL(relPath);
+      relPath = decodeURIComponent(u.pathname.slice(1)).replace(new RegExp('^' + MINIO_BUCKET + '/'), '');
+    } catch(e) {
+      relPath = relPath.replace(/^https?:\/\/[^/]+\/[^/]+\//, '');
+    }
+  }
+  return path.join(MINIO_DATA_DIR, relPath);
+}
+
+async function uploadFileToCloudinary(filePath, folder) {
+  const buffer = fs.readFileSync(filePath);
+  const filename = path.basename(filePath);
+  
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
@@ -52,154 +64,108 @@ async function uploadBufferToCloudinary(buffer, filename, folder) {
   });
 }
 
-async function downloadFromMinIO(objectPath) {
-  // objectPath can be:
-  // - full URL: https://s3.fluidjobs.ai:9002/fluidjobsai/FLuidJobs AI - Image Deck/...
-  // - object path: FLuidJobs AI - Image Deck/Management/photo.jpg
-  let url;
-  if (objectPath.startsWith('http')) {
-    url = objectPath;
-  } else {
-    url = `${MINIO_BASE_URL}/${encodeURIComponent(objectPath).replace(/%2F/g, '/')}`;
-  }
-  
-  const response = await axios.get(url, {
-    responseType: 'arraybuffer',
-    timeout: 30000,
-    httpsAgent: new (require('https').Agent)({ rejectUnauthorized: false })
-  });
-  return Buffer.from(response.data);
-}
-
 async function migrate() {
-  console.log(' Starting MinIO  Cloudinary image migration...');
+  console.log('Starting MinIO -> Cloudinary image migration...');
+  console.log('MinIO data dir:', MINIO_DATA_DIR);
   console.log('Cloudinary cloud:', process.env.CLOUDINARY_CLOUD_NAME || 'dgtbb6msw');
   
   const client = await pool.connect();
   
   try {
-    // 1. Get all images from job_cover_images
     const imagesResult = await client.query(
-      `SELECT id, image_url, category, source FROM job_cover_images ORDER BY id`
+      'SELECT id, image_url, category FROM job_cover_images ORDER BY id'
     );
+    console.log('\nFound ' + imagesResult.rows.length + ' images in job_cover_images');
     
-    console.log(`\nFound ${imagesResult.rows.length} images in job_cover_images table`);
-    
-    let migrated = 0;
-    let skipped = 0;
-    let failed = 0;
-    const urlMap = {}; // old URL -> new Cloudinary URL
+    let migrated = 0, skipped = 0, failed = 0;
+    const urlMap = {};
     
     for (const img of imagesResult.rows) {
       const oldUrl = img.image_url;
       
-      // Skip if already a Cloudinary URL
-      if (oldUrl && oldUrl.includes('cloudinary.com')) {
-        console.log(`    [${img.id}] Already on Cloudinary, skipping`);
+      if (!oldUrl) { skipped++; continue; }
+      if (oldUrl.includes('cloudinary.com')) {
+        console.log('  [' + img.id + '] Already on Cloudinary, skipping');
         skipped++;
         continue;
       }
       
-      // Skip if null/empty
-      if (!oldUrl) {
-        console.log(`    [${img.id}] No URL, skipping`);
-        skipped++;
+      const localPath = getLocalPath(oldUrl);
+      
+      if (!fs.existsSync(localPath)) {
+        console.log('  [' + img.id + '] File not found: ' + localPath);
+        failed++;
         continue;
       }
       
       try {
-        console.log(`   [${img.id}] Downloading: ${oldUrl.slice(0, 80)}...`);
-        const buffer = await downloadFromMinIO(oldUrl);
+        const category = img.category || 'General';
+        const folder = 'job-images/' + category.replace(/\s+/g, '-');
         
-        const filename = oldUrl.split('/').pop() || `image_${img.id}.jpg`;
-        const folder = img.category ? `job-images/${img.category.replace(/\s+/g, '-')}` : 'job-images';
+        console.log('  [' + img.id + '] Uploading: ' + path.basename(localPath));
+        const newUrl = await uploadFileToCloudinary(localPath, folder);
         
-        console.log(`   [${img.id}] Uploading to Cloudinary...`);
-        const newUrl = await uploadBufferToCloudinary(buffer, filename, folder);
-        
-        // Update in database
-        await client.query(
-          'UPDATE job_cover_images SET image_url = $1 WHERE id = $2',
-          [newUrl, img.id]
-        );
-        
+        await client.query('UPDATE job_cover_images SET image_url = $1 WHERE id = $2', [newUrl, img.id]);
         urlMap[oldUrl] = newUrl;
-        console.log(`   [${img.id}] Migrated: ${newUrl.slice(0, 80)}`);
+        
+        // Also map the full MinIO URL version
+        const fullMinioUrl = 'https://s3.fluidjobs.ai:9002/' + MINIO_BUCKET + '/' + oldUrl;
+        urlMap[fullMinioUrl] = newUrl;
+        const encodedUrl = 'https://s3.fluidjobs.ai:9002/' + MINIO_BUCKET + '/' + encodeURIComponent(oldUrl).replace(/%2F/g, '/');
+        urlMap[encodedUrl] = newUrl;
+        
+        console.log('  [' + img.id + '] Done: ' + newUrl.slice(0, 70));
         migrated++;
-        
-        // Small delay to avoid rate limiting
-        await new Promise(r => setTimeout(r, 200));
-        
+        await new Promise(r => setTimeout(r, 150));
       } catch (err) {
-        console.error(`   [${img.id}] Failed: ${err.message}`);
+        console.error('  [' + img.id + '] Failed: ' + err.message);
         failed++;
       }
     }
     
-    // 2. Update jobs_enhanced.selected_image where it matches old MinIO URLs
-    console.log('\n Updating jobs_enhanced.selected_image...');
+    // Update jobs_enhanced.selected_image
+    console.log('\nUpdating jobs_enhanced.selected_image...');
     const jobsResult = await client.query(
-      `SELECT id, selected_image FROM jobs_enhanced WHERE selected_image IS NOT NULL AND selected_image != ''`
+      "SELECT id, selected_image FROM jobs_enhanced WHERE selected_image IS NOT NULL AND selected_image != ''"
     );
     
     let jobsUpdated = 0;
     for (const job of jobsResult.rows) {
-      const oldUrl = job.selected_image;
+      if (job.selected_image.includes('cloudinary.com')) continue;
       
-      // Skip if already Cloudinary
-      if (oldUrl.includes('cloudinary.com')) continue;
+      // Try exact match first
+      let newUrl = urlMap[job.selected_image];
       
-      // Check if we have a mapping for this URL
-      const newUrl = urlMap[oldUrl];
-      if (newUrl) {
-        await client.query(
-          'UPDATE jobs_enhanced SET selected_image = $1 WHERE id = $2',
-          [newUrl, job.id]
+      // Try decoded/encoded variants
+      if (!newUrl) {
+        const decoded = decodeURIComponent(job.selected_image);
+        newUrl = urlMap[decoded];
+      }
+      if (!newUrl) {
+        // Try partial path match
+        const match = Object.entries(urlMap).find(([old]) => 
+          job.selected_image.includes(encodeURIComponent(old.split('/').pop())) ||
+          job.selected_image.includes(old.split('/').pop())
         );
-        console.log(`   Job ${job.id}: updated selected_image`);
+        if (match) newUrl = match[1];
+      }
+      
+      if (newUrl) {
+        await client.query('UPDATE jobs_enhanced SET selected_image = $1 WHERE id = $2', [newUrl, job.id]);
+        console.log('  Job ' + job.id + ': updated');
         jobsUpdated++;
       } else {
-        // Try to find by partial match (MinIO URL vs object path)
-        const matchingEntry = Object.entries(urlMap).find(([old]) => 
-          oldUrl.includes(old) || old.includes(oldUrl)
-        );
-        if (matchingEntry) {
-          await client.query(
-            'UPDATE jobs_enhanced SET selected_image = $1 WHERE id = $2',
-            [matchingEntry[1], job.id]
-          );
-          console.log(`   Job ${job.id}: updated selected_image (partial match)`);
-          jobsUpdated++;
-        } else {
-          console.log(`    Job ${job.id}: no mapping found for ${oldUrl.slice(0, 60)}`);
-        }
+        console.log('  Job ' + job.id + ': no mapping for ' + job.selected_image.slice(0, 60));
       }
     }
     
-    // 3. Also update cover_image_id references in jobs_enhanced
-    console.log('\n Updating jobs_enhanced.cover_image_id references...');
-    const coverResult = await client.query(
-      `SELECT je.id, je.cover_image_id, jci.image_url 
-       FROM jobs_enhanced je
-       JOIN job_cover_images jci ON jci.id = je.cover_image_id
-       WHERE je.cover_image_id IS NOT NULL`
-    );
-    console.log(`  Found ${coverResult.rows.length} jobs with cover_image_id (URLs already updated in job_cover_images)`);
-    
-    console.log('\n' + '='.repeat(60));
+    console.log('\n' + '='.repeat(50));
     console.log('Migration Summary:');
-    console.log(`   Migrated: ${migrated}`);
-    console.log(`    Skipped:  ${skipped}`);
-    console.log(`   Failed:   ${failed}`);
-    console.log(`   Jobs updated: ${jobsUpdated}`);
-    console.log('='.repeat(60));
-    
-    if (failed > 0) {
-      console.log('\n  Some images failed to migrate. Check the errors above.');
-      console.log('You can re-run this script — already-migrated images will be skipped.');
-    } else {
-      console.log('\n Migration complete! All images are now on Cloudinary.');
-    }
+    console.log('  Migrated: ' + migrated);
+    console.log('  Skipped:  ' + skipped);
+    console.log('  Failed:   ' + failed);
+    console.log('  Jobs updated: ' + jobsUpdated);
+    console.log('='.repeat(50));
     
   } finally {
     client.release();
@@ -207,7 +173,4 @@ async function migrate() {
   }
 }
 
-migrate().catch(err => {
-  console.error('Fatal error:', err);
-  process.exit(1);
-});
+migrate().catch(err => { console.error('Fatal:', err); process.exit(1); });
