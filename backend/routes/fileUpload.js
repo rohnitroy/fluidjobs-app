@@ -1,13 +1,13 @@
-const express = require('express');
+﻿const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const router = express.Router();
-const { minioClient, MINIO_BUCKET } = require('../config/storage');
+const { uploadResume, uploadProfileImage, uploadJobImage, uploadJobPDF, healthCheck } = require('../services/cloudinaryService');
 
-// Memory storage — files go straight to MinIO, never touch disk
+// Memory storage — files go straight to Cloudinary, never touch disk
 const memStorage = multer.memoryStorage();
 
-const uploadResume = multer({
+const uploadResumeMiddleware = multer({
   storage: memStorage,
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
@@ -16,7 +16,7 @@ const uploadResume = multer({
   }
 });
 
-const uploadImage = multer({
+const uploadImageMiddleware = multer({
   storage: memStorage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
@@ -25,72 +25,75 @@ const uploadImage = multer({
   }
 });
 
-async function uploadToMinio(file, folder) {
-  const safeName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-  const objectName = `${folder}/${Date.now()}-${safeName}`;
-  await minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype });
-  const minioPublicUrl = process.env.MINIO_PUBLIC_URL || 'https://s3.fluidjobs.ai:9002';
-  return `${minioPublicUrl}/${MINIO_BUCKET}/${objectName}`;
-}
+const uploadPdfMiddleware = multer({
+  storage: memStorage,
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = /pdf/.test(path.extname(file.originalname).toLowerCase());
+    ok ? cb(null, true) : cb(new Error('Only PDF files are allowed'));
+  }
+});
 
 // Upload resume
-router.post('/resume', uploadResume.single('resume'), async (req, res) => {
+router.post('/resume', uploadResumeMiddleware.single('resume'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-    const fileUrl = await uploadToMinio(req.file, 'resumes');
+    const fileUrl = await uploadResume(req.file);
     res.json({ success: true, fileUrl, fileName: req.file.originalname });
   } catch (error) {
     console.error('Resume upload error:', error);
-    res.status(500).json({ error: 'Upload failed' });
+    res.status(500).json({ error: 'Upload failed: ' + error.message });
   }
 });
 
 // Upload profile image
-router.post('/profile-image', uploadImage.single('profileImage'), async (req, res) => {
+router.post('/profile-image', uploadImageMiddleware.single('profileImage'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-    const fileUrl = await uploadToMinio(req.file, 'profile-images');
+    const fileUrl = await uploadProfileImage(req.file);
     res.json({ success: true, fileUrl, fileName: req.file.originalname });
   } catch (error) {
     console.error('Profile image upload error:', error);
-    res.status(500).json({ error: 'Upload failed' });
+    res.status(500).json({ error: 'Upload failed: ' + error.message });
   }
 });
 
-// GET /api/upload/presigned-url?url=<full-minio-url>
-// Returns a short-lived presigned URL for any private MinIO object
-router.get('/presigned-url', async (req, res) => {
+// Upload job image
+router.post('/job-image', uploadImageMiddleware.single('jobImage'), async (req, res) => {
   try {
-    const { url } = req.query;
-    if (!url) return res.status(400).json({ error: 'url param required' });
-
-    // Extract object name from full URL
-    let objectName;
-    try {
-      const parsed = new URL(url);
-      objectName = decodeURIComponent(parsed.pathname.slice(1)).replace(new RegExp(`^${MINIO_BUCKET}/`), '');
-    } catch {
-      return res.status(400).json({ error: 'Invalid url' });
-    }
-
-    let signed = await minioClient.presignedGetObject(MINIO_BUCKET, objectName, 60 * 60); // 1 hour
-
-    // Replace internal MinIO host with public-facing URL so browser can access it
-    const publicBase = process.env.MINIO_PUBLIC_URL || 'https://s3.fluidjobs.ai:9002';
-    try {
-      const signedParsed = new URL(signed);
-      const publicParsed = new URL(publicBase);
-      signedParsed.hostname = publicParsed.hostname;
-      signedParsed.port = publicParsed.port;
-      signedParsed.protocol = publicParsed.protocol;
-      signed = signedParsed.toString();
-    } catch (_) {}
-
-    res.json({ success: true, url: signed });
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    const fileUrl = await uploadJobImage(req.file);
+    res.json({ success: true, fileUrl, fileName: req.file.originalname });
   } catch (error) {
-    console.error('Presigned URL error:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Job image upload error:', error);
+    res.status(500).json({ error: 'Upload failed: ' + error.message });
   }
+});
+
+// Upload job description PDF
+router.post('/job-pdf', uploadPdfMiddleware.single('jdFile'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    const fileUrl = await uploadJobPDF(req.file);
+    res.json({ success: true, fileUrl, fileName: req.file.originalname });
+  } catch (error) {
+    console.error('Job PDF upload error:', error);
+    res.status(500).json({ error: 'Upload failed: ' + error.message });
+  }
+});
+
+// Cloudinary health check (replaces MinIO health check)
+router.get('/health', async (req, res) => {
+  const result = await healthCheck();
+  res.json({ provider: 'cloudinary', ...result });
+});
+
+// Legacy presigned-url endpoint — Cloudinary URLs are already public, just return the URL
+router.get('/presigned-url', async (req, res) => {
+  const { url } = req.query;
+  if (!url) return res.status(400).json({ error: 'url param required' });
+  // Cloudinary URLs are already publicly accessible — return as-is
+  res.json({ success: true, url });
 });
 
 module.exports = router;

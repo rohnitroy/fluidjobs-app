@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const pool = require('../config/database');
 const { minioClient, MINIO_BUCKET } = require('../config/storage');
+const { uploadJobImage, uploadToCloudinary } = require('../services/cloudinaryService');
 const { authenticateToken } = require('../middleware/auth');
 
 // Configure multer for temp storage before MinIO upload
@@ -24,12 +25,10 @@ if (!fs.existsSync(tempDir)) {
 const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY || '';
 
 async function getPresignedUrl(objectName) {
-  try {
-    return await minioClient.presignedGetObject(MINIO_BUCKET, objectName, 24 * 60 * 60);
-  } catch (err) {
-    console.error('Error generating presigned URL:', err);
-    return null;
-  }
+  // If it's already a full URL (Cloudinary), return as-is
+  if (objectName && objectName.startsWith('http')) return objectName;
+  // Legacy MinIO object — return null (old images won't load but new ones will)
+  return null;
 }
 
 // GET /api/job-images/list
@@ -201,24 +200,17 @@ router.post('/import-external', authenticateToken, async (req, res) => {
 
     const response = await axios.get(externalUrl, { responseType: 'arraybuffer' });
     const buffer = Buffer.from(response.data, 'binary');
-
-    const filename = 'imported_' + crypto.randomBytes(4).toString('hex') + '_' + Date.now() + '.jpg';
-    const objectName = 'FLuidJobs AI - Image Deck/' + (category || 'Imported') + '/' + filename;
-
-    await minioClient.putObject(MINIO_BUCKET, objectName, buffer, buffer.length, {
-      'Content-Type': response.headers['content-type'] || 'image/jpeg'
-    });
+    const fakeFile = { buffer, originalname: 'imported.jpg', mimetype: response.headers['content-type'] || 'image/jpeg' };
+    const cloudUrl = await uploadToCloudinary(buffer, 'job-images', 'imported_' + Date.now() + '.jpg', 'image');
 
     const dbResult = await pool.query(
       'INSERT INTO job_cover_images (image_url, source, category, tags, uploaded_by) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [objectName, 'external-imported', category || 'Imported', tags || [], req.user && req.user.id || null]
+      [cloudUrl, 'external-imported', category || 'Imported', tags || [], req.user && req.user.id || null]
     );
-
-    const secureUrl = await getPresignedUrl(objectName);
 
     res.json({
       success: true,
-      image: Object.assign({}, dbResult.rows[0], { secure_url: secureUrl }),
+      image: Object.assign({}, dbResult.rows[0], { secure_url: cloudUrl }),
       message: 'External image imported successfully'
     });
   } catch (error) {
@@ -246,22 +238,18 @@ router.post('/upload', authenticateToken, upload.single('image'), async (req, re
     const filename = 'uploaded_' + crypto.randomBytes(4).toString('hex') + '_' + Date.now() + path.extname(file.originalname);
     const objectName = 'FLuidJobs AI - Image Deck/' + (category || 'Custom') + '/' + filename;
 
-    await minioClient.fPutObject(MINIO_BUCKET, objectName, file.path, {
-      'Content-Type': file.mimetype
-    });
-
+    const fileBuffer = fs.readFileSync(file.path);
+    const cloudUrl = await uploadToCloudinary(fileBuffer, 'job-images', file.originalname, 'image');
     fs.unlinkSync(file.path);
 
     const dbResult = await pool.query(
       'INSERT INTO job_cover_images (image_url, source, category, tags, uploaded_by) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [objectName, 'uploaded', category || 'Custom', parsedTags, req.user && req.user.id]
+      [cloudUrl, 'uploaded', category || 'Custom', parsedTags, req.user && req.user.id]
     );
-
-    const secureUrl = await getPresignedUrl(objectName);
 
     res.json({
       success: true,
-      image: Object.assign({}, dbResult.rows[0], { secure_url: secureUrl }),
+      image: Object.assign({}, dbResult.rows[0], { secure_url: cloudUrl }),
       message: 'Image uploaded successfully'
     });
   } catch (error) {

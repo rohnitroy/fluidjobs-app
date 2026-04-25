@@ -1,7 +1,16 @@
 const express = require('express');
-const { upload, uploadJobPDF } = require('../config/storage');
+const multer = require('multer');
+const { uploadJobPDF } = require('../services/cloudinaryService');
 const pool = require('../config/database');
 const router = express.Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    file.mimetype === 'application/pdf' ? cb(null, true) : cb(new Error('Only PDF files allowed'));
+  }
+});
 
 // Upload job description PDF
 router.post('/upload/:jobId', upload.single('jobPDF'), async (req, res) => {
@@ -20,8 +29,9 @@ router.post('/upload/:jobId', upload.single('jobPDF'), async (req, res) => {
     
     const jobTitle = jobResult.rows[0].job_title;
     
-    // Upload to Google Cloud Storage
-    const { publicUrl, fileName } = await uploadJobPDF(req.file, jobId, jobTitle);
+    // Upload to Cloudinary
+    const publicUrl = await uploadJobPDF(req.file);
+    const fileName = `JD_${jobTitle.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
     
     // Save to database
     const result = await pool.query(`

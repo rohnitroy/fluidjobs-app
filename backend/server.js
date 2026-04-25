@@ -101,36 +101,12 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// MinIO connectivity check — hit /api/health/minio to verify bucket access
+// Cloudinary health check — hit /api/health/minio to verify storage
 app.get('/api/health/minio', async (req, res) => {
   try {
-    const { minioClient, MINIO_BUCKET } = require('./config/storage');
-    const exists = await minioClient.bucketExists(MINIO_BUCKET);
-    // Also try a test write to verify write permissions
-    let writeOk = false;
-    let writeError = null;
-    try {
-      const testKey = `health-check/${Date.now()}.txt`;
-      const buf = Buffer.from('ok');
-      await Promise.race([
-        minioClient.putObject(MINIO_BUCKET, testKey, buf, buf.length, { 'Content-Type': 'text/plain' }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('write timeout')), 8000))
-      ]);
-      writeOk = true;
-      // Clean up test object
-      minioClient.removeObject(MINIO_BUCKET, testKey).catch(() => {});
-    } catch (we) {
-      writeError = we.message;
-    }
-    res.json({
-      status: exists ? 'OK' : 'BUCKET_NOT_FOUND',
-      bucket: MINIO_BUCKET,
-      endpoint: process.env.MINIO_ENDPOINT || 's3.fluidjobs.ai',
-      port: process.env.MINIO_PORT || '9002',
-      bucketExists: exists,
-      writeTest: writeOk ? 'PASS' : 'FAIL',
-      writeError
-    });
+    const { healthCheck } = require('./services/cloudinaryService');
+    const result = await healthCheck();
+    res.json({ provider: 'cloudinary', ...result });
   } catch (err) {
     res.status(500).json({ status: 'ERROR', error: err.message });
   }
@@ -261,6 +237,7 @@ async function initDb() {
 
     // Log AI configuration status
     console.log(`🤖 Sarvam AI: key=${process.env.SARVAM_API_KEY ? 'SET' : 'MISSING'}, vision=${process.env.SARVAM_VISION_ENABLED || 'false'}`);
+    console.log(`☁️ Cloudinary: cloud=${process.env.CLOUDINARY_CLOUD_NAME || 'dgtbb6msw'}, key=${process.env.CLOUDINARY_API_KEY ? 'SET' : 'MISSING'}`);
     // Backfill source for candidates with no job applications (they were bulk-imported or manually added)
     await pool.query(`
       UPDATE public.candidates

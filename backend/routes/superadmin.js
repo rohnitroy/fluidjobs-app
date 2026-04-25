@@ -67,22 +67,17 @@ router.post('/profile/upload-picture', authenticateToken, profileImageUpload.sin
     const userId = req.user?.id || req.user?.adminId;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { minioClient, MINIO_BUCKET } = require('../config/storage');
-    const safeName = req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const objectName = `profile-images/${Date.now()}-${safeName}`;
-    await minioClient.putObject(MINIO_BUCKET, objectName, req.file.buffer, req.file.buffer.length, { 'Content-Type': req.file.mimetype });
-    const fileUrl = `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET}/${objectName}`;
+    const { uploadProfileImage } = require('../services/cloudinaryService');
+    const fileUrl = await uploadProfileImage(req.file);
 
-    // Save to users table — use ADD COLUMN IF NOT EXISTS pattern for safety
+    // Save to users table
     try {
       await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [fileUrl, userId]);
     } catch (colErr) {
-      // Column may not exist yet — try adding it first
       await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_picture TEXT').catch(() => {});
       await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [fileUrl, userId]);
     }
 
-    // Update session data
     res.json({ success: true, fileUrl });
   } catch (error) {
     console.error('Profile picture upload error:', error.message);

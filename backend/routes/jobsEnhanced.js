@@ -9,42 +9,18 @@ const { logAudit } = require('../middleware/auditLogger');
 const { authenticateToken } = require('../middleware/auth');
 const { emit } = require('../services/realtimeService');
 const router = express.Router();
+const { uploadJobPDF, uploadToCloudinary } = require('../services/cloudinaryService');
 
-// MinIO for fresh presigned image URLs
-let minioClient, MINIO_BUCKET;
-try {
-  const storage = require('../config/storage');
-  minioClient = storage.minioClient;
-  MINIO_BUCKET = storage.MINIO_BUCKET;
-} catch(e) {
-  console.warn('[jobsEnhanced] MinIO not configured, images will use stored URLs');
-}
-
+// Cloudinary — image URLs are already permanent CDN URLs, no presigning needed
 async function getFreshImageUrl(storedUrl) {
   if (!storedUrl) return null;
-  // If it's already a presigned URL (contains X-Amz- params), extract the object path and regenerate
-  try {
-    const u = new URL(storedUrl);
-    if (u.searchParams.has('X-Amz-Signature') && minioClient && MINIO_BUCKET) {
-      // Object name is the pathname minus leading slash
-      const objectName = decodeURIComponent(u.pathname.slice(1)).replace(new RegExp('^' + MINIO_BUCKET + '/'), '');
-      return await minioClient.presignedGetObject(MINIO_BUCKET, objectName, 24 * 60 * 60);
-    }
-  } catch(e) { /* fall through */ }
+  // Cloudinary URLs are permanent — return as-is
+  // Legacy MinIO presigned URLs (contain X-Amz-Signature) — return null so they show as broken
+  if (storedUrl.includes('X-Amz-Signature')) return null;
   return storedUrl;
 }
 
-// MinIO for JD uploads
-let minioClientJD, MINIO_BUCKET_JD;
-try {
-  const storage = require('../config/storage');
-  minioClientJD = storage.minioClient;
-  MINIO_BUCKET_JD = storage.MINIO_BUCKET;
-} catch(e) {
-  console.warn('[jobsEnhanced] MinIO not configured for JD uploads');
-}
-
-// Memory storage — PDFs go straight to MinIO
+// Memory storage — PDFs go straight to Cloudinary
 const upload = multer({
   storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => {
@@ -54,10 +30,7 @@ const upload = multer({
 });
 
 async function uploadJdToMinio(file) {
-  const safeName = `JD_${Date.now()}_${file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-  const objectName = `job-descriptions/${safeName}`;
-  await minioClientJD.putObject(MINIO_BUCKET_JD, objectName, file.buffer, file.buffer.length, { 'Content-Type': 'application/pdf' });
-  return `https://s3.fluidjobs.ai:9002/${MINIO_BUCKET_JD}/${objectName}`;
+  return await uploadJobPDF(file);
 }
 
 // Get job counts
