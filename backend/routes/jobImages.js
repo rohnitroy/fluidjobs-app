@@ -40,20 +40,18 @@ router.get('/list', async (req, res) => {
     const { exclude_job_id } = req.query;
     const excludeId = exclude_job_id ? parseInt(exclude_job_id) : null;
 
-    // Determine used image IDs:
-    // Fetch all jobs with their cover_image_id and selected_image, then match in JS
-    // to handle URL-encoding mismatches (%20 vs space, %26 vs &, etc.)
+    // Determine used image IDs GLOBALLY across ALL accounts
+    // This ensures "In Use" tag is accurate regardless of which account is viewing
     const usedParams = [];
     let jobsFilter = '';
-    if (account_id) {
-      usedParams.push(parseInt(account_id));
-      jobsFilter = 'AND account_id = $' + usedParams.length;
-    }
+    
+    // Only exclude specific job if requested (for editing)
     if (excludeId) {
       usedParams.push(excludeId);
-      jobsFilter += ' AND id != $' + usedParams.length;
+      jobsFilter = 'AND id != $' + usedParams.length;
     }
 
+    // Fetch ALL jobs across ALL accounts to determine global image usage
     const jobsResult = await pool.query(
       `SELECT cover_image_id, selected_image FROM jobs_enhanced WHERE 1=1 ${jobsFilter}`,
       usedParams
