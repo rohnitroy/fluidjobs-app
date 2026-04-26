@@ -148,6 +148,8 @@ app.use('/api/google-oauth', require('./routes/googleOAuth'));
 app.use('/api/interviews', require('./routes/interviews'));
 app.use('/api/server-admin', require('./routes/serverAdmin'));
 app.use('/api/realtime', require('./routes/realtime'));
+app.use('/api/debug', require('./routes/debug')); // Debug endpoints for tracking resume analysis
+
 
 // Stub notification endpoint - silences 404 until notification system is implemented
 app.post('/api/notifications/stage-update', (req, res) => {

@@ -164,8 +164,11 @@ Rules:
  * @param {string} jobTitle
  * @param {string} jobDescription
  * @param {Function} fallbackTextExtractor - async fn(buffer) => string (pdf-parse)
+ * @param {number} logId - Optional log ID for database tracking
  */
-async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallbackTextExtractor) {
+async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallbackTextExtractor, logId = null) {
+  const pool = require('../config/database');
+  
   console.log('[parseAndAnalyzeResume] 🔍 Starting resume analysis');
   console.log('[parseAndAnalyzeResume] PDF buffer size:', pdfBuffer?.length || 0, 'bytes');
   console.log('[parseAndAnalyzeResume] Job:', jobTitle);
@@ -173,20 +176,51 @@ async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallba
   console.log('[parseAndAnalyzeResume] Has API key:', !!API_KEY);
   
   let resumeText = null;
+  let extractionMethod = 'none';
 
   // Try Vision API first
   if (ENABLED && API_KEY) {
     console.log('[parseAndAnalyzeResume] 📄 Attempting Vision API extraction...');
+    if (logId) {
+      await pool.query(
+        `UPDATE resume_analysis_logs SET step = 'vision_api_extraction' WHERE id = $1`,
+        [logId]
+      ).catch(() => {});
+    }
+    
     try {
       resumeText = await extractResumeText(pdfBuffer);
       if (resumeText) {
         console.log('[parseAndAnalyzeResume] ✅ Vision API extraction successful, text length:', resumeText.length);
+        extractionMethod = 'vision_api';
+        if (logId) {
+          await pool.query(
+            `UPDATE resume_analysis_logs 
+             SET status = 'vision_success', extraction_method = 'vision_api', text_extracted_length = $1 
+             WHERE id = $2`,
+            [resumeText.length, logId]
+          ).catch(() => {});
+        }
       } else {
         console.warn('[parseAndAnalyzeResume] ⚠️ Vision API returned null/empty text');
+        if (logId) {
+          await pool.query(
+            `UPDATE resume_analysis_logs SET status = 'vision_failed', error_message = 'Vision API returned empty text' WHERE id = $1`,
+            [logId]
+          ).catch(() => {});
+        }
       }
     } catch (visionErr) {
       console.error('[parseAndAnalyzeResume] ❌ Vision API extraction failed:', visionErr.message);
       console.error('[parseAndAnalyzeResume] Vision error stack:', visionErr.stack);
+      if (logId) {
+        await pool.query(
+          `UPDATE resume_analysis_logs 
+           SET status = 'vision_failed', error_message = $1, error_stack = $2 
+           WHERE id = $3`,
+          [visionErr.message, visionErr.stack, logId]
+        ).catch(() => {});
+      }
     }
   } else {
     console.log('[parseAndAnalyzeResume] ⏭️ Skipping Vision API (disabled or no API key)');
@@ -195,12 +229,36 @@ async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallba
   // Fall back to pdf-parse
   if (!resumeText && fallbackTextExtractor) {
     console.log('[parseAndAnalyzeResume] 📝 Falling back to pdf-parse...');
+    if (logId) {
+      await pool.query(
+        `UPDATE resume_analysis_logs SET step = 'pdf_parse_extraction' WHERE id = $1`,
+        [logId]
+      ).catch(() => {});
+    }
+    
     try {
       resumeText = await fallbackTextExtractor(pdfBuffer);
       console.log('[parseAndAnalyzeResume] ✅ pdf-parse extraction successful, text length:', resumeText?.length || 0);
+      extractionMethod = 'pdf_parse';
+      if (logId) {
+        await pool.query(
+          `UPDATE resume_analysis_logs 
+           SET extraction_method = 'pdf_parse', text_extracted_length = $1 
+           WHERE id = $2`,
+          [resumeText?.length || 0, logId]
+        ).catch(() => {});
+      }
     } catch (e) {
       console.error('[parseAndAnalyzeResume] ❌ pdf-parse extraction failed:', e.message);
       console.error('[parseAndAnalyzeResume] pdf-parse error stack:', e.stack);
+      if (logId) {
+        await pool.query(
+          `UPDATE resume_analysis_logs 
+           SET error_message = $1, error_stack = $2 
+           WHERE id = $3`,
+          [`pdf-parse failed: ${e.message}`, e.stack, logId]
+        ).catch(() => {});
+      }
     }
   }
 
@@ -210,6 +268,13 @@ async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallba
   }
 
   console.log('[parseAndAnalyzeResume] 🤖 Analyzing resume with LLM...');
+  if (logId) {
+    await pool.query(
+      `UPDATE resume_analysis_logs SET step = 'llm_analysis' WHERE id = $1`,
+      [logId]
+    ).catch(() => {});
+  }
+  
   try {
     const result = await analyzeResumeWithLLM(resumeText, jobTitle, jobDescription);
     console.log('[parseAndAnalyzeResume] ✅ LLM analysis complete:', {
@@ -222,6 +287,14 @@ async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallba
   } catch (llmErr) {
     console.error('[parseAndAnalyzeResume] ❌ LLM analysis failed:', llmErr.message);
     console.error('[parseAndAnalyzeResume] LLM error stack:', llmErr.stack);
+    if (logId) {
+      await pool.query(
+        `UPDATE resume_analysis_logs 
+         SET status = 'llm_failed', error_message = $1, error_stack = $2 
+         WHERE id = $3`,
+        [llmErr.message, llmErr.stack, logId]
+      ).catch(() => {});
+    }
     return null;
   }
 }

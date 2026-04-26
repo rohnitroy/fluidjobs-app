@@ -10,13 +10,51 @@ const { sendApplicationConfirmation, sendStageUpdate } = require('../utils/email
 const { parseAndAnalyzeResume } = require('../services/sarvamVisionService');
 
 async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
+  const startTime = Date.now();
+  let logId = null;
+  
   try {
+    // Get candidate_id for logging
+    const appInfo = await pool.query(
+      `SELECT candidate_id FROM job_applications WHERE application_id = $1`,
+      [applicationId]
+    );
+    const candidateId = appInfo.rows[0]?.candidate_id;
+
+    // Create initial log entry
+    const logResult = await pool.query(
+      `INSERT INTO resume_analysis_logs 
+       (application_id, candidate_id, job_id, status, step, pdf_size, sarvam_enabled, has_api_key, started_at)
+       VALUES ($1, $2, $3, 'started', 'initialization', $4, $5, $6, NOW())
+       RETURNING id`,
+      [
+        applicationId,
+        candidateId,
+        jobId,
+        fileBuffer?.length || 0,
+        process.env.SARVAM_VISION_ENABLED === 'true',
+        !!process.env.SARVAM_API_KEY
+      ]
+    );
+    logId = logResult.rows[0].id;
+
     if (!process.env.SARVAM_API_KEY) {
+      await pool.query(
+        `UPDATE resume_analysis_logs 
+         SET status = 'error', step = 'api_key_check', error_message = 'SARVAM_API_KEY not set', completed_at = NOW(), duration_ms = $1
+         WHERE id = $2`,
+        [Date.now() - startTime, logId]
+      );
       console.warn(`⚠️ SARVAM_API_KEY not set — skipping resume analysis for application #${applicationId}`);
       return;
     }
 
-    // Fetch JD
+    // Update: Fetching job details
+    await pool.query(
+      `UPDATE resume_analysis_logs SET step = 'fetching_job_details' WHERE id = $1`,
+      [logId]
+    );
+
     const jobResult = await pool.query(
       `SELECT title, description, skills FROM jobs_enhanced WHERE id = $1`,
       [jobId]
@@ -24,6 +62,12 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
     const job = jobResult.rows[0] || {};
 
     console.log(`🔍 Analyzing resume for application #${applicationId} (job: ${job.title})`);
+
+    // Update: Starting analysis
+    await pool.query(
+      `UPDATE resume_analysis_logs SET step = 'parsing_resume', status = 'pdf_extraction' WHERE id = $1`,
+      [logId]
+    );
 
     // Use Vision API if enabled, falls back to pdf-parse automatically
     const result = await parseAndAnalyzeResume(
@@ -33,13 +77,27 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
       async (buf) => {
         const pdfData = await pdfParse(buf);
         return pdfData.text || '';
-      }
+      },
+      logId // Pass logId for internal logging
     );
 
     if (!result) {
+      await pool.query(
+        `UPDATE resume_analysis_logs 
+         SET status = 'error', step = 'analysis_failed', error_message = 'No result returned from analysis', completed_at = NOW(), duration_ms = $1
+         WHERE id = $2`,
+        [Date.now() - startTime, logId]
+      );
       console.warn(`⚠️ Resume analysis returned no result for application #${applicationId}`);
       return;
     }
+
+    // Update: Saving results
+    await pool.query(
+      `UPDATE resume_analysis_logs SET step = 'saving_results', status = 'llm_success' WHERE id = $1`,
+      [logId]
+    );
+
     await pool.query(
       `UPDATE job_applications
        SET resume_score    = $1,
@@ -57,9 +115,46 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
         applicationId
       ]
     );
+
+    // Mark as completed
+    await pool.query(
+      `UPDATE resume_analysis_logs 
+       SET status = 'completed', 
+           step = 'done',
+           resume_score = $1,
+           skills_count = $2,
+           matched_skills_count = $3,
+           missing_skills_count = $4,
+           completed_at = NOW(),
+           duration_ms = $5
+       WHERE id = $6`,
+      [
+        result.score || 0,
+        (result.skills || []).length,
+        (result.matched_skills || []).length,
+        (result.missing_skills || []).length,
+        Date.now() - startTime,
+        logId
+      ]
+    );
+
     console.log(`✅ Resume analyzed for application #${applicationId}: score=${result.score}, skills=${(result.skills || []).length}`);
   } catch (err) {
     console.warn(`⚠️ Resume analysis failed for application #${applicationId}:`, err.message);
+    
+    // Log the error
+    if (logId) {
+      await pool.query(
+        `UPDATE resume_analysis_logs 
+         SET status = 'error', 
+             error_message = $1,
+             error_stack = $2,
+             completed_at = NOW(),
+             duration_ms = $3
+         WHERE id = $4`,
+        [err.message, err.stack, Date.now() - startTime, logId]
+      ).catch(e => console.error('Failed to log error:', e));
+    }
   }
 }
 
