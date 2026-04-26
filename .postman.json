@@ -605,11 +605,11 @@
       },
       {
         "name": "Job Applications",
-        "description": "Tests for the public-apply endpoint. Covers the safeUploadCvToMinio change — MinIO failures must not crash the application submission. Also covers the resume_link backfill: when a CV is uploaded, candidates.resume_link is updated so View Resume works everywhere.",
+        "description": "Tests for the public-apply endpoint. Covers the safeUploadCvToCloudinary change — Cloudinary failures must not crash the application submission. Also covers the resume_link backfill: when a CV is uploaded, candidates.resume_link is updated so View Resume works everywhere.",
         "item": [
           {
             "name": "Public Apply — with CV updates resume_link on candidate",
-            "description": "Verifies that submitting an application with a CV file causes the candidate record's resume_link to be populated. This covers the new UPDATE candidates SET resume_link = $1 step added after safeUploadCvToMinio.",
+            "description": "Verifies that submitting an application with a CV file causes the candidate record's resume_link to be populated. This covers the new UPDATE candidates SET resume_link = $1 step added after safeUploadCvToCloudinary.",
             "event": [
               {
                 "listen": "test",
@@ -652,7 +652,7 @@
             }
           },
           {
-            "name": "Public Apply — no CV (MinIO-safe path)",
+            "name": "Public Apply — no CV (Cloudinary-safe path)",
             "event": [
               {
                 "listen": "test",
@@ -664,7 +664,7 @@
                     "pm.test('applicationId or candidateId returned', () => {",
                     "  pm.expect(json.applicationId || json.candidateId).to.exist;",
                     "});",
-                    "pm.test('No 500 from MinIO failure — safeUploadCvToMinio swallows errors', () => {",
+                    "pm.test('No 500 from Cloudinary failure — safeUploadCvToCloudinary swallows errors', () => {",
                     "  pm.expect(pm.response.code).to.not.eql(500);",
                     "});"
                   ]
@@ -680,7 +680,7 @@
                 "formdata": [
                   { "key": "jobId", "value": "1", "type": "text" },
                   { "key": "fullName", "value": "Test Applicant", "type": "text" },
-                  { "key": "email", "value": "testapply_nominio@example.com", "type": "text" },
+                  { "key": "email", "value": "testapply_nocloudinary@example.com", "type": "text" },
                   { "key": "phone", "value": "9876543210", "type": "text" },
                   { "key": "gender", "value": "male", "type": "text" },
                   { "key": "maritalStatus", "value": "single", "type": "text" },
@@ -720,7 +720,7 @@
                 "formdata": [
                   { "key": "jobId", "value": "1", "type": "text" },
                   { "key": "fullName", "value": "Test Applicant", "type": "text" },
-                  { "key": "email", "value": "testapply_nominio@example.com", "type": "text" },
+                  { "key": "email", "value": "testapply_nocloudinary@example.com", "type": "text" },
                   { "key": "phone", "value": "9876543210", "type": "text" },
                   { "key": "gender", "value": "male", "type": "text" },
                   { "key": "maritalStatus", "value": "single", "type": "text" },
