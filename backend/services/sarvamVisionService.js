@@ -13,6 +13,16 @@ const ENABLED = process.env.SARVAM_VISION_ENABLED === 'true';
 const API_KEY = process.env.SARVAM_API_KEY;
 const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
 
+// Validate API key on module load
+if (ENABLED && !API_KEY) {
+  console.error('❌ [SarvamVision] CRITICAL: SARVAM_VISION_ENABLED=true but SARVAM_API_KEY is not set!');
+  console.error('❌ [SarvamVision] Resume analysis will be skipped. Please set SARVAM_API_KEY in environment variables.');
+} else if (ENABLED && API_KEY) {
+  console.log('✅ [SarvamVision] Initialized with API key:', API_KEY.substring(0, 10) + '...');
+} else {
+  console.log('ℹ️  [SarvamVision] Vision API disabled (SARVAM_VISION_ENABLED != true)');
+}
+
 /**
  * Parse a resume PDF buffer using Sarvam Document Intelligence.
  * Returns extracted HTML text from the document.
@@ -156,28 +166,64 @@ Rules:
  * @param {Function} fallbackTextExtractor - async fn(buffer) => string (pdf-parse)
  */
 async function parseAndAnalyzeResume(pdfBuffer, jobTitle, jobDescription, fallbackTextExtractor) {
+  console.log('[parseAndAnalyzeResume] 🔍 Starting resume analysis');
+  console.log('[parseAndAnalyzeResume] PDF buffer size:', pdfBuffer?.length || 0, 'bytes');
+  console.log('[parseAndAnalyzeResume] Job:', jobTitle);
+  console.log('[parseAndAnalyzeResume] Vision enabled:', ENABLED);
+  console.log('[parseAndAnalyzeResume] Has API key:', !!API_KEY);
+  
   let resumeText = null;
 
   // Try Vision API first
-  if (ENABLED) {
-    resumeText = await extractResumeText(pdfBuffer);
-    if (resumeText) {
-      console.log('[SarvamVision] Successfully extracted resume via Document Intelligence');
+  if (ENABLED && API_KEY) {
+    console.log('[parseAndAnalyzeResume] 📄 Attempting Vision API extraction...');
+    try {
+      resumeText = await extractResumeText(pdfBuffer);
+      if (resumeText) {
+        console.log('[parseAndAnalyzeResume] ✅ Vision API extraction successful, text length:', resumeText.length);
+      } else {
+        console.warn('[parseAndAnalyzeResume] ⚠️ Vision API returned null/empty text');
+      }
+    } catch (visionErr) {
+      console.error('[parseAndAnalyzeResume] ❌ Vision API extraction failed:', visionErr.message);
+      console.error('[parseAndAnalyzeResume] Vision error stack:', visionErr.stack);
     }
+  } else {
+    console.log('[parseAndAnalyzeResume] ⏭️ Skipping Vision API (disabled or no API key)');
   }
 
   // Fall back to pdf-parse
   if (!resumeText && fallbackTextExtractor) {
+    console.log('[parseAndAnalyzeResume] 📝 Falling back to pdf-parse...');
     try {
       resumeText = await fallbackTextExtractor(pdfBuffer);
+      console.log('[parseAndAnalyzeResume] ✅ pdf-parse extraction successful, text length:', resumeText?.length || 0);
     } catch (e) {
-      console.warn('[SarvamVision] Fallback text extraction failed:', e.message);
+      console.error('[parseAndAnalyzeResume] ❌ pdf-parse extraction failed:', e.message);
+      console.error('[parseAndAnalyzeResume] pdf-parse error stack:', e.stack);
     }
   }
 
-  if (!resumeText) return null;
+  if (!resumeText) {
+    console.error('[parseAndAnalyzeResume] ❌ CRITICAL: No text extracted from resume (both Vision and pdf-parse failed)');
+    return null;
+  }
 
-  return analyzeResumeWithLLM(resumeText, jobTitle, jobDescription);
+  console.log('[parseAndAnalyzeResume] 🤖 Analyzing resume with LLM...');
+  try {
+    const result = await analyzeResumeWithLLM(resumeText, jobTitle, jobDescription);
+    console.log('[parseAndAnalyzeResume] ✅ LLM analysis complete:', {
+      score: result?.score,
+      skillsCount: result?.skills?.length || 0,
+      matchedCount: result?.matched_skills?.length || 0,
+      missingCount: result?.missing_skills?.length || 0
+    });
+    return result;
+  } catch (llmErr) {
+    console.error('[parseAndAnalyzeResume] ❌ LLM analysis failed:', llmErr.message);
+    console.error('[parseAndAnalyzeResume] LLM error stack:', llmErr.stack);
+    return null;
+  }
 }
 
 module.exports = { parseAndAnalyzeResume, extractResumeText, analyzeResumeWithLLM };

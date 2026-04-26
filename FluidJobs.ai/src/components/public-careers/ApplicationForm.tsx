@@ -4,6 +4,7 @@ import CustomSelect from './CustomSelect'
 import CountryCodePicker from './CountryCodePicker'
 import { jobService } from '../../services/jobService'
 import { indianCities } from '../../data/indianCities'
+import SuccessToast from '../SuccessToast'
 import './ApplicationForm.css'
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -60,6 +61,8 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const [showCitySuggestions, setShowCitySuggestions] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
   const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('right')
+  const [showSuccessToast, setShowSuccessToast] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
   const cityRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -295,8 +298,12 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
       })
 
       if (response.success) {
-        alert('Thank you! Your application has been submitted successfully.')
-        onClose()
+        setSuccessMessage('Your application has been submitted successfully! We will review your profile and get in touch.')
+        setShowSuccessToast(true)
+        // Close form after toast auto-dismisses (5 seconds)
+        setTimeout(() => {
+          onClose()
+        }, 5000)
       } else {
         alert(response.message || 'Failed to submit application. Please try again.')
       }
@@ -336,7 +343,17 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const selectedCountry = undefined; // unused — CountryCodePicker handles display
 
   return (
-    <div className="application-form-container">
+    <>
+      {/* Success Toast */}
+      {showSuccessToast && (
+        <SuccessToast
+          message={successMessage}
+          onClose={() => setShowSuccessToast(false)}
+          duration={5000}
+        />
+      )}
+      
+      <div className="application-form-container">
       {/* 3-Step Progress Indicator */}
       <div className="form-progress">
         <div 
@@ -666,6 +683,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
         </div>
       </form>
     </div>
+    </>
   )
 }
 

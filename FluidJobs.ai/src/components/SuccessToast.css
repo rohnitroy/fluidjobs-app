@@ -1,0 +1,169 @@
+/* Success Toast - Modern Glassmorphism Design */
+
+.success-toast-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: none;
+}
+
+.success-toast {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 2px solid #10b981;
+  border-radius: 16px;
+  box-shadow: 
+    0 10px 40px rgba(16, 185, 129, 0.15),
+    0 4px 12px rgba(0, 0, 0, 0.08);
+  max-width: 500px;
+  width: 100%;
+  pointer-events: auto;
+  
+  /* Slide in from top animation */
+  animation: slideInFromTop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+             fadeIn 0.3s ease-out;
+  transform-origin: top center;
+}
+
+@keyframes slideInFromTop {
+  from {
+    transform: translateY(-100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.success-toast-icon {
+  flex-shrink: 0;
+  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards;
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.success-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.success-toast-title {
+  margin: 0 0 4px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #10b981;
+  letter-spacing: -0.02em;
+}
+
+.success-toast-message {
+  margin: 0;
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.5;
+}
+
+.success-toast-close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: #9ca3af;
+  transition: all 0.2s ease;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.success-toast-close:hover {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  transform: scale(1.1);
+}
+
+.success-toast-close:active {
+  transform: scale(0.95);
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .success-toast {
+    background: rgba(31, 41, 55, 0.95);
+    border-color: #10b981;
+    box-shadow: 
+      0 10px 40px rgba(16, 185, 129, 0.2),
+      0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+  
+  .success-toast-message {
+    color: #d1d5db;
+  }
+  
+  .success-toast-close {
+    color: #6b7280;
+  }
+  
+  .success-toast-close:hover {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+  }
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .success-toast-overlay {
+    padding: 16px;
+  }
+  
+  .success-toast {
+    padding: 16px 20px;
+    gap: 12px;
+  }
+  
+  .success-toast-title {
+    font-size: 16px;
+  }
+  
+  .success-toast-message {
+    font-size: 13px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .success-toast {
+    animation: fadeIn 0.3s ease-out;
+  }
+  
+  .success-toast-icon {
+    animation: none;
+  }
+}

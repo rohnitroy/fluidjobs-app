@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const pool = require('../config/database');
@@ -12,7 +12,7 @@ const { parseAndAnalyzeResume } = require('../services/sarvamVisionService');
 async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
   try {
     if (!process.env.SARVAM_API_KEY) {
-      console.warn(`âš ï¸ SARVAM_API_KEY not set â€” skipping resume analysis for application #${applicationId}`);
+      console.warn(`⚠️ SARVAM_API_KEY not set — skipping resume analysis for application #${applicationId}`);
       return;
     }
 
@@ -23,7 +23,7 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
     );
     const job = jobResult.rows[0] || {};
 
-    console.log(`ðŸ” Analyzing resume for application #${applicationId} (job: ${job.title})`);
+    console.log(`🔍 Analyzing resume for application #${applicationId} (job: ${job.title})`);
 
     // Use Vision API if enabled, falls back to pdf-parse automatically
     const result = await parseAndAnalyzeResume(
@@ -37,7 +37,7 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
     );
 
     if (!result) {
-      console.warn(`âš ï¸ Resume analysis returned no result for application #${applicationId}`);
+      console.warn(`⚠️ Resume analysis returned no result for application #${applicationId}`);
       return;
     }
     await pool.query(
@@ -57,14 +57,14 @@ async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
         applicationId
       ]
     );
-    console.log(`âœ… Resume analyzed for application #${applicationId}: score=${result.score}, skills=${(result.skills || []).length}`);
+    console.log(`✅ Resume analyzed for application #${applicationId}: score=${result.score}, skills=${(result.skills || []).length}`);
   } catch (err) {
-    console.warn(`âš ï¸ Resume analysis failed for application #${applicationId}:`, err.message);
+    console.warn(`⚠️ Resume analysis failed for application #${applicationId}:`, err.message);
   }
 }
 
-// â”€â”€ Multer setup for public CV uploads â€” memory storage â†’ MinIO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-const { minioClient, MINIO_BUCKET } = require('../config/storage');
+// ── Multer setup for public CV uploads — memory storage → MinIO ───────────────
+const { uploadApplicationCV } = require('../services/cloudinaryService');
 
 const cvUpload = multer({
   storage: multer.memoryStorage(),
@@ -75,28 +75,22 @@ const cvUpload = multer({
   }
 });
 
-async function uploadCvToMinio(file) {
-  const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-  const objectName = `applications/${Date.now()}-${safe}`;
-  const minioPublicUrl = process.env.MINIO_PUBLIC_URL || `https://s3.fluidjobs.ai:9002`;
-  // 30s timeout — large PDFs can take time
-  await Promise.race([
-    minioClient.putObject(MINIO_BUCKET, objectName, file.buffer, file.buffer.length, { 'Content-Type': file.mimetype }),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('MinIO upload timeout after 30s')), 30000))
-  ]);
-  const url = `${minioPublicUrl}/${MINIO_BUCKET}/${objectName}`;
-  console.log(`[uploadCvToMinio] ✅ Uploaded to: ${url}`);
+async function uploadCvToCloudinary(file) {
+  console.log(' Starting upload:', file.originalname, file.size, 'bytes');
+  const url = await uploadApplicationCV(file);
+  console.log(' Cloudinary upload SUCCESS:', url);
+  return url;
+}`);
   return url;
 }
 
-// Safe wrapper — tries MinIO, falls back to local filesystem if MinIO fails
-async function safeUploadCvToMinio(file) {
+// Safe wrapper � tries Cloudinary, falls back to local filesystem if Cloudinary fails
+async function safeUploadCvToCloudinary(file) {
   try {
-    const url = await uploadCvToMinio(file);
+    const url = await uploadCvToCloudinary(file);
     return url;
   } catch (err) {
-    console.error('[public-apply] ❌ MinIO upload FAILED:', err.message);
-    console.error('[public-apply] MinIO config: endpoint=' + process.env.MINIO_ENDPOINT + ' port=' + process.env.MINIO_PORT + ' bucket=' + MINIO_BUCKET);
+    console.error('[public-apply] ? Cloudinary upload FAILED:', err.message);
 
     // Fallback: save to local filesystem so resume is not lost
     try {
@@ -109,17 +103,17 @@ async function safeUploadCvToMinio(file) {
       fs.writeFileSync(filepath, file.buffer);
       const backendUrl = process.env.BACKEND_URL || 'https://api.fluidjobs.ai';
       const url = `${backendUrl}/uploads/applications/${filename}`;
-      console.log('[public-apply] ⚠️ Saved resume to local filesystem as fallback:', url);
+      console.log('[public-apply] ?? Saved resume to local filesystem as fallback:', url);
       return url;
     } catch (fsErr) {
-      console.error('[public-apply] ❌ Local filesystem fallback also failed:', fsErr.message);
+      console.error('[public-apply] ? Local filesystem fallback also failed:', fsErr.message);
       return null;
     }
   }
 }
 
 
-// â”€â”€ CHECK REJECTED CANDIDATE (public, no auth) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── CHECK REJECTED CANDIDATE (public, no auth) ────────────────────────────────
 // Called from careers page before form submission to warn about rejection cooldown
 router.post('/check-rejected', async (req, res) => {
   try {
@@ -172,7 +166,7 @@ router.post('/check-rejected', async (req, res) => {
     const remainingDays = cooldownDays - diffDays;
 
     if (remainingDays <= 0) {
-      // Cooldown expired â€” allow re-application
+      // Cooldown expired — allow re-application
       return res.json({ success: true, isRejected: false });
     }
 
@@ -189,11 +183,11 @@ router.post('/check-rejected', async (req, res) => {
 
   } catch (error) {
     console.error('[check-rejected] Error:', error.message);
-    return res.json({ success: true, isRejected: false }); // Fail open â€” don't block application
+    return res.json({ success: true, isRejected: false }); // Fail open — don't block application
   }
 });
 
-// â”€â”€ PUBLIC APPLY (no auth) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── PUBLIC APPLY (no auth) ─────────────────────────────────────────────────────
 // Called from the careers page application form
 router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
   try {
@@ -210,7 +204,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name, email and phone are required.' });
     }
 
-    // General application (no specific job) â€” store candidate only, no job_applications record
+    // General application (no specific job) — store candidate only, no job_applications record
     if (!jobId) {
       let candidateId;
       const existing = await pool.query(
@@ -238,8 +232,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         );
         candidateId = newId;
       }
-      const resumePath = req.file ? await safeUploadCvToMinio(req.file) : null;
-      console.log(`âœ… General application: ${fullName} (${email}) â†’ candidate ${candidateId}`);
+      const resumePath = req.file ? await safeUploadCvToCloudinary(req.file) : null;
+      console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
       return res.json({ success: true, message: 'Application submitted successfully! We will review your profile and get in touch.', candidateId });
     }
 
@@ -327,18 +321,18 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     // 4. Store CV path if uploaded
-    const resumePath = req.file ? await safeUploadCvToMinio(req.file) : null;
+    const resumePath = req.file ? await safeUploadCvToCloudinary(req.file) : null;
 
     // Also update the candidate's resume_link so View Resume works everywhere
     if (resumePath) {
       await pool.query(
         'UPDATE candidates SET resume_link = $1 WHERE candidate_id = $2',
         [resumePath, candidateId]
-      ).catch(e => console.error('[public-apply] ❌ Could not update resume_link:', e.message, e.stack));
+      ).catch(e => console.error('[public-apply] ? Could not update resume_link:', e.message, e.stack));
     }
 
     // 5. Create the job application record
-    // user_id is nullable for public applicants â€” pass NULL (requires user_id to be nullable)
+    // user_id is nullable for public applicants — pass NULL (requires user_id to be nullable)
     // If the column still has NOT NULL, we pass empty string as fallback
     let appResult;
     try {
@@ -349,7 +343,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         [parseInt(jobId), candidateId, resumePath]
       );
     } catch (insertErr) {
-      // Fallback: user_id column may still have NOT NULL â€” use empty string
+      // Fallback: user_id column may still have NOT NULL — use empty string
       if (insertErr.message && insertErr.message.includes('user_id')) {
         appResult = await pool.query(
           `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
@@ -363,7 +357,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     const newApplicationId = appResult.rows[0].application_id;
-    console.log(`âœ… Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] â†’ app#${newApplicationId}`);
+    console.log(`✅ Public application: ${fullName} (${email}) applied to job ${jobId} [${job.title}] → app#${newApplicationId}`);
 
     // 6. Create the initial pipeline stage entry so the candidate appears in 'Applied' column
     const initHistory = JSON.stringify([{
@@ -385,18 +379,18 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       setImmediate(() => analyzeResumeInBackground(newApplicationId, req.file.buffer, parseInt(jobId)));
     }
 
-    // â”€â”€ Email automation (non-blocking) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Email automation (non-blocking) ──────────────────────────────────────
     setImmediate(async () => {
       try {
         // 1. Confirmation email to candidate
         await sendApplicationConfirmation(email, fullName, job.title, 'Fluid.live');
-        console.log(`âœ… Application confirmation sent to ${email}`);
+        console.log(`✅ Application confirmation sent to ${email}`);
       } catch (e) {
-        console.warn('âš ï¸ Confirmation email failed:', e.message);
+        console.warn('⚠️ Confirmation email failed:', e.message);
       }
 
       try {
-        // 2. Internal notification â€” only users assigned to the job's account
+        // 2. Internal notification — only users assigned to the job's account
         const notifyResult = await pool.query(`
           SELECT DISTINCT u.email, u.name, u.role
           FROM users u
@@ -415,7 +409,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           currentCompany || lastCompany ? `at ${currentCompany || lastCompany}` : null,
           currentCity ? `based in ${currentCity}` : null,
           noticePeriod ? `notice: ${noticePeriod}` : null,
-        ].filter(Boolean).join(' Â· ');
+        ].filter(Boolean).join(' · ');
 
         const { sendEmail } = require('../utils/emailService');
         const { buildNewApplicationHtml } = require('../utils/emailTemplates');
@@ -423,7 +417,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         for (const staff of notifyResult.rows) {
           await sendEmail({
             to: staff.email,
-            subject: `New Application: ${fullName} â€” ${job.title}`,
+            subject: `New Application: ${fullName} — ${job.title}`,
             html: buildNewApplicationHtml({
               fullName,
               email,
@@ -438,9 +432,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             })
           }).catch(() => {});
         }
-        console.log(`âœ… Internal notification sent to ${notifyResult.rows.length} staff member(s)`);
+        console.log(`✅ Internal notification sent to ${notifyResult.rows.length} staff member(s)`);
       } catch (e) {
-        console.warn('âš ï¸ Internal notification failed:', e.message);
+        console.warn('⚠️ Internal notification failed:', e.message);
       }
     });
 
@@ -451,7 +445,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     });
 
   } catch (error) {
-    console.error('âŒ Public apply error:', error.message, error.stack);
+    console.error('❌ Public apply error:', error.message, error.stack);
     return res.status(500).json({ success: false, message: 'Failed to submit application. Please try again.', debug: error.message });
   }
 });
@@ -501,7 +495,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
     // Build query using ONLY verified database columns
     // job_applications: application_id, job_id, candidate_id, user_id, status, applied_at, cover_letter, resume_path
     // candidates: candidate_id, full_name, email, phone_number, created_at, experience_years, current_company, notice_period, expected_ctc, current_ctc, etc.
-    // users: id, name, email (admin users â€” we join if candidate_id links to candidates table first)
+    // users: id, name, email (admin users — we join if candidate_id links to candidates table first)
     let query;
     const params = [];
 
@@ -551,7 +545,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
         `;
         params.push(filterJobId);
       } else {
-        // No job filter â€” return ALL candidates (including bulk-imported with no applications)
+        // No job filter — return ALL candidates (including bulk-imported with no applications)
         query = `
           SELECT DISTINCT ON (c.candidate_id)
             c.candidate_id as id,
@@ -675,7 +669,7 @@ router.get('/admin/list', authenticateToken, async (req, res) => {
   }
 });
 
-// â”€â”€ GET /by-job/:jobId â€” Job-specific candidates for the Hiring Pipeline â”€â”€â”€â”€â”€â”€
+// ── GET /by-job/:jobId — Job-specific candidates for the Hiring Pipeline ──────
 // Returns candidates who applied to a specific job, with their current pipeline stage
 router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
   try {
@@ -687,7 +681,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
     // Verify access: SuperAdmin always allowed; other roles must belong to the job's account
     if (!isSuperAdmin) {
       const roleLC = userRole.toLowerCase();
-      // Recruiters, HR, Interviewers, Sales, Admin â€” check account membership OR assigned to this job
+      // Recruiters, HR, Interviewers, Sales, Admin — check account membership OR assigned to this job
       const access = await pool.query(
         `SELECT 1 FROM jobs_enhanced j
          WHERE j.id = $1
@@ -815,7 +809,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       noticePeriodText: row.notice_period || '',
       // Stage history from candidate_pipeline_stages (stacked feedback)
       stageHistory: Array.isArray(row.stage_history) ? row.stage_history : [],
-      // Recruiter assignment â€” persisted in job_candidate_assignments
+      // Recruiter assignment — persisted in job_candidate_assignments
       assignedRecruiters: row.assigned_recruiter_id
         ? [{ recruiterId: row.assigned_recruiter_id, recruiterName: row.assigned_recruiter_name || 'Recruiter' }]
         : [],
@@ -954,6 +948,8 @@ router.delete('/:jobId', authenticateToken, async (req, res) => {
 });
 
 module.exports = router;
+
+
 
 
 
