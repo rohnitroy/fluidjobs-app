@@ -6,7 +6,6 @@ const path = require('path');
 const crypto = require('crypto');
 const fs = require('fs');
 const pool = require('../config/database');
-const { minioClient, MINIO_BUCKET } = require('../config/storage');
 const { uploadJobImage, uploadToCloudinary } = require('../services/cloudinaryService');
 const { authenticateToken } = require('../middleware/auth');
 
