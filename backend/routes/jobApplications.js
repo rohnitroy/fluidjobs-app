@@ -76,39 +76,37 @@ const cvUpload = multer({
 });
 
 async function uploadCvToCloudinary(file) {
-  console.log(' Starting upload:', file.originalname, file.size, 'bytes');
+  console.log('[uploadCvToCloudinary] 📤 Starting upload:', file.originalname, file.size, 'bytes');
   const url = await uploadApplicationCV(file);
-  console.log(' Cloudinary upload SUCCESS:', url);
-  return url;
-}`);
+  console.log('[uploadCvToCloudinary] ✅ Cloudinary upload SUCCESS:', url);
   return url;
 }
 
-// Safe wrapper � tries Cloudinary, falls back to local filesystem if Cloudinary fails
+/**
+ * Upload CV to Cloudinary with detailed logging
+ * ALWAYS uploads to Cloudinary first - no silent failures
+ */
 async function safeUploadCvToCloudinary(file) {
+  console.log(`[safeUploadCvToCloudinary] 📤 Starting upload for: ${file.originalname} (${file.size} bytes)`);
+  
   try {
     const url = await uploadCvToCloudinary(file);
+    console.log(`[safeUploadCvToCloudinary] ✅ SUCCESS - Cloudinary URL: ${url}`);
     return url;
   } catch (err) {
-    console.error('[public-apply] ? Cloudinary upload FAILED:', err.message);
-
-    // Fallback: save to local filesystem so resume is not lost
-    try {
-      const uploadsDir = require('path').join(__dirname, '../uploads/applications');
-      const fs = require('fs');
-      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-      const safe = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-      const filename = `${Date.now()}-${safe}`;
-      const filepath = require('path').join(uploadsDir, filename);
-      fs.writeFileSync(filepath, file.buffer);
-      const backendUrl = process.env.BACKEND_URL || 'https://api.fluidjobs.ai';
-      const url = `${backendUrl}/uploads/applications/${filename}`;
-      console.log('[public-apply] ?? Saved resume to local filesystem as fallback:', url);
-      return url;
-    } catch (fsErr) {
-      console.error('[public-apply] ? Local filesystem fallback also failed:', fsErr.message);
-      return null;
-    }
+    console.error('[safeUploadCvToCloudinary] ❌ CLOUDINARY UPLOAD FAILED');
+    console.error('[safeUploadCvToCloudinary] Error details:', {
+      message: err.message,
+      stack: err.stack,
+      fileName: file.originalname,
+      fileSize: file.size,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      hasApiKey: !!process.env.CLOUDINARY_API_KEY,
+      hasApiSecret: !!process.env.CLOUDINARY_API_SECRET
+    });
+    
+    // DO NOT fall back to local storage - throw error so user knows upload failed
+    throw new Error(`Resume upload failed: ${err.message}. Please try again or contact support.`);
   }
 }
 
