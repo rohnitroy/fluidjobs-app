@@ -1325,10 +1325,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           return;
                         }
                         
-                        // For Cloudinary URLs, use the PDF proxy endpoint
+                        // For Cloudinary URLs, open directly (bypass proxy)
+                        // Cloudinary URLs are public and don't need proxy
                         if (resumeUrl.includes('cloudinary.com')) {
-                          const proxyUrl = `${BACKEND_URL}/api/upload/pdf-proxy?url=${encodeURIComponent(resumeUrl)}`;
-                          window.open(proxyUrl, '_blank');
+                          // Open direct Cloudinary URL
+                          window.open(resumeUrl, '_blank');
                           return;
                         }
                         
@@ -1361,11 +1362,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           return;
                         }
                         
-                        // For Cloudinary URLs, use the PDF proxy endpoint for download
+                        // For Cloudinary URLs, download directly
                         if (resumeUrl.includes('cloudinary.com')) {
-                          const proxyUrl = `${BACKEND_URL}/api/upload/pdf-proxy?url=${encodeURIComponent(resumeUrl)}`;
+                          // Use direct Cloudinary URL with download attribute
                           const link = document.createElement('a');
-                          link.href = proxyUrl;
+                          link.href = resumeUrl;
                           link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
                           link.target = '_blank';
                           link.click();
