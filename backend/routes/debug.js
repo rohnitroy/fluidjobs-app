@@ -227,4 +227,41 @@ router.post('/reanalyze/:applicationId', authenticateToken, async (req, res) => 
   }
 });
 
+/**
+ * Run pending migrations
+ * POST /api/debug/run-migrations
+ */
+router.post('/run-migrations', authenticateToken, async (req, res) => {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    
+    // Check if migration 040 exists
+    const migrationPath = path.join(__dirname, '../../database/migrations/040_create_resume_analysis_logs.sql');
+    
+    if (!fs.existsSync(migrationPath)) {
+      return res.status(404).json({
+        success: false,
+        error: 'Migration file not found'
+      });
+    }
+
+    // Read and execute migration
+    const sql = fs.readFileSync(migrationPath, 'utf8');
+    await pool.query(sql);
+
+    res.json({
+      success: true,
+      message: 'Migration 040_create_resume_analysis_logs executed successfully'
+    });
+  } catch (error) {
+    console.error('[debug/run-migrations] Error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+      hint: 'Table may already exist or SQL syntax error'
+    });
+  }
+});
+
 module.exports = router;
