@@ -286,7 +286,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
   try {
     const {
       jobId, fullName, email, phone,
-      gender, maritalStatus,
+      gender, maritalStatus, linkedinUrl,
       experience, currentlyWorking,
       currentCompany, noticePeriod, currentCTC,
       lastCompany, joiningDate, lastCTC,
@@ -353,14 +353,50 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     if (existing.rows.length > 0) {
       candidateId = existing.rows[0].candidate_id;
-      // Update existing candidate with latest info
+      // Update existing candidate with latest info including new fields
+      const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
+      const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
+      
       await pool.query(
         `UPDATE candidates SET
           full_name = COALESCE($1, full_name),
           phone_number = COALESCE($2, phone_number),
+          gender = COALESCE($3, gender),
+          marital_status = COALESCE($4, marital_status),
+          linkedin_url = COALESCE($5, linkedin_url),
+          current_company = CASE WHEN $6 = true THEN $7 ELSE current_company END,
+          notice_period = CASE WHEN $6 = true THEN $8 ELSE notice_period END,
+          current_ctc = COALESCE($9, current_ctc),
+          last_company = CASE WHEN $6 = false THEN $10 ELSE last_company END,
+          last_ctc = COALESCE($11, last_ctc),
+          currently_employed = COALESCE($12, currently_employed),
+          city = COALESCE($13, city),
+          work_mode = COALESCE($14, work_mode),
+          experience_years = COALESCE($15, experience_years),
+          expected_ctc = COALESCE($16, expected_ctc),
+          joining_date = COALESCE($17, joining_date),
           updated_at = CURRENT_TIMESTAMP
-         WHERE candidate_id = $3`,
-        [fullName, phone, candidateId]
+         WHERE candidate_id = $18`,
+        [
+          fullName,
+          phone,
+          gender,
+          maritalStatus,
+          linkedinUrl,
+          currentlyEmployedBool,
+          currentlyWorking === 'yes' ? currentCompany : null,
+          currentlyWorking === 'yes' ? noticePeriod : null,
+          currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null,
+          currentlyWorking === 'no' ? lastCompany : null,
+          lastCTCNum,
+          currentlyEmployedBool,
+          currentCity,
+          workMode,
+          experience ? parseFloat(experience) : null,
+          expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null,
+          joiningDate,
+          candidateId
+        ]
       );
     } else {
       // Create new candidate record from form data
@@ -369,19 +405,29 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       const currentCTCNum = currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null;
       const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
 
-      // Build INSERT dynamically using only columns that exist
+      // Parse CTC values
+      const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
+      
+      // Determine currently_employed status
+      const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
+
+      // Build INSERT with all fields including new columns
       await pool.query(
         `INSERT INTO candidates (
           candidate_id, full_name, email, phone_number,
-          gender, marital_status, current_company, notice_period,
-          current_ctc, city, work_mode, work_status,
+          gender, marital_status, linkedin_url,
+          current_company, notice_period,
+          current_ctc, last_ctc, last_company, currently_employed,
+          city, work_mode, work_status,
           experience_years, expected_ctc, joining_date,
           source, created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4,
-          $5, $6, $7, $8,
-          $9, $10, $11, 'Active',
-          $12, $13, $14,
+          $5, $6, $7,
+          $8, $9,
+          $10, $11, $12, $13,
+          $14, $15, 'Active',
+          $16, $17, $18,
           'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )`,
         [
@@ -391,9 +437,13 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           phone,
           gender || null,
           maritalStatus || null,
-          currentCompany || lastCompany || null,
-          noticePeriod || null,
+          linkedinUrl || null,
+          currentlyWorking === 'yes' ? (currentCompany || null) : null,  // Only save current company if currently working
+          currentlyWorking === 'yes' ? (noticePeriod || null) : null,    // Only save notice period if currently working
           currentCTCNum,
+          lastCTCNum,
+          currentlyWorking === 'no' ? (lastCompany || null) : null,      // Only save last company if not currently working
+          currentlyEmployedBool,
           currentCity || null,
           workMode || null,
           experience ? parseFloat(experience) : null,

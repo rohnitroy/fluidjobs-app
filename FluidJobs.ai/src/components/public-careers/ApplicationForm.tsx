@@ -188,6 +188,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     email: '',
     gender: '',
     maritalStatus: '',
+    linkedinUrl: '',
     jobProfile: '',
     experience: '',
     currentlyWorking: '',
@@ -493,6 +494,17 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 options={maritalStatusOptions}
                 placeholder="Select Status"
                 required
+              />
+            </div>
+            <div className="form-group form-group-full">
+              <label htmlFor="linkedinUrl">LinkedIn Profile URL</label>
+              <input
+                type="url"
+                id="linkedinUrl"
+                name="linkedinUrl"
+                value={formData.linkedinUrl}
+                onChange={handleChange}
+                placeholder="https://www.linkedin.com/in/your-profile"
               />
             </div>
           </div>
