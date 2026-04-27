@@ -119,7 +119,7 @@ Rules:
       model: 'sarvam-105b',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.1,
-      max_tokens: 1000
+      max_tokens: 2000
     },
     {
       headers: {
@@ -130,7 +130,16 @@ Rules:
     }
   );
 
-  let raw = response.data?.choices?.[0]?.message?.content || '';
+  let raw = response.data?.choices?.[0]?.message?.content 
+    || response.data?.choices?.[0]?.message?.reasoning_content 
+    || '';
+  
+  // Extract JSON from the response (it might be embedded in reasoning text)
+  const jsonMatch = raw.match(/\{[\s\S]*?"summary"\s*:\s*"[^"]*"\s*\}/);
+  if (jsonMatch) {
+    raw = jsonMatch[0];
+  }
+  
   raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
 
   try {
