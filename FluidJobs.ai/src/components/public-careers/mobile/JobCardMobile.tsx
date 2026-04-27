@@ -12,6 +12,7 @@ interface JobCardMobileProps {
     jobMode: string
     location: string
     ctc: string
+    showCtc: boolean
     image?: string
   }
 }
@@ -72,10 +73,12 @@ const JobCardMobile: React.FC<JobCardMobileProps> = ({ job }) => {
             <span className="job-label-mobile">LOCATION</span>
             <span className="job-value-mobile">{job.location}</span>
           </div>
-          <div className="job-detail-item-mobile">
-            <span className="job-label-mobile">CTC</span>
-            <span className="job-value-mobile">{job.ctc}</span>
-          </div>
+          {job.showCtc && job.ctc && (
+            <div className="job-detail-item-mobile">
+              <span className="job-label-mobile">CTC</span>
+              <span className="job-value-mobile">{job.ctc}</span>
+            </div>
+          )}
         </div>
         
         {/* Swipeable View Opening Button */}

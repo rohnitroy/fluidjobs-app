@@ -10,6 +10,7 @@ interface Job {
   jobMode: string
   location: string
   ctc: string
+  showCtc: boolean
   image?: string
 }
 
@@ -43,24 +44,32 @@ const JobGridMobile: React.FC = () => {
 
         if (data.success && data.jobs) {
           const formatted: Job[] = data.jobs.map((job: any) => {
-            const minSalary = job.min_salary ? (job.min_salary / 100000).toFixed(1) : null
-            const maxSalary = job.max_salary ? (job.max_salary / 100000).toFixed(1) : null
-            const ctc = minSalary && maxSalary ? `Rs.${minSalary}L-Rs.${maxSalary}L` : 'Not Specified'
+            const minSalary = (job.minSalary || job.min_salary) ? ((job.minSalary || job.min_salary) / 100000).toFixed(1) : null
+            const maxSalary = (job.maxSalary || job.max_salary) ? ((job.maxSalary || job.max_salary) / 100000).toFixed(1) : null
+            const ctc = minSalary ? (maxSalary ? `INR ${minSalary}LPA - INR ${maxSalary}LPA` : `INR ${minSalary}LPA+`) : ''
+
+            const rawLocations = job.locations || job.location
+            const location = Array.isArray(rawLocations)
+              ? rawLocations.join(', ')
+              : typeof rawLocations === 'string'
+                ? rawLocations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).filter(Boolean).join(', ')
+                : 'Not Specified'
+
+            const rawDate = job.postedDate || job.created_at || ''
+            const parsedDate = rawDate ? new Date(rawDate) : null
+            const formattedDate = parsedDate && !isNaN(parsedDate.getTime())
+              ? parsedDate.toLocaleDateString('en-GB')
+              : new Date().toLocaleDateString('en-GB')
 
             return {
               id: job.id || job.job_id,
-              postedDate: job.created_at
-                ? new Date(job.created_at).toLocaleDateString('en-GB')
-                : new Date().toLocaleDateString('en-GB'),
+              postedDate: formattedDate,
               title: job.job_title || job.title,
               jobType: job.workplace || job.job_type || 'Full-Time',
-              jobMode: job.mode_of_job || 'On-site',
-              location: Array.isArray(job.locations)
-                ? job.locations.join(', ')
-                : typeof job.locations === 'string'
-                  ? job.locations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).join(', ')
-                  : 'Remote',
-              ctc,
+              jobMode: job.modeOfJob || job.mode_of_job || 'On-site',
+              location: location || 'Not Specified',
+              ctc: ctc || '',
+              showCtc: job.showSalaryToCandidate === true || job.show_salary_to_candidate === true,
               image: job.selectedImage || job.selected_image || DEFAULT_JOB_IMAGE
             }
           })

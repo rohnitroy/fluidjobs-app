@@ -1156,12 +1156,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         {isEditing ? (
                           <input
                             type="date"
-                            value={editedCandidate.joiningDate || ''}
+                            value={editedCandidate.joiningDate ? new Date(editedCandidate.joiningDate).toISOString().split('T')[0] : ''}
                             onChange={(e) => handleInputChange('joiningDate', e.target.value)}
-                            className="text-right border-b border-gray-300 focus:border-blue-500 outline-none w-32"
+                            className="text-right border-b border-gray-300 focus:border-blue-500 outline-none w-32 px-2 py-1"
                           />
                         ) : (
-                          <span className="text-slate-900 font-bold">{candidate.joiningDate}</span>
+                          <span className="text-slate-900 font-bold">
+                            {candidate.joiningDate ? new Date(candidate.joiningDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                          </span>
                         )}
                       </div>
                     )}
@@ -1192,9 +1194,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                       <span className="text-slate-400 font-medium">Gender</span>
                       {isEditing ? (
                         <select
-                          value={editedCandidate.gender || ''}
+                          value={editedCandidate.gender ? editedCandidate.gender.charAt(0).toUpperCase() + editedCandidate.gender.slice(1).toLowerCase() : ''}
                           onChange={(e) => handleInputChange('gender', e.target.value)}
-                          className="text-right border-b border-gray-300 focus:border-blue-500 outline-none bg-white"
+                          className="text-right border-b border-gray-300 focus:border-blue-500 outline-none bg-white px-2 py-1"
                         >
                           <option value="">Select</option>
                           <option value="Male">Male</option>
@@ -1202,16 +1204,16 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           <option value="Other">Other</option>
                         </select>
                       ) : (
-                        <span className="text-slate-900 font-bold">{candidate.gender}</span>
+                        <span className="text-slate-900 font-bold">{candidate.gender || '—'}</span>
                       )}
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-400 font-medium">Marital Status</span>
                       {isEditing ? (
                         <select
-                          value={editedCandidate.maritalStatus || ''}
+                          value={editedCandidate.maritalStatus ? editedCandidate.maritalStatus.charAt(0).toUpperCase() + editedCandidate.maritalStatus.slice(1).toLowerCase() : ''}
                           onChange={(e) => handleInputChange('maritalStatus', e.target.value)}
-                          className="text-right border-b border-gray-300 focus:border-blue-500 outline-none bg-white"
+                          className="text-right border-b border-gray-300 focus:border-blue-500 outline-none bg-white px-2 py-1"
                         >
                           <option value="">Select</option>
                           <option value="Single">Single</option>
@@ -1220,7 +1222,34 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           <option value="Widowed">Widowed</option>
                         </select>
                       ) : (
-                        <span className="text-slate-900 font-bold">{candidate.maritalStatus}</span>
+                        <span className="text-slate-900 font-bold">{candidate.maritalStatus || '—'}</span>
+                      )}
+                    </div>
+                    {/* LinkedIn URL */}
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-slate-400 font-medium">LinkedIn</span>
+                      {isEditing ? (
+                        <input
+                          type="url"
+                          value={editedCandidate.linkedinUrl || ''}
+                          onChange={(e) => handleInputChange('linkedinUrl', e.target.value)}
+                          placeholder="https://linkedin.com/in/..."
+                          className="text-right border-b border-gray-300 focus:border-blue-500 outline-none w-48 text-xs"
+                        />
+                      ) : (
+                        candidate.linkedinUrl ? (
+                          <a
+                            href={candidate.linkedinUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1"
+                          >
+                            <Linkedin className="w-3 h-3" />
+                            View Profile
+                          </a>
+                        ) : (
+                          <span className="text-slate-400 italic text-xs">Not provided</span>
+                        )
                       )}
                     </div>
                   </div>
