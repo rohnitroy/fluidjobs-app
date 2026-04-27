@@ -96,4 +96,40 @@ router.get('/presigned-url', async (req, res) => {
   res.json({ success: true, url });
 });
 
+// PDF Proxy endpoint — serves PDFs from Cloudinary with proper headers
+router.get('/pdf-proxy', async (req, res) => {
+  try {
+    const { url } = req.query;
+    if (!url) {
+      return res.status(400).json({ error: 'url parameter required' });
+    }
+
+    // Validate it's a Cloudinary URL
+    if (!url.includes('cloudinary.com')) {
+      return res.status(400).json({ error: 'Invalid URL - must be a Cloudinary URL' });
+    }
+
+    // Fetch the PDF from Cloudinary
+    const axios = require('axios');
+    const response = await axios.get(url, {
+      responseType: 'arraybuffer',
+      timeout: 30000
+    });
+
+    // Set proper headers for PDF display
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+    
+    // Send the PDF buffer
+    res.send(Buffer.from(response.data));
+  } catch (error) {
+    console.error('[pdf-proxy] Error fetching PDF:', error.message);
+    res.status(500).json({ 
+      error: 'Failed to load PDF', 
+      details: error.message 
+    });
+  }
+});
+
 module.exports = router;

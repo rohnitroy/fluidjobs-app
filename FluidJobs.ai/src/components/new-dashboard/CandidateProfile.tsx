@@ -1324,13 +1324,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           window.open(`${BACKEND_URL}${resumeUrl}`, '_blank');
                           return;
                         }
+                        
+                        // For Cloudinary URLs, use the PDF proxy endpoint
+                        if (resumeUrl.includes('cloudinary.com')) {
+                          const proxyUrl = `${BACKEND_URL}/api/upload/pdf-proxy?url=${encodeURIComponent(resumeUrl)}`;
+                          window.open(proxyUrl, '_blank');
+                          return;
+                        }
+                        
+                        // For other URLs, try presigned-url endpoint
                         const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
                         const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
                           headers: { Authorization: `Bearer ${token}` }
                         });
                         const data = await res.json();
                         window.open(data.url || resumeUrl, '_blank');
-                      } catch {
+                      } catch (err) {
+                        console.error('[CandidateProfile] Error opening resume:', err);
                         window.open(resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`, '_blank');
                       }
                     }}
@@ -1345,11 +1355,24 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         if (!resumeUrl.startsWith('http')) {
                           const link = document.createElement('a');
                           link.href = `${BACKEND_URL}${resumeUrl}`;
-                          link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
+                          link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
                           link.target = '_blank';
                           link.click();
                           return;
                         }
+                        
+                        // For Cloudinary URLs, use the PDF proxy endpoint for download
+                        if (resumeUrl.includes('cloudinary.com')) {
+                          const proxyUrl = `${BACKEND_URL}/api/upload/pdf-proxy?url=${encodeURIComponent(resumeUrl)}`;
+                          const link = document.createElement('a');
+                          link.href = proxyUrl;
+                          link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
+                          link.target = '_blank';
+                          link.click();
+                          return;
+                        }
+                        
+                        // For other URLs, try presigned-url endpoint
                         const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
                         const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
                           headers: { Authorization: `Bearer ${token}` }
@@ -1357,13 +1380,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         const data = await res.json();
                         const link = document.createElement('a');
                         link.href = data.url || resumeUrl;
-                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
+                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
                         link.target = '_blank';
                         link.click();
-                      } catch {
+                      } catch (err) {
+                        console.error('[CandidateProfile] Error downloading resume:', err);
                         const link = document.createElement('a');
                         link.href = resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`;
-                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV` : 'CV';
+                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
                         link.target = '_blank';
                         link.click();
                       }

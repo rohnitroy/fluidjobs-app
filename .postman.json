@@ -2505,6 +2505,199 @@
             }
           }
         ]
+      },
+      {
+        "name": "Debug",
+        "description": "Debug endpoints for development and troubleshooting. Includes migration runner, resume analysis logs, and system health checks.",
+        "item": [
+          {
+            "name": "Run Migrations",
+            "description": "POST /api/debug/run-migrations — executes migration 040_create_resume_analysis_logs.sql. Returns 404 if migration file not found, 500 if SQL error (e.g., table already exists).",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 404 or 500 or 401', () => {",
+                    "  pm.expect([200, 404, 500, 401]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('message confirms migration executed', () => {",
+                    "    pm.expect(json.message).to.be.a('string');",
+                    "    pm.expect(json.message.toLowerCase()).to.include('migration');",
+                    "  });",
+                    "}",
+                    "if (pm.response.code === 404) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is false', () => pm.expect(json.success).to.be.false);",
+                    "  pm.test('error indicates migration file not found', () => {",
+                    "    pm.expect(json.error).to.be.a('string');",
+                    "    pm.expect(json.error.toLowerCase()).to.include('not found');",
+                    "  });",
+                    "}",
+                    "if (pm.response.code === 500) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is false', () => pm.expect(json.success).to.be.false);",
+                    "  pm.test('error message present', () => pm.expect(json.error).to.be.a('string'));",
+                    "  pm.test('hint field present for SQL errors', () => pm.expect(json.hint).to.be.a('string'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/debug/run-migrations"
+            }
+          },
+          {
+            "name": "Run Migrations — unauthenticated returns 401",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 401 without token', () => pm.response.to.have.status(401));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": "{{base_url}}/api/debug/run-migrations"
+            }
+          },
+          {
+            "name": "Get System Health",
+            "description": "GET /api/debug/health — returns database connection status, logging table existence, and environment configuration",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 500', () => pm.expect([200, 500]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('timestamp present', () => pm.expect(json.timestamp).to.be.a('string'));",
+                    "  pm.test('database object present', () => pm.expect(json.database).to.be.an('object'));",
+                    "  pm.test('database.connected is boolean', () => pm.expect(json.database.connected).to.be.a('boolean'));",
+                    "  pm.test('logging_table object present', () => pm.expect(json.logging_table).to.be.an('object'));",
+                    "  pm.test('environment object present', () => pm.expect(json.environment).to.be.an('object'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "url": "{{base_url}}/api/debug/health"
+            }
+          },
+          {
+            "name": "Get Resume Analysis Logs — recent",
+            "description": "GET /api/debug/resume-analysis?limit=50 — returns recent resume analysis logs with stats",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('logs is an array', () => pm.expect(json.logs).to.be.an('array'));",
+                    "  pm.test('stats object present', () => pm.expect(json.stats).to.be.an('object'));",
+                    "  pm.test('environment object present', () => pm.expect(json.environment).to.be.an('object'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": {
+                "raw": "{{base_url}}/api/debug/resume-analysis?limit=50",
+                "host": ["{{base_url}}"],
+                "path": ["api", "debug", "resume-analysis"],
+                "query": [{ "key": "limit", "value": "50" }]
+              }
+            }
+          },
+          {
+            "name": "Get Resume Analysis Logs — by application ID",
+            "description": "GET /api/debug/resume-analysis/:applicationId — returns logs for a specific application",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('logs is an array', () => pm.expect(json.logs).to.be.an('array'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/debug/resume-analysis/1"
+            }
+          },
+          {
+            "name": "Reanalyze Resume",
+            "description": "POST /api/debug/reanalyze/:applicationId — manually triggers resume analysis for an application",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 400 or 404 or 500 or 401', () => {",
+                    "  pm.expect([200, 400, 404, 500, 401]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('result object present', () => pm.expect(json.result).to.be.an('object'));",
+                    "}",
+                    "if (pm.response.code === 404) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('error indicates application not found', () => {",
+                    "    pm.expect(json.error).to.be.a('string');",
+                    "  });",
+                    "}",
+                    "if (pm.response.code === 400) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('error indicates no resume found', () => {",
+                    "    pm.expect(json.error).to.be.a('string');",
+                    "  });",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{token}}" },
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "url": "{{base_url}}/api/debug/reanalyze/1"
+            }
+          }
+        ]
       }
     ]
   }

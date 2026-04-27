@@ -26,6 +26,7 @@ console.log('Cloudinary configured: cloud=' + (process.env.CLOUDINARY_CLOUD_NAME
  */
 async function uploadToCloudinary(buffer, folder, originalName, resourceType = 'auto') {
   const safe = originalName.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const fileExtension = safe.split('.').pop().toLowerCase();
   const publicId = `${folder}/${Date.now()}-${safe.replace(/\.[^.]+$/, '')}`;
 
   return new Promise((resolve, reject) => {
@@ -37,16 +38,31 @@ async function uploadToCloudinary(buffer, folder, originalName, resourceType = '
         use_filename: true,
         unique_filename: true,
         overwrite: false,
-        // For PDFs — store as raw so they can be downloaded
-        ...(resourceType === 'raw' && { format: safe.split('.').pop() })
+        // For PDFs — add flags for better delivery
+        ...(resourceType === 'raw' && { 
+          format: fileExtension,
+          flags: 'attachment' // Force download instead of inline display
+        })
       },
       (error, result) => {
         if (error) {
           console.error('[Cloudinary] Upload error:', error.message);
           reject(error);
         } else {
-          console.log('[Cloudinary] Uploaded:', result.secure_url);
-          resolve(result.secure_url);
+          // For raw files (PDFs), construct a proper delivery URL
+          let finalUrl = result.secure_url;
+          
+          // If it's a PDF, ensure the URL includes the .pdf extension
+          if (resourceType === 'raw' && fileExtension === 'pdf') {
+            // Cloudinary raw URLs need the file extension in the public_id
+            // Format: https://res.cloudinary.com/{cloud}/raw/upload/{folder}/{public_id}.pdf
+            if (!finalUrl.endsWith('.pdf')) {
+              finalUrl = finalUrl + '.pdf';
+            }
+          }
+          
+          console.log('[Cloudinary] Uploaded:', finalUrl);
+          resolve(finalUrl);
         }
       }
     );
