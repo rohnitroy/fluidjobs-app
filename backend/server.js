@@ -149,6 +149,7 @@ app.use('/api/interviews', require('./routes/interviews'));
 app.use('/api/server-admin', require('./routes/serverAdmin'));
 app.use('/api/realtime', require('./routes/realtime'));
 app.use('/api/debug', require('./routes/debug')); // Debug endpoints for tracking resume analysis
+app.use('/api/migrations', require('./routes/migrations')); // Migration endpoints
 
 
 // Stub notification endpoint - silences 404 until notification system is implemented
