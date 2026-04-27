@@ -1103,7 +1103,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           />
                         </div>
                       ) : (
-                        <span className="text-slate-900 font-bold">{candidate.currentSalary || `${candidate.ctc.currency} ${candidate.ctc.current.toLocaleString()}`}</span>
+                        <span className="text-slate-900 font-bold">
+                          {candidate.currentSalary || (candidate.ctc.current ? `INR ${candidate.ctc.current.toLocaleString('en-IN')}` : 'INR 0')}
+                        </span>
                       )}
                     </div>
                     <div className="flex justify-between items-center text-sm">
@@ -1119,7 +1121,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           />
                         </div>
                       ) : (
-                        <span className="text-slate-900 font-bold">{candidate.expectedSalary || `${candidate.ctc.currency} ${candidate.ctc.expected.toLocaleString()}`}</span>
+                        <span className="text-slate-900 font-bold">
+                          {candidate.expectedSalary || (candidate.ctc.expected ? `INR ${candidate.ctc.expected.toLocaleString('en-IN')}` : 'INR 0')}
+                        </span>
                       )}
                     </div>
                     <div className="flex justify-between items-center text-sm">
@@ -1354,11 +1358,16 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           return;
                         }
                         
-                        // For Cloudinary URLs, open directly (bypass proxy)
-                        // Cloudinary URLs are public and don't need proxy
+                        // For Cloudinary URLs, fix the path and open directly
                         if (resumeUrl.includes('cloudinary.com')) {
-                          // Open direct Cloudinary URL
-                          window.open(resumeUrl, '_blank');
+                          // Fix Cloudinary URL: replace /raw/upload/ with /image/upload/fl_attachment/
+                          let fixedUrl = resumeUrl;
+                          if (fixedUrl.includes('/raw/upload/')) {
+                            fixedUrl = fixedUrl.replace('/raw/upload/', '/image/upload/fl_attachment/');
+                          }
+                          // Also ensure it uses https
+                          fixedUrl = fixedUrl.replace('http://', 'https://');
+                          window.open(fixedUrl, '_blank');
                           return;
                         }
                         
@@ -1391,11 +1400,17 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           return;
                         }
                         
-                        // For Cloudinary URLs, download directly
+                        // For Cloudinary URLs, fix the path and download
                         if (resumeUrl.includes('cloudinary.com')) {
-                          // Use direct Cloudinary URL with download attribute
+                          // Fix Cloudinary URL: replace /raw/upload/ with /image/upload/fl_attachment/
+                          let fixedUrl = resumeUrl;
+                          if (fixedUrl.includes('/raw/upload/')) {
+                            fixedUrl = fixedUrl.replace('/raw/upload/', '/image/upload/fl_attachment/');
+                          }
+                          // Also ensure it uses https
+                          fixedUrl = fixedUrl.replace('http://', 'https://');
                           const link = document.createElement('a');
-                          link.href = resumeUrl;
+                          link.href = fixedUrl;
                           link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
                           link.target = '_blank';
                           link.click();

@@ -216,6 +216,10 @@ export class CandidateService {
               notice_period: app.notice_period,
               expected_ctc: app.expected_ctc,
               current_ctc: app.current_ctc,
+              last_ctc: app.last_ctc,
+              last_company: app.last_company,
+              currently_employed: app.currently_employed,
+              linkedin_url: app.linkedin_url,
               resume_link: app.resume_path || null,
             }),
             id: app.candidate_id || app.id.toString(),
@@ -235,6 +239,7 @@ export class CandidateService {
             matchedSkills: (() => { try { return JSON.parse(app.matched_skills || '[]'); } catch { return []; } })(),
             missingSkills: (() => { try { return JSON.parse(app.missing_skills || '[]'); } catch { return []; } })(),
             aiSummary: app.ai_summary || null,
+            linkedinUrl: app.linkedin_url || null,
             // Recruiter assignment from admin/list query
             assignedRecruiters: app.assigned_recruiter_id
               ? [{ recruiterId: app.assigned_recruiter_id, recruiterName: app.assigned_recruiter_name || 'Recruiter' }]
