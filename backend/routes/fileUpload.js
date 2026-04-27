@@ -132,10 +132,36 @@ router.get('/pdf-proxy', async (req, res) => {
     });
 
     if (response.status === 401 || response.status === 403) {
-      console.error('[pdf-proxy] Cloudinary access denied. URL may be private or expired.');
+      console.error('[pdf-proxy] Cloudinary access denied. Trying alternative URL format...');
+      
+      // Try alternative: Use Cloudinary's image delivery URL (works for PDFs too)
+      // Convert: /raw/upload/ → /image/upload/fl_attachment/
+      const altUrl = fetchUrl.replace('/raw/upload/', '/image/upload/fl_attachment/');
+      console.log('[pdf-proxy] Trying alternative URL:', altUrl);
+      
+      try {
+        const altResponse = await axios.get(altUrl, {
+          responseType: 'arraybuffer',
+          timeout: 30000,
+          headers: { 'User-Agent': 'FluidJobs-Backend/1.0' },
+          validateStatus: (status) => status < 500
+        });
+        
+        if (altResponse.status === 200) {
+          console.log('[pdf-proxy] Alternative URL worked!');
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Content-Disposition', 'inline');
+          res.setHeader('Cache-Control', 'public, max-age=31536000');
+          res.setHeader('Content-Length', altResponse.data.length);
+          return res.send(Buffer.from(altResponse.data));
+        }
+      } catch (altErr) {
+        console.error('[pdf-proxy] Alternative URL also failed:', altErr.message);
+      }
+      
       return res.status(403).json({ 
         error: 'PDF access denied', 
-        details: 'The PDF file is not publicly accessible. Please check Cloudinary settings.' 
+        details: 'The PDF file is not publicly accessible. Please check Cloudinary settings or contact support.' 
       });
     }
 

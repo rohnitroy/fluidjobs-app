@@ -38,12 +38,10 @@ async function uploadToCloudinary(buffer, folder, originalName, resourceType = '
         use_filename: true,
         unique_filename: true,
         overwrite: false,
-        access_mode: 'public', // CRITICAL: Make files publicly accessible
-        type: 'upload', // Use 'upload' type for public access
-        // For PDFs — add flags for better delivery
+        type: 'upload', // CRITICAL: Use 'upload' type (not 'authenticated')
+        // For PDFs — ensure proper format
         ...(resourceType === 'raw' && { 
-          format: fileExtension,
-          flags: 'attachment' // Force download instead of inline display
+          format: fileExtension
         })
       },
       (error, result) => {
@@ -51,16 +49,19 @@ async function uploadToCloudinary(buffer, folder, originalName, resourceType = '
           console.error('[Cloudinary] Upload error:', error.message);
           reject(error);
         } else {
-          // For raw files (PDFs), construct a proper delivery URL
+          // For raw files (PDFs), use authenticated URL with proper format
           let finalUrl = result.secure_url;
           
-          // If it's a PDF, ensure the URL includes the .pdf extension
+          // Cloudinary raw files: ensure URL is properly formatted
           if (resourceType === 'raw' && fileExtension === 'pdf') {
-            // Cloudinary raw URLs need the file extension in the public_id
-            // Format: https://res.cloudinary.com/{cloud}/raw/upload/{folder}/{public_id}.pdf
-            if (!finalUrl.endsWith('.pdf')) {
-              finalUrl = finalUrl + '.pdf';
-            }
+            // Use the public_id to construct a reliable URL
+            // Format: https://res.cloudinary.com/{cloud}/raw/upload/v{version}/{public_id}.pdf
+            const cloudName = process.env.CLOUDINARY_CLOUD_NAME || 'dgtbb6msw';
+            const publicId = result.public_id;
+            const version = result.version;
+            
+            // Construct URL that will work with pdf-proxy
+            finalUrl = `https://res.cloudinary.com/${cloudName}/raw/upload/v${version}/${publicId}.${fileExtension}`;
           }
           
           console.log('[Cloudinary] Uploaded:', finalUrl);
