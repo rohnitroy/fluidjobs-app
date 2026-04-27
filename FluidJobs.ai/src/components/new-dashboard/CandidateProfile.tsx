@@ -1360,17 +1360,24 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         
                         // For Cloudinary URLs, fix the path and open directly
                         if (resumeUrl.includes('cloudinary.com')) {
-                          // Fix Cloudinary URL: replace /raw/upload/ with /image/upload/fl_attachment/
                           let fixedUrl = resumeUrl;
-                          if (fixedUrl.includes('/raw/upload/')) {
-                            fixedUrl = fixedUrl.replace('/raw/upload/', '/image/upload/fl_attachment/');
-                          }
+                          
                           // Remove duplicate .pdf.pdf extension if present
                           if (fixedUrl.endsWith('.pdf.pdf')) {
                             fixedUrl = fixedUrl.replace(/\.pdf\.pdf$/, '.pdf');
                           }
-                          // Also ensure it uses https
+                          
+                          // Ensure it uses https
                           fixedUrl = fixedUrl.replace('http://', 'https://');
+                          
+                          // For PDFs, ensure we're using /raw/upload/ (not /image/upload/)
+                          // PDFs are uploaded as resource_type: 'raw' in Cloudinary
+                          if (fixedUrl.includes('.pdf') && fixedUrl.includes('/image/upload/')) {
+                            fixedUrl = fixedUrl.replace('/image/upload/fl_attachment/', '/raw/upload/');
+                            fixedUrl = fixedUrl.replace('/image/upload/', '/raw/upload/');
+                          }
+                          
+                          console.log('[CandidateProfile] Opening Cloudinary PDF:', fixedUrl);
                           window.open(fixedUrl, '_blank');
                           return;
                         }
@@ -1406,17 +1413,29 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         
                         // For Cloudinary URLs, fix the path and download
                         if (resumeUrl.includes('cloudinary.com')) {
-                          // Fix Cloudinary URL: replace /raw/upload/ with /image/upload/fl_attachment/
                           let fixedUrl = resumeUrl;
-                          if (fixedUrl.includes('/raw/upload/')) {
-                            fixedUrl = fixedUrl.replace('/raw/upload/', '/image/upload/fl_attachment/');
-                          }
+                          
                           // Remove duplicate .pdf.pdf extension if present
                           if (fixedUrl.endsWith('.pdf.pdf')) {
                             fixedUrl = fixedUrl.replace(/\.pdf\.pdf$/, '.pdf');
                           }
-                          // Also ensure it uses https
+                          
+                          // Ensure it uses https
                           fixedUrl = fixedUrl.replace('http://', 'https://');
+                          
+                          // For PDFs, ensure we're using /raw/upload/ (not /image/upload/)
+                          // PDFs are uploaded as resource_type: 'raw' in Cloudinary
+                          if (fixedUrl.includes('.pdf') && fixedUrl.includes('/image/upload/')) {
+                            fixedUrl = fixedUrl.replace('/image/upload/fl_attachment/', '/raw/upload/');
+                            fixedUrl = fixedUrl.replace('/image/upload/', '/raw/upload/');
+                          }
+                          
+                          // For download, add fl_attachment flag to force download
+                          if (fixedUrl.includes('/raw/upload/') && !fixedUrl.includes('fl_attachment')) {
+                            fixedUrl = fixedUrl.replace('/raw/upload/', '/raw/upload/fl_attachment/');
+                          }
+                          
+                          console.log('[CandidateProfile] Downloading Cloudinary PDF:', fixedUrl);
                           const link = document.createElement('a');
                           link.href = fixedUrl;
                           link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
