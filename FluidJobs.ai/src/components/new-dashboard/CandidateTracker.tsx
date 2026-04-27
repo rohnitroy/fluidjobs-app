@@ -190,12 +190,27 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       setLoading(true);
       console.log('CandidateTracker: fetchCandidates called with jobId:', jobId);
       
-      const result = jobId
-        ? await CandidateService.getJobCandidates(jobId)
-        : (await CandidateService.getCandidates(1, 1000)).candidates;
-
-      console.log('CandidateTracker: Fetched candidates count:', result?.length || 0, 'for jobId:', jobId || 'ALL');
-      setCandidates(result && result.length > 0 ? result : []);
+      // If jobId is provided, fetch only candidates for that specific job
+      if (jobId) {
+        const token = getToken();
+        const res = await axios.get<{ success: boolean; candidates: Candidate[] }>(
+          `${API_URL}/api/job-applications/by-job/${jobId}`,
+          { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        );
+        
+        if (res.data?.success && Array.isArray(res.data.candidates)) {
+          console.log('CandidateTracker: Fetched job-specific candidates count:', res.data.candidates.length, 'for jobId:', jobId);
+          setCandidates(res.data.candidates);
+        } else {
+          console.log('CandidateTracker: No candidates found for jobId:', jobId);
+          setCandidates([]);
+        }
+      } else {
+        // Fetch all candidates when no jobId is provided
+        const result = await CandidateService.getCandidates(1, 1000);
+        console.log('CandidateTracker: Fetched all candidates count:', result?.candidates?.length || 0);
+        setCandidates(result.candidates && result.candidates.length > 0 ? result.candidates : []);
+      }
     } catch (error) {
       console.error('CandidateTracker: Error fetching candidates:', error);
       setCandidates([]);
@@ -464,7 +479,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       const matchesQuery = c.name.toLowerCase().includes(q) || c.jobTitle.toLowerCase().includes(q) || c.email.toLowerCase().includes(q);
 
       const matchesSource = !activeFilters.source || c.source?.toLowerCase() === activeFilters.source.toLowerCase();
-      const matchesJob = !activeFilters.jobId || activeFilters.jobId === 'all' || c.jobId?.toString() === activeFilters.jobId.toString();
+      
+      // Only apply job filter when NOT in job-specific mode (jobId prop not provided)
+      // When jobId prop is provided, we're already showing only that job's candidates
+      const matchesJob = jobId ? true : (!activeFilters.jobId || activeFilters.jobId === 'all' || c.jobId?.toString() === activeFilters.jobId.toString());
 
       // Legacy Filters Logic
       const matchesExperience = !activeFilters.experience || (() => {
@@ -516,7 +534,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       // Default Newest
       return new Date(b.applicationDate || b.appliedDate).getTime() - new Date(a.applicationDate || a.appliedDate).getTime();
     });
-  }, [candidates, activeFilters, aiFilter]);
+  }, [candidates, activeFilters, aiFilter, jobId]);
 
   // Pagination calculations
   const paginationInfo = useMemo((): PaginationInfo => {

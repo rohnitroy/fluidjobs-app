@@ -908,6 +908,9 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           c.notice_period,
           c.expected_ctc::text as expected_ctc,
           c.current_ctc::text as current_ctc,
+          c.current_salary,
+          c.expected_salary,
+          c.linkedin_url,
           c.city as location,
           c.gender,
           c.marital_status,
@@ -1003,6 +1006,9 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
         expected: parseFloat(row.expected_ctc) || 0,
         currency: 'INR'
       },
+      currentSalary: row.current_salary || null,
+      expectedSalary: row.expected_salary || null,
+      linkedinUrl: row.linkedin_url || null,
       noticePeriodText: row.notice_period || '',
       // Stage history from candidate_pipeline_stages (stacked feedback)
       stageHistory: Array.isArray(row.stage_history) ? row.stage_history : [],

@@ -908,9 +908,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 >
                   <Mail className="w-4 h-4" />
                 </a>
-                {(candidate as any).linkedinUrl ? (
+                {displayCandidate.linkedinUrl ? (
                   <a
-                    href={(candidate as any).linkedinUrl}
+                    href={displayCandidate.linkedinUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white transition-all"
@@ -1365,6 +1365,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           if (fixedUrl.includes('/raw/upload/')) {
                             fixedUrl = fixedUrl.replace('/raw/upload/', '/image/upload/fl_attachment/');
                           }
+                          // Remove duplicate .pdf.pdf extension if present
+                          if (fixedUrl.endsWith('.pdf.pdf')) {
+                            fixedUrl = fixedUrl.replace(/\.pdf\.pdf$/, '.pdf');
+                          }
                           // Also ensure it uses https
                           fixedUrl = fixedUrl.replace('http://', 'https://');
                           window.open(fixedUrl, '_blank');
@@ -1406,6 +1410,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           let fixedUrl = resumeUrl;
                           if (fixedUrl.includes('/raw/upload/')) {
                             fixedUrl = fixedUrl.replace('/raw/upload/', '/image/upload/fl_attachment/');
+                          }
+                          // Remove duplicate .pdf.pdf extension if present
+                          if (fixedUrl.endsWith('.pdf.pdf')) {
+                            fixedUrl = fixedUrl.replace(/\.pdf\.pdf$/, '.pdf');
                           }
                           // Also ensure it uses https
                           fixedUrl = fixedUrl.replace('http://', 'https://');
