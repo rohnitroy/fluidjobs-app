@@ -38,6 +38,8 @@ async function uploadToCloudinary(buffer, folder, originalName, resourceType = '
         use_filename: true,
         unique_filename: true,
         overwrite: false,
+        access_mode: 'public', // CRITICAL: Make files publicly accessible
+        type: 'upload', // Use 'upload' type for public access
         // For PDFs — add flags for better delivery
         ...(resourceType === 'raw' && { 
           format: fileExtension,

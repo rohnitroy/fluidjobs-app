@@ -109,25 +109,69 @@ router.get('/pdf-proxy', async (req, res) => {
       return res.status(400).json({ error: 'Invalid URL - must be a Cloudinary URL' });
     }
 
+    // For Cloudinary raw files, we need to ensure the URL is properly formatted
+    // Cloudinary raw URLs should be: https://res.cloudinary.com/{cloud}/raw/upload/{path}.pdf
+    let fetchUrl = url;
+    
+    // If URL doesn't end with .pdf, add it
+    if (url.includes('/raw/upload/') && !url.endsWith('.pdf')) {
+      fetchUrl = url + '.pdf';
+    }
+
+    console.log('[pdf-proxy] Fetching PDF from:', fetchUrl);
+
     // Fetch the PDF from Cloudinary
     const axios = require('axios');
-    const response = await axios.get(url, {
+    const response = await axios.get(fetchUrl, {
       responseType: 'arraybuffer',
-      timeout: 30000
+      timeout: 30000,
+      headers: {
+        'User-Agent': 'FluidJobs-Backend/1.0'
+      },
+      validateStatus: (status) => status < 500 // Don't throw on 4xx errors
     });
+
+    if (response.status === 401 || response.status === 403) {
+      console.error('[pdf-proxy] Cloudinary access denied. URL may be private or expired.');
+      return res.status(403).json({ 
+        error: 'PDF access denied', 
+        details: 'The PDF file is not publicly accessible. Please check Cloudinary settings.' 
+      });
+    }
+
+    if (response.status === 404) {
+      console.error('[pdf-proxy] PDF not found at:', fetchUrl);
+      return res.status(404).json({ 
+        error: 'PDF not found', 
+        details: 'The PDF file does not exist at the specified URL.' 
+      });
+    }
+
+    if (response.status !== 200) {
+      console.error('[pdf-proxy] Unexpected status:', response.status);
+      return res.status(response.status).json({ 
+        error: 'Failed to fetch PDF', 
+        details: `Cloudinary returned status ${response.status}` 
+      });
+    }
+
+    console.log('[pdf-proxy] Successfully fetched PDF, size:', response.data.length, 'bytes');
 
     // Set proper headers for PDF display
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline');
     res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+    res.setHeader('Content-Length', response.data.length);
     
     // Send the PDF buffer
     res.send(Buffer.from(response.data));
   } catch (error) {
     console.error('[pdf-proxy] Error fetching PDF:', error.message);
+    console.error('[pdf-proxy] Error details:', error.response?.status, error.response?.statusText);
     res.status(500).json({ 
       error: 'Failed to load PDF', 
-      details: error.message 
+      details: error.message,
+      status: error.response?.status
     });
   }
 });
