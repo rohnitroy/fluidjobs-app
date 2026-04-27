@@ -188,10 +188,13 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   const fetchCandidates = useCallback(async () => {
     try {
       setLoading(true);
+      console.log('CandidateTracker: fetchCandidates called with jobId:', jobId);
+      
       const result = jobId
         ? await CandidateService.getJobCandidates(jobId)
         : (await CandidateService.getCandidates(1, 1000)).candidates;
 
+      console.log('CandidateTracker: Fetched candidates count:', result?.length || 0, 'for jobId:', jobId || 'ALL');
       setCandidates(result && result.length > 0 ? result : []);
     } catch (error) {
       console.error('CandidateTracker: Error fetching candidates:', error);
