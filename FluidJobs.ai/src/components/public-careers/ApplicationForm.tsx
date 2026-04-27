@@ -505,6 +505,7 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                 value={formData.linkedinUrl}
                 onChange={handleChange}
                 placeholder="https://www.linkedin.com/in/your-profile"
+                className="linkedin-input"
               />
             </div>
           </div>
