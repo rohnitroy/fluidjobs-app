@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Search, User as UserIcon, Briefcase, Users, Lock, MoreVertical, ChevronDown } from 'lucide-react';
+import { Search, User as UserIcon, Briefcase, Users, Lock, MoreVertical } from 'lucide-react';
 import { useRealtime } from '../../hooks/useRealtime';
+import { DateFilterDropdown } from '../DateFilterDropdown';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -34,9 +35,10 @@ interface User {
 interface SuperAdminDashboardViewProps {
   onTabChange: (tab: string) => void;
   dashboardDateRange?: { start: string; end: string };
+  onDateRangeChange?: (start: string, end: string) => void;
 }
 
-const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTabChange, dashboardDateRange }) => {
+const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTabChange, dashboardDateRange, onDateRangeChange }) => {
   const [stats, setStats] = useState<DashboardStats>({
     pending_approvals: 0,
     total_pending_approvals: 0,
@@ -144,7 +146,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
 
   return (
-    <div className="max-w-[1280px] mx-auto px-6 pt-0 pb-6 bg-[#F8FAFC] min-h-screen">
+    <div className="max-w-[1280px] mx-auto px-6 py-6 bg-[#F8FAFC] min-h-full">
       {/* Header Section */}
       <div className="flex justify-between items-center mb-6">
         <div>
@@ -156,10 +158,11 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           </p>
         </div>
         <div className="relative">
-          <button className="flex items-center gap-2 border border-[#E5E7EB] rounded-[10px] px-3 py-2 bg-white hover:bg-gray-50 transition-colors">
-            <span className="text-[14px] text-gray-700">All Time</span>
-            <ChevronDown className="w-4 h-4 text-gray-500" />
-          </button>
+          <DateFilterDropdown onDateRangeChange={(start, end) => {
+            if (onDateRangeChange) {
+              onDateRangeChange(start, end);
+            }
+          }} />
         </div>
       </div>
 
