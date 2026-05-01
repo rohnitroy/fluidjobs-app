@@ -144,20 +144,20 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
 
   return (
-    <div className="max-w-[1280px] mx-auto p-6 bg-[#F8FAFC] min-h-screen">
+    <div className="max-w-[1280px] mx-auto px-6 pt-0 pb-6 bg-[#F8FAFC] min-h-screen">
       {/* Header Section */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900 mb-1">
-            Super Admin Dashboard 👋
+          <h1 className="text-[24px] font-semibold text-gray-900 mb-1">
+            Welcome back {adminName}! 👋
           </h1>
-          <p className="text-sm text-[#6B7280]">
-            Welcome back {adminName}! Here's what's happening in your platform.
+          <p className="text-[14px] text-[#6B7280]">
+            Here's what's happening in your platform.
           </p>
         </div>
         <div className="relative">
           <button className="flex items-center gap-2 border border-[#E5E7EB] rounded-[10px] px-3 py-2 bg-white hover:bg-gray-50 transition-colors">
-            <span className="text-sm text-gray-700">All Time</span>
+            <span className="text-[14px] text-gray-700">All Time</span>
             <ChevronDown className="w-4 h-4 text-gray-500" />
           </button>
         </div>
@@ -175,9 +175,9 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
               <UserIcon className="w-5 h-5 text-[#2563EB]" />
             </div>
           </div>
-          <p className="text-sm text-[#6B7280] mb-1">Active Accounts</p>
+          <p className="text-[14px] text-[#6B7280] mb-1">Active Accounts</p>
           <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.active_accounts as any) || 0}</p>
-          <p className="text-xs text-[#16A34A] font-medium">
+          <p className="text-[12px] text-[#16A34A] font-medium">
             ↑ 20% vs last 30 days
           </p>
         </div>
@@ -192,9 +192,9 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
               <Briefcase className="w-5 h-5 text-[#7C3AED]" />
             </div>
           </div>
-          <p className="text-sm text-[#6B7280] mb-1">Total Active Jobs</p>
+          <p className="text-[14px] text-[#6B7280] mb-1">Total Active Jobs</p>
           <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.active_jobs as any) || 0}</p>
-          <p className="text-xs text-[#16A34A] font-medium">
+          <p className="text-[12px] text-[#16A34A] font-medium">
             ↑ {stats.jobs_change || 30}% vs last 30 days
           </p>
         </div>
@@ -209,9 +209,9 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
               <Users className="w-5 h-5 text-[#059669]" />
             </div>
           </div>
-          <p className="text-sm text-[#6B7280] mb-1">Active Candidates</p>
+          <p className="text-[14px] text-[#6B7280] mb-1">Active Candidates</p>
           <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.active_candidates as any) || 0}</p>
-          <p className="text-xs text-[#16A34A] font-medium">
+          <p className="text-[12px] text-[#16A34A] font-medium">
             ↑ {stats.candidates_change || 27}% vs last 30 days
           </p>
         </div>
@@ -226,9 +226,9 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
               <Lock className="w-5 h-5 text-[#D97706]" />
             </div>
           </div>
-          <p className="text-sm text-[#6B7280] mb-1">Closed Positions</p>
+          <p className="text-[14px] text-[#6B7280] mb-1">Closed Positions</p>
           <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.closed_positions as any) || 0}</p>
-          <p className="text-xs text-[#9CA3AF] font-medium">
+          <p className="text-[12px] text-[#9CA3AF] font-medium">
             — 0% vs last 30 days
           </p>
         </div>
@@ -239,12 +239,12 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         {/* Section Header */}
         <div className="flex justify-between items-center mb-4">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">User Management</h2>
-            <p className="text-sm text-[#6B7280] mt-1">Manage platform users and their access.</p>
+            <h2 className="text-[20px] font-semibold text-gray-900">User Management</h2>
+            <p className="text-[14px] text-[#6B7280] mt-1">Manage platform users and their access.</p>
           </div>
           <button 
             onClick={() => onTabChange('users')}
-            className="text-[#2563EB] hover:text-[#1D4ED8] text-sm font-medium transition-colors flex items-center gap-1"
+            className="text-[#2563EB] hover:text-[#1D4ED8] text-[14px] font-medium transition-colors flex items-center gap-1"
           >
             View All →
           </button>
@@ -259,7 +259,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
               placeholder="Search users by name, email or role..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-11 rounded-xl border border-[#E5E7EB] pl-10 pr-4 bg-[#F9FAFB] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all text-sm"
+              className="w-full h-11 rounded-xl border border-[#E5E7EB] pl-10 pr-4 bg-[#F9FAFB] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all text-[14px]"
             />
           </div>
         </div>
@@ -284,15 +284,15 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
                 >
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ${getAvatarColor(user.name)}`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold ${getAvatarColor(user.name)}`}>
                         {getInitials(user.name)}
                       </div>
-                      <span className="text-sm text-gray-900 font-medium">{user.name}</span>
+                      <span className="text-[14px] text-gray-900 font-medium">{user.name}</span>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-sm text-gray-600">{user.email}</td>
+                  <td className="py-3 px-4 text-[14px] text-gray-600">{user.email}</td>
                   <td className="py-3 px-4">
-                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium ${
                       user.role?.toLowerCase() === 'superadmin' 
                         ? 'bg-[#EDE9FE] text-[#6D28D9]' 
                         : 'bg-[#DBEAFE] text-[#1D4ED8]'
@@ -300,7 +300,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
                       {user.role || 'Recruiter'}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-sm text-gray-600">
+                  <td className="py-3 px-4 text-[14px] text-gray-600">
                     {new Date(user.created_at).toLocaleDateString('en-US', { 
                       month: 'short', 
                       day: 'numeric', 
