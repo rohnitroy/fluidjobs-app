@@ -362,7 +362,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             </button>
                         </>
                     ) : (
-                        <>
+                        <div className="relative">
                             {adminProfilePicture ? (
                                 <img 
                                     src={adminProfilePicture} 
@@ -383,7 +383,9 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             >
                                 {adminName?.charAt(0) || 'D'}
                             </div>
-                        </>
+                            {/* Status indicator dot */}
+                            <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-[#2563EB]"></div>
+                        </div>
                     )}
                 </div>
 

@@ -89,31 +89,31 @@ export const MiniTrendBlocks: React.FC<MiniTrendBlocksProps> = ({
   showArrow = true
 }) => {
   const bars = [
-    { height: 6 },
-    { height: 10 },
-    { height: 14 },
+    { height: 12 },
     { height: 18 },
-    { height: 22 }
+    { height: 24 },
+    { height: 30 },
+    { height: 36 }
   ];
 
   return (
-    <div className="flex items-end gap-1">
+    <div className="flex items-end gap-1.5">
       {bars.map((bar, index) => (
         <div
           key={index}
           style={{
-            width: '6px',
+            width: '8px',
             height: `${bar.height}px`,
             backgroundColor: color,
-            borderRadius: '2px',
-            opacity: 0.7 + (index * 0.06) // Slight gradient effect
+            borderRadius: '3px',
+            opacity: 0.7 + (index * 0.06)
           }}
         />
       ))}
       {showArrow && (
         <svg 
-          width="16" 
-          height="16" 
+          width="20" 
+          height="20" 
           viewBox="0 0 16 16" 
           fill="none" 
           className="ml-1"
@@ -360,8 +360,8 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const offset = circumference - (percentage / 100) * circumference;
   
   // Calculate dot position - for 0%, position at 12 o'clock (top)
-  // The ring starts at top and goes clockwise, so -90 degrees is at 12 o'clock
-  const angle = percentage === 0 ? -90 : (percentage / 100) * 360 - 90;
+  // Since SVG is rotated -90deg, we need to add 90 to compensate
+  const angle = percentage === 0 ? 0 : (percentage / 100) * 360;
   const dotX = size / 2 + radius * Math.cos((angle * Math.PI) / 180);
   const dotY = size / 2 + radius * Math.sin((angle * Math.PI) / 180);
 
