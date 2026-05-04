@@ -41,30 +41,39 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
     };
 
     const navItemClass = (path: string) => `
-        w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} 
-        px-4 py-3 rounded-xl mb-1 text-left 
+        group relative w-full flex items-center ${isExpanded ? 'justify-start' : 'justify-center'} 
+        px-3 py-2.5 rounded-xl mb-1.5
         transition-all duration-200 ease-in-out
         ${isActive(path) 
-            ? 'bg-[#1D4ED8] text-white shadow-lg shadow-blue-500/30' 
-            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/20'
+            ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
+            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
         }
     `;
     
     const navItemClassJustified = (path: string) => `
-        w-full flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} 
-        px-4 py-3 rounded-xl mb-1 text-left 
+        group relative w-full flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} 
+        px-3 py-2.5 rounded-xl mb-1.5
         transition-all duration-200 ease-in-out
         ${isActive(path) 
-            ? 'bg-[#1D4ED8] text-white shadow-lg shadow-blue-500/30' 
-            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/20'
+            ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
+            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
         }
     `;
     
-    const badgeClass = (path: string) => `
-        text-xs px-2.5 py-1 rounded-full font-medium transition-all duration-200
+    const iconContainerClass = (path: string) => `
+        relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
         ${isActive(path) 
             ? 'bg-white/20 text-white' 
-            : 'bg-gray-200 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+            : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+        }
+    `;
+    
+    const badgeClass = (path: string, count: number) => `
+        absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center
+        text-[10px] font-bold rounded-full transition-all duration-200
+        ${isActive(path) 
+            ? 'bg-white text-blue-600' 
+            : count > 0 ? 'bg-blue-600 text-white group-hover:bg-white group-hover:text-blue-600' : 'hidden'
         }
     `;
 
@@ -161,78 +170,93 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 <button
                     onClick={() => navigate('/superadmin-dashboard')}
                     className={navItemClass('/superadmin-dashboard')}
+                    title={!isExpanded ? 'Dashboard' : ''}
                 >
-                    <FileText size={22} className="flex-shrink-0" />
-                    {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Dashboard</span>}
+                    <div className={iconContainerClass('/superadmin-dashboard')}>
+                        <FileText size={20} className="flex-shrink-0" />
+                    </div>
+                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Dashboard</span>}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/approvals/pending')}
-                    className={`${navItemClassJustified('/superadmin-dashboard/approvals')} group`}
+                    className={navItemClass('/superadmin-dashboard/approvals')}
+                    title={!isExpanded ? 'Approvals' : ''}
                 >
-                    <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                        <CheckCircle size={22} className="flex-shrink-0" />
-                        {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Approvals</span>}
+                    <div className={iconContainerClass('/superadmin-dashboard/approvals')}>
+                        <CheckCircle size={20} className="flex-shrink-0" />
+                        {stats.pendingApprovals > 0 && (
+                            <span className={badgeClass('/superadmin-dashboard/approvals', stats.pendingApprovals)}>
+                                {stats.pendingApprovals}
+                            </span>
+                        )}
                     </div>
-                    {isExpanded && stats.pendingApprovals > 0 && (
-                        <span className={badgeClass('/superadmin-dashboard/approvals')}>
-                            {stats.pendingApprovals}
-                        </span>
-                    )}
+                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Approvals</span>}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/accounts')}
-                    className={`${navItemClassJustified('/superadmin-dashboard/accounts')} group`}
+                    className={navItemClass('/superadmin-dashboard/accounts')}
+                    title={!isExpanded ? 'Accounts' : ''}
                 >
-                    <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                        <Building2 size={22} className="flex-shrink-0" />
-                        {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Accounts</span>}
+                    <div className={iconContainerClass('/superadmin-dashboard/accounts')}>
+                        <Building2 size={20} className="flex-shrink-0" />
+                        {stats.activeAccounts > 0 && (
+                            <span className={badgeClass('/superadmin-dashboard/accounts', stats.activeAccounts)}>
+                                {stats.activeAccounts}
+                            </span>
+                        )}
                     </div>
-                    {isExpanded && stats.activeAccounts > 0 && (
-                        <span className={badgeClass('/superadmin-dashboard/accounts')}>
-                            {stats.activeAccounts}
-                        </span>
-                    )}
+                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Accounts</span>}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/jobs/all-jobs')}
-                    className={`${navItemClassJustified('/superadmin-dashboard/jobs')} group`}
+                    className={navItemClass('/superadmin-dashboard/jobs')}
+                    title={!isExpanded ? 'Jobs' : ''}
                 >
-                    <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                        <Briefcase size={22} className="flex-shrink-0" />
-                        {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Jobs</span>}
+                    <div className={iconContainerClass('/superadmin-dashboard/jobs')}>
+                        <Briefcase size={20} className="flex-shrink-0" />
+                        {stats.activeJobs > 0 && (
+                            <span className={badgeClass('/superadmin-dashboard/jobs', stats.activeJobs)}>
+                                {stats.activeJobs}
+                            </span>
+                        )}
                     </div>
-                    {isExpanded && stats.activeJobs > 0 && (
-                        <span className={badgeClass('/superadmin-dashboard/jobs')}>
-                            {stats.activeJobs}
-                        </span>
-                    )}
+                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Jobs</span>}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/candidates')}
                     className={navItemClass('/superadmin-dashboard/candidates')}
+                    title={!isExpanded ? 'Candidates' : ''}
                 >
-                    <Users size={22} className="flex-shrink-0" />
-                    {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Candidates</span>}
+                    <div className={iconContainerClass('/superadmin-dashboard/candidates')}>
+                        <Users size={20} className="flex-shrink-0" />
+                    </div>
+                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Candidates</span>}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/ai-mentor')}
                     className={navItemClass('/superadmin-dashboard/ai-mentor')}
+                    title={!isExpanded ? 'AI Mentor' : ''}
                 >
-                    <Bot size={22} className="flex-shrink-0" />
-                    {isExpanded && <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>}
+                    <div className={iconContainerClass('/superadmin-dashboard/ai-mentor')}>
+                        <Bot size={20} className="flex-shrink-0" />
+                    </div>
+                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">AI Mentor</span>}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/recruiters')}
                     className={navItemClass('/superadmin-dashboard/recruiters')}
+                    title={!isExpanded ? 'Recruiters Performance' : ''}
                 >
-                    <BarChart3 size={22} className="flex-shrink-0" />
-                    {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
+                    <div className={iconContainerClass('/superadmin-dashboard/recruiters')}>
+                        <BarChart3 size={20} className="flex-shrink-0" />
+                    </div>
+                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
                 </button>
             </nav>
 
@@ -247,18 +271,27 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             e.stopPropagation();
                             setIsSettingsOpen(!isSettingsOpen);
                         }}
+                        title={!isExpanded ? 'Settings' : ''}
                         className={`
-                            w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} 
-                            px-4 py-3 rounded-xl text-left 
+                            group w-full flex items-center ${isExpanded ? 'justify-start' : 'justify-center'} 
+                            px-3 py-2.5 rounded-xl text-left 
                             transition-all duration-200 ease-in-out
                             ${location.pathname.includes('/settings') 
-                                ? 'bg-[#1D4ED8] text-white shadow-lg shadow-blue-500/30' 
-                                : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/20'
+                                ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
+                                : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
                             }
                         `}
                     >
-                        <Settings size={22} className="flex-shrink-0" />
-                        {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Settings</span>}
+                        <div className={`
+                            relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
+                            ${location.pathname.includes('/settings') 
+                                ? 'bg-white/20 text-white' 
+                                : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+                            }
+                        `}>
+                            <Settings size={20} className="flex-shrink-0" />
+                        </div>
+                        {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Settings</span>}
                     </button>
 
                     {isExpanded && isSettingsOpen && (
