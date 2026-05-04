@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { FileText, Download, Search, MoreVertical } from 'lucide-react';
+import { FileText, Download, Search, MoreVertical, Calendar, CheckCircle, AlertCircle } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -23,6 +23,8 @@ const AuditLogsView: React.FC = () => {
   const [auditDateDropdownOpen, setAuditDateDropdownOpen] = useState(false);
   const [auditCustomFrom, setAuditCustomFrom] = useState('');
   const [auditCustomTo, setAuditCustomTo] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 50;
 
   useEffect(() => {
     fetchAuditLogs();
@@ -179,45 +181,48 @@ const AuditLogsView: React.FC = () => {
     return true;
   });
 
-  const ACTION_COLORS: Record<string, { bg: string; text: string; icon: string }> = {
-    LOGIN: { bg: 'bg-[#DCFCE7]', text: 'text-[#166534]', icon: '✓' },
-    LOGOUT: { bg: 'bg-gray-100', text: 'text-gray-600', icon: '→' },
-    LOGIN_FAILED: { bg: 'bg-[#FEE2E2]', text: 'text-[#991B1B]', icon: '✕' },
-    USER_DELETED: { bg: 'bg-[#FEE2E2]', text: 'text-[#991B1B]', icon: '✕' },
-    ACCOUNT_DEACTIVATED: { bg: 'bg-[#FED7AA]', text: 'text-[#9A3412]', icon: '⚠' },
-    ACCOUNTS_TRANSFERRED: { bg: 'bg-[#DBEAFE]', text: 'text-[#1E40AF]', icon: '⇄' },
-    PASSWORD_RESET: { bg: 'bg-[#E9D5FF]', text: 'text-[#6B21A8]', icon: '🔑' },
-    PASSWORD_CHANGED: { bg: 'bg-[#E9D5FF]', text: 'text-[#6B21A8]', icon: '🔑' },
+  const ACTION_COLORS: Record<string, { bg: string; text: string; dotColor: string; icon: any }> = {
+    LOGIN: { bg: 'bg-[#DCFCE7]', text: 'text-[#166534]', dotColor: 'bg-[#22C55E]', icon: CheckCircle },
+    LOGOUT: { bg: 'bg-gray-100', text: 'text-gray-600', dotColor: 'bg-gray-400', icon: CheckCircle },
+    LOGIN_FAILED: { bg: 'bg-[#FEE2E2]', text: 'text-[#991B1B]', dotColor: 'bg-[#EF4444]', icon: AlertCircle },
+    USER_DELETED: { bg: 'bg-[#FEE2E2]', text: 'text-[#991B1B]', dotColor: 'bg-[#EF4444]', icon: AlertCircle },
+    ACCOUNT_DEACTIVATED: { bg: 'bg-[#FED7AA]', text: 'text-[#9A3412]', dotColor: 'bg-[#F97316]', icon: AlertCircle },
+    ACCOUNTS_TRANSFERRED: { bg: 'bg-[#DBEAFE]', text: 'text-[#1E40AF]', dotColor: 'bg-[#3B82F6]', icon: CheckCircle },
+    PASSWORD_RESET: { bg: 'bg-[#E9D5FF]', text: 'text-[#6B21A8]', dotColor: 'bg-[#A855F7]', icon: CheckCircle },
+    PASSWORD_CHANGED: { bg: 'bg-[#E9D5FF]', text: 'text-[#6B21A8]', dotColor: 'bg-[#A855F7]', icon: CheckCircle },
   };
 
+  const paginatedLogs = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const totalPages = Math.ceil(filtered.length / itemsPerPage);
+
   return (
-    <div className="flex flex-col h-full">
-      {/* Modern Header Section */}
-      <div className="flex-shrink-0 bg-white px-6 py-6 border-b border-gray-100">
-        <div className="max-w-[1280px] mx-auto">
+    <div className="flex flex-col h-full bg-[#F9FAFB]">
+      {/* Header Section */}
+      <div className="flex-shrink-0 bg-white px-6 py-5 border-b border-gray-200">
+        <div className="max-w-[1400px] mx-auto">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               {/* Icon Container */}
-              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] flex items-center justify-center flex-shrink-0">
-                <FileText className="w-5 h-5 text-[#2563EB]" />
+              <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] flex items-center justify-center flex-shrink-0">
+                <FileText className="w-6 h-6 text-[#2563EB]" />
               </div>
               <div>
-                <h1 className="text-[24px] font-semibold text-gray-900">Audit Logs</h1>
-                <p className="text-[14px] text-[#6B7280] mt-0.5">Track all system activity and user actions</p>
+                <h1 className="text-[22px] font-semibold text-gray-900">Audit Logs</h1>
+                <p className="text-[13px] text-gray-500 mt-0.5">Track all system activity and user actions</p>
               </div>
             </div>
             {/* Export buttons */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 onClick={handleExportXLS}
-                className="flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E5E7EB] text-gray-700 rounded-[10px] hover:bg-gray-50 hover:border-gray-300 text-[14px] font-medium transition-all duration-200"
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-[13px] font-medium transition-all duration-150"
               >
                 <Download size={16} />
                 Export XLS
               </button>
               <button
                 onClick={handleExportPDF}
-                className="flex items-center gap-2 px-4 py-2.5 bg-[#2563EB] text-white rounded-[10px] hover:bg-[#1D4ED8] text-[14px] font-medium transition-all duration-200 shadow-sm"
+                className="flex items-center gap-2 px-4 py-2 bg-[#2563EB] text-white rounded-lg hover:bg-[#1D4ED8] text-[13px] font-medium transition-all duration-150"
               >
                 <Download size={16} />
                 Export PDF
@@ -228,27 +233,28 @@ const AuditLogsView: React.FC = () => {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-auto bg-[#F8FAFC]">
-        <div className="max-w-[1280px] mx-auto px-6 py-6">
-          {/* Modern Filter Bar */}
-          <div className="flex items-center gap-3 mb-5">
+      <div className="flex-1 overflow-auto">
+        <div className="max-w-[1400px] mx-auto px-6 py-5">
+          {/* Filter Bar */}
+          <div className="flex items-center gap-3 mb-4">
             <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
               <input
                 type="text"
                 placeholder="Search by user, action, or description..."
                 value={auditSearch}
                 onChange={(e) => setAuditSearch(e.target.value)}
-                className="w-full h-11 pl-11 pr-4 border border-[#E5E7EB] rounded-[12px] text-[14px] bg-[#F9FAFB] focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] focus:bg-white outline-none transition-all"
+                className="w-full h-10 pl-10 pr-4 border border-gray-300 rounded-lg text-[13px] bg-white focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] outline-none transition-all"
               />
             </div>
 
-            {/* Date filter custom dropdown */}
+            {/* Date filter dropdown */}
             <div className="relative">
               <button
                 onClick={() => setAuditDateDropdownOpen(o => !o)}
-                className="flex items-center gap-2 h-11 px-4 bg-white border border-[#E5E7EB] rounded-[12px] text-[14px] font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-all min-w-[160px] justify-between"
+                className="flex items-center gap-2 h-10 px-4 bg-white border border-gray-300 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-all min-w-[140px] justify-between"
               >
+                <Calendar size={16} className="text-gray-500" />
                 <span>
                   {auditDateFilter === 'all' ? 'All Time' :
                    auditDateFilter === 'this-week' ? 'This Week' :
@@ -258,7 +264,7 @@ const AuditLogsView: React.FC = () => {
                 <svg className={`w-4 h-4 text-gray-400 transition-transform ${auditDateDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </button>
               {auditDateDropdownOpen && (
-                <div className="absolute z-50 top-full left-0 mt-1.5 w-56 bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
+                <div className="absolute z-50 top-full left-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
                   {[
                     { value: 'all', label: 'All Time' },
                     { value: 'this-week', label: 'This Week' },
@@ -267,16 +273,16 @@ const AuditLogsView: React.FC = () => {
                     { value: 'custom', label: 'Custom Range' },
                   ].map(opt => (
                     <button key={opt.value} onClick={() => { setAuditDateFilter(opt.value as any); setAuditDateDropdownOpen(false); }}
-                      className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${auditDateFilter === opt.value ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}>
+                      className={`w-full text-left px-3 py-2 text-[13px] transition-colors ${auditDateFilter === opt.value ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}>
                       {opt.label}
                     </button>
                   ))}
                   {auditDateFilter === 'custom' && (
-                    <div className="px-4 py-3 border-t border-gray-100 space-y-2">
+                    <div className="px-3 py-2 border-t border-gray-100 space-y-2">
                       <input type="date" value={auditCustomFrom} onChange={e => setAuditCustomFrom(e.target.value)}
-                        className="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" />
+                        className="w-full px-2 py-1.5 border border-gray-200 rounded text-xs outline-none focus:ring-1 focus:ring-blue-500" />
                       <input type="date" value={auditCustomTo} onChange={e => setAuditCustomTo(e.target.value)}
-                        className="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500" />
+                        className="w-full px-2 py-1.5 border border-gray-200 rounded text-xs outline-none focus:ring-1 focus:ring-blue-500" />
                     </div>
                   )}
                 </div>
@@ -284,87 +290,144 @@ const AuditLogsView: React.FC = () => {
             </div>
 
             {(auditSearch || auditDateFilter !== 'all') && (
-              <button onClick={() => { setAuditSearch(''); setAuditDateFilter('all'); setAuditCustomFrom(''); setAuditCustomTo(''); }}
-                className="text-[12px] font-semibold text-blue-600 hover:text-blue-800 px-3 py-2 rounded-lg hover:bg-blue-50 transition-colors">
+              <button onClick={() => { setAuditSearch(''); setAuditDateFilter('all'); setAuditCustomFrom(''); setAuditCustomTo(''); setCurrentPage(1); }}
+                className="text-[13px] font-medium text-blue-600 hover:text-blue-800 px-3 py-2 rounded-lg hover:bg-blue-50 transition-colors">
                 Clear
               </button>
             )}
           </div>
 
-          {/* Modern Card-Style Log Rows */}
-          <div className="space-y-3">
-            {filtered.length === 0 ? (
-              <div className="bg-white rounded-[14px] p-16 text-center shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-                <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
-                  <FileText className="w-8 h-8 text-gray-400" />
-                </div>
-                <p className="text-[14px] text-gray-400">No logs match your filters</p>
-              </div>
-            ) : (
-              filtered.slice(0, 50).map((log) => {
-                const d = new Date(log.created_at);
-                const dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-                const timeStr = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-                const actionStyle = ACTION_COLORS[log.action_type] || { bg: 'bg-[#DBEAFE]', text: 'text-[#1E40AF]', icon: '•' };
-
-                return (
-                  <div 
-                    key={log.id} 
-                    className="bg-white rounded-[14px] p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-200"
-                  >
-                    <div className="flex items-center gap-4">
-                      {/* Date & Time Block */}
-                      <div className="flex-shrink-0 w-24">
-                        <div className="flex items-center gap-1.5 text-gray-400 mb-0.5">
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                          </svg>
-                        </div>
-                        <p className="text-[14px] font-semibold text-gray-900">{dateStr}</p>
-                        <p className="text-[12px] text-[#6B7280]">{timeStr}</p>
-                      </div>
-
-                      {/* User Block with Avatar */}
-                      <div className="flex items-center gap-3 flex-shrink-0 w-48">
-                        <div className="w-8 h-8 rounded-full bg-[#DBEAFE] flex items-center justify-center text-[14px] font-semibold text-[#1E40AF]">
-                          {(log.user_name || 'S').charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-medium text-gray-900 truncate">{log.user_name || 'System'}</p>
-                          {log.user_role && <p className="text-[12px] text-[#6B7280]">{log.user_role}</p>}
-                        </div>
-                      </div>
-
-                      {/* Action Status Badge */}
-                      <div className="flex-shrink-0">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold ${actionStyle.bg} ${actionStyle.text}`}>
-                          <span>{actionStyle.icon}</span>
-                          {log.action_type?.replace(/_/g, ' ')}
-                        </span>
-                      </div>
-
-                      {/* Description */}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[14px] text-[#374151] truncate" title={log.action_description}>
-                          {log.action_description || '—'}
-                        </p>
-                      </div>
-
-                      {/* Action Menu */}
-                      <button className="flex-shrink-0 p-1.5 hover:bg-[#F3F4F6] rounded-md transition-colors">
-                        <MoreVertical className="w-4 h-4 text-gray-400" />
-                      </button>
+          {/* Table */}
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-[#F9FAFB] border-b border-gray-200">
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
+                    <div className="flex items-center gap-1">
+                      DATE
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" /></svg>
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  </th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
+                    <div className="flex items-center gap-1">
+                      TIME
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" /></svg>
+                    </div>
+                  </th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-600 uppercase tracking-wider">USER</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-600 uppercase tracking-wider">ACTION</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-600 uppercase tracking-wider">DESCRIPTION</th>
+                  <th className="px-4 py-3 w-10"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filtered.length === 0 ? (
+                  <tr><td colSpan={6} className="py-12 text-center text-gray-400 text-[13px]">No logs match your filters</td></tr>
+                ) : (
+                  paginatedLogs.map((log) => {
+                    const d = new Date(log.created_at);
+                    const dateStr = d.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const dayStr = d.toLocaleDateString('en-US', { weekday: 'long' });
+                    const timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+                    const actionStyle = ACTION_COLORS[log.action_type] || { bg: 'bg-[#DBEAFE]', text: 'text-[#1E40AF]', dotColor: 'bg-[#3B82F6]', icon: CheckCircle };
+                    const IconComponent = actionStyle.icon;
+
+                    return (
+                      <tr key={log.id} className="hover:bg-gray-50 transition-colors">
+                        {/* Date Column with Icon */}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-lg ${actionStyle.bg} flex items-center justify-center flex-shrink-0`}>
+                              <IconComponent className={`w-5 h-5 ${actionStyle.text}`} />
+                            </div>
+                            <div>
+                              <div className="text-[13px] font-medium text-gray-900">{dateStr}</div>
+                              <div className="text-[11px] text-gray-500">{dayStr}</div>
+                            </div>
+                          </div>
+                        </td>
+                        
+                        {/* Time Column */}
+                        <td className="px-4 py-3">
+                          <span className="text-[13px] text-gray-700">{timeStr}</span>
+                        </td>
+                        
+                        {/* User Column */}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-full bg-[#DBEAFE] flex items-center justify-center text-[13px] font-semibold text-[#1E40AF] flex-shrink-0">
+                              {(log.user_name || 'S').charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <div className="text-[13px] font-medium text-gray-900">{log.user_name || 'System'}</div>
+                              {log.user_role && <div className="text-[11px] text-gray-500">{log.user_role}</div>}
+                            </div>
+                          </div>
+                        </td>
+                        
+                        {/* Action Column */}
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium ${actionStyle.bg} ${actionStyle.text}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${actionStyle.dotColor}`}></span>
+                            {log.action_type?.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        
+                        {/* Description Column */}
+                        <td className="px-4 py-3">
+                          <span className="text-[13px] text-gray-600">{log.action_description || '—'}</span>
+                        </td>
+                        
+                        {/* Menu Column */}
+                        <td className="px-4 py-3">
+                          <button className="p-1 hover:bg-gray-100 rounded transition-colors">
+                            <MoreVertical className="w-4 h-4 text-gray-400" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
 
-          {/* Footer Info */}
-          <div className="mt-6 flex items-center justify-between text-[12px] text-gray-400">
-            <span>Showing up to 50 entries</span>
-            <span>{auditLogs.length} total logs</span>
+          {/* Pagination Footer */}
+          <div className="mt-4 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[12px] text-gray-500">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Showing up to {itemsPerPage} entries</span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              
+              <div className="px-3 py-1 bg-[#2563EB] text-white rounded text-[13px] font-medium min-w-[32px] text-center">
+                {currentPage}
+              </div>
+              
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+              
+              <span className="text-[12px] text-gray-500 ml-2">{filtered.length} total logs</span>
+            </div>
           </div>
         </div>
       </div>
