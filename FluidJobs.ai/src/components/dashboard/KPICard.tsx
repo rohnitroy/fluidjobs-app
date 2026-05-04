@@ -100,28 +100,28 @@ export const Sparkline: React.FC<SparklineProps> = ({
     return { x, y };
   });
 
-  // Create smooth curve using quadratic bezier - much smoother than Catmull-Rom
+  // Create smooth curve using cubic bezier with proper tension
   const createSmoothPath = (points: Array<{x: number, y: number}>) => {
     if (points.length < 2) return '';
     
     let path = `M ${points[0].x},${points[0].y}`;
     
-    // Use quadratic bezier curves for smooth transitions
+    // Use cubic bezier curves with tension for smooth flow
+    const tension = 0.3; // Controls smoothness (0 = straight lines, 1 = very curvy)
+    
     for (let i = 0; i < points.length - 1; i++) {
-      const current = points[i];
-      const next = points[i + 1];
+      const p0 = points[Math.max(i - 1, 0)];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[Math.min(i + 2, points.length - 1)];
       
-      // Control point is midway between current and next
-      const cpX = (current.x + next.x) / 2;
-      const cpY = (current.y + next.y) / 2;
+      // Calculate control points with tension
+      const cp1x = p1.x + (p2.x - p0.x) * tension;
+      const cp1y = p1.y + (p2.y - p0.y) * tension;
+      const cp2x = p2.x - (p3.x - p1.x) * tension;
+      const cp2y = p2.y - (p3.y - p1.y) * tension;
       
-      // Quadratic curve to midpoint, then to next point
-      path += ` Q ${current.x},${current.y} ${cpX},${cpY}`;
-      if (i < points.length - 2) {
-        path += ` T ${next.x},${next.y}`;
-      } else {
-        path += ` Q ${next.x},${next.y} ${next.x},${next.y}`;
-      }
+      path += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
     }
     
     return path;
@@ -304,9 +304,9 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const percentage = Math.min((value / max) * 100, 100);
   const offset = circumference - (percentage / 100) * circumference;
   
-  // Calculate dot position - for 0%, position at 3 o'clock (right side)
-  // The ring starts at top and goes clockwise, so 0 degrees is at 3 o'clock
-  const angle = percentage === 0 ? 0 : (percentage / 100) * 360 - 90;
+  // Calculate dot position - for 0%, position at 12 o'clock (top)
+  // The ring starts at top and goes clockwise, so -90 degrees is at 12 o'clock
+  const angle = percentage === 0 ? -90 : (percentage / 100) * 360 - 90;
   const dotX = size / 2 + radius * Math.cos((angle * Math.PI) / 180);
   const dotY = size / 2 + radius * Math.sin((angle * Math.PI) / 180);
 
