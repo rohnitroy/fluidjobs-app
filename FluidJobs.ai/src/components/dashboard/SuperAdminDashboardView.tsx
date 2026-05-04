@@ -270,58 +270,56 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
         {/* User Table */}
         <div className="rounded-xl border border-[#F1F5F9] overflow-hidden">
-          <div className="max-h-[400px] overflow-y-auto">
-            <table className="w-full border-collapse">
-              <thead className="bg-[#F9FAFB] sticky top-0 z-10">
-                <tr>
-                  <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Name</th>
-                  <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Email</th>
-                  <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Role</th>
-                  <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Joined</th>
-                  <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]"></th>
-                </tr>
-              </thead>
-              <tbody className="bg-white">
-                {users.map((user) => (
-                  <tr 
-                    key={user.id} 
-                    className="border-b border-[#F1F5F9] transition-colors duration-200 hover:bg-blue-50"
-                  >
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold ${getAvatarColor(user.name)}`}>
-                          {getInitials(user.name)}
-                        </div>
-                        <span className="text-[14px] text-gray-900 font-medium">{user.name}</span>
+          <table className="w-full border-collapse">
+            <thead className="bg-[#F9FAFB]">
+              <tr>
+                <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Name</th>
+                <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Email</th>
+                <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Role</th>
+                <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Joined</th>
+                <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]"></th>
+              </tr>
+            </thead>
+            <tbody className="bg-white">
+              {users.map((user) => (
+                <tr 
+                  key={user.id} 
+                  className="border-b border-[#F1F5F9] transition-colors duration-200 hover:bg-blue-50"
+                >
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold ${getAvatarColor(user.name)}`}>
+                        {getInitials(user.name)}
                       </div>
-                    </td>
-                    <td className="py-3 px-4 text-[14px] text-gray-600">{user.email}</td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium ${
-                        user.role?.toLowerCase() === 'superadmin' 
-                          ? 'bg-[#EDE9FE] text-[#6D28D9]' 
-                          : 'bg-[#DBEAFE] text-[#1D4ED8]'
-                      }`}>
-                        {user.role || 'Recruiter'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-[14px] text-gray-600">
-                      {new Date(user.created_at).toLocaleDateString('en-US', { 
-                        month: 'short', 
-                        day: 'numeric', 
-                        year: 'numeric' 
-                      })}
-                    </td>
-                    <td className="py-3 px-4">
-                      <button className="p-1.5 hover:bg-blue-50 rounded-md transition-colors">
-                        <MoreVertical className="w-4 h-4 text-gray-400" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      <span className="text-[14px] text-gray-900 font-medium">{user.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4 text-[14px] text-gray-600">{user.email}</td>
+                  <td className="py-3 px-4">
+                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium ${
+                      user.role?.toLowerCase() === 'superadmin' 
+                        ? 'bg-[#EDE9FE] text-[#6D28D9]' 
+                        : 'bg-[#DBEAFE] text-[#1D4ED8]'
+                    }`}>
+                      {user.role || 'Recruiter'}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-[14px] text-gray-600">
+                    {new Date(user.created_at).toLocaleDateString('en-US', { 
+                      month: 'short', 
+                      day: 'numeric', 
+                      year: 'numeric' 
+                    })}
+                  </td>
+                  <td className="py-3 px-4">
+                    <button className="p-1.5 hover:bg-blue-50 rounded-md transition-colors">
+                      <MoreVertical className="w-4 h-4 text-gray-400" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
       </div>
