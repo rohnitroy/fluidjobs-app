@@ -161,7 +161,11 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
           <KPICard
             title="My Accounts"
             value={accounts.length}
-            visual={<Sparkline color="#2563EB" data={[15, 25, 20, 30, 25, 35, 30, 40, 35, 45, 40, 50, 45, accounts.length]} />}
+            icon={Users}
+            iconColor="text-[#3B82F6]"
+            iconBgColor="bg-[#EFF6FF]"
+            bgColor="bg-[#F8FAFF]"
+            visual={<Sparkline color="#3B82F6" height={32} width={70} data={[15, 25, 20, 30, 25, 35, 30, 40, 35, 45, 40, 50, 45, accounts.length]} />}
             onClick={() => onTabChange('accounts')}
           />
 
@@ -169,7 +173,11 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
           <KPICard
             title="Total Active Jobs"
             value={activeJobs.length}
-            visual={<MiniBarChart color="#8B5CF6" data={[20, 35, 25, 45, 30, activeJobs.length]} />}
+            icon={Briefcase}
+            iconColor="text-[#8B5CF6]"
+            iconBgColor="bg-[#F3E8FF]"
+            bgColor="bg-[#FAF8FF]"
+            visual={<MiniBarChart color="#8B5CF6" height={32} data={[20, 35, 25, 45, 30, activeJobs.length]} />}
             onClick={() => onTabChange('jobs')}
           />
 
@@ -178,12 +186,16 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             <KPICard
               title="Active Candidates"
               value={stats.active_candidates}
+              icon={UserCheck}
+              iconColor="text-[#10B981]"
+              iconBgColor="bg-[#D1FAE5]"
+              bgColor="bg-[#F0FDF9]"
               trend={stats.candidates_change !== 0 ? {
                 value: stats.candidates_change,
                 isPositive: stats.candidates_change > 0,
                 label: 'vs last 30 days'
               } : undefined}
-              visual={<AvatarStack />}
+              visual={<AvatarStack size={28} />}
               onClick={() => onTabChange('candidates')}
             />
           )}
@@ -192,7 +204,11 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
           <KPICard
             title="Paused Jobs"
             value={pausedJobs.length}
-            visual={<ProgressRing value={pausedJobs.length} max={activeJobs.length + pausedJobs.length || 1} color="#F59E0B" />}
+            icon={Briefcase}
+            iconColor="text-[#F59E0B]"
+            iconBgColor="bg-[#FEF3C7]"
+            bgColor="bg-[#FFFBF0]"
+            visual={<ProgressRing value={pausedJobs.length} max={activeJobs.length + pausedJobs.length || 1} size={52} strokeWidth={6} color="#F59E0B" />}
             onClick={() => onTabChange('jobs')}
           />
 
@@ -200,7 +216,11 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
           <KPICard
             title="Closed Positions"
             value={closedJobs.length}
-            visual={<ProgressRing value={closedJobs.length} max={activeJobs.length + closedJobs.length || 1} color="#DC2626" />}
+            icon={Briefcase}
+            iconColor="text-[#DC2626]"
+            iconBgColor="bg-[#FEE2E2]"
+            bgColor="bg-[#FEF2F2]"
+            visual={<ProgressRing value={closedJobs.length} max={activeJobs.length + closedJobs.length || 1} size={52} strokeWidth={6} color="#DC2626" />}
             onClick={() => onTabChange('jobs')}
           />
         </div>
@@ -214,9 +234,12 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
           </div>
           <button 
             onClick={() => onTabChange('accounts')}
-            className="text-[#2563EB] hover:text-[#1D4ED8] text-[14px] font-medium transition-colors flex items-center gap-1 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
+            className="flex items-center gap-2 px-6 py-2.5 bg-white border-2 border-[#2563EB] text-[#2563EB] rounded-full hover:bg-[#2563EB] hover:text-white text-[15px] font-semibold transition-all duration-200"
           >
-            View All →
+            View All
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
           </button>
         </div>
         <div className="p-6">
