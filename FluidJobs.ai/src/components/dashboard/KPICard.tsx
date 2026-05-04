@@ -42,12 +42,12 @@ export const KPICard: React.FC<KPICardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`${bgColor} rounded-2xl p-4 shadow-sm border border-gray-100 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
+      className={`${bgColor} rounded-2xl p-5 shadow-sm border border-gray-100 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
     >
       {/* Header: Icon + Title */}
-      <div className="flex items-center gap-2 mb-3">
-        <div className={`w-5 h-5 rounded-md ${iconBgColor} flex items-center justify-center flex-shrink-0`}>
-          <Icon className={`w-3 h-3 ${iconColor}`} />
+      <div className="flex items-center gap-2 mb-4">
+        <div className={`w-6 h-6 rounded-lg ${iconBgColor} flex items-center justify-center flex-shrink-0`}>
+          <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
         </div>
         <p className="text-[13px] text-[#6B7280] font-medium">{title}</p>
       </div>
@@ -56,12 +56,12 @@ export const KPICard: React.FC<KPICardProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           {/* Main Value */}
-          <p className="text-[28px] font-bold text-gray-900 leading-none mb-1">{value}</p>
+          <p className="text-[32px] font-bold text-gray-900 leading-none mb-2">{value}</p>
           
           {/* Trend Indicator */}
           {trend && (
-            <div className={`flex items-center gap-1 text-[11px] font-medium ${getTrendColor()}`}>
-              <span>{getTrendSymbol()} {trend.value !== 0 && (trend.isPositive !== false ? '+' : '')}{trend.value}%</span>
+            <div className={`flex items-center gap-1 text-[12px] font-medium ${getTrendColor()}`}>
+              <span>{getTrendSymbol()} {trend.value !== 0 && (trend.isPositive !== false ? '+' : '')}{Math.abs(trend.value)}%</span>
               {trend.label && <span className="text-gray-400">{trend.label}</span>}
             </div>
           )}
@@ -76,7 +76,7 @@ export const KPICard: React.FC<KPICardProps> = ({
   );
 };
 
-// Enhanced Sparkline Component with dots
+// Enhanced Sparkline Component - Smooth curve without dots
 interface SparklineProps {
   data?: number[];
   color?: string;
@@ -87,8 +87,8 @@ interface SparklineProps {
 export const Sparkline: React.FC<SparklineProps> = ({
   data = [20, 35, 25, 45, 30, 50, 40, 55, 45, 60, 50, 65, 55, 70],
   color = '#3B82F6',
-  height = 32,
-  width = 70
+  height = 40,
+  width = 80
 }) => {
   const max = Math.max(...data);
   const min = Math.min(...data);
@@ -100,35 +100,35 @@ export const Sparkline: React.FC<SparklineProps> = ({
     return { x, y };
   });
 
-  const pathData = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x},${p.y}`).join(' ');
+  // Create smooth curve using quadratic bezier curves
+  let pathData = `M ${points[0].x},${points[0].y}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const current = points[i];
+    const next = points[i + 1];
+    const midX = (current.x + next.x) / 2;
+    const midY = (current.y + next.y) / 2;
+    pathData += ` Q ${current.x},${current.y} ${midX},${midY}`;
+  }
+  const last = points[points.length - 1];
+  pathData += ` L ${last.x},${last.y}`;
 
   return (
     <svg width={width} height={height} className="overflow-visible">
-      {/* Line path */}
+      {/* Smooth line path */}
       <path
         d={pathData}
         fill="none"
         stroke={color}
-        strokeWidth="2"
+        strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
+        opacity="0.9"
       />
-      {/* Dots at each point */}
-      {points.map((point, index) => (
-        <circle
-          key={index}
-          cx={point.x}
-          cy={point.y}
-          r={index === points.length - 1 ? 3 : 1.5}
-          fill={color}
-          className={index === points.length - 1 ? 'animate-pulse' : ''}
-        />
-      ))}
     </svg>
   );
 };
 
-// Enhanced Mini Bar Chart Component
+// Enhanced Mini Bar Chart Component - Bolder bars
 interface MiniBarChartProps {
   data?: number[];
   color?: string;
@@ -136,13 +136,13 @@ interface MiniBarChartProps {
 }
 
 export const MiniBarChart: React.FC<MiniBarChartProps> = ({
-  data = [35, 55, 45, 75, 50, 65],
+  data = [40, 65, 50, 85, 60, 75],
   color = '#8B5CF6',
-  height = 32
+  height = 40
 }) => {
   const max = Math.max(...data);
-  const barWidth = 6;
-  const gap = 3;
+  const barWidth = 10;
+  const gap = 4;
   const width = data.length * (barWidth + gap) - gap;
 
   return (
@@ -160,8 +160,8 @@ export const MiniBarChart: React.FC<MiniBarChartProps> = ({
             width={barWidth}
             height={barHeight}
             fill={color}
-            rx="1.5"
-            opacity={0.9}
+            rx="2"
+            opacity={0.85}
           />
         );
       })}
@@ -169,11 +169,12 @@ export const MiniBarChart: React.FC<MiniBarChartProps> = ({
   );
 };
 
-// Enhanced Avatar Stack Component with real images
+// Enhanced Avatar Stack Component with +N indicator
 interface AvatarStackProps {
   avatars?: Array<{ name: string; image?: string; color?: string }>;
   maxVisible?: number;
   size?: number;
+  extraCount?: number;
 }
 
 export const AvatarStack: React.FC<AvatarStackProps> = ({
@@ -183,11 +184,11 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
     { name: 'Bob Johnson', color: '#10B981' }
   ],
   maxVisible = 3,
-  size = 28
+  size = 32,
+  extraCount = 11
 }) => {
   const visibleAvatars = avatars.slice(0, maxVisible);
-  const remaining = Math.max(0, avatars.length - maxVisible);
-  const overlap = size * 0.25;
+  const overlap = size * 0.35;
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
@@ -214,9 +215,9 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
           {!avatar.image && getInitials(avatar.name)}
         </div>
       ))}
-      {remaining > 0 && (
+      {extraCount > 0 && (
         <div
-          className="rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-gray-600 font-semibold shadow-sm"
+          className="rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-gray-700 font-semibold shadow-sm"
           style={{
             width: size,
             height: size,
@@ -225,14 +226,14 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
             zIndex: 0
           }}
         >
-          +{remaining}
+          +{extraCount}
         </div>
       )}
     </div>
   );
 };
 
-// Enhanced Progress Ring Component
+// Enhanced Progress Ring Component - Thicker donut style
 interface ProgressRingProps {
   value: number;
   max?: number;
@@ -244,8 +245,8 @@ interface ProgressRingProps {
 export const ProgressRing: React.FC<ProgressRingProps> = ({
   value,
   max = 100,
-  size = 52,
-  strokeWidth = 6,
+  size = 60,
+  strokeWidth = 10,
   color = '#F59E0B'
 }) => {
   const radius = (size - strokeWidth) / 2;
@@ -281,7 +282,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
       </svg>
       {/* Center text */}
       <div className="absolute inset-0 flex items-center justify-center">
-        <span className="text-[16px] font-bold text-gray-900">
+        <span className="text-[18px] font-bold text-gray-900">
           {Math.round(percentage)}%
         </span>
       </div>

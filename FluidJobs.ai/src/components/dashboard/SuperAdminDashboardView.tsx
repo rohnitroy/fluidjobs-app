@@ -183,7 +183,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
             isPositive: true,
             label: 'vs last 30 days'
           }}
-          visual={<Sparkline color="#3B82F6" height={32} width={70} />}
+          visual={<Sparkline color="#3B82F6" height={40} width={80} />}
           onClick={() => onTabChange('accounts')}
         />
 
@@ -200,7 +200,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
             isPositive: (stats.jobs_change || 1) >= 0,
             label: 'vs last 30 days'
           }}
-          visual={<MiniBarChart color="#8B5CF6" height={32} />}
+          visual={<MiniBarChart color="#8B5CF6" height={40} />}
           onClick={() => onTabChange('job-openings')}
         />
 
@@ -217,7 +217,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
             isPositive: (stats.candidates_change || 7) >= 0,
             label: 'vs last 30 days'
           }}
-          visual={<AvatarStack size={28} />}
+          visual={<AvatarStack size={32} extraCount={11} />}
           onClick={() => onTabChange('candidates')}
         />
 
@@ -234,7 +234,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
             isPositive: true,
             label: 'vs last 30 days'
           }}
-          visual={<ProgressRing value={0} size={52} strokeWidth={6} color="#F59E0B" />}
+          visual={<ProgressRing value={0} size={60} strokeWidth={10} color="#F59E0B" />}
           onClick={() => onTabChange('job-openings')}
         />
       </div>
