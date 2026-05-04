@@ -40,7 +40,6 @@ const AdminDashboard: React.FC = () => {
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
 
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
-  const [expandTimeout, setExpandTimeout] = useState<NodeJS.Timeout | null>(null);
 
   // Role-based access control
   const userRole = admin.role || 'User';
@@ -220,34 +219,17 @@ const AdminDashboard: React.FC = () => {
 
   const isActive = (path: string) => location.pathname.includes(path);
 
-  const handleSidebarMouseEnter = () => {
-    // Add 300ms delay before expanding to allow tooltip to show
-    const timeout = setTimeout(() => {
-      setIsSidebarExpanded(true);
-    }, 300);
-    setExpandTimeout(timeout);
-  };
-
-  const handleSidebarMouseLeave = () => {
-    // Clear the expand timeout if mouse leaves before expansion
-    if (expandTimeout) {
-      clearTimeout(expandTimeout);
-      setExpandTimeout(null);
-    }
-    setIsSidebarExpanded(false);
-    setHoveredItem(null);
-  };
-
   // Tooltip component for collapsed state
   const Tooltip: React.FC<{ text: string; show: boolean }> = ({ text, show }) => {
     if (!show || isSidebarExpanded) return null;
     return (
       <div 
-        className="absolute left-full ml-2 px-2.5 py-1.5 bg-[#2563EB] text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none z-50 shadow-lg"
+        className="absolute left-full ml-2 px-2.5 py-1.5 bg-[#2563EB] text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none shadow-lg"
         style={{
           opacity: show ? 1 : 0,
           transform: show ? 'translateX(0)' : 'translateX(4px)',
-          transition: 'opacity 150ms ease-in-out, transform 150ms ease-in-out'
+          transition: 'opacity 150ms ease-in-out, transform 150ms ease-in-out',
+          zIndex: 9999
         }}
       >
         {text}
@@ -287,11 +269,16 @@ const AdminDashboard: React.FC = () => {
           width: isSidebarExpanded ? '256px' : '80px',
           boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
         }}
-        onMouseEnter={handleSidebarMouseEnter}
-        onMouseLeave={handleSidebarMouseLeave}
+        onMouseLeave={() => {
+          setIsSidebarExpanded(false);
+          setHoveredItem(null);
+        }}
       >
-          {/* Logo Header */}
-          <div className="flex items-center px-4 py-4 border-b border-gray-200">
+          {/* Logo Header - Expand on hover */}
+          <div 
+            className="flex items-center px-4 py-4 border-b border-gray-200"
+            onMouseEnter={() => setIsSidebarExpanded(true)}
+          >
             <img
               src="/images/FLuid Live Icon light theme.png"
               alt="FluidJobs.ai Logo"
@@ -305,7 +292,10 @@ const AdminDashboard: React.FC = () => {
             )}
           </div>
 
-          <nav className="flex-1 px-4 overflow-hidden mt-4">
+          <nav 
+            className="flex-1 px-4 overflow-hidden mt-4"
+            onMouseEnter={() => setIsSidebarExpanded(true)}
+          >
             {/* New Button with Dropdown - Only show if user has any create permissions */}
             {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers || canManageCandidates) && (
               <div className="relative mb-3 new-dropdown-container">
@@ -543,7 +533,11 @@ const AdminDashboard: React.FC = () => {
           </nav>
 
           {/* Settings Direct Navigation - Available for all roles (Integrations for everyone, User Management for admins) */}
-          <div className="px-4 mb-4 settings-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
+          <div 
+            className="px-4 mb-4 settings-container" 
+            style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}
+            onMouseEnter={() => setIsSidebarExpanded(true)}
+          >
             <div className="relative">
               <button
                 onClick={() => setIsSettingsOpen(!isSettingsOpen)}
@@ -610,7 +604,11 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 overflow-visible relative profile-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
+          <div 
+            className="p-4 overflow-visible relative profile-container" 
+            style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}
+            onMouseEnter={() => setIsSidebarExpanded(true)}
+          >
             <div
               className={
                 !isSidebarExpanded

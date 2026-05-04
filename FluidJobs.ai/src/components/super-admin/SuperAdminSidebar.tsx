@@ -34,25 +34,6 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [hoveredItem, setHoveredItem] = useState<string | null>(null);
-    const [expandTimeout, setExpandTimeout] = useState<NodeJS.Timeout | null>(null);
-
-    const handleMouseEnter = () => {
-        // Add 300ms delay before expanding to allow tooltip to show
-        const timeout = setTimeout(() => {
-            setIsExpanded(true);
-        }, 300);
-        setExpandTimeout(timeout);
-    };
-
-    const handleMouseLeave = () => {
-        // Clear the expand timeout if mouse leaves before expansion
-        if (expandTimeout) {
-            clearTimeout(expandTimeout);
-            setExpandTimeout(null);
-        }
-        setIsExpanded(false);
-        setHoveredItem(null);
-    };
 
     const isActive = (path: string) => {
         if (path === '/superadmin-dashboard' && location.pathname === '/superadmin-dashboard') return true;
@@ -114,11 +95,12 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
         if (!show || isExpanded) return null;
         return (
             <div 
-                className="absolute left-full ml-2 px-2.5 py-1.5 bg-[#2563EB] text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none z-50 shadow-lg"
+                className="absolute left-full ml-2 px-2.5 py-1.5 bg-[#2563EB] text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none shadow-lg"
                 style={{
                     opacity: show ? 1 : 0,
                     transform: show ? 'translateX(0)' : 'translateX(4px)',
-                    transition: 'opacity 150ms ease-in-out, transform 150ms ease-in-out'
+                    transition: 'opacity 150ms ease-in-out, transform 150ms ease-in-out',
+                    zIndex: 9999
                 }}
             >
                 {text}
@@ -133,11 +115,16 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 width: isExpanded ? '256px' : '80px',
                 boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
             }}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            onMouseLeave={() => {
+                setIsExpanded(false);
+                setHoveredItem(null);
+            }}
         >
-            {/* Logo Header */}
-            <div className="flex items-center px-4 py-4 border-b border-gray-200">
+            {/* Logo Header - Expand on hover */}
+            <div 
+                className="flex items-center px-4 py-4 border-b border-gray-200"
+                onMouseEnter={() => setIsExpanded(true)}
+            >
                 <img
                     src="/images/FLuid Live Icon light theme.png"
                     alt="FluidJobs.ai Logo"
@@ -151,7 +138,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 )}
             </div>
 
-            <nav className="flex-1 px-4 overflow-hidden mt-4">
+            <nav 
+                className="flex-1 px-4 overflow-hidden mt-4"
+                onMouseEnter={() => setIsExpanded(true)}
+            >
                 {/* New Button with Dropdown */}
                 <div className="relative mb-3 new-dropdown-container">
                     <button
@@ -401,7 +391,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
             </nav>
 
             {/* Settings Direct Navigation */}
-            <div className="px-4 mb-4 settings-container">
+            <div 
+                className="px-4 mb-4 settings-container"
+                onMouseEnter={() => setIsExpanded(true)}
+            >
                 {/* Separator line with better spacing */}
                 <div className="mb-4" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.6)' }}></div>
                 
@@ -504,7 +497,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </div>
             </div>
 
-            <div className="p-4 overflow-visible relative profile-container">
+            <div 
+                className="p-4 overflow-visible relative profile-container"
+                onMouseEnter={() => setIsExpanded(true)}
+            >
                 <div
                     className={
                         !isExpanded
