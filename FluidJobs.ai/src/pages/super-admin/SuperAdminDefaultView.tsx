@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus, ChevronLeft, ChevronRight, ArrowUpDown, Briefcase, Filter, Upload, Mail, User, Camera, Download, Trash2, Sparkles, Edit2, MoreVertical, Building2, Calendar } from 'lucide-react';
+import { Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus, ChevronLeft, ChevronRight, ArrowUpDown, Briefcase, Filter, Upload, Mail, User, Camera, Download, Trash2, Sparkles, Edit2, MoreVertical, Building2, Calendar, ChevronDown } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import CandidatesWrapper from '../../components/admin/CandidatesWrapper';
@@ -76,6 +76,10 @@ const SuperAdminDefaultView: React.FC = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [sortBy, setSortBy] = useState('Sort by: Latest');
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
   const { status, jobSlug } = useParams<{ status: string; jobSlug: string }>();
 
   // Determine activeTab from path or search params
@@ -1200,30 +1204,76 @@ const SuperAdminDefaultView: React.FC = () => {
                       
                       {/* Custom Dropdown - All Status */}
                       <div className="relative">
-                        <select className="h-[44px] pl-4 pr-10 bg-white border-2 border-[#2563EB] rounded-[10px] text-[14px] text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] appearance-none cursor-pointer transition-all">
-                          <option>All Status</option>
-                          <option>Active</option>
-                          <option>Inactive</option>
-                        </select>
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                          </svg>
-                        </div>
+                        <button
+                          onClick={() => {
+                            setShowStatusDropdown(!showStatusDropdown);
+                            setShowSortDropdown(false);
+                          }}
+                          className="h-[44px] pl-4 pr-10 bg-white border-2 border-[#2563EB] rounded-[10px] text-[14px] text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer transition-all flex items-center gap-2 min-w-[140px]"
+                        >
+                          <span>{statusFilter}</span>
+                          <ChevronDown size={16} className="absolute right-3 text-[#2563EB]" />
+                        </button>
+                        {showStatusDropdown && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setShowStatusDropdown(false)} />
+                            <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-[#2563EB] rounded-[10px] shadow-lg z-20 overflow-hidden">
+                              {['All Status', 'Active', 'Inactive'].map((option) => (
+                                <button
+                                  key={option}
+                                  onClick={() => {
+                                    setStatusFilter(option);
+                                    setShowStatusDropdown(false);
+                                  }}
+                                  className={`w-full px-4 py-2.5 text-left text-[14px] transition-colors ${
+                                    statusFilter === option
+                                      ? 'bg-[#2563EB] text-white font-medium'
+                                      : 'text-gray-700 hover:bg-[#EFF6FF]'
+                                  }`}
+                                >
+                                  {option}
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
                       </div>
 
                       {/* Custom Dropdown - Sort */}
                       <div className="relative">
-                        <select className="h-[44px] pl-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent appearance-none cursor-pointer transition-all hover:border-[#2563EB]">
-                          <option>Sort by: Latest</option>
-                          <option>Sort by: Oldest</option>
-                          <option>Sort by: Name</option>
-                        </select>
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                          </svg>
-                        </div>
+                        <button
+                          onClick={() => {
+                            setShowSortDropdown(!showSortDropdown);
+                            setShowStatusDropdown(false);
+                          }}
+                          className="h-[44px] pl-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer transition-all hover:border-[#2563EB] flex items-center gap-2 min-w-[160px]"
+                        >
+                          <span>{sortBy}</span>
+                          <ChevronDown size={16} className="absolute right-3 text-[#6B7280]" />
+                        </button>
+                        {showSortDropdown && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setShowSortDropdown(false)} />
+                            <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-[#E5E7EB] rounded-[10px] shadow-lg z-20 overflow-hidden">
+                              {['Sort by: Latest', 'Sort by: Oldest', 'Sort by: Name'].map((option) => (
+                                <button
+                                  key={option}
+                                  onClick={() => {
+                                    setSortBy(option);
+                                    setShowSortDropdown(false);
+                                  }}
+                                  className={`w-full px-4 py-2.5 text-left text-[14px] transition-colors ${
+                                    sortBy === option
+                                      ? 'bg-[#EFF6FF] text-[#2563EB] font-medium'
+                                      : 'text-gray-700 hover:bg-[#F9FAFB]'
+                                  }`}
+                                >
+                                  {option}
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
 
