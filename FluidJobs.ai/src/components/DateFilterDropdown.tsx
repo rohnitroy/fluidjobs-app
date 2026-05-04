@@ -72,7 +72,7 @@ export const DateFilterDropdown: React.FC<DateFilterDropdownProps> = ({ onDateRa
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-        className="flex items-center gap-2 border border-gray-300 rounded-lg px-4 py-2 bg-white hover:bg-gray-50 transition-colors"
+        className="flex items-center gap-2 border border-[#E5E7EB] rounded-lg px-4 py-2 bg-white hover:bg-blue-50 hover:border-blue-200 transition-colors"
       >
         <Calendar size={18} className="text-gray-600" />
         <span className="text-sm text-gray-700">{selectedMonth}</span>
@@ -93,13 +93,13 @@ export const DateFilterDropdown: React.FC<DateFilterDropdownProps> = ({ onDateRa
                   onDateRangeChange('', '');
                   setIsDropdownOpen(false);
                 }}
-                className="w-full px-4 py-2 text-center text-sm hover:bg-gray-50 border-b border-gray-100 transition-colors"
+                className="w-full px-4 py-2 text-center text-sm hover:bg-blue-50 border-b border-gray-100 transition-colors"
               >
                 All Time
               </button>
               <button
                 onClick={() => setShowCustomCalendar(true)}
-                className="w-full px-4 py-2 text-center text-sm hover:bg-gray-50 border-b border-gray-100 transition-colors"
+                className="w-full px-4 py-2 text-center text-sm hover:bg-blue-50 border-b border-gray-100 transition-colors"
               >
                 Custom Dates
               </button>
@@ -107,7 +107,7 @@ export const DateFilterDropdown: React.FC<DateFilterDropdownProps> = ({ onDateRa
                 <button
                   key={month}
                   onClick={() => handleMonthSelect(month)}
-                  className="w-full px-4 py-2 text-center text-sm hover:bg-gray-50 transition-colors"
+                  className="w-full px-4 py-2 text-center text-sm hover:bg-blue-50 transition-colors"
                 >
                   {month}
                 </button>
@@ -139,7 +139,7 @@ export const DateFilterDropdown: React.FC<DateFilterDropdownProps> = ({ onDateRa
               <div className="flex gap-2">
                 <button
                   onClick={() => setShowCustomCalendar(false)}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors"
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-blue-50 hover:border-blue-200 transition-colors"
                 >
                   Back
                 </button>

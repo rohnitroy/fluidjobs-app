@@ -40,8 +40,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
         return false;
     };
 
-    const navItemClass = (path: string) => `w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'}`;
-    const navItemClassJustified = (path: string) => `w-full flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'}`;
+    const navItemClass = (path: string) => `w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'}`;
+    const navItemClassJustified = (path: string) => `w-full flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'}`;
 
     return (
         <div
@@ -203,8 +203,11 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
             <div className="px-4 mb-4 settings-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
                 <div className="relative">
                     <button
-                        onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                        className={`w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg text-left transition-all ${location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setIsSettingsOpen(!isSettingsOpen);
+                        }}
+                        className={`w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg text-left transition-all ${location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                             }`}
                     >
                         <Settings size={20} className="flex-shrink-0" />

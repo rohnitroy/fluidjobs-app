@@ -172,7 +172,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         {/* Active Accounts Card */}
         <div 
           onClick={() => onTabChange('accounts')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(0,0,0,0.08)]"
+          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
         >
           <div className="flex items-start justify-between mb-3">
             <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] flex items-center justify-center">
@@ -189,7 +189,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         {/* Total Active Jobs Card */}
         <div 
           onClick={() => onTabChange('job-openings')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(0,0,0,0.08)]"
+          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
         >
           <div className="flex items-start justify-between mb-3">
             <div className="w-10 h-10 rounded-xl bg-[#F3E8FF] flex items-center justify-center">
@@ -206,7 +206,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         {/* Active Candidates Card */}
         <div 
           onClick={() => onTabChange('candidates')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(0,0,0,0.08)]"
+          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
         >
           <div className="flex items-start justify-between mb-3">
             <div className="w-10 h-10 rounded-xl bg-[#D1FAE5] flex items-center justify-center">
@@ -223,7 +223,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         {/* Closed Positions Card */}
         <div 
           onClick={() => onTabChange('job-openings')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(0,0,0,0.08)]"
+          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
         >
           <div className="flex items-start justify-between mb-3">
             <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] flex items-center justify-center">
@@ -239,7 +239,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
       </div>
 
       {/* User Management Section */}
-      <div className="bg-white rounded-2xl p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+      <div className="bg-white rounded-2xl p-6 shadow-[0_2px_8px_rgba(37,99,235,0.08)]">
         {/* Section Header */}
         <div className="flex justify-between items-center mb-4">
           <div>
@@ -248,7 +248,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           </div>
           <button 
             onClick={() => onTabChange('users')}
-            className="text-[#2563EB] hover:text-[#1D4ED8] text-[14px] font-medium transition-colors flex items-center gap-1"
+            className="text-[#2563EB] hover:text-[#1D4ED8] text-[14px] font-medium transition-colors flex items-center gap-1 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
           >
             View All →
           </button>
@@ -284,7 +284,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
               {users.map((user) => (
                 <tr 
                   key={user.id} 
-                  className="border-b border-[#F1F5F9] transition-colors duration-200 hover:bg-[#F8FAFC]"
+                  className="border-b border-[#F1F5F9] transition-colors duration-200 hover:bg-blue-50"
                 >
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
@@ -312,7 +312,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
                     })}
                   </td>
                   <td className="py-3 px-4">
-                    <button className="p-1.5 hover:bg-[#F3F4F6] rounded-md transition-colors">
+                    <button className="p-1.5 hover:bg-blue-50 rounded-md transition-colors">
                       <MoreVertical className="w-4 h-4 text-gray-400" />
                     </button>
                   </td>
