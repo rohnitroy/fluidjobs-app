@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus, ChevronLeft, ChevronRight, ArrowUpDown, Briefcase, Filter, Upload, Mail, User, Camera, Download, Trash2, Sparkles, Edit2, MoreVertical, Building2 } from 'lucide-react';
+import { Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus, ChevronLeft, ChevronRight, ArrowUpDown, Briefcase, Filter, Upload, Mail, User, Camera, Download, Trash2, Sparkles, Edit2, MoreVertical, Building2, Calendar } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import CandidatesWrapper from '../../components/admin/CandidatesWrapper';
@@ -1197,16 +1197,34 @@ const SuperAdminDefaultView: React.FC = () => {
                           className="w-full h-[44px] pl-10 pr-4 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all"
                         />
                       </div>
-                      <select className="h-[44px] px-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7280%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')] bg-[length:20px] bg-[right_0.75rem_center] bg-no-repeat">
-                        <option>All Status</option>
-                        <option>Active</option>
-                        <option>Inactive</option>
-                      </select>
-                      <select className="h-[44px] px-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7280%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')] bg-[length:20px] bg-[right_0.75rem_center] bg-no-repeat">
-                        <option>Sort by: Latest</option>
-                        <option>Sort by: Oldest</option>
-                        <option>Sort by: Name</option>
-                      </select>
+                      
+                      {/* Custom Dropdown - All Status */}
+                      <div className="relative">
+                        <select className="h-[44px] pl-4 pr-10 bg-white border-2 border-[#2563EB] rounded-[10px] text-[14px] text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] appearance-none cursor-pointer transition-all">
+                          <option>All Status</option>
+                          <option>Active</option>
+                          <option>Inactive</option>
+                        </select>
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </div>
+                      </div>
+
+                      {/* Custom Dropdown - Sort */}
+                      <div className="relative">
+                        <select className="h-[44px] pl-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent appearance-none cursor-pointer transition-all hover:border-[#2563EB]">
+                          <option>Sort by: Latest</option>
+                          <option>Sort by: Oldest</option>
+                          <option>Sort by: Name</option>
+                        </select>
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Table Structure */}
@@ -1294,10 +1312,13 @@ const SuperAdminDefaultView: React.FC = () => {
                               <div className="text-[12px] text-[#6B7280]">Jobs</div>
                             </div>
 
-                            {/* Date Created */}
+                            {/* Date Created with Calendar Icon */}
                             <div className="col-span-1">
-                              <div className="text-[14px] text-gray-900">{new Date(account.dateCreated).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}</div>
-                              <div className="text-[12px] text-[#6B7280]">Created</div>
+                              <div className="flex items-center gap-1.5 text-[14px] text-gray-900">
+                                <Calendar size={14} className="text-[#6B7280]" />
+                                <span>{new Date(account.dateCreated).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}</span>
+                              </div>
+                              <div className="text-[12px] text-[#6B7280] ml-5">Created</div>
                             </div>
 
                             {/* Actions - No three dots */}
@@ -1320,27 +1341,27 @@ const SuperAdminDefaultView: React.FC = () => {
                           </div>
                         ))}
                       </div>
-                    </div>
 
-                    {/* Pagination */}
-                    {accounts.length > 0 && (
-                      <div className="flex items-center justify-between mt-6">
-                        <div className="text-[14px] text-[#6B7280]">
-                          Showing 1 to {accounts.length} of {accounts.length} companies
+                      {/* Pagination - Inside Table */}
+                      {accounts.length > 0 && (
+                        <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E7EB] bg-white">
+                          <div className="text-[14px] text-[#6B7280]">
+                            Showing 1 to {accounts.length} of {accounts.length} companies
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button className="px-4 py-2 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
+                              Previous
+                            </button>
+                            <button className="px-4 py-2 rounded-[8px] bg-[#2563EB] text-white text-[14px] font-medium shadow-[0_2px_8px_rgba(37,99,235,0.3)]">
+                              1
+                            </button>
+                            <button className="px-4 py-2 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
+                              Next
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <button className="px-4 py-2 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
-                            Previous
-                          </button>
-                          <button className="px-4 py-2 rounded-[8px] bg-[#2563EB] text-white text-[14px] font-medium">
-                            1
-                          </button>
-                          <button className="px-4 py-2 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
-                            Next
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
