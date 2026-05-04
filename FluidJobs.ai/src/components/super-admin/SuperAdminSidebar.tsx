@@ -34,6 +34,25 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+    const [expandTimeout, setExpandTimeout] = useState<NodeJS.Timeout | null>(null);
+
+    const handleMouseEnter = () => {
+        // Add 300ms delay before expanding to allow tooltip to show
+        const timeout = setTimeout(() => {
+            setIsExpanded(true);
+        }, 300);
+        setExpandTimeout(timeout);
+    };
+
+    const handleMouseLeave = () => {
+        // Clear the expand timeout if mouse leaves before expansion
+        if (expandTimeout) {
+            clearTimeout(expandTimeout);
+            setExpandTimeout(null);
+        }
+        setIsExpanded(false);
+        setHoveredItem(null);
+    };
 
     const isActive = (path: string) => {
         if (path === '/superadmin-dashboard' && location.pathname === '/superadmin-dashboard') return true;
@@ -43,7 +62,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
 
     const navItemClass = (path: string) => {
         if (!isExpanded) {
-            // Collapsed state: centered icon container
+            // Collapsed state: centered icon container WITH left indicator
             return `
                 group relative flex items-center justify-center
                 w-11 h-11 rounded-xl mx-auto my-1.5
@@ -54,13 +73,13 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 }
             `;
         }
-        // Expanded state: full width with text
+        // Expanded state: full width with text WITHOUT left indicator
         return `
             group relative w-full flex items-center justify-start 
             px-3 py-2.5 rounded-xl mb-1.5
             transition-all duration-200 ease-in-out
             ${isActive(path) 
-                ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-[#2563EB] before:rounded-r-full' 
+                ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20' 
                 : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
             }
         `;
@@ -114,8 +133,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 width: isExpanded ? '256px' : '80px',
                 boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
             }}
-            onMouseEnter={() => setIsExpanded(true)}
-            onMouseLeave={() => setIsExpanded(false)}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
         >
             {/* Logo Header */}
             <div className="flex items-center px-4 py-4 border-b border-gray-200">
@@ -407,7 +426,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                    px-3 py-2.5 rounded-xl text-left 
                                    transition-all duration-200 ease-in-out
                                    ${location.pathname.includes('/settings') 
-                                       ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-[#2563EB] before:rounded-r-full' 
+                                       ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20' 
                                        : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
                                    }`
                         }

@@ -40,6 +40,7 @@ const AdminDashboard: React.FC = () => {
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
 
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [expandTimeout, setExpandTimeout] = useState<NodeJS.Timeout | null>(null);
 
   // Role-based access control
   const userRole = admin.role || 'User';
@@ -219,6 +220,24 @@ const AdminDashboard: React.FC = () => {
 
   const isActive = (path: string) => location.pathname.includes(path);
 
+  const handleSidebarMouseEnter = () => {
+    // Add 300ms delay before expanding to allow tooltip to show
+    const timeout = setTimeout(() => {
+      setIsSidebarExpanded(true);
+    }, 300);
+    setExpandTimeout(timeout);
+  };
+
+  const handleSidebarMouseLeave = () => {
+    // Clear the expand timeout if mouse leaves before expansion
+    if (expandTimeout) {
+      clearTimeout(expandTimeout);
+      setExpandTimeout(null);
+    }
+    setIsSidebarExpanded(false);
+    setHoveredItem(null);
+  };
+
   // Tooltip component for collapsed state
   const Tooltip: React.FC<{ text: string; show: boolean }> = ({ text, show }) => {
     if (!show || isSidebarExpanded) return null;
@@ -268,8 +287,8 @@ const AdminDashboard: React.FC = () => {
           width: isSidebarExpanded ? '256px' : '80px',
           boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
         }}
-        onMouseEnter={() => setIsSidebarExpanded(true)}
-        onMouseLeave={() => setIsSidebarExpanded(false)}
+        onMouseEnter={handleSidebarMouseEnter}
+        onMouseLeave={handleSidebarMouseLeave}
       >
           {/* Logo Header */}
           <div className="flex items-center px-4 py-4 border-b border-gray-200">
