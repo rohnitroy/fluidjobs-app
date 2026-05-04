@@ -40,8 +40,33 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
         return false;
     };
 
-    const navItemClass = (path: string) => `w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'}`;
-    const navItemClassJustified = (path: string) => `w-full flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'}`;
+    const navItemClass = (path: string) => `
+        w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} 
+        px-4 py-3 rounded-xl mb-1 text-left 
+        transition-all duration-200 ease-in-out
+        ${isActive(path) 
+            ? 'bg-[#1D4ED8] text-white shadow-lg shadow-blue-500/30' 
+            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/20'
+        }
+    `;
+    
+    const navItemClassJustified = (path: string) => `
+        w-full flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} 
+        px-4 py-3 rounded-xl mb-1 text-left 
+        transition-all duration-200 ease-in-out
+        ${isActive(path) 
+            ? 'bg-[#1D4ED8] text-white shadow-lg shadow-blue-500/30' 
+            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/20'
+        }
+    `;
+    
+    const badgeClass = (path: string) => `
+        text-xs px-2.5 py-1 rounded-full font-medium transition-all duration-200
+        ${isActive(path) 
+            ? 'bg-white/20 text-white' 
+            : 'bg-gray-200 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+        }
+    `;
 
     return (
         <div
@@ -130,55 +155,67 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     )}
                 </div>
 
-                {/* Separator line */}
-                <div className="-mx-4 mb-3" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}></div>
+                {/* Separator line with better spacing */}
+                <div className="my-4" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.6)' }}></div>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard')}
                     className={navItemClass('/superadmin-dashboard')}
                 >
-                    <FileText size={20} className="flex-shrink-0" />
+                    <FileText size={22} className="flex-shrink-0" />
                     {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Dashboard</span>}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/approvals/pending')}
-                    className={navItemClassJustified('/superadmin-dashboard/approvals')}
+                    className={`${navItemClassJustified('/superadmin-dashboard/approvals')} group`}
                 >
                     <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                        <CheckCircle size={20} className="flex-shrink-0" />
+                        <CheckCircle size={22} className="flex-shrink-0" />
                         {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Approvals</span>}
                     </div>
-                    {isExpanded && stats.pendingApprovals > 0 && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{stats.pendingApprovals}</span>}
+                    {isExpanded && stats.pendingApprovals > 0 && (
+                        <span className={badgeClass('/superadmin-dashboard/approvals')}>
+                            {stats.pendingApprovals}
+                        </span>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/accounts')}
-                    className={navItemClassJustified('/superadmin-dashboard/accounts')}
+                    className={`${navItemClassJustified('/superadmin-dashboard/accounts')} group`}
                 >
                     <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                        <Building2 size={20} className="flex-shrink-0" />
+                        <Building2 size={22} className="flex-shrink-0" />
                         {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Accounts</span>}
                     </div>
-                    {isExpanded && stats.activeAccounts > 0 && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{stats.activeAccounts}</span>}
+                    {isExpanded && stats.activeAccounts > 0 && (
+                        <span className={badgeClass('/superadmin-dashboard/accounts')}>
+                            {stats.activeAccounts}
+                        </span>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/jobs/all-jobs')}
-                    className={navItemClassJustified('/superadmin-dashboard/jobs')}
+                    className={`${navItemClassJustified('/superadmin-dashboard/jobs')} group`}
                 >
                     <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                        <Briefcase size={20} className="flex-shrink-0" />
+                        <Briefcase size={22} className="flex-shrink-0" />
                         {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Jobs</span>}
                     </div>
-                    {isExpanded && stats.activeJobs > 0 && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{stats.activeJobs}</span>}
+                    {isExpanded && stats.activeJobs > 0 && (
+                        <span className={badgeClass('/superadmin-dashboard/jobs')}>
+                            {stats.activeJobs}
+                        </span>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/candidates')}
                     className={navItemClass('/superadmin-dashboard/candidates')}
                 >
-                    <Users size={20} className="flex-shrink-0" />
+                    <Users size={22} className="flex-shrink-0" />
                     {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Candidates</span>}
                 </button>
 
@@ -186,7 +223,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     onClick={() => navigate('/superadmin-dashboard/ai-mentor')}
                     className={navItemClass('/superadmin-dashboard/ai-mentor')}
                 >
-                    <Bot size={20} className="flex-shrink-0" />
+                    <Bot size={22} className="flex-shrink-0" />
                     {isExpanded && <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>}
                 </button>
 
@@ -194,23 +231,33 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     onClick={() => navigate('/superadmin-dashboard/recruiters')}
                     className={navItemClass('/superadmin-dashboard/recruiters')}
                 >
-                    <BarChart3 size={20} className="flex-shrink-0" />
+                    <BarChart3 size={22} className="flex-shrink-0" />
                     {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
                 </button>
             </nav>
 
             {/* Settings Direct Navigation */}
-            <div className="px-4 mb-4 settings-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
+            <div className="px-4 mb-4 settings-container">
+                {/* Separator line with better spacing */}
+                <div className="mb-4" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.6)' }}></div>
+                
                 <div className="relative">
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
                             setIsSettingsOpen(!isSettingsOpen);
                         }}
-                        className={`w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg text-left transition-all ${location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                            }`}
+                        className={`
+                            w-full flex items-center ${isExpanded ? 'space-x-3' : 'justify-center'} 
+                            px-4 py-3 rounded-xl text-left 
+                            transition-all duration-200 ease-in-out
+                            ${location.pathname.includes('/settings') 
+                                ? 'bg-[#1D4ED8] text-white shadow-lg shadow-blue-500/30' 
+                                : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/20'
+                            }
+                        `}
                     >
-                        <Settings size={20} className="flex-shrink-0" />
+                        <Settings size={22} className="flex-shrink-0" />
                         {isExpanded && <span className="text-sm font-medium whitespace-nowrap">Settings</span>}
                     </button>
 
@@ -266,9 +313,14 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </div>
             </div>
 
-            <div className="p-4 overflow-visible relative profile-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
+            <div className="p-4 overflow-visible relative profile-container">
                 <div
-                    className={`flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} cursor-pointer hover:opacity-90 transition`}
+                    className={`
+                        flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} 
+                        cursor-pointer transition-all duration-200
+                        bg-[#2563EB] rounded-xl p-3 shadow-lg shadow-blue-500/20
+                        hover:bg-[#1D4ED8]
+                    `}
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
                 >
                     {isExpanded ? (
@@ -278,9 +330,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     <img 
                                         src={adminProfilePicture} 
                                         alt={adminName || 'Super Admin'} 
-                                        className="w-10 h-10 rounded-lg object-cover"
+                                        className="w-10 h-10 rounded-lg object-cover ring-2 ring-white/20"
                                         onError={(e) => {
-                                            // Fallback to initials if image fails to load
                                             e.currentTarget.style.display = 'none';
                                             const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
                                             if (nextSibling) {
@@ -290,14 +341,14 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     />
                                 ) : null}
                                 <div 
-                                    className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                                    className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center text-white font-semibold ring-2 ring-white/20"
                                     style={{ display: adminProfilePicture ? 'none' : 'flex' }}
                                 >
                                     {adminName?.charAt(0) || 'D'}
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-900 whitespace-nowrap">{adminName || 'Super Admin'}</p>
-                                    <p className="text-xs text-blue-600">Super Admin</p>
+                                    <p className="text-sm font-semibold text-white whitespace-nowrap">{adminName || 'Super Admin'}</p>
+                                    <p className="text-xs text-blue-200">Super Admin</p>
                                 </div>
                             </div>
                             <button
@@ -305,7 +356,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     e.stopPropagation();
                                     onLogout();
                                 }}
-                                className="text-red-500 hover:text-red-700"
+                                className="text-white hover:text-blue-100 transition-colors"
                             >
                                 <LogOut size={20} />
                             </button>
@@ -316,9 +367,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 <img 
                                     src={adminProfilePicture} 
                                     alt={adminName || 'Super Admin'} 
-                                    className="w-10 h-10 rounded-lg object-cover"
+                                    className="w-10 h-10 rounded-lg object-cover ring-2 ring-white/20"
                                     onError={(e) => {
-                                        // Fallback to initials if image fails to load
                                         e.currentTarget.style.display = 'none';
                                         const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
                                         if (nextSibling) {
@@ -328,7 +378,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 />
                             ) : null}
                             <div 
-                                className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                                className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center text-white font-semibold ring-2 ring-white/20"
                                 style={{ display: adminProfilePicture ? 'none' : 'flex' }}
                             >
                                 {adminName?.charAt(0) || 'D'}
