@@ -76,7 +76,7 @@ export const KPICard: React.FC<KPICardProps> = ({
   );
 };
 
-// Enhanced Sparkline Component - Natural smooth curve
+// Enhanced Sparkline Component - Natural smooth curve with endpoint dot and gradient fill
 interface SparklineProps {
   data?: number[];
   color?: string;
@@ -124,21 +124,51 @@ export const Sparkline: React.FC<SparklineProps> = ({
     return path;
   };
 
+  const linePath = createSmoothPath(points);
+  const lastPoint = points[points.length - 1];
+  
+  // Create area path for gradient fill
+  const areaPath = `${linePath} L ${width},${height} L 0,${height} Z`;
+
   return (
     <svg width={width} height={height} className="overflow-visible">
+      <defs>
+        {/* Gradient definition */}
+        <linearGradient id={`gradient-${color}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      
+      {/* Gradient fill area */}
       <path
-        d={createSmoothPath(points)}
+        d={areaPath}
+        fill={`url(#gradient-${color})`}
+      />
+      
+      {/* Smooth line path */}
+      <path
+        d={linePath}
         fill="none"
         stroke={color}
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      
+      {/* Endpoint dot */}
+      <circle
+        cx={lastPoint.x}
+        cy={lastPoint.y}
+        r={4}
+        fill={color}
+        className="drop-shadow-md"
+      />
     </svg>
   );
 };
 
-// Enhanced Mini Bar Chart Component - Gradient bars with gaps
+// Enhanced Mini Bar Chart Component - Gradient bars with larger gaps
 interface MiniBarChartProps {
   data?: number[];
   color?: string;
@@ -151,8 +181,8 @@ export const MiniBarChart: React.FC<MiniBarChartProps> = ({
   height = 40
 }) => {
   const max = Math.max(...data);
-  const barWidth = 10;
-  const gap = 4;
+  const barWidth = 8;
+  const gap = 6; // Increased gap for better separation
   const width = data.length * (barWidth + gap) - gap;
 
   // Helper function to adjust opacity for gradient effect (light to dark)
@@ -248,7 +278,7 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
   );
 };
 
-// Enhanced Progress Ring Component - Thicker donut style with dot indicator
+// Enhanced Progress Ring Component - Thicker donut style with visible dot indicator
 interface ProgressRingProps {
   value: number;
   max?: number;
@@ -272,7 +302,8 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const offset = circumference - (percentage / 100) * circumference;
   
   // Calculate dot position at the end of progress arc
-  const angle = (percentage / 100) * 360 - 90; // -90 to start from top
+  // For 0%, show dot at top (12 o'clock position)
+  const angle = percentage === 0 ? -90 : (percentage / 100) * 360 - 90;
   const dotX = size / 2 + radius * Math.cos((angle * Math.PI) / 180);
   const dotY = size / 2 + radius * Math.sin((angle * Math.PI) / 180);
 
@@ -301,14 +332,16 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           strokeLinecap="round"
           className="transition-all duration-500"
         />
-        {/* Dot indicator at the end of progress */}
-        {showDot && percentage > 0 && (
+        {/* Dot indicator - always visible */}
+        {showDot && (
           <circle
             cx={dotX}
             cy={dotY}
-            r={strokeWidth / 2 + 1}
+            r={5}
             fill={color}
-            className="drop-shadow-md"
+            stroke="white"
+            strokeWidth={2}
+            className="drop-shadow-lg"
           />
         )}
       </svg>
