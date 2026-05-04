@@ -152,143 +152,181 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
   }
 
   return (
-    <div className="p-8">
-      {/* Stats Cards */}
-      <div className={`grid ${hideCandidatesCard ? 'grid-cols-4' : 'grid-cols-5'} gap-4 mb-8`}>
-        <div 
-          onClick={() => onTabChange('accounts')}
-          className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
-        >
-          <p className="text-gray-600 text-sm mb-2">My Accounts</p>
-          <p className="text-4xl font-semibold text-gray-900">{accounts.length}</p>
-        </div>
-
-        <div 
-          onClick={() => onTabChange('jobs')}
-          className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
-        >
-          <p className="text-gray-600 text-sm mb-2">Total Active Jobs</p>
-          <p className="text-4xl font-semibold text-gray-900">{activeJobs.length}</p>
-        </div>
-
-        {!hideCandidatesCard && (
+    <div className="w-full bg-[#F8FAFC]">
+      <div className="max-w-[1400px] mx-auto px-6 py-6">
+        {/* Stats Cards */}
+        <div className={`grid ${hideCandidatesCard ? 'grid-cols-4' : 'grid-cols-5'} gap-5 mb-8`}>
           <div 
-            onClick={() => onTabChange('candidates')}
-            className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
+            onClick={() => onTabChange('accounts')}
+            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
           >
-            <p className="text-gray-600 text-sm mb-2">Active Candidates</p>
-            <p className="text-4xl font-semibold text-gray-900 mb-2">{stats.active_candidates}</p>
-            {stats.candidates_change !== 0 && (
-              <p className={`text-sm ${stats.candidates_change > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {stats.candidates_change > 0 ? '↑' : '↓'} {stats.candidates_change > 0 ? '+' : ''}{stats.candidates_change}
-              </p>
-            )}
+            <div className="flex items-start justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] flex items-center justify-center">
+                <Users className="w-5 h-5 text-[#2563EB]" />
+              </div>
+            </div>
+            <p className="text-[14px] text-[#6B7280] mb-1">My Accounts</p>
+            <p className="text-[28px] font-bold text-gray-900">{accounts.length}</p>
           </div>
-        )}
 
-        <div 
-          onClick={() => onTabChange('jobs')}
-          className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
-        >
-          <p className="text-gray-600 text-sm mb-2">Paused Jobs</p>
-          <p className="text-4xl font-semibold text-yellow-600">{pausedJobs.length}</p>
-        </div>
+          <div 
+            onClick={() => onTabChange('jobs')}
+            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
+          >
+            <div className="flex items-start justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-[#F3E8FF] flex items-center justify-center">
+                <Briefcase className="w-5 h-5 text-[#7C3AED]" />
+              </div>
+            </div>
+            <p className="text-[14px] text-[#6B7280] mb-1">Total Active Jobs</p>
+            <p className="text-[28px] font-bold text-gray-900">{activeJobs.length}</p>
+          </div>
 
-        <div 
-          onClick={() => onTabChange('jobs')}
-          className="bg-white p-6 rounded-lg border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
-        >
-          <p className="text-gray-600 text-sm mb-2">Closed Positions</p>
-          <p className="text-4xl font-semibold text-gray-900">{closedJobs.length}</p>
+          {!hideCandidatesCard && (
+            <div 
+              onClick={() => onTabChange('candidates')}
+              className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div className="w-10 h-10 rounded-xl bg-[#D1FAE5] flex items-center justify-center">
+                  <UserCheck className="w-5 h-5 text-[#059669]" />
+                </div>
+              </div>
+              <p className="text-[14px] text-[#6B7280] mb-1">Active Candidates</p>
+              <p className="text-[28px] font-bold text-gray-900 mb-2">{stats.active_candidates}</p>
+              {stats.candidates_change !== 0 && (
+                <p className={`text-[12px] font-medium ${stats.candidates_change > 0 ? 'text-[#16A34A]' : 'text-red-600'}`}>
+                  {stats.candidates_change > 0 ? '↑' : '↓'} {stats.candidates_change > 0 ? '+' : ''}{stats.candidates_change}% vs last 30 days
+                </p>
+              )}
+            </div>
+          )}
+
+          <div 
+            onClick={() => onTabChange('jobs')}
+            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
+          >
+            <div className="flex items-start justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] flex items-center justify-center">
+                <Briefcase className="w-5 h-5 text-[#D97706]" />
+              </div>
+            </div>
+            <p className="text-[14px] text-[#6B7280] mb-1">Paused Jobs</p>
+            <p className="text-[28px] font-bold text-yellow-600">{pausedJobs.length}</p>
+          </div>
+
+          <div 
+            onClick={() => onTabChange('jobs')}
+            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
+          >
+            <div className="flex items-start justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-[#FEE2E2] flex items-center justify-center">
+                <Briefcase className="w-5 h-5 text-[#DC2626]" />
+              </div>
+            </div>
+            <p className="text-[14px] text-[#6B7280] mb-1">Closed Positions</p>
+            <p className="text-[28px] font-bold text-gray-900">{closedJobs.length}</p>
+          </div>
         </div>
-      </div>
 
       {/* My Accounts Section */}
-      <div className="bg-white rounded-lg border border-gray-200 mb-8">
-        <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-gray-900">My Accounts</h2>
+      <div className="bg-white rounded-2xl shadow-[0_2px_8px_rgba(37,99,235,0.08)] mb-8">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+          <div>
+            <h2 className="text-[20px] font-semibold text-gray-900">My Accounts</h2>
+            <p className="text-[14px] text-[#6B7280] mt-1">Manage your assigned accounts and their details.</p>
+          </div>
           <button 
             onClick={() => onTabChange('accounts')}
-            className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+            className="text-[#2563EB] hover:text-[#1D4ED8] text-[14px] font-medium transition-colors flex items-center gap-1 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
           >
-            View All
+            View All →
           </button>
         </div>
         <div className="p-6">
           {accounts.length > 0 ? (
             <div className="grid grid-cols-1 gap-4">
               {accounts.slice(0, 3).map((account) => (
-                <div key={account.account_id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-semibold text-gray-900">{account.account_name}</h3>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      account.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                <div key={account.account_id} className="border border-[#E5E7EB] rounded-xl p-4 hover:shadow-[0_4px_12px_rgba(37,99,235,0.1)] hover:border-blue-200 transition-all duration-200">
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="font-semibold text-[16px] text-gray-900">{account.account_name}</h3>
+                    <span className={`px-2.5 py-1 rounded-full text-[12px] font-medium ${
+                      account.status === 'Active' ? 'bg-[#D1FAE5] text-[#059669]' : 'bg-[#FEE2E2] text-[#DC2626]'
                     }`}>
                       {account.status || 'Active'}
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-4 text-sm text-gray-600">
+                  <div className="grid grid-cols-3 gap-4 text-[14px] text-gray-600">
                     <div>
-                      <span className="font-medium">Active Jobs:</span> {account.active_jobs || 0}
+                      <span className="font-medium text-gray-700">Active Jobs:</span> {account.active_jobs || 0}
                     </div>
                     <div>
-                      <span className="font-medium">Location:</span> {account.locations || 'N/A'}
+                      <span className="font-medium text-gray-700">Location:</span> {account.locations || 'N/A'}
                     </div>
                     <div>
-                      <span className="font-medium">Users:</span> {account.assigned_users || 0}
+                      <span className="font-medium text-gray-700">Users:</span> {account.assigned_users || 0}
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <Users size={48} className="mx-auto text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No Accounts Assigned</h3>
-              <p className="text-gray-600">You don't have any accounts assigned to you yet.</p>
+            <div className="text-center py-12">
+              <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-4">
+                <Users size={32} className="text-blue-400" />
+              </div>
+              <h3 className="text-[18px] font-medium text-gray-900 mb-2">No Accounts Assigned</h3>
+              <p className="text-[14px] text-gray-600">You don't have any accounts assigned to you yet.</p>
             </div>
           )}
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
+      <div className="bg-white rounded-2xl shadow-[0_2px_8px_rgba(37,99,235,0.08)] p-6">
+        <h2 className="text-[20px] font-semibold text-gray-900 mb-4">Quick Actions</h2>
         <div className={`grid ${(canCreateJobs && canManageCandidates) ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
           {canCreateJobs && (
             <button 
               onClick={() => onTabChange('create-job')}
-              className="p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-left"
+              className="p-5 border border-[#E5E7EB] rounded-xl hover:shadow-[0_4px_12px_rgba(37,99,235,0.1)] hover:border-blue-200 transition-all duration-200 text-left group"
             >
-              <Briefcase className="w-8 h-8 text-blue-600 mb-2" />
-              <h3 className="font-medium text-gray-900">Create New Job</h3>
-              <p className="text-sm text-gray-600 mt-1">Post a new job opening for approval</p>
+              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-3 group-hover:bg-blue-100 transition-colors">
+                <Briefcase className="w-6 h-6 text-blue-600" />
+              </div>
+              <h3 className="font-semibold text-[16px] text-gray-900 mb-1">Create New Job</h3>
+              <p className="text-[14px] text-gray-600">Post a new job opening for approval</p>
             </button>
           )}
           
           {canManageCandidates && (
             <button 
               onClick={() => onTabChange('candidates')}
-              className="p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-left"
+              className="p-5 border border-[#E5E7EB] rounded-xl hover:shadow-[0_4px_12px_rgba(37,99,235,0.1)] hover:border-blue-200 transition-all duration-200 text-left group"
             >
-              <UserCheck className="w-8 h-8 text-blue-600 mb-2" />
-              <h3 className="font-medium text-gray-900">View Candidates</h3>
-              <p className="text-sm text-gray-600 mt-1">Review and manage candidate applications</p>
+              <div className="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center mb-3 group-hover:bg-green-100 transition-colors">
+                <UserCheck className="w-6 h-6 text-green-600" />
+              </div>
+              <h3 className="font-semibold text-[16px] text-gray-900 mb-1">View Candidates</h3>
+              <p className="text-[14px] text-gray-600">Review and manage candidate applications</p>
             </button>
           )}
           
           {!canCreateJobs && !canManageCandidates && (
             <button 
               onClick={() => onTabChange('jobs')}
-              className="p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-left"
+              className="p-5 border border-[#E5E7EB] rounded-xl hover:shadow-[0_4px_12px_rgba(37,99,235,0.1)] hover:border-blue-200 transition-all duration-200 text-left group"
             >
-              <Briefcase className="w-8 h-8 text-blue-600 mb-2" />
-              <h3 className="font-medium text-gray-900">View Jobs</h3>
-              <p className="text-sm text-gray-600 mt-1">Browse and access all job openings</p>
+              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-3 group-hover:bg-blue-100 transition-colors">
+                <Briefcase className="w-6 h-6 text-blue-600" />
+              </div>
+              <h3 className="font-semibold text-[16px] text-gray-900 mb-1">View Jobs</h3>
+              <p className="text-[14px] text-gray-600">Browse and access all job openings</p>
             </button>
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 };

@@ -312,7 +312,7 @@ const AdminDashboard: React.FC = () => {
 
             <button
               onClick={() => navigate('overview')}
-              className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/overview') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+              className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/overview') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                 }`}
             >
               <FileText size={20} className="flex-shrink-0" />
@@ -322,7 +322,7 @@ const AdminDashboard: React.FC = () => {
             {canViewAccounts && (
               <button
                 onClick={() => navigate('accounts')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/accounts') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/accounts') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                   }`}
               >
                 <div className={`flex items-center ${isSidebarExpanded ? 'space-x-3' : ''}`}>
@@ -336,7 +336,7 @@ const AdminDashboard: React.FC = () => {
             {canViewJobs && (
               <button
                 onClick={() => navigate('jobs')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/jobs') && !isActive('/create-job') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/jobs') && !isActive('/create-job') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                   }`}
               >
                 <div className={`flex items-center ${isSidebarExpanded ? 'space-x-3' : ''}`}>
@@ -350,7 +350,7 @@ const AdminDashboard: React.FC = () => {
             {canManageCandidates && (
               <button
                 onClick={() => navigate('candidates')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/candidates') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/candidates') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                   }`}
               >
                 <Users size={20} className="flex-shrink-0" />
@@ -360,7 +360,7 @@ const AdminDashboard: React.FC = () => {
 
             <button
               onClick={() => navigate('ai-mentor')}
-              className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('ai-mentor') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+              className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('ai-mentor') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                 }`}
             >
               <Bot size={20} className="flex-shrink-0" />
@@ -371,7 +371,7 @@ const AdminDashboard: React.FC = () => {
             {(['Recruiter', 'Admin', 'HR', 'Sales'].includes(normalizedRole)) && (
               <button
                 onClick={() => navigate('approvals')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/approvals') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/approvals') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                   }`}
               >
                 <div className={`flex items-center ${isSidebarExpanded ? 'space-x-3' : ''}`}>
@@ -388,7 +388,7 @@ const AdminDashboard: React.FC = () => {
             {(['Admin', 'SuperAdmin', 'Superadmin'].includes(normalizedRole) || userRole.toLowerCase() === 'superadmin') && (
               <button
                 onClick={() => navigate('recruiters')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/recruiters') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/recruiters') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                   }`}
               >
                 <BarChart3 size={20} className="flex-shrink-0" />
@@ -403,7 +403,7 @@ const AdminDashboard: React.FC = () => {
               <button
                 onClick={() => setIsSettingsOpen(!isSettingsOpen)}
                 className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg text-left transition-all ${
-                  location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                  location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
                 }`}
               >
                 <Settings size={20} className="flex-shrink-0" />
