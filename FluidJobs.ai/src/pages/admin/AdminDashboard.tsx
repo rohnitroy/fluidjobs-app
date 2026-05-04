@@ -218,18 +218,17 @@ const AdminDashboard: React.FC = () => {
   const isActive = (path: string) => location.pathname.includes(path);
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-gray-50">
-      <div className="flex flex-1 overflow-hidden h-screen">
-        {/* Sidebar */}
-        <div
-          className="fixed left-0 top-0 bottom-0 bg-white border-r-0 flex flex-col transition-all duration-300 z-40"
-          style={{
-            width: isSidebarExpanded ? '256px' : '80px',
-            boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
-          }}
-          onMouseEnter={() => setIsSidebarExpanded(true)}
-          onMouseLeave={() => setIsSidebarExpanded(false)}
-        >
+    <div className="flex h-screen overflow-hidden bg-gray-50">
+      {/* Sidebar */}
+      <div
+        className="fixed left-0 top-0 bottom-0 bg-white border-r-0 flex flex-col transition-all duration-300 z-40"
+        style={{
+          width: isSidebarExpanded ? '256px' : '80px',
+          boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
+        }}
+        onMouseEnter={() => setIsSidebarExpanded(true)}
+        onMouseLeave={() => setIsSidebarExpanded(false)}
+      >
           {/* Logo Header */}
           <div className="flex items-center px-4 py-4 border-b border-gray-200">
             <img
@@ -540,14 +539,14 @@ const AdminDashboard: React.FC = () => {
 
         {/* Main Content */}
         <div className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-20'
-          } flex flex-col overflow-hidden h-screen`}>
+          } flex flex-col h-screen`}>
 
           {/* Breadcrumbs */}
           <div className="px-8 pt-6 pb-0 flex-shrink-0">
             <AdminBreadcrumbs />
           </div>
 
-          <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+          <div className="flex-1 overflow-auto">
             <Outlet context={{
               handleTabChange: (tab: string) => navigate(tab),
               handleAccountsUpdate,
@@ -569,7 +568,6 @@ const AdminDashboard: React.FC = () => {
           </div>
 
         </div>
-      </div>
     </div>
   );
 };

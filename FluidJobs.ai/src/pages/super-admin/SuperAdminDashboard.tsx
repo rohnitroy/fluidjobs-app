@@ -85,7 +85,7 @@ const SuperAdminDashboard: React.FC = () => {
       {/* Main Content Area */}
       <div
         className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-20'
-          } flex flex-col h-screen overflow-hidden`}
+          } flex flex-col h-screen`}
       >
         <div className="flex-shrink-0 px-6 pt-6 pb-0">
           <SuperAdminBreadcrumbs />
