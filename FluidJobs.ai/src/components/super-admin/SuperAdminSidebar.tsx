@@ -33,6 +33,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
     const [isNewDropdownOpen, setIsNewDropdownOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [hoveredItem, setHoveredItem] = useState<string | null>(null);
 
     const isActive = (path: string) => {
         if (path === '/superadmin-dashboard' && location.pathname === '/superadmin-dashboard') return true;
@@ -40,33 +41,45 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
         return false;
     };
 
-    const navItemClass = (path: string) => `
-        group relative w-full flex items-center ${isExpanded ? 'justify-start' : 'justify-center'} 
-        px-3 py-2.5 rounded-xl mb-1.5
-        transition-all duration-200 ease-in-out
-        ${isActive(path) 
-            ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
-            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
+    const navItemClass = (path: string) => {
+        if (!isExpanded) {
+            // Collapsed state: centered icon container
+            return `
+                group relative flex items-center justify-center
+                w-11 h-11 rounded-xl mx-auto my-1.5
+                transition-all duration-200 ease-in-out
+                ${isActive(path) 
+                    ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+                    : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
+                }
+            `;
         }
-    `;
+        // Expanded state: full width with text
+        return `
+            group relative w-full flex items-center justify-start 
+            px-3 py-2.5 rounded-xl mb-1.5
+            transition-all duration-200 ease-in-out
+            ${isActive(path) 
+                ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
+                : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
+            }
+        `;
+    };
     
-    const navItemClassJustified = (path: string) => `
-        group relative w-full flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} 
-        px-3 py-2.5 rounded-xl mb-1.5
-        transition-all duration-200 ease-in-out
-        ${isActive(path) 
-            ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
-            : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
+    const iconContainerClass = (path: string) => {
+        if (!isExpanded) {
+            // Collapsed: icon directly in nav item
+            return 'flex-shrink-0';
         }
-    `;
-    
-    const iconContainerClass = (path: string) => `
-        relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
-        ${isActive(path) 
-            ? 'bg-white/20 text-white' 
-            : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
-        }
-    `;
+        // Expanded: icon in container
+        return `
+            relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
+            ${isActive(path) 
+                ? 'bg-white/20 text-white' 
+                : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+            }
+        `;
+    };
     
     const badgeClass = (path: string, count: number) => `
         absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center
@@ -76,6 +89,23 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
             : count > 0 ? 'bg-blue-600 text-white group-hover:bg-white group-hover:text-blue-600' : 'hidden'
         }
     `;
+
+    // Tooltip component for collapsed state
+    const Tooltip: React.FC<{ text: string; show: boolean }> = ({ text, show }) => {
+        if (!show || isExpanded) return null;
+        return (
+            <div 
+                className="absolute left-full ml-2 px-2.5 py-1.5 bg-gray-900 text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none z-50 shadow-lg"
+                style={{
+                    opacity: show ? 1 : 0,
+                    transform: show ? 'translateX(0)' : 'translateX(4px)',
+                    transition: 'opacity 150ms ease-in-out, transform 150ms ease-in-out'
+                }}
+            >
+                {text}
+            </div>
+        );
+    };
 
     return (
         <div
@@ -170,93 +200,184 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 <button
                     onClick={() => navigate('/superadmin-dashboard')}
                     className={navItemClass('/superadmin-dashboard')}
-                    title={!isExpanded ? 'Dashboard' : ''}
+                    onMouseEnter={() => setHoveredItem('dashboard')}
+                    onMouseLeave={() => setHoveredItem(null)}
                 >
-                    <div className={iconContainerClass('/superadmin-dashboard')}>
-                        <FileText size={20} className="flex-shrink-0" />
-                    </div>
-                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Dashboard</span>}
+                    {!isExpanded ? (
+                        <>
+                            <FileText size={20} className="flex-shrink-0" />
+                            <Tooltip text="Dashboard" show={hoveredItem === 'dashboard'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin-dashboard')}>
+                                <FileText size={20} className="flex-shrink-0" />
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">Dashboard</span>
+                        </>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/approvals/pending')}
                     className={navItemClass('/superadmin-dashboard/approvals')}
-                    title={!isExpanded ? 'Approvals' : ''}
+                    onMouseEnter={() => setHoveredItem('approvals')}
+                    onMouseLeave={() => setHoveredItem(null)}
                 >
-                    <div className={iconContainerClass('/superadmin-dashboard/approvals')}>
-                        <CheckCircle size={20} className="flex-shrink-0" />
-                        {stats.pendingApprovals > 0 && (
-                            <span className={badgeClass('/superadmin-dashboard/approvals', stats.pendingApprovals)}>
-                                {stats.pendingApprovals}
-                            </span>
-                        )}
-                    </div>
-                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Approvals</span>}
+                    {!isExpanded ? (
+                        <>
+                            <div className="relative">
+                                <CheckCircle size={20} className="flex-shrink-0" />
+                                {stats.pendingApprovals > 0 && (
+                                    <span className={badgeClass('/superadmin-dashboard/approvals', stats.pendingApprovals)}>
+                                        {stats.pendingApprovals}
+                                    </span>
+                                )}
+                            </div>
+                            <Tooltip text="Approvals" show={hoveredItem === 'approvals'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin-dashboard/approvals')}>
+                                <CheckCircle size={20} className="flex-shrink-0" />
+                                {stats.pendingApprovals > 0 && (
+                                    <span className={badgeClass('/superadmin-dashboard/approvals', stats.pendingApprovals)}>
+                                        {stats.pendingApprovals}
+                                    </span>
+                                )}
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">Approvals</span>
+                        </>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/accounts')}
                     className={navItemClass('/superadmin-dashboard/accounts')}
-                    title={!isExpanded ? 'Accounts' : ''}
+                    onMouseEnter={() => setHoveredItem('accounts')}
+                    onMouseLeave={() => setHoveredItem(null)}
                 >
-                    <div className={iconContainerClass('/superadmin-dashboard/accounts')}>
-                        <Building2 size={20} className="flex-shrink-0" />
-                        {stats.activeAccounts > 0 && (
-                            <span className={badgeClass('/superadmin-dashboard/accounts', stats.activeAccounts)}>
-                                {stats.activeAccounts}
-                            </span>
-                        )}
-                    </div>
-                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Accounts</span>}
+                    {!isExpanded ? (
+                        <>
+                            <div className="relative">
+                                <Building2 size={20} className="flex-shrink-0" />
+                                {stats.activeAccounts > 0 && (
+                                    <span className={badgeClass('/superadmin-dashboard/accounts', stats.activeAccounts)}>
+                                        {stats.activeAccounts}
+                                    </span>
+                                )}
+                            </div>
+                            <Tooltip text="Accounts" show={hoveredItem === 'accounts'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin-dashboard/accounts')}>
+                                <Building2 size={20} className="flex-shrink-0" />
+                                {stats.activeAccounts > 0 && (
+                                    <span className={badgeClass('/superadmin-dashboard/accounts', stats.activeAccounts)}>
+                                        {stats.activeAccounts}
+                                    </span>
+                                )}
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">Accounts</span>
+                        </>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/jobs/all-jobs')}
                     className={navItemClass('/superadmin-dashboard/jobs')}
-                    title={!isExpanded ? 'Jobs' : ''}
+                    onMouseEnter={() => setHoveredItem('jobs')}
+                    onMouseLeave={() => setHoveredItem(null)}
                 >
-                    <div className={iconContainerClass('/superadmin-dashboard/jobs')}>
-                        <Briefcase size={20} className="flex-shrink-0" />
-                        {stats.activeJobs > 0 && (
-                            <span className={badgeClass('/superadmin-dashboard/jobs', stats.activeJobs)}>
-                                {stats.activeJobs}
-                            </span>
-                        )}
-                    </div>
-                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Jobs</span>}
+                    {!isExpanded ? (
+                        <>
+                            <div className="relative">
+                                <Briefcase size={20} className="flex-shrink-0" />
+                                {stats.activeJobs > 0 && (
+                                    <span className={badgeClass('/superadmin-dashboard/jobs', stats.activeJobs)}>
+                                        {stats.activeJobs}
+                                    </span>
+                                )}
+                            </div>
+                            <Tooltip text="Jobs" show={hoveredItem === 'jobs'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin-dashboard/jobs')}>
+                                <Briefcase size={20} className="flex-shrink-0" />
+                                {stats.activeJobs > 0 && (
+                                    <span className={badgeClass('/superadmin-dashboard/jobs', stats.activeJobs)}>
+                                        {stats.activeJobs}
+                                    </span>
+                                )}
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">Jobs</span>
+                        </>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/candidates')}
                     className={navItemClass('/superadmin-dashboard/candidates')}
-                    title={!isExpanded ? 'Candidates' : ''}
+                    onMouseEnter={() => setHoveredItem('candidates')}
+                    onMouseLeave={() => setHoveredItem(null)}
                 >
-                    <div className={iconContainerClass('/superadmin-dashboard/candidates')}>
-                        <Users size={20} className="flex-shrink-0" />
-                    </div>
-                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Candidates</span>}
+                    {!isExpanded ? (
+                        <>
+                            <Users size={20} className="flex-shrink-0" />
+                            <Tooltip text="Candidates" show={hoveredItem === 'candidates'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin-dashboard/candidates')}>
+                                <Users size={20} className="flex-shrink-0" />
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">Candidates</span>
+                        </>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/ai-mentor')}
                     className={navItemClass('/superadmin-dashboard/ai-mentor')}
-                    title={!isExpanded ? 'AI Mentor' : ''}
+                    onMouseEnter={() => setHoveredItem('ai-mentor')}
+                    onMouseLeave={() => setHoveredItem(null)}
                 >
-                    <div className={iconContainerClass('/superadmin-dashboard/ai-mentor')}>
-                        <Bot size={20} className="flex-shrink-0" />
-                    </div>
-                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">AI Mentor</span>}
+                    {!isExpanded ? (
+                        <>
+                            <Bot size={20} className="flex-shrink-0" />
+                            <Tooltip text="AI Mentor" show={hoveredItem === 'ai-mentor'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin-dashboard/ai-mentor')}>
+                                <Bot size={20} className="flex-shrink-0" />
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">AI Mentor</span>
+                        </>
+                    )}
                 </button>
 
                 <button
                     onClick={() => navigate('/superadmin-dashboard/recruiters')}
                     className={navItemClass('/superadmin-dashboard/recruiters')}
-                    title={!isExpanded ? 'Recruiters Performance' : ''}
+                    onMouseEnter={() => setHoveredItem('recruiters')}
+                    onMouseLeave={() => setHoveredItem(null)}
                 >
-                    <div className={iconContainerClass('/superadmin-dashboard/recruiters')}>
-                        <BarChart3 size={20} className="flex-shrink-0" />
-                    </div>
-                    {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
+                    {!isExpanded ? (
+                        <>
+                            <BarChart3 size={20} className="flex-shrink-0" />
+                            <Tooltip text="Recruiters Performance" show={hoveredItem === 'recruiters'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin-dashboard/recruiters')}>
+                                <BarChart3 size={20} className="flex-shrink-0" />
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">Recruiters Performance</span>
+                        </>
+                    )}
                 </button>
             </nav>
 
@@ -271,27 +392,45 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             e.stopPropagation();
                             setIsSettingsOpen(!isSettingsOpen);
                         }}
-                        title={!isExpanded ? 'Settings' : ''}
-                        className={`
-                            group w-full flex items-center ${isExpanded ? 'justify-start' : 'justify-center'} 
-                            px-3 py-2.5 rounded-xl text-left 
-                            transition-all duration-200 ease-in-out
-                            ${location.pathname.includes('/settings') 
-                                ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
-                                : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
-                            }
-                        `}
+                        onMouseEnter={() => setHoveredItem('settings')}
+                        onMouseLeave={() => setHoveredItem(null)}
+                        className={
+                            !isExpanded 
+                                ? `group relative flex items-center justify-center
+                                   w-11 h-11 rounded-xl mx-auto my-1.5
+                                   transition-all duration-200 ease-in-out
+                                   ${location.pathname.includes('/settings') 
+                                       ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+                                       : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
+                                   }`
+                                : `group w-full flex items-center justify-start 
+                                   px-3 py-2.5 rounded-xl text-left 
+                                   transition-all duration-200 ease-in-out
+                                   ${location.pathname.includes('/settings') 
+                                       ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
+                                       : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
+                                   }`
+                        }
                     >
-                        <div className={`
-                            relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
-                            ${location.pathname.includes('/settings') 
-                                ? 'bg-white/20 text-white' 
-                                : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
-                            }
-                        `}>
-                            <Settings size={20} className="flex-shrink-0" />
-                        </div>
-                        {isExpanded && <span className="ml-3 text-sm font-medium whitespace-nowrap">Settings</span>}
+                        {!isExpanded ? (
+                            <>
+                                <Settings size={20} className="flex-shrink-0" />
+                                <Tooltip text="Settings" show={hoveredItem === 'settings'} />
+                            </>
+                        ) : (
+                            <>
+                                <div className={`
+                                    relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
+                                    ${location.pathname.includes('/settings') 
+                                        ? 'bg-white/20 text-white' 
+                                        : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+                                    }
+                                `}>
+                                    <Settings size={20} className="flex-shrink-0" />
+                                </div>
+                                <span className="ml-3 text-sm font-medium whitespace-nowrap">Settings</span>
+                            </>
+                        )}
                     </button>
 
                     {isExpanded && isSettingsOpen && (
@@ -348,13 +487,23 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
 
             <div className="p-4 overflow-visible relative profile-container">
                 <div
-                    className={`
-                        flex items-center ${isExpanded ? 'justify-between' : 'justify-center'} 
-                        cursor-pointer transition-all duration-200
-                        bg-[#2563EB] rounded-xl p-3 shadow-lg shadow-blue-500/20
-                        hover:bg-[#1D4ED8]
-                    `}
+                    className={
+                        !isExpanded
+                            ? `relative flex items-center justify-center
+                               w-12 h-12 rounded-[14px] mx-auto
+                               bg-[#2563EB] cursor-pointer
+                               shadow-[0_6px_14px_rgba(37,99,235,0.25)]
+                               transition-all duration-200 ease-in-out
+                               hover:scale-105`
+                            : `flex items-center justify-between 
+                               cursor-pointer transition-all duration-200
+                               bg-[#2563EB] rounded-xl p-3 shadow-lg shadow-blue-500/20
+                               hover:bg-[#1D4ED8]`
+                    }
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
+                    onMouseEnter={() => setHoveredItem('profile')}
+                    onMouseLeave={() => setHoveredItem(null)}
+                    title={!isExpanded ? 'Profile & Logout' : ''}
                 >
                     {isExpanded ? (
                         <>
@@ -363,7 +512,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     <img 
                                         src={adminProfilePicture} 
                                         alt={adminName || 'Super Admin'} 
-                                        className="w-10 h-10 rounded-lg object-cover ring-2 ring-white/20"
+                                        className="w-8 h-8 rounded-[10px] object-cover"
                                         onError={(e) => {
                                             e.currentTarget.style.display = 'none';
                                             const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
@@ -374,7 +523,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     />
                                 ) : null}
                                 <div 
-                                    className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center text-white font-semibold ring-2 ring-white/20"
+                                    className="w-8 h-8 bg-white/20 rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
                                     style={{ display: adminProfilePicture ? 'none' : 'flex' }}
                                 >
                                     {adminName?.charAt(0) || 'D'}
@@ -395,12 +544,12 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             </button>
                         </>
                     ) : (
-                        <div className="relative">
+                        <>
                             {adminProfilePicture ? (
                                 <img 
                                     src={adminProfilePicture} 
                                     alt={adminName || 'Super Admin'} 
-                                    className="w-10 h-10 rounded-lg object-cover ring-2 ring-white/20"
+                                    className="w-8 h-8 rounded-[10px] object-cover"
                                     onError={(e) => {
                                         e.currentTarget.style.display = 'none';
                                         const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
@@ -411,14 +560,15 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 />
                             ) : null}
                             <div 
-                                className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center text-white font-semibold ring-2 ring-white/20"
+                                className="w-8 h-8 bg-white/20 rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
                                 style={{ display: adminProfilePicture ? 'none' : 'flex' }}
                             >
                                 {adminName?.charAt(0) || 'D'}
                             </div>
                             {/* Status indicator dot */}
-                            <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-[#2563EB]"></div>
-                        </div>
+                            <div className="absolute bottom-0 right-0 w-2 h-2 bg-[#22C55E] rounded-full border-2 border-white"></div>
+                            <Tooltip text="Profile & Logout" show={hoveredItem === 'profile'} />
+                        </>
                     )}
                 </div>
 
