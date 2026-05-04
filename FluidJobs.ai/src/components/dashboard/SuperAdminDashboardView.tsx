@@ -177,7 +177,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           icon={User}
           iconColor="text-[#3B82F6]"
           iconBgColor="bg-[#EFF6FF]"
-          bgColor="bg-[#F8FAFF]"
+          bgColor="bg-white"
           trend={{
             value: 20,
             isPositive: true,
@@ -194,7 +194,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           icon={Briefcase}
           iconColor="text-[#8B5CF6]"
           iconBgColor="bg-[#F3E8FF]"
-          bgColor="bg-[#FAF8FF]"
+          bgColor="bg-white"
           trend={{
             value: stats.jobs_change || 1,
             isPositive: (stats.jobs_change || 1) >= 0,
@@ -211,7 +211,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           icon={Users}
           iconColor="text-[#10B981]"
           iconBgColor="bg-[#D1FAE5]"
-          bgColor="bg-[#F0FDF9]"
+          bgColor="bg-white"
           trend={{
             value: stats.candidates_change || 7,
             isPositive: (stats.candidates_change || 7) >= 0,
@@ -228,13 +228,13 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           icon={Lock}
           iconColor="text-[#F59E0B]"
           iconBgColor="bg-[#FEF3C7]"
-          bgColor="bg-[#FFFBF0]"
+          bgColor="bg-white"
           trend={{
             value: 0,
             isPositive: true,
             label: 'vs last 30 days'
           }}
-          visual={<ProgressRing value={0} size={60} strokeWidth={10} color="#F59E0B" />}
+          visual={<ProgressRing value={0} size={60} strokeWidth={10} color="#F59E0B" showDot={true} />}
           onClick={() => onTabChange('job-openings')}
         />
       </div>

@@ -42,7 +42,7 @@ export const KPICard: React.FC<KPICardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`${bgColor} rounded-2xl p-5 shadow-sm border border-gray-100 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
+      className={`bg-white rounded-2xl p-5 shadow-sm border border-gray-100 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
     >
       {/* Header: Icon + Title */}
       <div className="flex items-center gap-2 mb-4">
@@ -62,7 +62,7 @@ export const KPICard: React.FC<KPICardProps> = ({
           {trend && (
             <div className={`flex items-center gap-1 text-[12px] font-medium ${getTrendColor()}`}>
               <span>{getTrendSymbol()} {trend.value !== 0 && (trend.isPositive !== false ? '+' : '')}{Math.abs(trend.value)}%</span>
-              {trend.label && <span className="text-gray-400">{trend.label}</span>}
+              <span className={getTrendColor()}>{trend.label}</span>
             </div>
           )}
         </div>
@@ -76,7 +76,7 @@ export const KPICard: React.FC<KPICardProps> = ({
   );
 };
 
-// Enhanced Sparkline Component - Smooth curve without dots
+// Enhanced Sparkline Component - Natural smooth curve
 interface SparklineProps {
   data?: number[];
   color?: string;
@@ -100,35 +100,45 @@ export const Sparkline: React.FC<SparklineProps> = ({
     return { x, y };
   });
 
-  // Create smooth curve using quadratic bezier curves
-  let pathData = `M ${points[0].x},${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const current = points[i];
-    const next = points[i + 1];
-    const midX = (current.x + next.x) / 2;
-    const midY = (current.y + next.y) / 2;
-    pathData += ` Q ${current.x},${current.y} ${midX},${midY}`;
-  }
-  const last = points[points.length - 1];
-  pathData += ` L ${last.x},${last.y}`;
+  // Create smooth curve using Catmull-Rom spline
+  const createSmoothPath = (points: Array<{x: number, y: number}>) => {
+    if (points.length < 2) return '';
+    
+    let path = `M ${points[0].x},${points[0].y}`;
+    
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[Math.max(i - 1, 0)];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[Math.min(i + 2, points.length - 1)];
+      
+      // Calculate control points for smooth curve
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      
+      path += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
+    }
+    
+    return path;
+  };
 
   return (
     <svg width={width} height={height} className="overflow-visible">
-      {/* Smooth line path */}
       <path
-        d={pathData}
+        d={createSmoothPath(points)}
         fill="none"
         stroke={color}
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        opacity="0.9"
       />
     </svg>
   );
 };
 
-// Enhanced Mini Bar Chart Component - Bolder bars
+// Enhanced Mini Bar Chart Component - Gradient bars with gaps
 interface MiniBarChartProps {
   data?: number[];
   color?: string;
@@ -144,6 +154,11 @@ export const MiniBarChart: React.FC<MiniBarChartProps> = ({
   const barWidth = 10;
   const gap = 4;
   const width = data.length * (barWidth + gap) - gap;
+
+  // Helper function to adjust opacity for gradient effect (light to dark)
+  const getOpacity = (index: number, total: number) => {
+    return 0.4 + (index / (total - 1)) * 0.6; // Range from 0.4 to 1.0
+  };
 
   return (
     <svg width={width} height={height}>
@@ -161,7 +176,7 @@ export const MiniBarChart: React.FC<MiniBarChartProps> = ({
             height={barHeight}
             fill={color}
             rx="2"
-            opacity={0.85}
+            opacity={getOpacity(index, data.length)}
           />
         );
       })}
@@ -233,13 +248,14 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({
   );
 };
 
-// Enhanced Progress Ring Component - Thicker donut style
+// Enhanced Progress Ring Component - Thicker donut style with dot indicator
 interface ProgressRingProps {
   value: number;
   max?: number;
   size?: number;
   strokeWidth?: number;
   color?: string;
+  showDot?: boolean;
 }
 
 export const ProgressRing: React.FC<ProgressRingProps> = ({
@@ -247,12 +263,18 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   max = 100,
   size = 60,
   strokeWidth = 10,
-  color = '#F59E0B'
+  color = '#F59E0B',
+  showDot = true
 }) => {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const percentage = Math.min((value / max) * 100, 100);
   const offset = circumference - (percentage / 100) * circumference;
+  
+  // Calculate dot position at the end of progress arc
+  const angle = (percentage / 100) * 360 - 90; // -90 to start from top
+  const dotX = size / 2 + radius * Math.cos((angle * Math.PI) / 180);
+  const dotY = size / 2 + radius * Math.sin((angle * Math.PI) / 180);
 
   return (
     <div className="relative" style={{ width: size, height: size }}>
@@ -279,6 +301,16 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           strokeLinecap="round"
           className="transition-all duration-500"
         />
+        {/* Dot indicator at the end of progress */}
+        {showDot && percentage > 0 && (
+          <circle
+            cx={dotX}
+            cy={dotY}
+            r={strokeWidth / 2 + 1}
+            fill={color}
+            className="drop-shadow-md"
+          />
+        )}
       </svg>
       {/* Center text */}
       <div className="absolute inset-0 flex items-center justify-center">

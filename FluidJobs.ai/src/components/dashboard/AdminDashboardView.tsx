@@ -164,7 +164,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             icon={Users}
             iconColor="text-[#3B82F6]"
             iconBgColor="bg-[#EFF6FF]"
-            bgColor="bg-[#F8FAFF]"
+            bgColor="bg-white"
             visual={<Sparkline color="#3B82F6" height={40} width={80} data={[15, 25, 20, 30, 25, 35, 30, 40, 35, 45, 40, 50, 45, accounts.length]} />}
             onClick={() => onTabChange('accounts')}
           />
@@ -176,7 +176,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             icon={Briefcase}
             iconColor="text-[#8B5CF6]"
             iconBgColor="bg-[#F3E8FF]"
-            bgColor="bg-[#FAF8FF]"
+            bgColor="bg-white"
             visual={<MiniBarChart color="#8B5CF6" height={40} data={[20, 35, 25, 45, 30, activeJobs.length]} />}
             onClick={() => onTabChange('jobs')}
           />
@@ -189,7 +189,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
               icon={UserCheck}
               iconColor="text-[#10B981]"
               iconBgColor="bg-[#D1FAE5]"
-              bgColor="bg-[#F0FDF9]"
+              bgColor="bg-white"
               trend={stats.candidates_change !== 0 ? {
                 value: stats.candidates_change,
                 isPositive: stats.candidates_change > 0,
@@ -207,8 +207,8 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             icon={Briefcase}
             iconColor="text-[#F59E0B]"
             iconBgColor="bg-[#FEF3C7]"
-            bgColor="bg-[#FFFBF0]"
-            visual={<ProgressRing value={pausedJobs.length} max={activeJobs.length + pausedJobs.length || 1} size={60} strokeWidth={10} color="#F59E0B" />}
+            bgColor="bg-white"
+            visual={<ProgressRing value={pausedJobs.length} max={activeJobs.length + pausedJobs.length || 1} size={60} strokeWidth={10} color="#F59E0B" showDot={true} />}
             onClick={() => onTabChange('jobs')}
           />
 
@@ -219,8 +219,8 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             icon={Briefcase}
             iconColor="text-[#DC2626]"
             iconBgColor="bg-[#FEE2E2]"
-            bgColor="bg-[#FEF2F2]"
-            visual={<ProgressRing value={closedJobs.length} max={activeJobs.length + closedJobs.length || 1} size={60} strokeWidth={10} color="#DC2626" />}
+            bgColor="bg-white"
+            visual={<ProgressRing value={closedJobs.length} max={activeJobs.length + closedJobs.length || 1} size={60} strokeWidth={10} color="#DC2626" showDot={true} />}
             onClick={() => onTabChange('jobs')}
           />
         </div>
