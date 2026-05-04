@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { FileText, Download, Search, MoreVertical, Calendar, CheckCircle, AlertCircle } from 'lucide-react';
+import { FileText, Search, MoreVertical, Calendar, CheckCircle, AlertCircle, FileSpreadsheet, FileDown } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -217,14 +217,14 @@ const AuditLogsView: React.FC = () => {
                 onClick={handleExportXLS}
                 className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-[13px] font-medium transition-all duration-150"
               >
-                <Download size={16} />
+                <FileSpreadsheet size={16} />
                 Export XLS
               </button>
               <button
                 onClick={handleExportPDF}
                 className="flex items-center gap-2 px-4 py-2 bg-[#2563EB] text-white rounded-lg hover:bg-[#1D4ED8] text-[13px] font-medium transition-all duration-150"
               >
-                <Download size={16} />
+                <FileDown size={16} />
                 Export PDF
               </button>
             </div>
