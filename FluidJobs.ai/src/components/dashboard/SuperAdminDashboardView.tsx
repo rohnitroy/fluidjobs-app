@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Search, MoreVertical } from 'lucide-react';
+import { Search, MoreVertical, User, Briefcase, Users, Lock } from 'lucide-react';
 import { useRealtime } from '../../hooks/useRealtime';
 import { DateFilterDropdown } from '../DateFilterDropdown';
 import { KPICard, Sparkline, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
@@ -174,12 +174,16 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         <KPICard
           title="Active Accounts"
           value={parseInt(stats.active_accounts as any) || 0}
+          icon={User}
+          iconColor="text-[#3B82F6]"
+          iconBgColor="bg-[#EFF6FF]"
+          bgColor="bg-[#F8FAFF]"
           trend={{
             value: 20,
             isPositive: true,
             label: 'vs last 30 days'
           }}
-          visual={<Sparkline color="#2563EB" />}
+          visual={<Sparkline color="#3B82F6" height={32} width={70} />}
           onClick={() => onTabChange('accounts')}
         />
 
@@ -187,12 +191,16 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         <KPICard
           title="Total Active Jobs"
           value={parseInt(stats.active_jobs as any) || 0}
+          icon={Briefcase}
+          iconColor="text-[#8B5CF6]"
+          iconBgColor="bg-[#F3E8FF]"
+          bgColor="bg-[#FAF8FF]"
           trend={{
-            value: stats.jobs_change || 30,
-            isPositive: (stats.jobs_change || 30) > 0,
+            value: stats.jobs_change || 1,
+            isPositive: (stats.jobs_change || 1) >= 0,
             label: 'vs last 30 days'
           }}
-          visual={<MiniBarChart color="#8B5CF6" />}
+          visual={<MiniBarChart color="#8B5CF6" height={32} />}
           onClick={() => onTabChange('job-openings')}
         />
 
@@ -200,12 +208,16 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         <KPICard
           title="Active Candidates"
           value={parseInt(stats.active_candidates as any) || 0}
+          icon={Users}
+          iconColor="text-[#10B981]"
+          iconBgColor="bg-[#D1FAE5]"
+          bgColor="bg-[#F0FDF9]"
           trend={{
-            value: stats.candidates_change || 27,
-            isPositive: (stats.candidates_change || 27) > 0,
+            value: stats.candidates_change || 7,
+            isPositive: (stats.candidates_change || 7) >= 0,
             label: 'vs last 30 days'
           }}
-          visual={<AvatarStack />}
+          visual={<AvatarStack size={28} />}
           onClick={() => onTabChange('candidates')}
         />
 
@@ -213,12 +225,16 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         <KPICard
           title="Closed Positions"
           value={parseInt(stats.closed_positions as any) || 0}
+          icon={Lock}
+          iconColor="text-[#F59E0B]"
+          iconBgColor="bg-[#FEF3C7]"
+          bgColor="bg-[#FFFBF0]"
           trend={{
             value: 0,
             isPositive: true,
             label: 'vs last 30 days'
           }}
-          visual={<ProgressRing value={0} color="#F59E0B" />}
+          visual={<ProgressRing value={0} size={52} strokeWidth={6} color="#F59E0B" />}
           onClick={() => onTabChange('job-openings')}
         />
       </div>
@@ -233,9 +249,12 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           </div>
           <button 
             onClick={() => onTabChange('users')}
-            className="text-[#2563EB] hover:text-[#1D4ED8] text-[14px] font-medium transition-colors flex items-center gap-1 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
+            className="flex items-center gap-2 px-6 py-2.5 bg-white border-2 border-[#2563EB] text-[#2563EB] rounded-full hover:bg-[#2563EB] hover:text-white text-[15px] font-semibold transition-all duration-200"
           >
-            View All →
+            View All
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
           </button>
         </div>
 
