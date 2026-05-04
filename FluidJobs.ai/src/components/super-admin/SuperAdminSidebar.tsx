@@ -95,7 +95,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
         if (!show || isExpanded) return null;
         return (
             <div 
-                className="absolute left-full ml-2 px-2.5 py-1.5 bg-gray-900 text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none z-50 shadow-lg"
+                className="absolute left-full ml-2 px-2.5 py-1.5 bg-[#2563EB] text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none z-50 shadow-lg"
                 style={{
                     opacity: show ? 1 : 0,
                     transform: show ? 'translateX(0)' : 'translateX(4px)',
@@ -549,7 +549,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 <img 
                                     src={adminProfilePicture} 
                                     alt={adminName || 'Super Admin'} 
-                                    className="w-8 h-8 rounded-[10px] object-cover"
+                                    className="w-8 h-8 rounded-full object-cover"
                                     onError={(e) => {
                                         e.currentTarget.style.display = 'none';
                                         const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
@@ -560,7 +560,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 />
                             ) : null}
                             <div 
-                                className="w-8 h-8 bg-white/20 rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
+                                className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center text-white font-semibold text-sm"
                                 style={{ display: adminProfilePicture ? 'none' : 'flex' }}
                             >
                                 {adminName?.charAt(0) || 'D'}

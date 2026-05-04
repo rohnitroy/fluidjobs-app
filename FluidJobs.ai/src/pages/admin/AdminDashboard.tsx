@@ -39,6 +39,8 @@ const AdminDashboard: React.FC = () => {
   const [userPermissions, setUserPermissions] = useState<string[]>([]);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
 
+  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+
   // Role-based access control
   const userRole = admin.role || 'User';
   
@@ -217,6 +219,46 @@ const AdminDashboard: React.FC = () => {
 
   const isActive = (path: string) => location.pathname.includes(path);
 
+  // Tooltip component for collapsed state
+  const Tooltip: React.FC<{ text: string; show: boolean }> = ({ text, show }) => {
+    if (!show || isSidebarExpanded) return null;
+    return (
+      <div 
+        className="absolute left-full ml-2 px-2.5 py-1.5 bg-[#2563EB] text-white text-xs font-medium rounded-md whitespace-nowrap pointer-events-none z-50 shadow-lg"
+        style={{
+          opacity: show ? 1 : 0,
+          transform: show ? 'translateX(0)' : 'translateX(4px)',
+          transition: 'opacity 150ms ease-in-out, transform 150ms ease-in-out'
+        }}
+      >
+        {text}
+      </div>
+    );
+  };
+
+  const navItemClass = (path: string) => {
+    if (!isSidebarExpanded) {
+      return `
+        group relative flex items-center justify-center
+        w-11 h-11 rounded-xl mx-auto my-1.5
+        transition-all duration-200 ease-in-out
+        ${isActive(path) 
+          ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+          : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
+        }
+      `;
+    }
+    return `w-full flex items-center space-x-3 px-4 py-3 rounded-lg mb-1 text-left transition-all ${
+      isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
+    }`;
+  };
+
+  const badgeClass = (count: number) => `
+    absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center
+    text-[10px] font-bold rounded-full transition-all duration-200
+    ${count > 0 ? 'bg-blue-600 text-white group-hover:bg-white group-hover:text-blue-600' : 'hidden'}
+  `;
+
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
       {/* Sidebar */}
@@ -311,74 +353,149 @@ const AdminDashboard: React.FC = () => {
 
             <button
               onClick={() => navigate('overview')}
-              className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/overview') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                }`}
+              className={navItemClass('/overview')}
+              onMouseEnter={() => setHoveredItem('dashboard')}
+              onMouseLeave={() => setHoveredItem(null)}
             >
-              <FileText size={20} className="flex-shrink-0" />
-              {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Dashboard</span>}
+              {!isSidebarExpanded ? (
+                <>
+                  <FileText size={20} className="flex-shrink-0" />
+                  <Tooltip text="Dashboard" show={hoveredItem === 'dashboard'} />
+                </>
+              ) : (
+                <>
+                  <FileText size={20} className="flex-shrink-0" />
+                  <span className="text-sm font-medium whitespace-nowrap">Dashboard</span>
+                </>
+              )}
             </button>
 
             {canViewAccounts && (
               <button
                 onClick={() => navigate('accounts')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/accounts') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                  }`}
+                className={navItemClass('/accounts')}
+                onMouseEnter={() => setHoveredItem('accounts')}
+                onMouseLeave={() => setHoveredItem(null)}
               >
-                <div className={`flex items-center ${isSidebarExpanded ? 'space-x-3' : ''}`}>
-                  <Building2 size={20} className="flex-shrink-0" />
-                  {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Accounts</span>}
-                </div>
-                {isSidebarExpanded && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{accounts.length}</span>}
+                {!isSidebarExpanded ? (
+                  <>
+                    <div className="relative">
+                      <Building2 size={20} className="flex-shrink-0" />
+                      {accounts.length > 0 && (
+                        <span className={badgeClass(accounts.length)}>
+                          {accounts.length}
+                        </span>
+                      )}
+                    </div>
+                    <Tooltip text="Accounts" show={hoveredItem === 'accounts'} />
+                  </>
+                ) : (
+                  <>
+                    <Building2 size={20} className="flex-shrink-0" />
+                    <span className="text-sm font-medium whitespace-nowrap">Accounts</span>
+                    <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{accounts.length}</span>
+                  </>
+                )}
               </button>
             )}
 
             {canViewJobs && (
               <button
                 onClick={() => navigate('jobs')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/jobs') && !isActive('/create-job') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                  }`}
+                className={navItemClass('/jobs')}
+                onMouseEnter={() => setHoveredItem('jobs')}
+                onMouseLeave={() => setHoveredItem(null)}
               >
-                <div className={`flex items-center ${isSidebarExpanded ? 'space-x-3' : ''}`}>
-                  <Briefcase size={20} className="flex-shrink-0" />
-                  {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Jobs</span>}
-                </div>
-                {isSidebarExpanded && <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{activeJobs.length}</span>}
+                {!isSidebarExpanded ? (
+                  <>
+                    <div className="relative">
+                      <Briefcase size={20} className="flex-shrink-0" />
+                      {activeJobs.length > 0 && (
+                        <span className={badgeClass(activeJobs.length)}>
+                          {activeJobs.length}
+                        </span>
+                      )}
+                    </div>
+                    <Tooltip text="Jobs" show={hoveredItem === 'jobs'} />
+                  </>
+                ) : (
+                  <>
+                    <Briefcase size={20} className="flex-shrink-0" />
+                    <span className="text-sm font-medium whitespace-nowrap">Jobs</span>
+                    <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{activeJobs.length}</span>
+                  </>
+                )}
               </button>
             )}
 
             {canManageCandidates && (
               <button
                 onClick={() => navigate('candidates')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/candidates') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                  }`}
+                className={navItemClass('/candidates')}
+                onMouseEnter={() => setHoveredItem('candidates')}
+                onMouseLeave={() => setHoveredItem(null)}
               >
-                <Users size={20} className="flex-shrink-0" />
-                {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Candidates</span>}
+                {!isSidebarExpanded ? (
+                  <>
+                    <Users size={20} className="flex-shrink-0" />
+                    <Tooltip text="Candidates" show={hoveredItem === 'candidates'} />
+                  </>
+                ) : (
+                  <>
+                    <Users size={20} className="flex-shrink-0" />
+                    <span className="text-sm font-medium whitespace-nowrap">Candidates</span>
+                  </>
+                )}
               </button>
             )}
 
             <button
               onClick={() => navigate('ai-mentor')}
-              className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('ai-mentor') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                }`}
+              className={navItemClass('ai-mentor')}
+              onMouseEnter={() => setHoveredItem('ai-mentor')}
+              onMouseLeave={() => setHoveredItem(null)}
             >
-              <Bot size={20} className="flex-shrink-0" />
-              {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>}
+              {!isSidebarExpanded ? (
+                <>
+                  <Bot size={20} className="flex-shrink-0" />
+                  <Tooltip text="AI Mentor" show={hoveredItem === 'ai-mentor'} />
+                </>
+              ) : (
+                <>
+                  <Bot size={20} className="flex-shrink-0" />
+                  <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>
+                </>
+              )}
             </button>
 
             {/* Approvals - not shown to Interviewer */}
             {(['Recruiter', 'Admin', 'HR', 'Sales'].includes(normalizedRole)) && (
               <button
                 onClick={() => navigate('approvals')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/approvals') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                  }`}
+                className={navItemClass('/approvals')}
+                onMouseEnter={() => setHoveredItem('approvals')}
+                onMouseLeave={() => setHoveredItem(null)}
               >
-                <div className={`flex items-center ${isSidebarExpanded ? 'space-x-3' : ''}`}>
-                  <CheckCircle size={20} className="flex-shrink-0" />
-                  {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Approvals</span>}
-                </div>
-                {isSidebarExpanded && pendingApprovalsCount > 0 && (
-                  <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-full">{pendingApprovalsCount}</span>
+                {!isSidebarExpanded ? (
+                  <>
+                    <div className="relative">
+                      <CheckCircle size={20} className="flex-shrink-0" />
+                      {pendingApprovalsCount > 0 && (
+                        <span className={badgeClass(pendingApprovalsCount)}>
+                          {pendingApprovalsCount}
+                        </span>
+                      )}
+                    </div>
+                    <Tooltip text="Approvals" show={hoveredItem === 'approvals'} />
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle size={20} className="flex-shrink-0" />
+                    <span className="text-sm font-medium whitespace-nowrap">Approvals</span>
+                    {pendingApprovalsCount > 0 && (
+                      <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-full">{pendingApprovalsCount}</span>
+                    )}
+                  </>
                 )}
               </button>
             )}
@@ -387,11 +504,21 @@ const AdminDashboard: React.FC = () => {
             {(['Admin', 'SuperAdmin', 'Superadmin'].includes(normalizedRole) || userRole.toLowerCase() === 'superadmin') && (
               <button
                 onClick={() => navigate('recruiters')}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg mb-1 text-left transition-all ${isActive('/recruiters') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                  }`}
+                className={navItemClass('/recruiters')}
+                onMouseEnter={() => setHoveredItem('recruiters')}
+                onMouseLeave={() => setHoveredItem(null)}
               >
-                <BarChart3 size={20} className="flex-shrink-0" />
-                {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>}
+                {!isSidebarExpanded ? (
+                  <>
+                    <BarChart3 size={20} className="flex-shrink-0" />
+                    <Tooltip text="Recruiters Performance" show={hoveredItem === 'recruiters'} />
+                  </>
+                ) : (
+                  <>
+                    <BarChart3 size={20} className="flex-shrink-0" />
+                    <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>
+                  </>
+                )}
               </button>
             )}
           </nav>
@@ -401,12 +528,33 @@ const AdminDashboard: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3' : 'justify-center'} px-4 py-3 rounded-lg text-left transition-all ${
-                  location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-                }`}
+                onMouseEnter={() => setHoveredItem('settings')}
+                onMouseLeave={() => setHoveredItem(null)}
+                className={
+                  !isSidebarExpanded 
+                    ? `group relative flex items-center justify-center
+                       w-11 h-11 rounded-xl mx-auto my-1.5
+                       transition-all duration-200 ease-in-out
+                       ${location.pathname.includes('/settings') 
+                           ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+                           : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
+                       }`
+                    : `w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-all ${
+                        location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
+                      }`
+                }
               >
-                <Settings size={20} className="flex-shrink-0" />
-                {isSidebarExpanded && <span className="text-sm font-medium whitespace-nowrap">Settings</span>}
+                {!isSidebarExpanded ? (
+                  <>
+                    <Settings size={20} className="flex-shrink-0" />
+                    <Tooltip text="Settings" show={hoveredItem === 'settings'} />
+                  </>
+                ) : (
+                  <>
+                    <Settings size={20} className="flex-shrink-0" />
+                    <span className="text-sm font-medium whitespace-nowrap">Settings</span>
+                  </>
+                )}
               </button>
 
               {isSidebarExpanded && isSettingsOpen && (
@@ -445,8 +593,19 @@ const AdminDashboard: React.FC = () => {
 
           <div className="p-4 overflow-visible relative profile-container" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
             <div
-              className={`flex items-center ${isSidebarExpanded ? 'justify-between' : 'justify-center'} cursor-pointer hover:opacity-90 transition`}
+              className={
+                !isSidebarExpanded
+                  ? `relative flex items-center justify-center
+                     w-12 h-12 rounded-[14px] mx-auto
+                     bg-[#2563EB] cursor-pointer
+                     shadow-[0_6px_14px_rgba(37,99,235,0.25)]
+                     transition-all duration-200 ease-in-out
+                     hover:scale-105`
+                  : `flex items-center justify-between cursor-pointer hover:opacity-90 transition`
+              }
               onClick={() => setIsProfileOpen(!isProfileOpen)}
+              onMouseEnter={() => setHoveredItem('profile')}
+              onMouseLeave={() => setHoveredItem(null)}
             >
               {isSidebarExpanded ? (
                 <>
@@ -455,9 +614,8 @@ const AdminDashboard: React.FC = () => {
                       <img 
                         src={profilePicture} 
                         alt={admin.name || 'User'} 
-                        className="w-10 h-10 rounded-lg object-cover"
+                        className="w-8 h-8 rounded-[10px] object-cover"
                         onError={(e) => {
-                          // Fallback to initials if image fails to load
                           e.currentTarget.style.display = 'none';
                           const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
                           if (nextSibling) {
@@ -467,7 +625,7 @@ const AdminDashboard: React.FC = () => {
                       />
                     ) : null}
                     <div 
-                      className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                      className="w-8 h-8 bg-white/20 rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
                       style={{ display: profilePicture ? 'none' : 'flex' }}
                     >
                       {admin.name?.charAt(0) || 'A'}
@@ -487,9 +645,8 @@ const AdminDashboard: React.FC = () => {
                     <img 
                       src={profilePicture} 
                       alt={admin.name || 'User'} 
-                      className="w-10 h-10 rounded-lg object-cover"
+                      className="w-8 h-8 rounded-full object-cover"
                       onError={(e) => {
-                        // Fallback to initials if image fails to load
                         e.currentTarget.style.display = 'none';
                         const nextSibling = e.currentTarget.nextElementSibling as HTMLElement | null;
                         if (nextSibling) {
@@ -499,11 +656,13 @@ const AdminDashboard: React.FC = () => {
                     />
                   ) : null}
                   <div 
-                    className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold"
+                    className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center text-white font-semibold text-sm"
                     style={{ display: profilePicture ? 'none' : 'flex' }}
                   >
                     {admin.name?.charAt(0) || 'A'}
                   </div>
+                  <div className="absolute bottom-0 right-0 w-2 h-2 bg-[#22C55E] rounded-full border-2 border-white"></div>
+                  <Tooltip text="Profile & Logout" show={hoveredItem === 'profile'} />
                 </>
               )}
             </div>
