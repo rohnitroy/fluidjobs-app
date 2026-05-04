@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Search, User as UserIcon, Briefcase, Users, Lock, MoreVertical } from 'lucide-react';
+import { Search, MoreVertical } from 'lucide-react';
 import { useRealtime } from '../../hooks/useRealtime';
 import { DateFilterDropdown } from '../DateFilterDropdown';
+import { KPICard, Sparkline, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -169,73 +170,57 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
       {/* KPI Cards */}
       <div className="grid grid-cols-4 gap-5 mb-8">
-        {/* Active Accounts Card */}
-        <div 
+        {/* Active Accounts Card with Sparkline */}
+        <KPICard
+          title="Active Accounts"
+          value={parseInt(stats.active_accounts as any) || 0}
+          trend={{
+            value: 20,
+            isPositive: true,
+            label: 'vs last 30 days'
+          }}
+          visual={<Sparkline color="#2563EB" />}
           onClick={() => onTabChange('accounts')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-        >
-          <div className="flex items-start justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] flex items-center justify-center">
-              <UserIcon className="w-5 h-5 text-[#2563EB]" />
-            </div>
-          </div>
-          <p className="text-[14px] text-[#6B7280] mb-1">Active Accounts</p>
-          <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.active_accounts as any) || 0}</p>
-          <p className="text-[12px] text-[#16A34A] font-medium">
-            ↑ 20% vs last 30 days
-          </p>
-        </div>
+        />
 
-        {/* Total Active Jobs Card */}
-        <div 
+        {/* Total Active Jobs Card with Mini Bar Chart */}
+        <KPICard
+          title="Total Active Jobs"
+          value={parseInt(stats.active_jobs as any) || 0}
+          trend={{
+            value: stats.jobs_change || 30,
+            isPositive: (stats.jobs_change || 30) > 0,
+            label: 'vs last 30 days'
+          }}
+          visual={<MiniBarChart color="#8B5CF6" />}
           onClick={() => onTabChange('job-openings')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-        >
-          <div className="flex items-start justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F3E8FF] flex items-center justify-center">
-              <Briefcase className="w-5 h-5 text-[#7C3AED]" />
-            </div>
-          </div>
-          <p className="text-[14px] text-[#6B7280] mb-1">Total Active Jobs</p>
-          <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.active_jobs as any) || 0}</p>
-          <p className="text-[12px] text-[#16A34A] font-medium">
-            ↑ {stats.jobs_change || 30}% vs last 30 days
-          </p>
-        </div>
+        />
 
-        {/* Active Candidates Card */}
-        <div 
+        {/* Active Candidates Card with Avatar Stack */}
+        <KPICard
+          title="Active Candidates"
+          value={parseInt(stats.active_candidates as any) || 0}
+          trend={{
+            value: stats.candidates_change || 27,
+            isPositive: (stats.candidates_change || 27) > 0,
+            label: 'vs last 30 days'
+          }}
+          visual={<AvatarStack />}
           onClick={() => onTabChange('candidates')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-        >
-          <div className="flex items-start justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-[#D1FAE5] flex items-center justify-center">
-              <Users className="w-5 h-5 text-[#059669]" />
-            </div>
-          </div>
-          <p className="text-[14px] text-[#6B7280] mb-1">Active Candidates</p>
-          <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.active_candidates as any) || 0}</p>
-          <p className="text-[12px] text-[#16A34A] font-medium">
-            ↑ {stats.candidates_change || 27}% vs last 30 days
-          </p>
-        </div>
+        />
 
-        {/* Closed Positions Card */}
-        <div 
+        {/* Closed Positions Card with Progress Ring */}
+        <KPICard
+          title="Closed Positions"
+          value={parseInt(stats.closed_positions as any) || 0}
+          trend={{
+            value: 0,
+            isPositive: true,
+            label: 'vs last 30 days'
+          }}
+          visual={<ProgressRing value={0} color="#F59E0B" />}
           onClick={() => onTabChange('job-openings')}
-          className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-        >
-          <div className="flex items-start justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] flex items-center justify-center">
-              <Lock className="w-5 h-5 text-[#D97706]" />
-            </div>
-          </div>
-          <p className="text-[14px] text-[#6B7280] mb-1">Closed Positions</p>
-          <p className="text-[28px] font-bold text-gray-900 mb-2">{parseInt(stats.closed_positions as any) || 0}</p>
-          <p className="text-[12px] text-[#9CA3AF] font-medium">
-            — 0% vs last 30 days
-          </p>
-        </div>
+        />
       </div>
 
       {/* User Management Section */}

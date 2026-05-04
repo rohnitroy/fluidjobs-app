@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Users, Briefcase, UserCheck } from 'lucide-react';
 import Loader from '../Loader';
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { KPICard, Sparkline, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -156,77 +157,52 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
       <div className="max-w-[1400px] mx-auto px-6 py-6">
         {/* Stats Cards */}
         <div className={`grid ${hideCandidatesCard ? 'grid-cols-4' : 'grid-cols-5'} gap-5 mb-8`}>
-          <div 
+          {/* My Accounts Card with Sparkline */}
+          <KPICard
+            title="My Accounts"
+            value={accounts.length}
+            visual={<Sparkline color="#2563EB" data={[15, 25, 20, 30, 25, 35, 30, 40, 35, 45, 40, 50, 45, accounts.length]} />}
             onClick={() => onTabChange('accounts')}
-            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] flex items-center justify-center">
-                <Users className="w-5 h-5 text-[#2563EB]" />
-              </div>
-            </div>
-            <p className="text-[14px] text-[#6B7280] mb-1">My Accounts</p>
-            <p className="text-[28px] font-bold text-gray-900">{accounts.length}</p>
-          </div>
+          />
 
-          <div 
+          {/* Total Active Jobs Card with Mini Bar Chart */}
+          <KPICard
+            title="Total Active Jobs"
+            value={activeJobs.length}
+            visual={<MiniBarChart color="#8B5CF6" data={[20, 35, 25, 45, 30, activeJobs.length]} />}
             onClick={() => onTabChange('jobs')}
-            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F3E8FF] flex items-center justify-center">
-                <Briefcase className="w-5 h-5 text-[#7C3AED]" />
-              </div>
-            </div>
-            <p className="text-[14px] text-[#6B7280] mb-1">Total Active Jobs</p>
-            <p className="text-[28px] font-bold text-gray-900">{activeJobs.length}</p>
-          </div>
+          />
 
+          {/* Active Candidates Card with Avatar Stack */}
           {!hideCandidatesCard && (
-            <div 
+            <KPICard
+              title="Active Candidates"
+              value={stats.active_candidates}
+              trend={stats.candidates_change !== 0 ? {
+                value: stats.candidates_change,
+                isPositive: stats.candidates_change > 0,
+                label: 'vs last 30 days'
+              } : undefined}
+              visual={<AvatarStack />}
               onClick={() => onTabChange('candidates')}
-              className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#D1FAE5] flex items-center justify-center">
-                  <UserCheck className="w-5 h-5 text-[#059669]" />
-                </div>
-              </div>
-              <p className="text-[14px] text-[#6B7280] mb-1">Active Candidates</p>
-              <p className="text-[28px] font-bold text-gray-900 mb-2">{stats.active_candidates}</p>
-              {stats.candidates_change !== 0 && (
-                <p className={`text-[12px] font-medium ${stats.candidates_change > 0 ? 'text-[#16A34A]' : 'text-red-600'}`}>
-                  {stats.candidates_change > 0 ? '↑' : '↓'} {stats.candidates_change > 0 ? '+' : ''}{stats.candidates_change}% vs last 30 days
-                </p>
-              )}
-            </div>
+            />
           )}
 
-          <div 
+          {/* Paused Jobs Card with Progress Ring */}
+          <KPICard
+            title="Paused Jobs"
+            value={pausedJobs.length}
+            visual={<ProgressRing value={pausedJobs.length} max={activeJobs.length + pausedJobs.length || 1} color="#F59E0B" />}
             onClick={() => onTabChange('jobs')}
-            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] flex items-center justify-center">
-                <Briefcase className="w-5 h-5 text-[#D97706]" />
-              </div>
-            </div>
-            <p className="text-[14px] text-[#6B7280] mb-1">Paused Jobs</p>
-            <p className="text-[28px] font-bold text-yellow-600">{pausedJobs.length}</p>
-          </div>
+          />
 
-          <div 
+          {/* Closed Positions Card with Progress Ring */}
+          <KPICard
+            title="Closed Positions"
+            value={closedJobs.length}
+            visual={<ProgressRing value={closedJobs.length} max={activeJobs.length + closedJobs.length || 1} color="#DC2626" />}
             onClick={() => onTabChange('jobs')}
-            className="bg-white rounded-2xl p-5 shadow-[0_2px_8px_rgba(37,99,235,0.08)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:border hover:border-blue-100"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FEE2E2] flex items-center justify-center">
-                <Briefcase className="w-5 h-5 text-[#DC2626]" />
-              </div>
-            </div>
-            <p className="text-[14px] text-[#6B7280] mb-1">Closed Positions</p>
-            <p className="text-[28px] font-bold text-gray-900">{closedJobs.length}</p>
-          </div>
+          />
         </div>
 
       {/* My Accounts Section */}
