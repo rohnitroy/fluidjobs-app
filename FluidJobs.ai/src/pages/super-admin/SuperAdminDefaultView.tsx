@@ -1065,13 +1065,13 @@ const SuperAdminDefaultView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-gray-50">
+    <div className="flex flex-col h-full bg-gray-50">
       {isInitialLoading ? (
         <div className="flex items-center justify-center h-full bg-gray-50">
           <Loader themeState="light" />
         </div>
       ) : (
-        <div className="flex-1 flex flex-col h-full overflow-hidden">
+        <div className="flex-1 flex flex-col h-full">
           {activeTab === 'dashboard' && (
             <SuperAdminDashboardView 
               onTabChange={setActiveTab} 
