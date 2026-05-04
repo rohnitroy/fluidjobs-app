@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus, ChevronLeft, ChevronRight, ArrowUpDown, Briefcase, Filter, Upload, Mail, User, Camera, Download, Trash2, Sparkles } from 'lucide-react';
+import { Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus, ChevronLeft, ChevronRight, ArrowUpDown, Briefcase, Filter, Upload, Mail, User, Camera, Download, Trash2, Sparkles, Edit2, MoreVertical } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import CandidatesWrapper from '../../components/admin/CandidatesWrapper';
@@ -1161,82 +1161,175 @@ const SuperAdminDefaultView: React.FC = () => {
 
           {
             activeTab === 'accounts' && (
-              <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
-                  <div className="flex justify-between items-center">
+              <div className="flex flex-col h-full overflow-hidden bg-[#F8FAFC]">
+                {/* Header Section */}
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
+                  <div className="max-w-[1280px] mx-auto flex justify-between items-center">
                     <div>
-                      <h1 className="text-3xl font-semibold text-gray-900">Client Companies</h1>
-                      <p className="text-gray-600">Manage client companies and their dedicated hiring managers.</p>
+                      <h1 className="text-[24px] font-semibold text-gray-900">Client Companies</h1>
+                      <p className="text-[14px] text-[#6B7280] mt-1">Manage client companies and their dedicated hiring managers.</p>
                     </div>
                     <button
                       onClick={() => setActiveTab('create-account-page')}
-                      className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+                      className="bg-[#2563EB] text-white px-4 py-2.5 rounded-[10px] hover:bg-[#1D4ED8] flex items-center space-x-2 transition-all duration-200"
                     >
-                      <Plus size={20} />
-                      <span>Create New Company</span>
+                      <Plus size={18} />
+                      <span className="text-[14px] font-medium">Create New Company</span>
                     </button>
                   </div>
                 </div>
+
+                {/* Content Area */}
                 <div className="flex-1 overflow-auto px-8 py-6">
-                  <div className="bg-white rounded-lg border border-gray-200 h-full flex flex-col">
-                    <div className="flex-1 overflow-auto">
-                      <table className="w-full">
-                        <thead className="bg-gray-50 sticky top-0 z-10">
-                          <tr>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/6">Account Name</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/4">Assigned Users</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Status</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/8">Active Jobs</th>
-                            <th className="text-left py-4 px-4 text-sm font-medium text-gray-900 w-1/6">Date Created</th>
-                            <th className="py-4 px-4 w-1/6"></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {accounts.map((account) => (
-                            <tr key={account.id} className="border-b border-gray-100 hover:bg-gray-50">
-                              <td className="py-4 px-4 text-sm text-gray-900 font-medium w-1/6">{account.name}</td>
-                              <td className="py-4 px-4 w-1/4">
-                                {account.assignedUsers && account.assignedUsers.length > 0 ? (
-                                  <div className="flex flex-wrap gap-1">
-                                    {account.assignedUsers.map((user: any) => (
-                                      <span key={user.id} className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded">
-                                        {user.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <span className="text-sm text-gray-500">No users assigned</span>
-                                )}
-                              </td>
-                              <td className="py-4 px-4 w-1/8">
-                                <span className={`px-3 py-1 rounded-md text-sm font-medium ${account.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                                  }`}>
-                                  {account.status}
-                                </span>
-                              </td>
-                              <td className="py-4 px-4 text-sm text-gray-900 w-1/8">{account.activeJobs}</td>
-                              <td className="py-4 px-4 text-sm text-gray-600 w-1/6">{account.dateCreated}</td>
-                              <td className="py-4 px-4 text-right w-1/6">
-                                <div className="flex items-center justify-end space-x-3">
-                                  <button
-                                    onClick={() => handleEditAccount(account)}
-                                    className="text-blue-600 hover:text-blue-700 text-sm font-medium"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteAccount(account)}
-                                    className="text-red-600 hover:text-red-700 text-sm font-medium"
-                                  >
-                                    Delete
+                  <div className="max-w-[1280px] mx-auto">
+                    {/* Filter / Search Bar */}
+                    <div className="flex items-center justify-between gap-3 mb-6">
+                      <div className="relative flex-1 max-w-md">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                        <input
+                          type="text"
+                          placeholder="Search companies by name..."
+                          className="w-full h-[44px] pl-10 pr-4 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all"
+                        />
+                      </div>
+                      <select className="h-[44px] px-3 bg-white border border-[#E5E7EB] rounded-[12px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent">
+                        <option>All Status</option>
+                        <option>Active</option>
+                        <option>Inactive</option>
+                      </select>
+                      <select className="h-[44px] px-3 bg-white border border-[#E5E7EB] rounded-[12px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent">
+                        <option>Sort by: Latest</option>
+                        <option>Sort by: Oldest</option>
+                        <option>Sort by: Name</option>
+                      </select>
+                    </div>
+
+                    {/* Table Header */}
+                    <div className="bg-[#F9FAFB] rounded-[12px] px-5 py-3 mb-3">
+                      <div className="grid grid-cols-12 gap-4 text-[12px] font-medium text-[#6B7280] uppercase tracking-wide">
+                        <div className="col-span-3">Account Name</div>
+                        <div className="col-span-3">Assigned Users</div>
+                        <div className="col-span-2">Status</div>
+                        <div className="col-span-2">Active Jobs</div>
+                        <div className="col-span-1">Date Created</div>
+                        <div className="col-span-1 text-right">Actions</div>
+                      </div>
+                    </div>
+
+                    {/* Card-Style Rows */}
+                    <div className="space-y-3">
+                      {accounts.map((account) => (
+                        <div
+                          key={account.id}
+                          className="bg-white rounded-[16px] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:bg-[#F8FAFC] hover:-translate-y-0.5 transition-all duration-200"
+                        >
+                          <div className="grid grid-cols-12 gap-4 items-center">
+                            {/* Account Name with Avatar */}
+                            <div className="col-span-3 flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-[10px] bg-[#E0E7FF] flex items-center justify-center text-[#2563EB] font-semibold text-[14px]">
+                                {account.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <div className="text-[14px] font-semibold text-gray-900">{account.name}</div>
+                                <div className="text-[12px] text-[#6B7280]">Client Company</div>
+                              </div>
+                            </div>
+
+                            {/* Assigned Users */}
+                            <div className="col-span-3">
+                              {account.assignedUsers && account.assignedUsers.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {account.assignedUsers.map((user: any) => (
+                                    <span
+                                      key={user.id}
+                                      className="px-2.5 py-1 bg-[#E0EDFF] text-[#1D4ED8] text-[12px] font-medium rounded-full"
+                                    >
+                                      {user.name}
+                                    </span>
+                                  ))}
+                                  <button className="px-2.5 py-1 border border-dashed border-[#D1D5DB] text-[#6B7280] text-[12px] rounded-full hover:border-[#2563EB] hover:text-[#2563EB] transition-colors">
+                                    + Add User
                                   </button>
                                 </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                              ) : (
+                                <button className="px-2.5 py-1 border border-dashed border-[#D1D5DB] text-[#6B7280] text-[12px] rounded-full hover:border-[#2563EB] hover:text-[#2563EB] transition-colors">
+                                  + Add User
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Status Badge */}
+                            <div className="col-span-2">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium ${
+                                  account.status === 'Active'
+                                    ? 'bg-[#DCFCE7] text-[#166534]'
+                                    : 'bg-[#FEE2E2] text-[#991B1B]'
+                                }`}
+                              >
+                                <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                                  account.status === 'Active' ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
+                                }`}></span>
+                                {account.status}
+                              </span>
+                            </div>
+
+                            {/* Active Jobs */}
+                            <div className="col-span-2">
+                              <div className="text-[18px] font-semibold text-gray-900">{account.activeJobs}</div>
+                              <div className="text-[12px] text-[#6B7280]">Jobs</div>
+                            </div>
+
+                            {/* Date Created */}
+                            <div className="col-span-1">
+                              <div className="text-[14px] text-gray-900">{account.dateCreated.split(' ')[0]}</div>
+                              <div className="text-[12px] text-[#6B7280]">Created</div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="col-span-1 flex items-center justify-end gap-2">
+                              <button
+                                onClick={() => handleEditAccount(account)}
+                                className="w-8 h-8 flex items-center justify-center bg-[#EFF6FF] text-[#2563EB] rounded-[8px] hover:bg-[#DBEAFE] transition-colors"
+                                title="Edit"
+                              >
+                                <Edit2 size={16} />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteAccount(account)}
+                                className="w-8 h-8 flex items-center justify-center bg-[#FEE2E2] text-[#DC2626] rounded-[8px] hover:bg-[#FECACA] transition-colors"
+                                title="Delete"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                              <button className="w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#F3F4F6] rounded-[8px] transition-colors">
+                                <MoreVertical size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
+
+                    {/* Pagination */}
+                    {accounts.length > 0 && (
+                      <div className="flex items-center justify-between mt-6">
+                        <div className="text-[14px] text-[#6B7280]">
+                          Showing 1 to {accounts.length} of {accounts.length} companies
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button className="px-3 py-1.5 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
+                            Previous
+                          </button>
+                          <button className="px-3 py-1.5 rounded-[8px] bg-[#2563EB] text-white text-[14px] font-medium">
+                            1
+                          </button>
+                          <button className="px-3 py-1.5 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
