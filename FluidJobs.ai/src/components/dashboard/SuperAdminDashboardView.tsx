@@ -173,7 +173,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
         {/* Active Accounts Card with Sparkline */}
         <KPICard
           title="Active Accounts"
-          value={parseInt(stats.active_accounts as any) || 0}
+          value={accounts.length || 0}
           icon={User}
           iconColor="text-[#3B82F6]"
           iconBgColor="bg-[#EFF6FF]"

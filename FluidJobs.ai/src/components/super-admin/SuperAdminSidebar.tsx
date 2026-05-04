@@ -49,7 +49,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 w-11 h-11 rounded-xl mx-auto my-1.5
                 transition-all duration-200 ease-in-out
                 ${isActive(path) 
-                    ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+                    ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
                     : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
                 }
             `;
@@ -60,7 +60,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
             px-3 py-2.5 rounded-xl mb-1.5
             transition-all duration-200 ease-in-out
             ${isActive(path) 
-                ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
+                ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-[#2563EB] before:rounded-r-full' 
                 : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
             }
         `;
@@ -400,14 +400,14 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                    w-11 h-11 rounded-xl mx-auto my-1.5
                                    transition-all duration-200 ease-in-out
                                    ${location.pathname.includes('/settings') 
-                                       ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+                                       ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
                                        : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
                                    }`
                                 : `group w-full flex items-center justify-start 
                                    px-3 py-2.5 rounded-xl text-left 
                                    transition-all duration-200 ease-in-out
                                    ${location.pathname.includes('/settings') 
-                                       ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-white before:rounded-r-full' 
+                                       ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20 before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-[#2563EB] before:rounded-r-full' 
                                        : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
                                    }`
                         }
