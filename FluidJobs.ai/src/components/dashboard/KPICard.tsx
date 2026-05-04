@@ -76,6 +76,61 @@ export const KPICard: React.FC<KPICardProps> = ({
   );
 };
 
+// Mini Trend Blocks Component - Vertical bars with arrow
+interface MiniTrendBlocksProps {
+  color?: string;
+  arrowColor?: string;
+  showArrow?: boolean;
+}
+
+export const MiniTrendBlocks: React.FC<MiniTrendBlocksProps> = ({
+  color = '#2563EB',
+  arrowColor = '#16A34A',
+  showArrow = true
+}) => {
+  const bars = [
+    { height: 6 },
+    { height: 10 },
+    { height: 14 },
+    { height: 18 },
+    { height: 22 }
+  ];
+
+  return (
+    <div className="flex items-end gap-1">
+      {bars.map((bar, index) => (
+        <div
+          key={index}
+          style={{
+            width: '6px',
+            height: `${bar.height}px`,
+            backgroundColor: color,
+            borderRadius: '2px',
+            opacity: 0.7 + (index * 0.06) // Slight gradient effect
+          }}
+        />
+      ))}
+      {showArrow && (
+        <svg 
+          width="16" 
+          height="16" 
+          viewBox="0 0 16 16" 
+          fill="none" 
+          className="ml-1"
+        >
+          <path 
+            d="M4 12L12 4M12 4H6M12 4V10" 
+            stroke={arrowColor} 
+            strokeWidth="2" 
+            strokeLinecap="round" 
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+    </div>
+  );
+};
+
 // Enhanced Sparkline Component - Smooth flowing graph with gradient fill
 interface SparklineProps {
   data?: number[];

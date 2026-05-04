@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Search, MoreVertical, User, Briefcase, Users, Lock } from 'lucide-react';
 import { useRealtime } from '../../hooks/useRealtime';
 import { DateFilterDropdown } from '../DateFilterDropdown';
-import { KPICard, Sparkline, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
+import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -183,7 +183,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
             isPositive: true,
             label: 'vs last 30 days'
           }}
-          visual={<Sparkline color="#3B82F6" height={40} width={80} />}
+          visual={<MiniTrendBlocks color="#3B82F6" arrowColor="#16A34A" />}
           onClick={() => onTabChange('accounts')}
         />
 

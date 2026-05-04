@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Users, Briefcase, UserCheck } from 'lucide-react';
 import Loader from '../Loader';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { KPICard, Sparkline, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
+import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -165,7 +165,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             iconColor="text-[#3B82F6]"
             iconBgColor="bg-[#EFF6FF]"
             bgColor="bg-white"
-            visual={<Sparkline color="#3B82F6" height={40} width={80} data={[15, 25, 20, 30, 25, 35, 30, 40, 35, 45, 40, 50, 45, accounts.length]} />}
+            visual={<MiniTrendBlocks color="#3B82F6" arrowColor="#16A34A" />}
             onClick={() => onTabChange('accounts')}
           />
 
