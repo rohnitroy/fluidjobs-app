@@ -234,11 +234,11 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
           </div>
           <button 
             onClick={() => onTabChange('accounts')}
-            className="flex items-center gap-2 px-6 py-2.5 bg-white border-2 border-[#2563EB] text-[#2563EB] rounded-full hover:bg-[#2563EB] hover:text-white text-[15px] font-semibold transition-all duration-200"
+            className="flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 text-[#2563EB] rounded-xl hover:bg-blue-50 text-[14px] font-medium transition-all duration-200"
           >
             View All
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
             </svg>
           </button>
         </div>
