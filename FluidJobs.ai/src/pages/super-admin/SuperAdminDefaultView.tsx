@@ -1165,9 +1165,14 @@ const SuperAdminDefaultView: React.FC = () => {
                 {/* Header Section */}
                 <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <div className="max-w-[1280px] mx-auto flex justify-between items-center">
-                    <div>
-                      <h1 className="text-[24px] font-semibold text-gray-900">Client Companies</h1>
-                      <p className="text-[14px] text-[#6B7280] mt-1">Manage client companies and their dedicated hiring managers.</p>
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-[#EFF6FF] rounded-[12px] flex items-center justify-center">
+                        <Building2 size={24} className="text-[#2563EB]" />
+                      </div>
+                      <div>
+                        <h1 className="text-[24px] font-semibold text-gray-900">Client Companies</h1>
+                        <p className="text-[14px] text-[#6B7280] mt-1">Manage client companies and their dedicated hiring managers.</p>
+                      </div>
                     </div>
                     <button
                       onClick={() => setActiveTab('create-account-page')}
@@ -1182,52 +1187,55 @@ const SuperAdminDefaultView: React.FC = () => {
                 {/* Content Area */}
                 <div className="flex-1 overflow-auto px-8 py-6">
                   <div className="max-w-[1280px] mx-auto">
-                    {/* Filter / Search Bar */}
-                    <div className="flex items-center justify-between gap-3 mb-6">
+                    {/* Filter / Search Bar - Compact Layout */}
+                    <div className="flex items-center gap-3 mb-6">
                       <div className="relative flex-1 max-w-md">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                         <input
                           type="text"
                           placeholder="Search companies by name..."
-                          className="w-full h-[44px] pl-10 pr-4 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all"
+                          className="w-full h-[44px] pl-10 pr-4 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all"
                         />
                       </div>
-                      <select className="h-[44px] px-3 bg-white border border-[#E5E7EB] rounded-[12px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent">
+                      <select className="h-[44px] px-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7280%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')] bg-[length:20px] bg-[right_0.75rem_center] bg-no-repeat">
                         <option>All Status</option>
                         <option>Active</option>
                         <option>Inactive</option>
                       </select>
-                      <select className="h-[44px] px-3 bg-white border border-[#E5E7EB] rounded-[12px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent">
+                      <select className="h-[44px] px-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7280%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')] bg-[length:20px] bg-[right_0.75rem_center] bg-no-repeat">
                         <option>Sort by: Latest</option>
                         <option>Sort by: Oldest</option>
                         <option>Sort by: Name</option>
                       </select>
                     </div>
 
-                    {/* Table Header */}
-                    <div className="bg-[#F9FAFB] rounded-[12px] px-5 py-3 mb-3">
-                      <div className="grid grid-cols-12 gap-4 text-[12px] font-medium text-[#6B7280] uppercase tracking-wide">
-                        <div className="col-span-3">Account Name</div>
-                        <div className="col-span-3">Assigned Users</div>
-                        <div className="col-span-2">Status</div>
-                        <div className="col-span-2">Active Jobs</div>
-                        <div className="col-span-1">Date Created</div>
-                        <div className="col-span-1 text-right">Actions</div>
+                    {/* Table Structure */}
+                    <div className="bg-white rounded-[12px] border border-[#E5E7EB] overflow-hidden">
+                      {/* Table Header */}
+                      <div className="bg-[#F9FAFB] border-b border-[#E5E7EB]">
+                        <div className="grid grid-cols-12 gap-4 px-6 py-3 text-[11px] font-semibold text-[#6B7280] uppercase tracking-wider">
+                          <div className="col-span-3">ACCOUNT NAME</div>
+                          <div className="col-span-3">ASSIGNED USERS</div>
+                          <div className="col-span-2">STATUS</div>
+                          <div className="col-span-2">ACTIVE JOBS</div>
+                          <div className="col-span-1">DATE CREATED</div>
+                          <div className="col-span-1 text-right">ACTIONS</div>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Card-Style Rows */}
-                    <div className="space-y-3">
-                      {accounts.map((account) => (
-                        <div
-                          key={account.id}
-                          className="bg-white rounded-[16px] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:bg-[#F8FAFC] hover:-translate-y-0.5 transition-all duration-200"
-                        >
-                          <div className="grid grid-cols-12 gap-4 items-center">
-                            {/* Account Name with Avatar */}
+                      {/* Table Rows */}
+                      <div>
+                        {accounts.map((account, index) => (
+                          <div
+                            key={account.id}
+                            className={`grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-[#F9FAFB] transition-colors ${
+                              index !== accounts.length - 1 ? 'border-b border-[#E5E7EB]' : ''
+                            }`}
+                          >
+                            {/* Account Name with Avatar (2-letter initials) */}
                             <div className="col-span-3 flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-[10px] bg-[#E0E7FF] flex items-center justify-center text-[#2563EB] font-semibold text-[14px]">
-                                {account.name.charAt(0).toUpperCase()}
+                              <div className="w-10 h-10 rounded-[8px] bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] font-semibold text-[13px]">
+                                {account.name.split(' ').slice(0, 2).map((word: string) => word.charAt(0).toUpperCase()).join('')}
                               </div>
                               <div>
                                 <div className="text-[14px] font-semibold text-gray-900">{account.name}</div>
@@ -1235,24 +1243,30 @@ const SuperAdminDefaultView: React.FC = () => {
                               </div>
                             </div>
 
-                            {/* Assigned Users */}
+                            {/* Assigned Users - Square buttons with rounded corners */}
                             <div className="col-span-3">
                               {account.assignedUsers && account.assignedUsers.length > 0 ? (
-                                <div className="flex flex-wrap gap-1.5">
+                                <div className="flex flex-wrap gap-2">
                                   {account.assignedUsers.map((user: any) => (
                                     <span
                                       key={user.id}
-                                      className="px-2.5 py-1 bg-[#E0EDFF] text-[#1D4ED8] text-[12px] font-medium rounded-full"
+                                      className="px-3 py-1.5 bg-[#EFF6FF] text-[#2563EB] text-[12px] font-medium rounded-[6px]"
                                     >
                                       {user.name}
                                     </span>
                                   ))}
-                                  <button className="px-2.5 py-1 border border-dashed border-[#D1D5DB] text-[#6B7280] text-[12px] rounded-full hover:border-[#2563EB] hover:text-[#2563EB] transition-colors">
+                                  <button 
+                                    onClick={() => handleEditAccount(account)}
+                                    className="px-3 py-1.5 border border-dashed border-[#D1D5DB] text-[#6B7280] text-[12px] rounded-[6px] hover:border-[#2563EB] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-colors"
+                                  >
                                     + Add User
                                   </button>
                                 </div>
                               ) : (
-                                <button className="px-2.5 py-1 border border-dashed border-[#D1D5DB] text-[#6B7280] text-[12px] rounded-full hover:border-[#2563EB] hover:text-[#2563EB] transition-colors">
+                                <button 
+                                  onClick={() => handleEditAccount(account)}
+                                  className="px-3 py-1.5 border border-dashed border-[#D1D5DB] text-[#6B7280] text-[12px] rounded-[6px] hover:border-[#2563EB] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-colors"
+                                >
                                   + Add User
                                 </button>
                               )}
@@ -1261,13 +1275,13 @@ const SuperAdminDefaultView: React.FC = () => {
                             {/* Status Badge */}
                             <div className="col-span-2">
                               <span
-                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium ${
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium ${
                                   account.status === 'Active'
                                     ? 'bg-[#DCFCE7] text-[#166534]'
                                     : 'bg-[#FEE2E2] text-[#991B1B]'
                                 }`}
                               >
-                                <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                                <span className={`w-1.5 h-1.5 rounded-full ${
                                   account.status === 'Active' ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
                                 }`}></span>
                                 {account.status}
@@ -1276,39 +1290,36 @@ const SuperAdminDefaultView: React.FC = () => {
 
                             {/* Active Jobs */}
                             <div className="col-span-2">
-                              <div className="text-[18px] font-semibold text-gray-900">{account.activeJobs}</div>
+                              <div className="text-[20px] font-semibold text-gray-900">{account.activeJobs || 0}</div>
                               <div className="text-[12px] text-[#6B7280]">Jobs</div>
                             </div>
 
                             {/* Date Created */}
                             <div className="col-span-1">
-                              <div className="text-[14px] text-gray-900">{account.dateCreated.split(' ')[0]}</div>
+                              <div className="text-[14px] text-gray-900">{new Date(account.dateCreated).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}</div>
                               <div className="text-[12px] text-[#6B7280]">Created</div>
                             </div>
 
-                            {/* Actions */}
+                            {/* Actions - No three dots */}
                             <div className="col-span-1 flex items-center justify-end gap-2">
                               <button
                                 onClick={() => handleEditAccount(account)}
-                                className="w-8 h-8 flex items-center justify-center bg-[#EFF6FF] text-[#2563EB] rounded-[8px] hover:bg-[#DBEAFE] transition-colors"
+                                className="w-8 h-8 flex items-center justify-center bg-[#EFF6FF] text-[#2563EB] rounded-[6px] hover:bg-[#DBEAFE] transition-colors"
                                 title="Edit"
                               >
                                 <Edit2 size={16} />
                               </button>
                               <button
                                 onClick={() => handleDeleteAccount(account)}
-                                className="w-8 h-8 flex items-center justify-center bg-[#FEE2E2] text-[#DC2626] rounded-[8px] hover:bg-[#FECACA] transition-colors"
+                                className="w-8 h-8 flex items-center justify-center bg-[#FEE2E2] text-[#DC2626] rounded-[6px] hover:bg-[#FECACA] transition-colors"
                                 title="Delete"
                               >
                                 <Trash2 size={16} />
                               </button>
-                              <button className="w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#F3F4F6] rounded-[8px] transition-colors">
-                                <MoreVertical size={16} />
-                              </button>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
 
                     {/* Pagination */}
@@ -1318,13 +1329,13 @@ const SuperAdminDefaultView: React.FC = () => {
                           Showing 1 to {accounts.length} of {accounts.length} companies
                         </div>
                         <div className="flex items-center gap-2">
-                          <button className="px-3 py-1.5 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
+                          <button className="px-4 py-2 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
                             Previous
                           </button>
-                          <button className="px-3 py-1.5 rounded-[8px] bg-[#2563EB] text-white text-[14px] font-medium">
+                          <button className="px-4 py-2 rounded-[8px] bg-[#2563EB] text-white text-[14px] font-medium">
                             1
                           </button>
-                          <button className="px-3 py-1.5 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
+                          <button className="px-4 py-2 rounded-[8px] border border-[#E5E7EB] text-[14px] text-gray-700 hover:bg-[#F9FAFB] transition-colors">
                             Next
                           </button>
                         </div>

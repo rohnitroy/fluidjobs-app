@@ -244,7 +244,7 @@ const AdminDashboard: React.FC = () => {
         w-11 h-11 rounded-xl mx-auto my-1.5
         transition-all duration-200 ease-in-out
         ${isActive(path) 
-          ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+          ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:-left-2 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
           : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
         }
       `;
@@ -257,7 +257,7 @@ const AdminDashboard: React.FC = () => {
   const badgeClass = (count: number) => `
     absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center
     text-[10px] font-bold rounded-full transition-all duration-200
-    ${count > 0 ? 'bg-blue-600 text-white group-hover:bg-white group-hover:text-blue-600' : 'hidden'}
+    ${count > 0 ? 'bg-blue-600 text-white' : 'hidden'}
   `;
 
   return (
