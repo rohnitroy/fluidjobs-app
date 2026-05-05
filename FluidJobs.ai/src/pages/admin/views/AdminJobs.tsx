@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useOutletContext, useParams, useNavigate } from 'react-router-dom';
 import JobOpeningsViewNew from '../../../components/admin/JobOpeningsView_new';
+import JobOpeningsViewRedesigned from '../../../components/admin/JobOpeningsView_redesigned';
 
 interface AdminDashboardContextType {
     jobSearchQuery: string;
@@ -102,7 +103,7 @@ const AdminJobs: React.FC = () => {
     return (
         <div className="flex flex-col flex-1 overflow-hidden">
             <div className="flex-1 overflow-auto">
-                <JobOpeningsViewNew
+                <JobOpeningsViewRedesigned
                     hideHeader={true}
                     searchQuery={jobSearchQuery}
                     showFilters={showJobFilters}

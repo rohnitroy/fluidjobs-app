@@ -7,6 +7,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import CandidatesWrapper from '../../components/admin/CandidatesWrapper';
 import JobOpeningsViewNew from '../../components/admin/JobOpeningsView_new';
+import JobOpeningsViewRedesigned from '../../components/admin/JobOpeningsView_redesigned';
 import SuccessModal from '../../components/SuccessModal';
 import ErrorModal from '../../components/ErrorModal';
 import SuperAdminDashboardView from '../../components/dashboard/SuperAdminDashboardView';
@@ -1443,7 +1444,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'job-openings' && (
               <div className="flex flex-col h-full overflow-hidden">
-                <JobOpeningsViewNew
+                <JobOpeningsViewRedesigned
                   hideHeader={true}
                   searchQuery={undefined}
                   showFilters={undefined}
