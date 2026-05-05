@@ -164,7 +164,13 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           experience: `${job.min_experience}-${job.max_experience} years`,
           location: job.location || 'Not specified',
           workplace: job.job_type || 'Full-time',
-          tags: job.skills ? job.skills.split(',').map((s: string) => s.trim()) : [],
+          tags: job.skills 
+            ? (typeof job.skills === 'string' 
+                ? job.skills.split(',').map((s: string) => s.trim()) 
+                : Array.isArray(job.skills) 
+                  ? job.skills 
+                  : [])
+            : [],
           image: job.cover_image_url || 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=400&h=250&fit=crop',
           description: {
             overview: job.description || 'No description available',
