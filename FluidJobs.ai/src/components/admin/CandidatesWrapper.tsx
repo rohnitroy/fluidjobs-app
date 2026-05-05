@@ -11,20 +11,13 @@ const getToken = () =>
     localStorage.getItem('superadmin_token') ||
     localStorage.getItem('token') || '';
 
-const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean; onCandidateView?: (viewing: boolean) => void }> = ({ isSuperAdmin = false, onCandidateView }) => {
+const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin = false }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const { candidateId } = useParams<{ candidateId: string }>();
     const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
     const [activeJobId, setActiveJobId] = useState<string | undefined>(undefined);
     const [loading, setLoading] = useState(false);
-
-    // Notify parent when viewing a candidate
-    useEffect(() => {
-        if (onCandidateView) {
-            onCandidateView(!!candidateId);
-        }
-    }, [candidateId, onCandidateView]);
 
     // Derive the base candidates path from the current URL
     const basePath = location.pathname.includes('/candidates/')
