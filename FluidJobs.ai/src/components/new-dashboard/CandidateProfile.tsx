@@ -859,25 +859,30 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-gray-500">
+                  <div className="flex items-center gap-1.5 text-[10px] text-gray-500 flex-wrap">
+                    <Briefcase className="w-3 h-3 flex-shrink-0" />
                     <span className="truncate">{displayCandidate.position || displayCandidate.jobTitle}</span>
                     <span>•</span>
+                    <Clock className="w-3 h-3 flex-shrink-0" />
                     <span>{displayCandidate.experienceYears || displayCandidate.experience || '0 yrs'}</span>
                     {displayCandidate.currentCompany && (
                       <>
                         <span>•</span>
+                        <Building className="w-3 h-3 flex-shrink-0" />
                         <span className="truncate">{displayCandidate.currentCompany}</span>
                       </>
                     )}
                     {displayCandidate.location && (
                       <>
                         <span>•</span>
+                        <MapPin className="w-3 h-3 flex-shrink-0" />
                         <span className="truncate">{displayCandidate.location}</span>
                       </>
                     )}
                     {displayCandidate.appliedDate && (
                       <>
                         <span>•</span>
+                        <Calendar className="w-3 h-3 flex-shrink-0" />
                         <span>Applied {new Date(displayCandidate.appliedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
                       </>
                     )}
