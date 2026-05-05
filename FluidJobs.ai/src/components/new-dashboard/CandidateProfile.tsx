@@ -809,9 +809,175 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     onBack();
   };
 
+  // Quick stage move handler for sticky header actions
+  const handleQuickStageMove = async (targetStage: InterviewStage) => {
+    if (!onStageUpdate) return;
+    
+    try {
+      await onStageUpdate(candidate.id, targetStage as string);
+      // Optionally show success message
+    } catch (error) {
+      console.error('Failed to move stage:', error);
+    }
+  };
+
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
-      <div className="flex items-center justify-between mb-6">
+    <div className="min-h-screen bg-gray-50">
+      {/* PHASE 1: STICKY HEADER - Decision-First Interface */}
+      <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+        <div className="max-w-[1280px] mx-auto px-6 py-4">
+          <div className="flex items-center justify-between gap-6">
+            {/* Left: Back Button + Candidate Info */}
+            <div className="flex items-center gap-4 flex-1 min-w-0">
+              <button
+                onClick={handleBack}
+                className="flex-shrink-0 p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+                title="Back to Candidates"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+
+              {/* Avatar + Name + Meta */}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-11 h-11 rounded-full flex items-center justify-center text-[15px] font-bold flex-shrink-0 ${
+                  displayCandidate.isRestricted 
+                    ? 'bg-red-50 border-2 border-red-200 text-red-700' 
+                    : 'bg-blue-50 border-2 border-blue-200 text-blue-700'
+                }`}>
+                  {displayCandidate.name ? displayCandidate.name.charAt(0).toUpperCase() : '?'}
+                </div>
+                
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-[17px] font-bold text-gray-900 truncate">{displayCandidate.name}</h1>
+                    {displayCandidate.isRestricted && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-200 flex-shrink-0">
+                        RESTRICTED
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                    <span className="truncate">{displayCandidate.position || displayCandidate.jobTitle}</span>
+                    <span>•</span>
+                    <span>{displayCandidate.experienceYears || 0} yrs</span>
+                    {displayCandidate.currentCompany && (
+                      <>
+                        <span>•</span>
+                        <span className="truncate">{displayCandidate.currentCompany}</span>
+                      </>
+                    )}
+                    {displayCandidate.location && (
+                      <>
+                        <span>•</span>
+                        <span className="truncate">{displayCandidate.location}</span>
+                      </>
+                    )}
+                    {displayCandidate.appliedDate && (
+                      <>
+                        <span>•</span>
+                        <span>Applied {new Date(displayCandidate.appliedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Score + Stage + Actions */}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              {/* Score Badge - Circular */}
+              {(() => {
+                const score = (displayCandidate as any).resumeScore || (displayCandidate as any).resume_score || 0;
+                if (!score) return null;
+                
+                const getScoreColor = () => {
+                  if (score >= 75) return { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', label: 'Top Match' };
+                  if (score >= 50) return { bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200', label: 'Good Match' };
+                  return { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', label: 'Needs Review' };
+                };
+                
+                const colors = getScoreColor();
+                
+                return (
+                  <div className="flex flex-col items-center gap-0.5">
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center text-[14px] font-bold border-2 ${colors.bg} ${colors.text} ${colors.border}`}>
+                      {score}
+                    </div>
+                    <span className={`text-[9px] font-medium ${colors.text}`}>
+                      {colors.label}
+                    </span>
+                  </div>
+                );
+              })()}
+
+              {/* Stage Badge */}
+              <div className="flex flex-col items-center gap-1">
+                <span className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border ${
+                  candidate.currentStage === InterviewStage.SELECTED ? 'bg-green-50 text-green-700 border-green-200' :
+                  candidate.currentStage === InterviewStage.REJECTED ? 'bg-red-50 text-red-700 border-red-200' :
+                  candidate.currentStage === InterviewStage.DROPPED ? 'bg-gray-50 text-gray-700 border-gray-200' :
+                  'bg-blue-50 text-blue-700 border-blue-200'
+                }`}>
+                  {candidate.currentStage.replace(/_/g, ' ')}
+                </span>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2">
+                {/* Move Stage Dropdown */}
+                {!FIXED_TERMINAL.includes(candidate.currentStage as InterviewStage) && (
+                  <button
+                    onClick={() => setShowMoveModal(true)}
+                    className="px-4 py-2 text-[13px] font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition-all flex items-center gap-1.5"
+                  >
+                    Move Stage
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                )}
+
+                {/* Shortlist Button */}
+                {candidate.currentStage !== InterviewStage.SELECTED && candidate.currentStage !== InterviewStage.REJECTED && (
+                  <button
+                    onClick={() => handleQuickStageMove(InterviewStage.SELECTED)}
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg transition-all flex items-center gap-1.5"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Shortlist
+                  </button>
+                )}
+
+                {/* Reject Button */}
+                {candidate.currentStage !== InterviewStage.REJECTED && candidate.currentStage !== InterviewStage.SELECTED && (
+                  <button
+                    onClick={() => handleQuickStageMove(InterviewStage.REJECTED)}
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all flex items-center gap-1.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Reject
+                  </button>
+                )}
+
+                {/* More Actions Menu */}
+                <button
+                  className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+                  title="More actions"
+                >
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content - Will be updated in next phases */}
+      <div className="max-w-[1280px] mx-auto px-6 py-6">
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+      <div className="flex items-center justify-between mb-6" style={{display: 'none'}}>
         <button
           onClick={handleBack}
           className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all"
@@ -2248,6 +2414,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         )}
 
       </div>
+    </div>
+    </div>
     </div>
   );
 };
