@@ -1,3 +1,4 @@
+// JobOpeningsView_redesigned.tsx - Modern SaaS UI for Jobs Page
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Filter, ChevronDown, MoreVertical, Edit2, Eye, Trash2, Play } from 'lucide-react';
