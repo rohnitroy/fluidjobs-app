@@ -447,7 +447,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     }
     
     if (action === 'duplicate') {
-      if (!confirm(`Are you sure you want to duplicate "${job.title}"?`)) return;
+      if (!window.confirm(`Are you sure you want to duplicate "${job.title}"?`)) return;
       
       setLoading(true);
       try {
@@ -927,29 +927,75 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
         )}
 
         {/* Pagination */}
-        {sortedJobs.length > 0 && (
+        {totalJobs > 0 && (
           <div className="flex items-center justify-between mt-6">
             <div className="text-[13px] text-[#6B7280]">
-              Showing 1 to {Math.min(9, sortedJobs.length)} of {sortedJobs.length} jobs
+              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalJobs)} of {totalJobs} jobs
             </div>
             <div className="flex items-center gap-2">
-              <button className="px-3.5 py-1.5 border border-gray-300 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+              <button 
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+                className={`px-3.5 py-1.5 border rounded-lg text-[13px] font-medium transition-colors ${
+                  currentPage === 1 
+                    ? 'border-gray-200 text-gray-400 cursor-not-allowed' 
+                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                }`}
+              >
                 Previous
               </button>
-              <button className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[13px] font-medium shadow-sm">
-                1
-              </button>
-              <button className="px-3.5 py-1.5 border border-gray-300 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-colors">
-                2
-              </button>
-              <button className="px-3.5 py-1.5 border border-gray-300 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+              
+              {/* Page Numbers */}
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum: number;
+                if (totalPages <= 5) {
+                  pageNum = i + 1;
+                } else if (currentPage <= 3) {
+                  pageNum = i + 1;
+                } else if (currentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
+                } else {
+                  pageNum = currentPage - 2 + i;
+                }
+                
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => setCurrentPage(pageNum)}
+                    className={`px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+                      currentPage === pageNum
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+              
+              <button 
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                disabled={currentPage === totalPages}
+                className={`px-3.5 py-1.5 border rounded-lg text-[13px] font-medium transition-colors ${
+                  currentPage === totalPages 
+                    ? 'border-gray-200 text-gray-400 cursor-not-allowed' 
+                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                }`}
+              >
                 Next
               </button>
             </div>
-            <select className="px-3 py-1.5 border border-gray-300 rounded-lg text-[13px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option>9 per page</option>
-              <option>18 per page</option>
-              <option>27 per page</option>
+            <select 
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="px-3 py-1.5 border border-gray-300 rounded-lg text-[13px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value={9}>9 per page</option>
+              <option value={18}>18 per page</option>
+              <option value={27}>27 per page</option>
             </select>
           </div>
         )}
