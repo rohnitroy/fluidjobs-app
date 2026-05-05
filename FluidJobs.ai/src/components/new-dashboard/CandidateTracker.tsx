@@ -748,7 +748,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   }
 
   return (
-    <div className={`space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-8 ${(isReadOnly || isSalesRole) ? 'tracker-readonly' : ''}`}>
+    <div className={`max-w-[1400px] mx-auto space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-8 ${(isReadOnly || isSalesRole) ? 'tracker-readonly' : ''}`}>
       {/* View Only Banner for Sales */}
       {(isReadOnly || isSalesRole) && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 flex items-center gap-2">
