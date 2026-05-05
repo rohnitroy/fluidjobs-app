@@ -862,7 +862,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   <div className="flex items-center gap-1.5 text-[10px] text-gray-500">
                     <span className="truncate">{displayCandidate.position || displayCandidate.jobTitle}</span>
                     <span>•</span>
-                    <span>{displayCandidate.experienceYears || 0} yrs</span>
+                    <span>{displayCandidate.experienceYears || displayCandidate.experience || '0 yrs'}</span>
                     {displayCandidate.currentCompany && (
                       <>
                         <span>•</span>
@@ -886,92 +886,17 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             </div>
 
-            {/* Right: Score + Stage + Actions */}
+            {/* Right: Stage Badge Only */}
             <div className="flex items-center gap-2.5 flex-shrink-0">
-              {/* Score Badge - Circular (Compact) */}
-              {(() => {
-                const score = (displayCandidate as any).resumeScore || (displayCandidate as any).resume_score || 0;
-                if (!score) return null;
-                
-                const getScoreColor = () => {
-                  if (score >= 75) return { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', label: 'Top Match' };
-                  if (score >= 50) return { bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200', label: 'Good Match' };
-                  return { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', label: 'Needs Review' };
-                };
-                
-                const colors = getScoreColor();
-                
-                return (
-                  <div className="flex flex-col items-center gap-0.5">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-bold border-2 ${colors.bg} ${colors.text} ${colors.border}`}>
-                      {score}
-                    </div>
-                    <span className={`text-[8px] font-medium ${colors.text}`}>
-                      {colors.label}
-                    </span>
-                  </div>
-                );
-              })()}
-
-              {/* Stage Badge (Compact) */}
-              <div className="flex flex-col items-center gap-0.5">
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
-                  candidate.currentStage === InterviewStage.SELECTED ? 'bg-green-50 text-green-700 border-green-200' :
-                  candidate.currentStage === InterviewStage.REJECTED ? 'bg-red-50 text-red-700 border-red-200' :
-                  candidate.currentStage === InterviewStage.DROPPED ? 'bg-gray-50 text-gray-700 border-gray-200' :
-                  'bg-blue-50 text-blue-700 border-blue-200'
-                }`}>
-                  {candidate.currentStage.replace(/_/g, ' ')}
-                </span>
-              </div>
-
-              {/* Action Buttons (Compact) */}
-              <div className="flex items-center gap-1.5">
-                {/* Move Stage Dropdown */}
-                {!FIXED_TERMINAL.includes(candidate.currentStage as InterviewStage) && (
-                  <button
-                    onClick={() => setShowMoveModal(true)}
-                    className="px-3 py-1.5 text-[11px] font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition-all flex items-center gap-1"
-                  >
-                    Move
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-                )}
-
-                {/* Shortlist Button */}
-                {candidate.currentStage !== InterviewStage.SELECTED && candidate.currentStage !== InterviewStage.REJECTED && (
-                  <button
-                    onClick={() => handleQuickStageMove(InterviewStage.SELECTED)}
-                    className="px-3 py-1.5 text-[11px] font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg transition-all flex items-center gap-1"
-                  >
-                    <Check className="w-3 h-3" />
-                    Shortlist
-                  </button>
-                )}
-
-                {/* Reject Button */}
-                {candidate.currentStage !== InterviewStage.REJECTED && candidate.currentStage !== InterviewStage.SELECTED && (
-                  <button
-                    onClick={() => handleQuickStageMove(InterviewStage.REJECTED)}
-                    className="px-3 py-1.5 text-[11px] font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" />
-                    Reject
-                  </button>
-                )}
-
-                {/* More Actions Menu */}
-                <button
-                  className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
-                  title="More actions"
-                >
-                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                  </svg>
-                </button>
-              </div>
+              {/* Stage Badge */}
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                candidate.currentStage === InterviewStage.SELECTED ? 'bg-green-50 text-green-700 border-green-200' :
+                candidate.currentStage === InterviewStage.REJECTED ? 'bg-red-50 text-red-700 border-red-200' :
+                candidate.currentStage === InterviewStage.DROPPED ? 'bg-gray-50 text-gray-700 border-gray-200' :
+                'bg-blue-50 text-blue-700 border-blue-200'
+              }`}>
+                {candidate.currentStage.replace(/_/g, ' ')}
+              </span>
             </div>
           </div>
         </div>
@@ -1123,87 +1048,89 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 </div>
               </div>
 
-              {/* AI Score Card - Expanded for Better Balance */}
-              {(() => {
-                const score = (candidate as any).resumeScore || (candidate as any).resume_score || 0;
-                if (!score) return null;
+              {/* AI Score Card - Expanded for Better Balance - ALWAYS SHOW */}
+              <div className="pt-3 border-t border-gray-100 bg-gradient-to-br from-indigo-50/50 to-white rounded-lg p-4 border border-indigo-100">
+                {(() => {
+                  const score = (candidate as any).resumeScore || (candidate as any).resume_score || 0;
+                  const matchedSkills = candidate.skills?.slice(0, 5) || [];
+                  const missingSkills = ['Python', 'AWS'].slice(0, 3); // Placeholder - should come from backend
 
-                const matchedSkills = candidate.skills?.slice(0, 5) || [];
-                const missingSkills = ['Python', 'AWS'].slice(0, 3); // Placeholder - should come from backend
-
-                return (
-                  <div className="pt-3 border-t border-gray-100 bg-gradient-to-br from-indigo-50/50 to-white rounded-lg p-4 border border-indigo-100">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="text-[11px] font-semibold text-gray-700 flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                        AI MATCH ANALYSIS
-                      </div>
-                      <div className={`text-[20px] font-bold ${
-                        score >= 75 ? 'text-green-700' : score >= 50 ? 'text-yellow-700' : 'text-red-700'
-                      }`}>
-                        {score}%
-                      </div>
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
-                      <div
-                        className={`h-2 rounded-full transition-all ${
-                          score >= 75 ? 'bg-green-500' : score >= 50 ? 'bg-yellow-500' : 'bg-red-500'
-                        }`}
-                        style={{ width: `${score}%` }}
-                      ></div>
-                    </div>
-
-                    {/* Match Quality Label */}
-                    <div className="mb-3">
-                      <span className={`inline-flex items-center px-2 py-1 rounded text-[10px] font-bold ${
-                        score >= 75 ? 'bg-green-100 text-green-700 border border-green-200' :
-                        score >= 50 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
-                        'bg-red-100 text-red-700 border border-red-200'
-                      }`}>
-                        {score >= 75 ? '✓ Top Match' : score >= 50 ? '~ Good Match' : '✗ Needs Review'}
-                      </span>
-                    </div>
-
-                    {/* Matched Skills */}
-                    {matchedSkills.length > 0 && (
-                      <div className="mb-2">
-                        <p className="text-[9px] font-semibold text-gray-500 mb-1.5">✓ Matched Skills</p>
-                        <div className="flex flex-wrap gap-1">
-                          {matchedSkills.map(s => (
-                            <span key={s} className="px-2 py-0.5 bg-green-50 text-green-700 text-[9px] font-medium rounded border border-green-200">{s}</span>
-                          ))}
+                  return (
+                    <>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="text-[11px] font-semibold text-gray-700 flex items-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                          AI MATCH ANALYSIS
+                        </div>
+                        <div className={`text-[20px] font-bold ${
+                          score >= 75 ? 'text-green-700' : score >= 50 ? 'text-yellow-700' : 'text-red-700'
+                        }`}>
+                          {score || 0}%
                         </div>
                       </div>
-                    )}
-                    
-                    {/* Missing Skills */}
-                    {missingSkills.length > 0 && (
-                      <div className="mb-2">
-                        <p className="text-[9px] font-semibold text-gray-500 mb-1.5">✗ Missing Skills</p>
-                        <div className="flex flex-wrap gap-1">
-                          {missingSkills.map(s => (
-                            <span key={s} className="px-2 py-0.5 bg-red-50 text-red-700 text-[9px] font-medium rounded border border-red-200">{s}</span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
 
-                    {/* AI Recommendation */}
-                    <div className="mt-3 pt-3 border-t border-indigo-100">
-                      <p className="text-[9px] font-semibold text-indigo-700 mb-1">AI Recommendation</p>
-                      <p className="text-[10px] text-gray-600 leading-relaxed">
-                        {score >= 75 
-                          ? 'Strong candidate with excellent skill match. Recommend fast-tracking to interview.'
-                          : score >= 50
-                          ? 'Good potential candidate. Consider for next round with skill assessment.'
-                          : 'Limited skill match. May require additional training or upskilling.'}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })()}
+                      {/* Progress Bar */}
+                      <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+                        <div
+                          className={`h-2 rounded-full transition-all ${
+                            score >= 75 ? 'bg-green-500' : score >= 50 ? 'bg-yellow-500' : 'bg-red-500'
+                          }`}
+                          style={{ width: `${score || 0}%` }}
+                        ></div>
+                      </div>
+
+                      {/* Match Quality Label */}
+                      <div className="mb-3">
+                        <span className={`inline-flex items-center px-2 py-1 rounded text-[10px] font-bold ${
+                          score >= 75 ? 'bg-green-100 text-green-700 border border-green-200' :
+                          score >= 50 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
+                          'bg-red-100 text-red-700 border border-red-200'
+                        }`}>
+                          {score >= 75 ? '✓ Top Match' : score >= 50 ? '~ Good Match' : score > 0 ? '✗ Needs Review' : '⚠ Not Analyzed'}
+                        </span>
+                      </div>
+
+                      {/* Matched Skills */}
+                      {matchedSkills.length > 0 && (
+                        <div className="mb-2">
+                          <p className="text-[9px] font-semibold text-gray-500 mb-1.5">✓ Matched Skills</p>
+                          <div className="flex flex-wrap gap-1">
+                            {matchedSkills.map(s => (
+                              <span key={s} className="px-2 py-0.5 bg-green-50 text-green-700 text-[9px] font-medium rounded border border-green-200">{s}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Missing Skills */}
+                      {missingSkills.length > 0 && (
+                        <div className="mb-2">
+                          <p className="text-[9px] font-semibold text-gray-500 mb-1.5">✗ Missing Skills</p>
+                          <div className="flex flex-wrap gap-1">
+                            {missingSkills.map(s => (
+                              <span key={s} className="px-2 py-0.5 bg-red-50 text-red-700 text-[9px] font-medium rounded border border-red-200">{s}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* AI Recommendation */}
+                      <div className="mt-3 pt-3 border-t border-indigo-100">
+                        <p className="text-[9px] font-semibold text-indigo-700 mb-1">AI Recommendation</p>
+                        <p className="text-[10px] text-gray-600 leading-relaxed">
+                          {score >= 75 
+                            ? 'Strong candidate with excellent skill match. Recommend fast-tracking to interview.'
+                            : score >= 50
+                            ? 'Good potential candidate. Consider for next round with skill assessment.'
+                            : score > 0
+                            ? 'Limited skill match. May require additional training or upskilling.'
+                            : 'Resume analysis pending. Please wait for AI processing to complete.'}
+                        </p>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
 
               {/* CV Actions - Full Width Buttons */}
               {(() => {
