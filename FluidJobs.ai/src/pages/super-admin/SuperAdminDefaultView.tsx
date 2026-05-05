@@ -1202,15 +1202,15 @@ const SuperAdminDefaultView: React.FC = () => {
                             setShowStatusDropdown(!showStatusDropdown);
                             setShowSortDropdown(false);
                           }}
-                          className="h-[44px] pl-4 pr-10 bg-white border-2 border-[#2563EB] rounded-[10px] text-[14px] text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer transition-all flex items-center gap-2 min-w-[140px]"
+                          className="h-[44px] pl-4 pr-10 bg-white border border-[#E5E7EB] rounded-[10px] text-[14px] text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer transition-all flex items-center gap-2 min-w-[140px]"
                         >
                           <span>{statusFilter}</span>
-                          <ChevronDown size={16} className="absolute right-3 text-[#2563EB]" />
+                          <ChevronDown size={16} className="absolute right-3 text-gray-400" />
                         </button>
                         {showStatusDropdown && (
                           <>
                             <div className="fixed inset-0 z-10" onClick={() => setShowStatusDropdown(false)} />
-                            <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-[#2563EB] rounded-[10px] shadow-lg z-20 overflow-hidden">
+                            <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-[#E5E7EB] rounded-[10px] shadow-lg z-20 overflow-hidden">
                               {['All Status', 'Active', 'Inactive'].map((option) => (
                                 <button
                                   key={option}
