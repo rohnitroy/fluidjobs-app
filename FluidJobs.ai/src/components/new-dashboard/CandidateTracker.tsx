@@ -1227,11 +1227,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold border-2 ${getScoreColor()}`}>
                           {score}
                         </div>
-                        <span className={`text-[8px] font-medium ${
-                          score >= 75 ? 'text-green-700' : score >= 50 ? 'text-yellow-700' : 'text-red-700'
-                        }`}>
-                          {getScoreLabel()}
-                        </span>
                       </div>
                     ) : (
                       <span className="text-[10px] text-gray-300">—</span>
