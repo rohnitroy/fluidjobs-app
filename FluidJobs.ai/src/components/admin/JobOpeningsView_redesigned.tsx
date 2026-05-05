@@ -259,13 +259,13 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   if (showJobDashboard && selectedJobForDashboard) {
     return (
       <NewDashboardContainer
-        job={selectedJobForDashboard}
-        onClose={() => {
+        onBack={() => {
           setShowJobDashboard(false);
           setSelectedJobForDashboard(null);
           fetchJobs();
         }}
-        defaultTab={defaultDashboardTab}
+        jobId={selectedJobForDashboard.jobId}
+        jobTitle={selectedJobForDashboard.title}
       />
     );
   }
