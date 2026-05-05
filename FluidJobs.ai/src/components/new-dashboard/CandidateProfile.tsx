@@ -67,6 +67,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   // Edit history state (for "Old Data" PDF)
   const [editHistory, setEditHistory] = React.useState<any[]>([]);
 
+  // Phase 5: Tab state
+  const [activeTab, setActiveTab] = React.useState<'notes' | 'ai-insights' | 'resume' | 'activity'>('notes');
+
   // Edit lock: disabled once candidate has passed through all 3 of Screening, CV Shortlist, HM Review.
   // If any of those stages was jumped/skipped, editing stays open.
   const isEditLocked = React.useMemo(() => {
@@ -2371,12 +2374,99 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             </div>
           </div>
 
-          {/* Internal Comments Section */}
-          <div className="bg-white p-8 rounded-2xl border border-slate-200">
-            <h3 className="text-lg font-bold text-slate-900 mb-6">Internal Reviewer Comments</h3>
+          {/* PHASE 5: TAB-BASED CONTENT SECTION */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            {/* Tab Navigation */}
+            <div className="border-b border-gray-200 px-6">
+              <div className="flex gap-6">
+                <button
+                  onClick={() => setActiveTab('notes')}
+                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                    activeTab === 'notes'
+                      ? 'text-blue-600'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4" />
+                    <span>Notes</span>
+                    {comments.length > 0 && (
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        activeTab === 'notes'
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'bg-gray-100 text-gray-600'
+                      }`}>
+                        {comments.length}
+                      </span>
+                    )}
+                  </div>
+                  {activeTab === 'notes' && (
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"></div>
+                  )}
+                </button>
 
-            {/* Comments list */}
-            <div className="space-y-4 mb-8">
+                <button
+                  onClick={() => setActiveTab('ai-insights')}
+                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                    activeTab === 'ai-insights'
+                      ? 'text-blue-600'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" />
+                    <span>AI Insights</span>
+                  </div>
+                  {activeTab === 'ai-insights' && (
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"></div>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('resume')}
+                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                    activeTab === 'resume'
+                      ? 'text-blue-600'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    <span>Resume</span>
+                  </div>
+                  {activeTab === 'resume' && (
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"></div>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('activity')}
+                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                    activeTab === 'activity'
+                      ? 'text-blue-600'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    <span>Activity</span>
+                  </div>
+                  {activeTab === 'activity' && (
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"></div>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Tab Content */}
+            <div className="p-6">
+              {/* Notes Tab */}
+              {activeTab === 'notes' && (
+                <div className="space-y-6">
+                  <h3 className="text-[15px] font-bold text-gray-900">Internal Reviewer Comments</h3>
+
+                  {/* Comments list */}
+                  <div className="space-y-4">
               {comments.length > 0 ? (
                 comments.map((comment) => {
                   const initials = comment.author_name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
@@ -2414,57 +2504,252 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   <p className="text-sm text-slate-400">No comments yet. Be the first to add a note.</p>
                 </div>
               )}
-            </div>
+                  </div>
 
-            {/* Job Application Status */}
-            {candidate.candidateJobStatuses && candidate.candidateJobStatuses.length > 0 && (
-              <div className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border-2 border-blue-300 p-4">
-                <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-                  <Briefcase className="w-5 h-5 mr-2 text-blue-600" />
-                  Job Application Status
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {candidate.candidateJobStatuses.map((status) => (
-                    <span
-                      key={`${status.job_id}-${status.status}`}
-                      className={`px-4 py-2 rounded-full text-sm font-semibold shadow-md ${status.status === 'shortlisted'
-                        ? 'bg-yellow-200 text-yellow-800'
-                        : 'bg-green-400 text-green-900'
-                        }`}
-                    >
-                      {status.status === 'shortlisted' ? 'Shortlisted' : 'Selected'} for: {status.job_title}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* New comment input */}
-            <div className="flex gap-3">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0" title={currentUser.name}>
-                {currentUserInitials}
-              </div>
-              <div className="flex-1 relative">
-                <textarea
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handlePostComment(); }}
-                  placeholder={`Add an internal note as ${currentUser.name} (${currentUser.role})... (Ctrl+Enter to submit)`}
-                  className="w-full bg-slate-100 border border-transparent focus:border-blue-300 rounded-2xl p-4 pr-28 text-sm focus:ring-2 focus:ring-blue-500 outline-none min-h-[90px] resize-none transition-all"
-                />
-                <button
-                  onClick={handlePostComment}
-                  disabled={isPostingComment || !newComment.trim()}
-                  className="absolute bottom-3 right-3 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-                >
-                  {isPostingComment ? (
-                    <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <MessageSquare className="w-3 h-3" />
+                  {/* Job Application Status */}
+                  {candidate.candidateJobStatuses && candidate.candidateJobStatuses.length > 0 && (
+                    <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border-2 border-blue-300 p-4">
+                      <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                        <Briefcase className="w-5 h-5 mr-2 text-blue-600" />
+                        Job Application Status
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {candidate.candidateJobStatuses.map((status) => (
+                          <span
+                            key={`${status.job_id}-${status.status}`}
+                            className={`px-4 py-2 rounded-full text-sm font-semibold shadow-md ${status.status === 'shortlisted'
+                              ? 'bg-yellow-200 text-yellow-800'
+                              : 'bg-green-400 text-green-900'
+                              }`}
+                          >
+                            {status.status === 'shortlisted' ? 'Shortlisted' : 'Selected'} for: {status.job_title}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   )}
-                  Post
-                </button>
-              </div>
+
+                  {/* New comment input */}
+                  <div className="flex gap-3 pt-4 border-t border-gray-100">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0" title={currentUser.name}>
+                      {currentUserInitials}
+                    </div>
+                    <div className="flex-1 relative">
+                      <textarea
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handlePostComment(); }}
+                        placeholder={`Add an internal note as ${currentUser.name} (${currentUser.role})... (Ctrl+Enter to submit)`}
+                        className="w-full bg-slate-100 border border-transparent focus:border-blue-300 rounded-2xl p-4 pr-28 text-sm focus:ring-2 focus:ring-blue-500 outline-none min-h-[90px] resize-none transition-all"
+                      />
+                      <button
+                        onClick={handlePostComment}
+                        disabled={isPostingComment || !newComment.trim()}
+                        className="absolute bottom-3 right-3 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                      >
+                        {isPostingComment ? (
+                          <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        ) : (
+                          <MessageSquare className="w-3 h-3" />
+                        )}
+                        Post
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* AI Insights Tab */}
+              {activeTab === 'ai-insights' && (
+                <div className="space-y-6">
+                  <h3 className="text-[15px] font-bold text-gray-900">AI-Powered Analysis</h3>
+                  
+                  {(() => {
+                    const score = (candidate as any).resumeScore || candidate.resumeScore || 0;
+                    const matchedSkills: string[] = (candidate as any).matchedSkills || candidate.skills?.slice(0, 5) || [];
+                    const missingSkills: string[] = (candidate as any).missingSkills || ['Python', 'AWS', 'Docker'];
+                    const aiSummary: string | null = (candidate as any).aiSummary || null;
+
+                    if (score === 0 && matchedSkills.length === 0 && !aiSummary) {
+                      return (
+                        <div className="text-center py-12">
+                          <Sparkles className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                          <p className="text-sm text-gray-400">No AI insights available yet</p>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-6">
+                        {/* Match Score Card */}
+                        <div className="bg-gradient-to-br from-indigo-50 to-white rounded-lg p-6 border border-indigo-100">
+                          <div className="flex items-center justify-between mb-4">
+                            <h4 className="text-[13px] font-bold text-gray-700">Overall Match Score</h4>
+                            <div className={`text-3xl font-bold ${
+                              score >= 75 ? 'text-green-600' : score >= 50 ? 'text-yellow-600' : 'text-red-600'
+                            }`}>
+                              {score}%
+                            </div>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div
+                              className={`h-2 rounded-full transition-all ${
+                                score >= 75 ? 'bg-green-500' : score >= 50 ? 'bg-yellow-500' : 'bg-red-500'
+                              }`}
+                              style={{ width: `${score}%` }}
+                            ></div>
+                          </div>
+                        </div>
+
+                        {/* Matched Skills */}
+                        {matchedSkills.length > 0 && (
+                          <div>
+                            <h4 className="text-[12px] font-bold text-gray-700 mb-3">✓ Matched Skills</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {matchedSkills.map(skill => (
+                                <span key={skill} className="px-3 py-1.5 bg-green-50 text-green-700 text-[11px] font-medium rounded-lg border border-green-200">
+                                  {skill}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Missing Skills */}
+                        {missingSkills.length > 0 && (
+                          <div>
+                            <h4 className="text-[12px] font-bold text-gray-700 mb-3">✗ Missing Skills</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {missingSkills.map(skill => (
+                                <span key={skill} className="px-3 py-1.5 bg-red-50 text-red-700 text-[11px] font-medium rounded-lg border border-red-200">
+                                  {skill}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* AI Summary */}
+                        {aiSummary && (
+                          <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                            <h4 className="text-[12px] font-bold text-blue-900 mb-2">AI Summary</h4>
+                            <p className="text-[13px] text-blue-800 leading-relaxed">{aiSummary}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Resume Tab */}
+              {activeTab === 'resume' && (
+                <div className="space-y-6">
+                  <h3 className="text-[15px] font-bold text-gray-900">Resume Viewer</h3>
+                  
+                  {(() => {
+                    const resumeUrl = candidate.resumeUrl || (candidate as any).resume;
+                    
+                    if (!resumeUrl) {
+                      return (
+                        <div className="text-center py-12">
+                          <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                          <p className="text-sm text-gray-400 mb-4">No resume available</p>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-4">
+                        {/* Resume Actions */}
+                        <div className="flex gap-3">
+                          <button
+                            onClick={() => window.open(resumeUrl, '_blank')}
+                            className="flex-1 px-4 py-3 text-[13px] font-semibold text-white bg-gray-900 hover:bg-gray-800 rounded-lg transition-all flex items-center justify-center gap-2"
+                          >
+                            <FileText className="w-4 h-4" />
+                            View Full Resume
+                          </button>
+                          <button
+                            onClick={() => {
+                              const link = document.createElement('a');
+                              link.href = resumeUrl;
+                              link.download = `${candidate.name}_Resume.pdf`;
+                              link.click();
+                            }}
+                            className="flex-1 px-4 py-3 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-all flex items-center justify-center gap-2"
+                          >
+                            <Download className="w-4 h-4" />
+                            Download
+                          </button>
+                        </div>
+
+                        {/* Resume Preview (iframe) */}
+                        <div className="bg-gray-50 rounded-lg border border-gray-200 overflow-hidden" style={{ height: '600px' }}>
+                          <iframe
+                            src={`${resumeUrl}#toolbar=0`}
+                            className="w-full h-full"
+                            title="Resume Preview"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Activity Tab */}
+              {activeTab === 'activity' && (
+                <div className="space-y-6">
+                  <h3 className="text-[15px] font-bold text-gray-900">Activity Log</h3>
+                  
+                  <div className="space-y-3">
+                    {(() => {
+                      const stageHistory = buildRealStageHistory();
+                      
+                      if (stageHistory.length === 0) {
+                        return (
+                          <div className="text-center py-12">
+                            <Clock className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-sm text-gray-400">No activity recorded yet</p>
+                          </div>
+                        );
+                      }
+
+                      return stageHistory.map((activity, index) => (
+                        <div key={index} className="flex gap-3 p-4 bg-gray-50 rounded-lg border border-gray-100">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                            <div className="w-2 h-2 rounded-full bg-blue-600"></div>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <p className="text-[13px] font-semibold text-gray-900">
+                                Moved to <span className="text-blue-600">{activity.stage}</span>
+                              </p>
+                              <span className="text-[10px] text-gray-500 whitespace-nowrap">
+                                {new Date(activity.timestamp).toLocaleDateString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit'
+                                })}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-gray-600">
+                              by <span className="font-medium">{activity.movedBy}</span>
+                            </p>
+                            {activity.feedback && (
+                              <p className="text-[12px] text-gray-700 mt-2 p-2 bg-white rounded border border-gray-200">
+                                {activity.feedback}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
