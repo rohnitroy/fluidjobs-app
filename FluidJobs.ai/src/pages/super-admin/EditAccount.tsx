@@ -46,7 +46,7 @@ const EditAccount: React.FC = () => {
   const fetchAccountData = async () => {
     try {
       const token = localStorage.getItem('superadmin_token');
-      const response = await axios.get(`${API_BASE}/api/superadmin/accounts`, {
+      const response = await axios.get<Account[]>(`${API_BASE}/api/superadmin/accounts`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const accountData = response.data.find((acc: Account) => acc.id === parseInt(accountId || '0'));
@@ -69,7 +69,7 @@ const EditAccount: React.FC = () => {
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem('superadmin_token');
-      const response = await axios.get(`${API_BASE}/api/superadmin/users`, {
+      const response = await axios.get<User[]>(`${API_BASE}/api/superadmin/users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setAvailableUsers(response.data);
