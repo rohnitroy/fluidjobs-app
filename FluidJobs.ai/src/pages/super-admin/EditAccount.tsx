@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowLeft, X, Search, Users, Calendar, Clock, FileText } from 'lucide-react';
+import { X, Search, Users, Calendar, Clock, FileText } from 'lucide-react';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -33,7 +33,6 @@ const EditAccount: React.FC = () => {
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [availableUsers, setAvailableUsers] = useState<User[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [lastUpdated, setLastUpdated] = useState('');
@@ -148,7 +147,7 @@ const EditAccount: React.FC = () => {
       <div className="bg-white border-b border-[#E5E7EB]">
         <div className="w-full px-12 py-6">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-[13px] text-[#6B7280] mb-5">
+          <div className="flex items-center gap-2 text-[13px] text-[#6B7280] mb-6">
             <span className="cursor-pointer hover:text-gray-900 transition-colors" onClick={() => navigate('/superadmin-dashboard')}>Home</span>
             <span className="text-[#D1D5DB]">/</span>
             <span className="cursor-pointer hover:text-gray-900 transition-colors" onClick={() => navigate('/superadmin-dashboard/accounts')}>Accounts</span>
@@ -156,21 +155,11 @@ const EditAccount: React.FC = () => {
             <span className="text-[#111827] font-medium">Edit Account</span>
           </div>
 
-          {/* Header Content */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-6">
-              <button
-                onClick={() => navigate('/superadmin-dashboard/accounts')}
-                className="flex items-center gap-2 text-[#6B7280] hover:text-[#111827] transition-colors"
-              >
-                <ArrowLeft size={20} strokeWidth={2} />
-                <span className="text-[14px] font-medium">Back to Accounts</span>
-              </button>
-              <div className="h-8 w-[1px] bg-[#E5E7EB]"></div>
-              <div>
-                <h1 className="text-[24px] font-semibold text-[#111827] leading-tight">Edit Account</h1>
-                <p className="text-[14px] text-[#6B7280] mt-1">Update account details and manage assigned users.</p>
-              </div>
+          {/* Header Content - Title and Buttons Only */}
+          <div className="flex items-start justify-between">
+            <div>
+              <h1 className="text-[24px] font-semibold text-[#111827] leading-tight">Edit Account</h1>
+              <p className="text-[14px] text-[#6B7280] mt-1">Update account details and manage assigned users.</p>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -276,78 +265,83 @@ const EditAccount: React.FC = () => {
               <h2 className="text-[18px] font-semibold text-[#111827] mb-2">Assign Users</h2>
               <p className="text-[14px] text-[#6B7280] mb-6">Select users who should have access to this account.</p>
               
-              {/* Search and Dropdown */}
-              <div className="relative mb-6">
-                <div className="relative">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" size={18} strokeWidth={2} />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onFocus={() => setShowUserDropdown(true)}
-                    className="w-full pl-11 pr-4 py-3 border border-[#D1D5DB] rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-[14px] text-[#111827] placeholder-[#9CA3AF]"
-                    placeholder="Search users by name or email..."
-                  />
-                </div>
-
-                {/* Dropdown */}
-                {showUserDropdown && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowUserDropdown(false)} />
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-[#E5E7EB] rounded-[8px] shadow-lg z-20 max-h-[320px] overflow-y-auto">
-                      {getFilteredUsers().map((user) => (
-                        <div
-                          key={user.id}
-                          onClick={() => toggleUserSelection(user.id)}
-                          className="flex items-center gap-3 px-4 py-3 hover:bg-[#F9FAFB] cursor-pointer border-b border-[#F3F4F6] last:border-b-0 transition-colors"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedUserIds.includes(user.id)}
-                            onChange={() => {}}
-                            className="w-4 h-4 text-[#2563EB] border-[#D1D5DB] rounded focus:ring-[#2563EB] cursor-pointer"
-                          />
-                          <div className="w-9 h-9 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] text-[12px] font-semibold">
-                            {getInitials(user.name)}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-[14px] font-medium text-[#111827] truncate">{user.name}</div>
-                            <div className="text-[12px] text-[#6B7280] truncate">{user.email}</div>
-                          </div>
-                          <div className="text-[12px] text-[#6B7280] bg-[#F3F4F6] px-2.5 py-1 rounded-md font-medium">
-                            {user.role}
-                          </div>
-                        </div>
-                      ))}
-                      {getFilteredUsers().length === 0 && (
-                        <div className="px-4 py-12 text-center text-[14px] text-[#9CA3AF]">
-                          No users found
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
+              {/* Search Input */}
+              <div className="relative mb-4">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" size={18} strokeWidth={2} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-11 pr-10 py-3 border border-[#D1D5DB] rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-[14px] text-[#111827] placeholder-[#9CA3AF]"
+                  placeholder="Search users by name or email..."
+                />
+                {/* Dropdown Arrow Icon */}
+                <svg 
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] pointer-events-none" 
+                  width="16" 
+                  height="16" 
+                  viewBox="0 0 24 24" 
+                  fill="none" 
+                  stroke="currentColor" 
+                  strokeWidth="2"
+                >
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
               </div>
 
-              {/* Selected Users Chips */}
-              <div className="flex flex-wrap gap-2">
-                {getSelectedUsers().map((user) => (
+              {/* Selected Users Chips - Show above the list */}
+              {getSelectedUsers().length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {getSelectedUsers().map((user) => (
+                    <div
+                      key={user.id}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-[#E0EDFF] text-[#2563EB] rounded-full text-[13px] font-medium"
+                    >
+                      <span className="text-[11px] font-bold">{getInitials(user.name)}</span>
+                      <span>{user.name}</span>
+                      <button
+                        onClick={() => removeUser(user.id)}
+                        className="hover:bg-[#DBEAFE] rounded-full p-0.5 transition-colors"
+                      >
+                        <X size={14} strokeWidth={2.5} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Users List - Always visible, not a dropdown */}
+              <div className="border border-[#E5E7EB] rounded-[8px] max-h-[280px] overflow-y-auto">
+                {getFilteredUsers().map((user, index) => (
                   <div
                     key={user.id}
-                    className="flex items-center gap-2 px-3 py-2 bg-[#E0EDFF] text-[#2563EB] rounded-full text-[13px] font-medium"
+                    onClick={() => toggleUserSelection(user.id)}
+                    className={`flex items-center gap-3 px-4 py-3 hover:bg-[#F9FAFB] cursor-pointer transition-colors ${
+                      index !== getFilteredUsers().length - 1 ? 'border-b border-[#F3F4F6]' : ''
+                    }`}
                   >
-                    <span className="text-[11px] font-bold">{getInitials(user.name)}</span>
-                    <span>{user.name}</span>
-                    <button
-                      onClick={() => removeUser(user.id)}
-                      className="hover:bg-[#DBEAFE] rounded-full p-0.5 transition-colors ml-1"
-                    >
-                      <X size={14} strokeWidth={2.5} />
-                    </button>
+                    <input
+                      type="checkbox"
+                      checked={selectedUserIds.includes(user.id)}
+                      onChange={() => {}}
+                      className="w-4 h-4 text-[#2563EB] border-[#D1D5DB] rounded focus:ring-[#2563EB] cursor-pointer"
+                    />
+                    <div className="w-9 h-9 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] text-[12px] font-semibold flex-shrink-0">
+                      {getInitials(user.name)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[14px] font-medium text-[#111827] truncate">{user.name}</div>
+                      <div className="text-[12px] text-[#6B7280] truncate">{user.email}</div>
+                    </div>
+                    <div className="text-[12px] text-[#6B7280] bg-[#F3F4F6] px-2.5 py-1 rounded-md font-medium flex-shrink-0">
+                      {user.role}
+                    </div>
                   </div>
                 ))}
-                {getSelectedUsers().length === 0 && (
-                  <div className="text-[14px] text-[#9CA3AF] py-2">No users assigned yet</div>
+                {getFilteredUsers().length === 0 && (
+                  <div className="px-4 py-12 text-center text-[14px] text-[#9CA3AF]">
+                    No users found
+                  </div>
                 )}
               </div>
             </div>
