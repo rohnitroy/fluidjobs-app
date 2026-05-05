@@ -1207,7 +1207,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
 
                   {/* STAGE */}
                   <div className="w-[110px] flex flex-col gap-1">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                    <span className={`inline-flex items-center px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap w-fit ${
                       STATUS_COLORS[c.currentStage] || 'bg-gray-100 text-gray-700 border-gray-200'
                     }`}>
                       {c.currentStage.replace(/_/g, ' ')}
