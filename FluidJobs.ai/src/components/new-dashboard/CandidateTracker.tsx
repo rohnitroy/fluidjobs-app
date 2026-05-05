@@ -10,6 +10,101 @@ import axios from 'axios';
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const getToken = () => sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
 
+// ============================================================================
+// KPI VISUAL COMPONENTS (Phase 1 - SaaS Redesign)
+// ============================================================================
+
+// Visual KPI Components - No Icons, Pure Visual Representations
+const MiniBars: React.FC<{ values: number[]; color: string }> = ({ values, color }) => {
+  const max = Math.max(...values);
+  return (
+    <div className="flex items-end gap-1.5 h-14">
+      {values.map((val, idx) => (
+        <div
+          key={idx}
+          className="flex-1 rounded-t-sm transition-all duration-300"
+          style={{
+            height: `${(val / max) * 100}%`,
+            backgroundColor: color,
+            opacity: 0.7 + (val / max) * 0.3
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+const TrendBlocks: React.FC<{ values: number[]; color: string }> = ({ values, color }) => {
+  return (
+    <div className="flex items-center gap-1.5 h-14">
+      {values.map((val, idx) => (
+        <div
+          key={idx}
+          className="flex-1 rounded transition-all duration-300"
+          style={{
+            height: `${30 + (val / Math.max(...values)) * 70}%`,
+            backgroundColor: color,
+            opacity: 0.6 + (val / Math.max(...values)) * 0.4
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+const SegmentedBar: React.FC<{ segments: number; active: number; color: string }> = ({ segments, active, color }) => {
+  return (
+    <div className="flex gap-1.5 h-14">
+      {Array.from({ length: segments }).map((_, idx) => (
+        <div
+          key={idx}
+          className="flex-1 rounded transition-all duration-300"
+          style={{
+            backgroundColor: idx < active ? color : '#E5E7EB',
+            opacity: idx < active ? 1 : 0.3
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+const DualProgress: React.FC<{ value: number; color: string }> = ({ value, color }) => {
+  return (
+    <div className="space-y-2.5 h-14 flex flex-col justify-center">
+      <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${value}%`, backgroundColor: color }}
+        />
+      </div>
+      <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${100 - value}%`, backgroundColor: color, opacity: 0.4 }}
+        />
+      </div>
+    </div>
+  );
+};
+
+const ProgressBar: React.FC<{ value: number; color: string }> = ({ value, color }) => {
+  return (
+    <div className="h-14 flex items-center">
+      <div className="w-full h-4 bg-gray-100 rounded-full overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${value}%`, backgroundColor: color }}
+        />
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// END KPI VISUAL COMPONENTS
+// ============================================================================
+
 // Custom animated dropdown component
 interface DropdownOption { value: string; label: string; }
 const CustomDropdown: React.FC<{
