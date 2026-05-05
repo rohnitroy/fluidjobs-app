@@ -143,48 +143,52 @@ const EditAccount: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F9FAFB]">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-[1400px] mx-auto px-8 py-6">
+      <div className="bg-white border-b border-[#E5E7EB]">
+        <div className="w-full px-12 py-6">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
-            <span className="cursor-pointer hover:text-gray-900" onClick={() => navigate('/superadmin-dashboard')}>Home</span>
-            <span>/</span>
-            <span className="cursor-pointer hover:text-gray-900" onClick={() => navigate('/superadmin-dashboard/accounts')}>Accounts</span>
-            <span>/</span>
-            <span className="text-gray-900 font-medium">Edit Account</span>
+          <div className="flex items-center gap-2 text-[13px] text-[#6B7280] mb-5">
+            <span className="cursor-pointer hover:text-gray-900 transition-colors" onClick={() => navigate('/superadmin-dashboard')}>Home</span>
+            <span className="text-[#D1D5DB]">/</span>
+            <span className="cursor-pointer hover:text-gray-900 transition-colors" onClick={() => navigate('/superadmin-dashboard/accounts')}>Accounts</span>
+            <span className="text-[#D1D5DB]">/</span>
+            <span className="text-[#111827] font-medium">Edit Account</span>
           </div>
 
           {/* Header Content */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-6">
               <button
                 onClick={() => navigate('/superadmin-dashboard/accounts')}
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="flex items-center gap-2 text-[#6B7280] hover:text-[#111827] transition-colors"
               >
-                <ArrowLeft size={20} />
-                <span className="text-sm font-medium">Back to Accounts</span>
+                <ArrowLeft size={20} strokeWidth={2} />
+                <span className="text-[14px] font-medium">Back to Accounts</span>
               </button>
-              <div className="h-6 w-px bg-gray-300"></div>
+              <div className="h-8 w-[1px] bg-[#E5E7EB]"></div>
               <div>
-                <h1 className="text-2xl font-semibold text-gray-900">Edit Account</h1>
-                <p className="text-sm text-gray-600 mt-1">Update account details and manage assigned users</p>
+                <h1 className="text-[24px] font-semibold text-[#111827] leading-tight">Edit Account</h1>
+                <p className="text-[14px] text-[#6B7280] mt-1">Update account details and manage assigned users.</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => navigate('/superadmin-dashboard/accounts')}
-                className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-[10px] hover:bg-gray-50 transition-colors text-sm font-medium"
+                className="px-5 py-2.5 border border-[#D1D5DB] text-[#374151] rounded-[8px] hover:bg-[#F9FAFB] transition-all text-[14px] font-medium"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-2.5 bg-[#2563EB] text-white rounded-[10px] hover:bg-[#1D4ED8] transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+                className="px-5 py-2.5 bg-[#2563EB] text-white rounded-[8px] hover:bg-[#1D4ED8] transition-all text-[14px] font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
               >
-                <FileText size={16} />
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                  <polyline points="17 21 17 13 7 13 7 21"/>
+                  <polyline points="7 3 7 8 15 8"/>
+                </svg>
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
@@ -193,37 +197,37 @@ const EditAccount: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-[1400px] mx-auto px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="w-full px-12 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 max-w-[1600px]">
           {/* Left Column - Form */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6">
             {/* Basic Information */}
-            <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900 mb-6">Basic Information</h2>
+            <div className="bg-white rounded-[12px] p-8 shadow-sm border border-[#E5E7EB]">
+              <h2 className="text-[18px] font-semibold text-[#111827] mb-6">Basic Information</h2>
               
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Account Name <span className="text-red-500">*</span>
+                  <label className="block text-[14px] font-medium text-[#374151] mb-2">
+                    Account Name <span className="text-[#DC2626]">*</span>
                   </label>
                   <input
                     type="text"
                     value={accountName}
                     onChange={(e) => setAccountName(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-[10px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-sm"
+                    className="w-full px-4 py-3 border border-[#D1D5DB] rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-[14px] text-[#111827] placeholder-[#9CA3AF]"
                     placeholder="Enter account name"
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Location <span className="text-red-500">*</span>
+                  <label className="block text-[14px] font-medium text-[#374151] mb-2">
+                    Location <span className="text-[#DC2626]">*</span>
                   </label>
                   <input
                     type="text"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-[10px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-sm"
+                    className="w-full px-4 py-3 border border-[#D1D5DB] rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-[14px] text-[#111827] placeholder-[#9CA3AF]"
                     placeholder="Enter location"
                   />
                 </div>
@@ -231,30 +235,32 @@ const EditAccount: React.FC = () => {
             </div>
 
             {/* Status */}
-            <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Status <span className="text-red-500">*</span></h2>
+            <div className="bg-white rounded-[12px] p-8 shadow-sm border border-[#E5E7EB]">
+              <h2 className="text-[18px] font-semibold text-[#111827] mb-6">
+                Status <span className="text-[#DC2626]">*</span>
+              </h2>
               
               <div className="grid grid-cols-2 gap-4">
                 <button
                   onClick={() => setStatus('Active')}
-                  className={`px-6 py-3 rounded-[10px] text-sm font-medium transition-all ${
+                  className={`px-6 py-3.5 rounded-[8px] text-[14px] font-medium transition-all ${
                     status === 'Active'
-                      ? 'bg-[#DCFCE7] text-[#166534] border-2 border-[#16A34A]'
-                      : 'bg-gray-50 text-gray-600 border-2 border-gray-200 hover:border-gray-300'
+                      ? 'bg-[#DCFCE7] text-[#166534] border-2 border-[#22C55E]'
+                      : 'bg-[#F9FAFB] text-[#6B7280] border-2 border-[#E5E7EB] hover:border-[#D1D5DB]'
                   }`}
                 >
                   <div className="flex items-center justify-center gap-2">
-                    {status === 'Active' && <span className="w-2 h-2 bg-[#16A34A] rounded-full"></span>}
+                    {status === 'Active' && <span className="w-2 h-2 bg-[#22C55E] rounded-full"></span>}
                     Active
                   </div>
                 </button>
                 
                 <button
                   onClick={() => setStatus('Inactive')}
-                  className={`px-6 py-3 rounded-[10px] text-sm font-medium transition-all ${
+                  className={`px-6 py-3.5 rounded-[8px] text-[14px] font-medium transition-all ${
                     status === 'Inactive'
                       ? 'bg-[#F3F4F6] text-[#374151] border-2 border-[#9CA3AF]'
-                      : 'bg-gray-50 text-gray-600 border-2 border-gray-200 hover:border-gray-300'
+                      : 'bg-[#F9FAFB] text-[#6B7280] border-2 border-[#E5E7EB] hover:border-[#D1D5DB]'
                   }`}
                 >
                   <div className="flex items-center justify-center gap-2">
@@ -266,20 +272,20 @@ const EditAccount: React.FC = () => {
             </div>
 
             {/* Assign Users */}
-            <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">Assign Users</h2>
-              <p className="text-sm text-gray-600 mb-4">Select users who should have access to this account.</p>
+            <div className="bg-white rounded-[12px] p-8 shadow-sm border border-[#E5E7EB]">
+              <h2 className="text-[18px] font-semibold text-[#111827] mb-2">Assign Users</h2>
+              <p className="text-[14px] text-[#6B7280] mb-6">Select users who should have access to this account.</p>
               
               {/* Search and Dropdown */}
-              <div className="relative mb-4">
+              <div className="relative mb-6">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" size={18} strokeWidth={2} />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onFocus={() => setShowUserDropdown(true)}
-                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-[10px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-sm"
+                    className="w-full pl-11 pr-4 py-3 border border-[#D1D5DB] rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-[14px] text-[#111827] placeholder-[#9CA3AF]"
                     placeholder="Search users by name or email..."
                   />
                 </div>
@@ -288,33 +294,33 @@ const EditAccount: React.FC = () => {
                 {showUserDropdown && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setShowUserDropdown(false)} />
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-[10px] shadow-lg z-20 max-h-[300px] overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-[#E5E7EB] rounded-[8px] shadow-lg z-20 max-h-[320px] overflow-y-auto">
                       {getFilteredUsers().map((user) => (
                         <div
                           key={user.id}
                           onClick={() => toggleUserSelection(user.id)}
-                          className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                          className="flex items-center gap-3 px-4 py-3 hover:bg-[#F9FAFB] cursor-pointer border-b border-[#F3F4F6] last:border-b-0 transition-colors"
                         >
                           <input
                             type="checkbox"
                             checked={selectedUserIds.includes(user.id)}
                             onChange={() => {}}
-                            className="w-4 h-4 text-[#2563EB] border-gray-300 rounded focus:ring-[#2563EB]"
+                            className="w-4 h-4 text-[#2563EB] border-[#D1D5DB] rounded focus:ring-[#2563EB] cursor-pointer"
                           />
-                          <div className="w-8 h-8 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] text-xs font-semibold">
+                          <div className="w-9 h-9 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] text-[12px] font-semibold">
                             {getInitials(user.name)}
                           </div>
-                          <div className="flex-1">
-                            <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                            <div className="text-xs text-gray-500">{user.email}</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[14px] font-medium text-[#111827] truncate">{user.name}</div>
+                            <div className="text-[12px] text-[#6B7280] truncate">{user.email}</div>
                           </div>
-                          <div className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                          <div className="text-[12px] text-[#6B7280] bg-[#F3F4F6] px-2.5 py-1 rounded-md font-medium">
                             {user.role}
                           </div>
                         </div>
                       ))}
                       {getFilteredUsers().length === 0 && (
-                        <div className="px-4 py-8 text-center text-sm text-gray-500">
+                        <div className="px-4 py-12 text-center text-[14px] text-[#9CA3AF]">
                           No users found
                         </div>
                       )}
@@ -328,112 +334,115 @@ const EditAccount: React.FC = () => {
                 {getSelectedUsers().map((user) => (
                   <div
                     key={user.id}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-[#EFF6FF] text-[#2563EB] rounded-full text-sm font-medium"
+                    className="flex items-center gap-2 px-3 py-2 bg-[#EFF6FF] text-[#2563EB] rounded-full text-[13px] font-medium border border-[#DBEAFE]"
                   >
-                    <span className="text-xs font-semibold">{getInitials(user.name)}</span>
+                    <span className="text-[11px] font-bold">{getInitials(user.name)}</span>
                     <span>{user.name}</span>
                     <button
                       onClick={() => removeUser(user.id)}
-                      className="hover:bg-[#DBEAFE] rounded-full p-0.5 transition-colors"
+                      className="hover:bg-[#DBEAFE] rounded-full p-0.5 transition-colors ml-1"
                     >
-                      <X size={14} />
+                      <X size={14} strokeWidth={2.5} />
                     </button>
                   </div>
                 ))}
                 {getSelectedUsers().length === 0 && (
-                  <div className="text-sm text-gray-500 py-2">No users assigned yet</div>
+                  <div className="text-[14px] text-[#9CA3AF] py-2">No users assigned yet</div>
                 )}
               </div>
             </div>
           </div>
 
           {/* Right Column - Summary */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-200 sticky top-8">
-              <h2 className="text-lg font-semibold text-gray-900 mb-6">Account Overview</h2>
+          <div>
+            <div className="bg-white rounded-[12px] p-6 shadow-sm border border-[#E5E7EB] sticky top-8">
+              <h2 className="text-[18px] font-semibold text-[#111827] mb-6">Account Overview</h2>
               
               {/* Account Avatar and Name */}
-              <div className="flex items-center gap-3 mb-6 pb-6 border-b border-gray-200">
-                <div className="w-12 h-12 rounded-[10px] bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] font-semibold text-lg">
+              <div className="flex items-center gap-3 mb-6 pb-6 border-b border-[#E5E7EB]">
+                <div className="w-14 h-14 rounded-[10px] bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] font-bold text-[18px]">
                   {getInitials(accountName)}
                 </div>
                 <div>
-                  <div className="text-base font-semibold text-gray-900">{accountName}</div>
-                  <div className="text-sm text-gray-500">Client Company</div>
+                  <div className="text-[16px] font-semibold text-[#111827]">{accountName}</div>
+                  <div className="text-[13px] text-[#6B7280]">Client Company</div>
                 </div>
               </div>
 
               {/* Summary Items */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
-                      <FileText size={16} className="text-gray-600" />
+                  <div className="flex items-center gap-3 text-[14px] text-[#6B7280]">
+                    <div className="w-9 h-9 rounded-[8px] bg-[#F9FAFB] flex items-center justify-center">
+                      <FileText size={18} className="text-[#6B7280]" strokeWidth={2} />
                     </div>
-                    <span>Status</span>
+                    <span className="font-medium">Status</span>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                  <span className={`px-3 py-1.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 ${
                     status === 'Active'
                       ? 'bg-[#DCFCE7] text-[#166534]'
                       : 'bg-[#F3F4F6] text-[#374151]'
                   }`}>
-                    <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 ${
-                      status === 'Active' ? 'bg-[#16A34A]' : 'bg-[#6B7280]'
+                    <span className={`w-1.5 h-1.5 rounded-full ${
+                      status === 'Active' ? 'bg-[#22C55E]' : 'bg-[#6B7280]'
                     }`}></span>
                     {status}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
-                      <Users size={16} className="text-gray-600" />
+                  <div className="flex items-center gap-3 text-[14px] text-[#6B7280]">
+                    <div className="w-9 h-9 rounded-[8px] bg-[#F9FAFB] flex items-center justify-center">
+                      <Users size={18} className="text-[#6B7280]" strokeWidth={2} />
                     </div>
-                    <span>Assigned Users</span>
+                    <span className="font-medium">Assigned Users</span>
                   </div>
-                  <span className="text-sm font-semibold text-gray-900">{selectedUserIds.length} Users</span>
+                  <span className="text-[14px] font-bold text-[#111827]">{selectedUserIds.length} Users</span>
                 </div>
 
                 <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
-                      <FileText size={16} className="text-gray-600" />
+                  <div className="flex items-center gap-3 text-[14px] text-[#6B7280]">
+                    <div className="w-9 h-9 rounded-[8px] bg-[#F9FAFB] flex items-center justify-center">
+                      <FileText size={18} className="text-[#6B7280]" strokeWidth={2} />
                     </div>
-                    <span>Active Jobs</span>
+                    <span className="font-medium">Active Jobs</span>
                   </div>
-                  <span className="text-sm font-semibold text-gray-900">{account.activeJobs || 0} Jobs</span>
+                  <span className="text-[14px] font-bold text-[#111827]">{account.activeJobs || 0} Jobs</span>
                 </div>
 
                 <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
-                      <Calendar size={16} className="text-gray-600" />
+                  <div className="flex items-center gap-3 text-[14px] text-[#6B7280]">
+                    <div className="w-9 h-9 rounded-[8px] bg-[#F9FAFB] flex items-center justify-center">
+                      <Calendar size={18} className="text-[#6B7280]" strokeWidth={2} />
                     </div>
-                    <span>Date Created</span>
+                    <span className="font-medium">Date Created</span>
                   </div>
-                  <span className="text-sm font-medium text-gray-900">
-                    {new Date(account.dateCreated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  <span className="text-[13px] font-semibold text-[#111827]">
+                    {new Date(account.dateCreated).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
-                      <Clock size={16} className="text-gray-600" />
+                  <div className="flex items-center gap-3 text-[14px] text-[#6B7280]">
+                    <div className="w-9 h-9 rounded-[8px] bg-[#F9FAFB] flex items-center justify-center">
+                      <Clock size={18} className="text-[#6B7280]" strokeWidth={2} />
                     </div>
-                    <span>Last Updated</span>
+                    <span className="font-medium">Last Updated</span>
                   </div>
-                  <span className="text-sm font-medium text-gray-900">{lastUpdated}</span>
+                  <span className="text-[13px] font-semibold text-[#111827]">{lastUpdated}</span>
                 </div>
               </div>
 
               {/* Note */}
-              <div className="mt-6 pt-6 border-t border-gray-200">
-                <div className="flex items-start gap-2 text-xs text-gray-600 bg-blue-50 p-3 rounded-lg">
-                  <FileText size={14} className="text-[#2563EB] flex-shrink-0 mt-0.5" />
+              <div className="mt-6 pt-6 border-t border-[#E5E7EB]">
+                <div className="flex items-start gap-2.5 text-[12px] text-[#6B7280] bg-[#EFF6FF] p-4 rounded-[8px] border border-[#DBEAFE]">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-[#2563EB] flex-shrink-0 mt-0.5">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
+                    <path d="M12 16v-4M12 8h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  </svg>
                   <div>
-                    <div className="font-medium text-gray-900 mb-1">Note</div>
-                    <div>Changes made here will be reflected across the platform.</div>
+                    <div className="font-semibold text-[#111827] mb-1">Note</div>
+                    <div className="leading-relaxed">Changes made here will be reflected across the platform.</div>
                   </div>
                 </div>
               </div>
