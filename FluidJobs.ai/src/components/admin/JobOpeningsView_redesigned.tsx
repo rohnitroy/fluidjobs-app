@@ -430,50 +430,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           </button>
         </div>
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-5 gap-4 mb-4">
-          {/* Total Jobs */}
-          <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Total Jobs</div>
-            <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{totalJobs}</div>
-            <div className="text-[10px] text-[#6B7280] font-medium mb-2">All job openings</div>
-            <MiniBars values={generateBarsForTotal()} color="#2563EB" />
-          </div>
-
-          {/* Published */}
-          <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Published</div>
-            <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{publishedJobs}</div>
-            <div className="text-[10px] text-[#6B7280] font-medium mb-2">{publishedPercentage}% of total jobs</div>
-            <TrendBlocks values={generateBarsForPublished()} color="#16A34A" />
-          </div>
-
-          {/* Pending */}
-          <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Pending</div>
-            <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{pendingJobs}</div>
-            <div className="text-[10px] text-[#6B7280] font-medium mb-2">{pendingPercentage}% awaiting approval</div>
-            <SegmentedBar segments={5} active={Math.min(pendingJobs, 5)} color="#F59E0B" />
-          </div>
-
-          {/* Paused */}
-          <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Paused</div>
-            <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{pausedJobs}</div>
-            <div className="text-[10px] text-[#6B7280] font-medium mb-2">{pausedPercentage}% temporarily paused</div>
-            <DualProgress value={pausedPercentage} color="#8B5CF6" />
-          </div>
-
-          {/* Closed */}
-          <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Closed</div>
-            <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{closedJobs}</div>
-            <div className="text-[10px] text-[#6B7280] font-medium mb-2">{closedPercentage}% completed</div>
-            <ProgressBar value={closedPercentage} color="#EF4444" />
-          </div>
-        </div>
-
-        {/* Jobs Grid */}
+        {/* Jobs Grid - More space without KPI cards */}
         <div className="grid grid-cols-3 gap-4">
           {filteredJobs.map((job) => (
             <div
