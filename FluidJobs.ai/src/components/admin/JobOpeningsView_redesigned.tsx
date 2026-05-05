@@ -516,60 +516,66 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     <div className="h-full bg-[#F8FAFC] overflow-auto">
       {/* Header */}
       {!hideHeader && (
-        <div className="bg-white border-b border-gray-200">
-          <div className="px-5 py-4">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h1 className="text-[22px] font-semibold text-gray-900">Job Openings</h1>
-                <p className="text-[13px] text-[#6B7280] mt-0.5">View and manage all job openings</p>
-              </div>
-              <div className="flex items-center gap-2.5">
-                {/* Enhanced Search */}
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                  <input
-                    type="text"
-                    placeholder="Search by title, location, department..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-[320px] pl-9 pr-3 py-2 border border-gray-300 rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-[13px]"
+        <>
+          {/* Page Title Section - Below Breadcrumbs */}
+          <div className="flex-shrink-0 bg-white border-b border-gray-200 pt-6 pb-5">
+            <div className="px-8">
+              <h1 className="text-3xl font-semibold text-gray-900">Job Openings</h1>
+              <p className="text-gray-600 mt-1">View and manage all job openings</p>
+            </div>
+          </div>
+
+          {/* Search and Filters Bar */}
+          <div className="bg-white border-b border-gray-200">
+            <div className="px-5 py-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  {/* Enhanced Search */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                    <input
+                      type="text"
+                      placeholder="Search by title, location, department..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-[320px] pl-9 pr-3 py-2 border border-gray-300 rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-[13px]"
+                    />
+                  </div>
+                  
+                  {/* Filters Button */}
+                  <button
+                    onClick={() => setShowFilters(!showFilters)}
+                    className={`px-3.5 py-2 border rounded-[10px] transition-colors flex items-center gap-2 text-[13px] font-medium ${
+                      showFilters 
+                        ? 'bg-blue-50 border-blue-300 text-blue-700' 
+                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    <SlidersHorizontal size={16} />
+                    Filters
+                    {(filterDepartment !== 'all' || filterLocation !== 'all' || filterWorkplace !== 'all') && (
+                      <span className="ml-1 px-1.5 py-0.5 bg-blue-600 text-white rounded-full text-[10px] font-bold">
+                        {[filterDepartment, filterLocation, filterWorkplace].filter(f => f !== 'all').length}
+                      </span>
+                    )}
+                  </button>
+                  
+                  {/* Sort Dropdown */}
+                  <CustomDropdown
+                    value={sortBy}
+                    onChange={setSortBy}
+                    options={[
+                      { value: 'newest', label: 'Newest First' },
+                      { value: 'oldest', label: 'Oldest First' },
+                      { value: 'applications', label: 'Most Applications' },
+                      { value: 'title', label: 'Title (A-Z)' }
+                    ]}
+                    placeholder="Sort by"
+                    icon={<ChevronDown size={14} />}
+                    width="w-[160px]"
                   />
                 </div>
-                
-                {/* Filters Button */}
-                <button
-                  onClick={() => setShowFilters(!showFilters)}
-                  className={`px-3.5 py-2 border rounded-[10px] transition-colors flex items-center gap-2 text-[13px] font-medium ${
-                    showFilters 
-                      ? 'bg-blue-50 border-blue-300 text-blue-700' 
-                      : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <SlidersHorizontal size={16} />
-                  Filters
-                  {(filterDepartment !== 'all' || filterLocation !== 'all' || filterWorkplace !== 'all') && (
-                    <span className="ml-1 px-1.5 py-0.5 bg-blue-600 text-white rounded-full text-[10px] font-bold">
-                      {[filterDepartment, filterLocation, filterWorkplace].filter(f => f !== 'all').length}
-                    </span>
-                  )}
-                </button>
-                
-                {/* Sort Dropdown */}
-                <CustomDropdown
-                  value={sortBy}
-                  onChange={setSortBy}
-                  options={[
-                    { value: 'newest', label: 'Newest First' },
-                    { value: 'oldest', label: 'Oldest First' },
-                    { value: 'applications', label: 'Most Applications' },
-                    { value: 'title', label: 'Title (A-Z)' }
-                  ]}
-                  placeholder="Sort by"
-                  icon={<ChevronDown size={14} />}
-                  width="w-[160px]"
-                />
               </div>
-            </div>
 
             {/* Filter Panel */}
             {showFilters && (
@@ -627,8 +633,9 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                 </div>
               </div>
             )}
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       <div className="px-5 py-4">
