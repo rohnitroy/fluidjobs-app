@@ -392,8 +392,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     setSearchQuery('');
   };
 
-  // Calculate KPI stats
-  const totalJobs = jobs.length;
+  // Calculate KPI stats from current page jobs
   const publishedJobs = jobs.filter(j => ['published', 'active'].includes((j.status || '').toLowerCase())).length;
   const pendingJobs = jobs.filter(j => (j.status || '').toLowerCase() === 'pending').length;
   const pausedJobs = jobs.filter(j => ['unpublished', 'paused'].includes((j.status || '').toLowerCase())).length;
