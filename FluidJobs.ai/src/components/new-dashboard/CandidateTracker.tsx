@@ -631,6 +631,75 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     });
   }, [candidates, activeFilters, aiFilter, jobId]);
 
+  // ============================================================================
+  // KPI METRICS CALCULATION (Phase 2 - SaaS Redesign)
+  // ============================================================================
+  const kpiMetrics = useMemo(() => {
+    const total = filteredCandidates.length;
+    
+    // Count by stage/status
+    const shortlisted = filteredCandidates.filter(c => 
+      (c.currentStage?.toLowerCase() || '').includes('shortlist') ||
+      (c.status?.toLowerCase() || '').includes('shortlist')
+    ).length;
+    
+    const inInterview = filteredCandidates.filter(c => 
+      (c.currentStage?.toLowerCase() || '').includes('interview') ||
+      (c.status?.toLowerCase() || '').includes('interview')
+    ).length;
+    
+    const offered = filteredCandidates.filter(c => 
+      (c.currentStage?.toLowerCase() || '').includes('offer') ||
+      (c.status?.toLowerCase() || '').includes('offer') ||
+      (c.currentStage?.toLowerCase() || '').includes('selected')
+    ).length;
+    
+    const rejected = filteredCandidates.filter(c => 
+      (c.currentStage?.toLowerCase() || '').includes('reject') ||
+      (c.status?.toLowerCase() || '').includes('reject')
+    ).length;
+
+    // Calculate percentages
+    const shortlistedPercentage = total > 0 ? Math.round((shortlisted / total) * 100) : 0;
+    const inInterviewPercentage = total > 0 ? Math.round((inInterview / total) * 100) : 0;
+    const offeredPercentage = total > 0 ? Math.round((offered / total) * 100) : 0;
+    const rejectedPercentage = total > 0 ? Math.round((rejected / total) * 100) : 0;
+
+    // Generate dynamic bar values for visualizations
+    const generateBarsForTotal = () => {
+      const bars = [shortlisted, inInterview, offered, rejected, total];
+      return bars.map(v => Math.max(v, 1));
+    };
+
+    const generateBarsForShortlisted = () => {
+      const base = shortlisted;
+      return [
+        Math.max(Math.floor(base * 0.6), 1),
+        Math.max(Math.floor(base * 0.75), 1),
+        Math.max(Math.floor(base * 0.85), 1),
+        Math.max(Math.floor(base * 0.95), 1),
+        Math.max(base, 1)
+      ];
+    };
+
+    return {
+      total,
+      shortlisted,
+      inInterview,
+      offered,
+      rejected,
+      shortlistedPercentage,
+      inInterviewPercentage,
+      offeredPercentage,
+      rejectedPercentage,
+      generateBarsForTotal,
+      generateBarsForShortlisted
+    };
+  }, [filteredCandidates]);
+  // ============================================================================
+  // END KPI METRICS CALCULATION
+  // ============================================================================
+
   // Pagination calculations
   const paginationInfo = useMemo((): PaginationInfo => {
     const totalItems = filteredCandidates.length;
@@ -697,6 +766,54 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           to { opacity: 1; transform: translateY(0) scaleY(1); }
         }
       `}</style>
+
+      {/* ============================================================================ */}
+      {/* KPI CARDS SECTION (Phase 2 - SaaS Redesign) */}
+      {/* ============================================================================ */}
+      <div className="grid grid-cols-5 gap-4">
+        {/* Total Candidates */}
+        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Total Candidates</div>
+          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.total}</div>
+          <div className="text-[10px] text-[#6B7280] font-medium mb-2">All candidates</div>
+          <MiniBars values={kpiMetrics.generateBarsForTotal()} color="#2563EB" />
+        </div>
+
+        {/* Shortlisted */}
+        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Shortlisted</div>
+          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.shortlisted}</div>
+          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.shortlistedPercentage}% of total</div>
+          <TrendBlocks values={kpiMetrics.generateBarsForShortlisted()} color="#16A34A" />
+        </div>
+
+        {/* In Interview */}
+        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">In Interview</div>
+          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.inInterview}</div>
+          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.inInterviewPercentage}% in process</div>
+          <SegmentedBar segments={5} active={Math.min(kpiMetrics.inInterview, 5)} color="#F59E0B" />
+        </div>
+
+        {/* Offered */}
+        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Offered</div>
+          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.offered}</div>
+          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.offeredPercentage}% received offers</div>
+          <DualProgress value={kpiMetrics.offeredPercentage} color="#8B5CF6" />
+        </div>
+
+        {/* Rejected */}
+        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Rejected</div>
+          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.rejected}</div>
+          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.rejectedPercentage}% not selected</div>
+          <ProgressBar value={kpiMetrics.rejectedPercentage} color="#EF4444" />
+        </div>
+      </div>
+      {/* ============================================================================ */}
+      {/* END KPI CARDS SECTION */}
+      {/* ============================================================================ */}
 
       {/* Unified Filter Bar */}
       <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center gap-3">
