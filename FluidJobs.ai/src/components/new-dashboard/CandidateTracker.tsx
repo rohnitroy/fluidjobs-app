@@ -815,8 +815,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       {/* END KPI CARDS SECTION */}
       {/* ============================================================================ */}
 
-      {/* Unified Filter Bar */}
-      <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center gap-3">
+      {/* ============================================================================ */}
+      {/* FILTER BAR (Phase 3 - SaaS Redesign) */}
+      {/* ============================================================================ */}
+      <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center gap-2.5">
         {/* Search - Flex Grow */}
         <div className="relative flex-1 min-w-[240px] w-full lg:w-auto">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -924,7 +926,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             </button>
           )}
 
-          {/* AI Match Filter */}
+          {/* AI Match Filter - Square with rounded corners */}
           <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg p-0.5">
             {(['all', 'top', 'review'] as const).map(f => (
               <button
@@ -943,6 +945,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           </div>
         </div>
       </div>
+      {/* ============================================================================ */}
+      {/* END FILTER BAR */}
+      {/* ============================================================================ */}
 
       {/* Claim toast */}
       {claimToast && (
