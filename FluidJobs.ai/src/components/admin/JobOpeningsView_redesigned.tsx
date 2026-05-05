@@ -155,27 +155,33 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const fetchJobs = async () => {
     setLoading(true);
     try {
-      const data = await jobService.getAllJobs();
-      console.log('Fetched jobs data:', data); // Debug log
-      if (data && Array.isArray(data)) {
-        const formattedJobs: JobData[] = data.map((job: any) => ({
-          jobId: job.job_id,
-          title: job.title,
+      const result = await jobService.getJobs();
+      console.log('Fetched jobs:', result);
+
+      if (result.success && result.jobs) {
+        const formattedJobs: JobData[] = result.jobs.map((job: any) => ({
+          jobId: job.job_id.toString(),
+          title: job.job_title,
           experience: `${job.min_experience}-${job.max_experience} years`,
-          location: job.location || 'Not specified',
-          workplace: job.job_type || 'Full-time',
-          tags: job.skills 
-            ? (typeof job.skills === 'string' 
-                ? job.skills.split(',').map((s: string) => s.trim()) 
-                : Array.isArray(job.skills) 
-                  ? job.skills 
-                  : [])
-            : [],
-          image: job.cover_image_url || 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=400&h=250&fit=crop',
+          location: Array.isArray(job.locations) 
+            ? job.locations.join(', ') 
+            : (typeof job.locations === 'string' 
+                ? job.locations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).join(', ') 
+                : job.locations),
+          workplace: job.workplace || job.job_type,
+          tags: [job.job_domain],
+          image: job.selected_image || 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=400&h=250&fit=crop',
           description: {
-            overview: job.description || 'No description available',
-            responsibilities: ['Manage responsibilities'],
-            qualifications: [`${job.min_experience}-${job.max_experience} years of experience`]
+            overview: job.job_description || 'Join our team and contribute to exciting projects.',
+            responsibilities: [
+              'Work on innovative projects',
+              'Collaborate with cross-functional teams',
+              'Drive technical excellence'
+            ],
+            qualifications: [
+              `${job.min_experience}-${job.max_experience} years of experience`,
+              'Strong communication skills'
+            ]
           },
           created_at: job.created_at,
           registration_closing_date: job.registration_closing_date,
@@ -189,7 +195,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           account_name: job.account_name,
           created_by_user_name: job.created_by_user_name
         }));
-        console.log('Formatted jobs:', formattedJobs); // Debug log
+        console.log('Formatted jobs:', formattedJobs);
         setJobs(formattedJobs);
       }
     } catch (error) {
@@ -381,80 +387,92 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-5 gap-5 mb-6">
+        <div className="grid grid-cols-5 gap-4 mb-5">
           {/* Total Jobs */}
-          <div className="bg-white rounded-[16px] p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
-            <div className="text-[13px] text-[#6B7280] font-medium mb-1">Total Jobs</div>
-            <div className="text-[28px] font-semibold text-gray-900 mb-1">{totalJobs}</div>
-            <div className="text-[12px] text-green-600 font-medium mb-3">↑ 15% vs last month</div>
+          <div className="bg-white rounded-[12px] p-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
+            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Total Jobs</div>
+            <div className="text-[24px] font-semibold text-gray-900 mb-0.5">{totalJobs}</div>
+            <div className="text-[11px] text-green-600 font-medium mb-2">↑ 15% vs last month</div>
             <MiniBars values={[20, 40, 60, 50, 80]} color="#2563EB" />
           </div>
 
           {/* Published */}
-          <div className="bg-white rounded-[16px] p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
-            <div className="text-[13px] text-[#6B7280] font-medium mb-1">Published</div>
-            <div className="text-[28px] font-semibold text-gray-900 mb-1">{publishedJobs}</div>
-            <div className="text-[12px] text-green-600 font-medium mb-3">↑ 10% vs last month</div>
+          <div className="bg-white rounded-[12px] p-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
+            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Published</div>
+            <div className="text-[24px] font-semibold text-gray-900 mb-0.5">{publishedJobs}</div>
+            <div className="text-[11px] text-green-600 font-medium mb-2">↑ 10% vs last month</div>
             <TrendBlocks values={[8, 12, 16, 14, 18]} color="#16A34A" />
           </div>
 
           {/* Pending */}
-          <div className="bg-white rounded-[16px] p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
-            <div className="text-[13px] text-[#6B7280] font-medium mb-1">Pending</div>
-            <div className="text-[28px] font-semibold text-gray-900 mb-1">{pendingJobs}</div>
-            <div className="text-[12px] text-red-600 font-medium mb-3">↓ 20% vs last month</div>
+          <div className="bg-white rounded-[12px] p-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
+            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Pending</div>
+            <div className="text-[24px] font-semibold text-gray-900 mb-0.5">{pendingJobs}</div>
+            <div className="text-[11px] text-red-600 font-medium mb-2">↓ 20% vs last month</div>
             <SegmentedBar segments={5} active={pendingJobs} color="#F59E0B" />
           </div>
 
           {/* Paused */}
-          <div className="bg-white rounded-[16px] p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
-            <div className="text-[13px] text-[#6B7280] font-medium mb-1">Paused</div>
-            <div className="text-[28px] font-semibold text-gray-900 mb-1">{pausedJobs}</div>
-            <div className="text-[12px] text-gray-600 font-medium mb-3">No change</div>
+          <div className="bg-white rounded-[12px] p-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
+            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Paused</div>
+            <div className="text-[24px] font-semibold text-gray-900 mb-0.5">{pausedJobs}</div>
+            <div className="text-[11px] text-gray-600 font-medium mb-2">No change</div>
             <DualProgress value={30} color="#8B5CF6" />
           </div>
 
           {/* Closed */}
-          <div className="bg-white rounded-[16px] p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
-            <div className="text-[13px] text-[#6B7280] font-medium mb-1">Closed</div>
-            <div className="text-[28px] font-semibold text-gray-900 mb-1">{closedJobs}</div>
-            <div className="text-[12px] text-red-600 font-medium mb-3">↑ 10% vs last month</div>
+          <div className="bg-white rounded-[12px] p-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 cursor-pointer">
+            <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Closed</div>
+            <div className="text-[24px] font-semibold text-gray-900 mb-0.5">{closedJobs}</div>
+            <div className="text-[11px] text-red-600 font-medium mb-2">↑ 10% vs last month</div>
             <ProgressBar value={10} color="#EF4444" />
           </div>
         </div>
 
         {/* Jobs Grid */}
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-3 gap-5">
           {filteredJobs.map((job) => (
             <div
               key={job.jobId}
-              className="bg-white rounded-[16px] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer"
+              className="bg-white rounded-[12px] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer"
               onClick={() => handleViewDetails(job)}
             >
               {/* Image Header */}
-              <div className="relative h-[160px] overflow-hidden">
-                <img
-                  src={job.image}
-                  alt={job.title}
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative h-[140px] overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-100">
+                {job.image ? (
+                  <img
+                    src={job.image}
+                    alt={job.title}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      // Fallback to gradient if image fails to load
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <svg className="w-16 h-16 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                )}
                 {/* Status Badge */}
-                <div className="absolute top-3 right-3">
-                  <span className={`px-3 py-1 rounded-full text-[11px] font-semibold border ${getStatusBadgeClass(job.status)}`}>
+                <div className="absolute top-2.5 right-2.5">
+                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border ${getStatusBadgeClass(job.status)}`}>
                     {getStatusLabel(job.status)}
                   </span>
                 </div>
               </div>
 
               {/* Content */}
-              <div className="p-5">
+              <div className="p-4">
                 {/* Title */}
-                <h3 className="text-[16px] font-semibold text-gray-900 mb-2 line-clamp-2 leading-tight">
+                <h3 className="text-[15px] font-semibold text-gray-900 mb-2 line-clamp-2 leading-tight">
                   {job.title}
                 </h3>
 
                 {/* Meta Info */}
-                <div className="flex items-center gap-2 text-[12px] text-[#6B7280] mb-3">
+                <div className="flex items-center gap-2 text-[11px] text-[#6B7280] mb-3">
                   <span>Posted: {formatDate(job.created_at)}</span>
                   {job.account_name && (
                     <>
@@ -465,16 +483,16 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                 </div>
 
                 {/* Job Details */}
-                <div className="space-y-2 mb-4 pb-4 border-b border-gray-100">
-                  <div className="flex items-center justify-between text-[13px]">
+                <div className="space-y-1.5 mb-3 pb-3 border-b border-gray-100">
+                  <div className="flex items-center justify-between text-[12px]">
                     <span className="text-[#6B7280]">Type</span>
                     <span className="font-medium text-gray-900">{job.workplace}</span>
                   </div>
-                  <div className="flex items-center justify-between text-[13px]">
+                  <div className="flex items-center justify-between text-[12px]">
                     <span className="text-[#6B7280]">Salary</span>
                     <span className="font-medium text-gray-900">{formatSalary(job.min_salary, job.max_salary)}</span>
                   </div>
-                  <div className="flex items-center justify-between text-[13px]">
+                  <div className="flex items-center justify-between text-[12px]">
                     <span className="text-[#6B7280]">Location</span>
                     <span className="font-medium text-gray-900 truncate ml-2">{job.location}</span>
                   </div>
@@ -487,9 +505,9 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                       e.stopPropagation();
                       handleViewDetails(job);
                     }}
-                    className="flex-1 px-3 py-2 text-[13px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                    className="flex-1 px-3 py-1.5 text-[12px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center justify-center gap-1.5"
                   >
-                    <Eye size={14} />
+                    <Eye size={13} />
                     View Details
                   </button>
                   <button
@@ -497,15 +515,15 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                       e.stopPropagation();
                       navigate(`/admin-dashboard/jobs/edit/${job.jobId}`);
                     }}
-                    className="px-3 py-2 text-[13px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                    className="px-3 py-1.5 text-[12px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
                   >
-                    <Edit2 size={14} />
+                    <Edit2 size={13} />
                   </button>
                   <button
                     onClick={(e) => e.stopPropagation()}
-                    className="px-3 py-2 text-[13px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                    className="px-3 py-1.5 text-[12px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
                   >
-                    <MoreVertical size={14} />
+                    <MoreVertical size={13} />
                   </button>
                 </div>
               </div>
