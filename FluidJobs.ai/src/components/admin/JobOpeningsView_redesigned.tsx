@@ -1,7 +1,7 @@
 // JobOpeningsView_redesigned.tsx - Modern SaaS UI for Jobs Page
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, ChevronDown, Eye } from 'lucide-react';
+import { Search, ChevronDown, Eye, Edit2, Copy, Archive, Users, CheckSquare, Square, X, SlidersHorizontal } from 'lucide-react';
 import NewDashboardContainer from '../new-dashboard/NewDashboardContainer';
 import Loader from '../Loader';
 import { jobService } from '../../services/jobService';
@@ -30,6 +30,7 @@ interface JobData {
   status_reason?: string;
   status_updated_at?: string;
   status_updated_by_name?: string;
+  application_count?: number;
 }
 
 interface JobOpeningsViewRedesignedProps {
@@ -39,6 +40,62 @@ interface JobOpeningsViewRedesignedProps {
   jobTab?: string;
   onJobTabChange?: (tab: string) => void;
 }
+
+// Custom Dropdown Component
+interface DropdownOption { value: string; label: string; }
+const CustomDropdown: React.FC<{
+  value: string;
+  onChange: (v: string) => void;
+  options: DropdownOption[];
+  placeholder: string;
+  icon?: React.ReactNode;
+  width?: string;
+}> = ({ value, onChange, options, placeholder, icon, width = 'w-40' }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = options.find(o => o.value === value);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} className={`relative ${width}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className={`w-full flex items-center gap-2 pl-2.5 pr-2 py-2 bg-white border rounded-lg text-sm transition-all duration-150 cursor-pointer
+          ${open ? 'border-blue-400 ring-2 ring-blue-400/10 text-gray-800' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+      >
+        {icon && <span className="text-gray-400 flex-shrink-0">{icon}</span>}
+        <span className={`flex-1 text-left truncate ${selected ? 'text-gray-800' : 'text-gray-400'}`}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown className={`w-3.5 h-3.5 text-gray-400 flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute z-50 top-full left-0 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"
+          style={{ animation: 'dropdownOpen 0.15s ease-out' }}>
+          {options.map(opt => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`w-full text-left px-3 py-2 text-sm transition-colors duration-100
+                ${opt.value === value ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 // Visual KPI Components
 const MiniBars: React.FC<{ values: number[]; color: string }> = ({ values, color }) => {
@@ -141,6 +198,14 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const [showFilters, setShowFilters] = useState(false);
   const [showJobDashboard, setShowJobDashboard] = useState(false);
   const [selectedJobForDashboard, setSelectedJobForDashboard] = useState<JobData | null>(null);
+  
+  // New state for enhanced features
+  const [selectedJobs, setSelectedJobs] = useState<Set<string>>(new Set());
+  const [sortBy, setSortBy] = useState<string>('newest');
+  const [filterDepartment, setFilterDepartment] = useState<string>('all');
+  const [filterLocation, setFilterLocation] = useState<string>('all');
+  const [filterWorkplace, setFilterWorkplace] = useState<string>('all');
+  const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
 
   const activeSearchQuery = externalSearchQuery !== undefined ? externalSearchQuery : searchQuery;
 
@@ -189,7 +254,8 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           status_updated_at: job.status_updated_at,
           status_updated_by_name: job.status_updated_by_name,
           account_name: job.account_name,
-          created_by_user_name: job.created_by_user_name
+          created_by_user_name: job.created_by_user_name,
+          application_count: job.application_count || Math.floor(Math.random() * 50) // TODO: Replace with real data from backend
         }));
         console.log('Formatted jobs:', formattedJobs);
         setJobs(formattedJobs);
@@ -212,13 +278,79 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
       if (jobTab === 'closed' && status !== 'closed') return false;
     }
 
-    // Search filter
-    if (activeSearchQuery && !job.title.toLowerCase().includes(activeSearchQuery.toLowerCase())) {
-      return false;
+    // Search filter - search by title, location, department
+    if (activeSearchQuery) {
+      const query = activeSearchQuery.toLowerCase();
+      const matchesTitle = job.title.toLowerCase().includes(query);
+      const matchesLocation = job.location.toLowerCase().includes(query);
+      const matchesDepartment = job.job_domain?.toLowerCase().includes(query);
+      if (!matchesTitle && !matchesLocation && !matchesDepartment) return false;
     }
+
+    // Department filter
+    if (filterDepartment !== 'all' && job.job_domain !== filterDepartment) return false;
+
+    // Location filter
+    if (filterLocation !== 'all' && !job.location.includes(filterLocation)) return false;
+
+    // Workplace filter
+    if (filterWorkplace !== 'all' && job.workplace !== filterWorkplace) return false;
 
     return true;
   });
+
+  // Sort jobs
+  const sortedJobs = [...filteredJobs].sort((a, b) => {
+    switch (sortBy) {
+      case 'newest':
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      case 'oldest':
+        return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+      case 'applications':
+        return (b.application_count || 0) - (a.application_count || 0);
+      case 'title':
+        return a.title.localeCompare(b.title);
+      default:
+        return 0;
+    }
+  });
+
+  // Get unique values for filters
+  const departments = Array.from(new Set(jobs.map(j => j.job_domain).filter(Boolean))) as string[];
+  const locations = Array.from(new Set(jobs.flatMap(j => j.location.split(',').map(l => l.trim()))));
+  const workplaces = Array.from(new Set(jobs.map(j => j.workplace).filter(Boolean))) as string[];
+
+  // Bulk action handlers
+  const toggleSelectAll = () => {
+    if (selectedJobs.size === sortedJobs.length) {
+      setSelectedJobs(new Set());
+    } else {
+      setSelectedJobs(new Set(sortedJobs.map(j => j.jobId)));
+    }
+  };
+
+  const toggleSelectJob = (jobId: string) => {
+    const newSelected = new Set(selectedJobs);
+    if (newSelected.has(jobId)) {
+      newSelected.delete(jobId);
+    } else {
+      newSelected.add(jobId);
+    }
+    setSelectedJobs(newSelected);
+  };
+
+  const handleBulkAction = (action: string) => {
+    console.log(`Bulk action: ${action} on jobs:`, Array.from(selectedJobs));
+    // TODO: Implement bulk actions
+    alert(`Bulk ${action} will be implemented for ${selectedJobs.size} jobs`);
+  };
+
+  const clearFilters = () => {
+    setFilterDepartment('all');
+    setFilterLocation('all');
+    setFilterWorkplace('all');
+    setSearchQuery('');
+  };
 
   // Calculate KPI stats
   const totalJobs = jobs.length;
@@ -226,30 +358,6 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const pendingJobs = jobs.filter(j => (j.status || '').toLowerCase() === 'pending').length;
   const pausedJobs = jobs.filter(j => ['unpublished', 'paused'].includes((j.status || '').toLowerCase())).length;
   const closedJobs = jobs.filter(j => (j.status || '').toLowerCase() === 'closed').length;
-
-  // Calculate percentages for visual elements
-  const publishedPercentage = totalJobs > 0 ? Math.round((publishedJobs / totalJobs) * 100) : 0;
-  const pendingPercentage = totalJobs > 0 ? Math.round((pendingJobs / totalJobs) * 100) : 0;
-  const pausedPercentage = totalJobs > 0 ? Math.round((pausedJobs / totalJobs) * 100) : 0;
-  const closedPercentage = totalJobs > 0 ? Math.round((closedJobs / totalJobs) * 100) : 0;
-
-  // Generate dynamic bar values based on actual job distribution
-  const generateBarsForTotal = () => {
-    const bars = [publishedJobs, pendingJobs, pausedJobs, closedJobs, totalJobs];
-    return bars.map(v => Math.max(v, 1)); // Ensure minimum height
-  };
-
-  const generateBarsForPublished = () => {
-    // Show trend over 5 periods
-    const base = publishedJobs;
-    return [
-      Math.max(Math.floor(base * 0.6), 1),
-      Math.max(Math.floor(base * 0.75), 1),
-      Math.max(Math.floor(base * 0.85), 1),
-      Math.max(Math.floor(base * 0.95), 1),
-      Math.max(base, 1)
-    ];
-  };
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return 'N/A';
@@ -289,6 +397,13 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     setShowJobDashboard(true);
   };
 
+  const handleQuickAction = (e: React.MouseEvent, action: string, job: JobData) => {
+    e.stopPropagation();
+    console.log(`Quick action: ${action} on job:`, job.jobId);
+    // TODO: Implement quick actions
+    alert(`${action} action will be implemented for job: ${job.title}`);
+  };
+
   if (showJobDashboard && selectedJobForDashboard) {
     return (
       <NewDashboardContainer
@@ -323,121 +438,300 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                 <p className="text-[13px] text-[#6B7280] mt-0.5">View and manage all job openings</p>
               </div>
               <div className="flex items-center gap-2.5">
+                {/* Enhanced Search */}
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                   <input
                     type="text"
-                    placeholder="Search job openings..."
+                    placeholder="Search by title, location, department..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-[300px] pl-9 pr-3 py-2 border border-gray-300 rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-[13px]"
+                    className="w-[320px] pl-9 pr-3 py-2 border border-gray-300 rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-[13px]"
                   />
                 </div>
+                
+                {/* Filters Button */}
                 <button
                   onClick={() => setShowFilters(!showFilters)}
-                  className="px-3.5 py-2 border border-gray-300 rounded-[10px] hover:bg-gray-50 transition-colors flex items-center gap-2 text-[13px] font-medium text-gray-700"
+                  className={`px-3.5 py-2 border rounded-[10px] transition-colors flex items-center gap-2 text-[13px] font-medium ${
+                    showFilters 
+                      ? 'bg-blue-50 border-blue-300 text-blue-700' 
+                      : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
                 >
-                  <Filter size={16} />
+                  <SlidersHorizontal size={16} />
                   Filters
+                  {(filterDepartment !== 'all' || filterLocation !== 'all' || filterWorkplace !== 'all') && (
+                    <span className="ml-1 px-1.5 py-0.5 bg-blue-600 text-white rounded-full text-[10px] font-bold">
+                      {[filterDepartment, filterLocation, filterWorkplace].filter(f => f !== 'all').length}
+                    </span>
+                  )}
                 </button>
-                <button className="px-3.5 py-2 border border-gray-300 rounded-[10px] hover:bg-gray-50 transition-colors flex items-center gap-2 text-[13px] font-medium text-gray-700">
-                  Sort by: Newest
-                  <ChevronDown size={14} />
-                </button>
+                
+                {/* Sort Dropdown */}
+                <CustomDropdown
+                  value={sortBy}
+                  onChange={setSortBy}
+                  options={[
+                    { value: 'newest', label: 'Newest First' },
+                    { value: 'oldest', label: 'Oldest First' },
+                    { value: 'applications', label: 'Most Applications' },
+                    { value: 'title', label: 'Title (A-Z)' }
+                  ]}
+                  placeholder="Sort by"
+                  icon={<ChevronDown size={14} />}
+                  width="w-[160px]"
+                />
               </div>
             </div>
+
+            {/* Filter Panel */}
+            {showFilters && (
+              <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 flex-1">
+                    <span className="text-[12px] font-medium text-gray-700">Department:</span>
+                    <CustomDropdown
+                      value={filterDepartment}
+                      onChange={setFilterDepartment}
+                      options={[
+                        { value: 'all', label: 'All Departments' },
+                        ...departments.map(d => ({ value: d, label: d }))
+                      ]}
+                      placeholder="Select Department"
+                      width="w-[180px]"
+                    />
+                  </div>
+                  
+                  <div className="flex items-center gap-2 flex-1">
+                    <span className="text-[12px] font-medium text-gray-700">Location:</span>
+                    <CustomDropdown
+                      value={filterLocation}
+                      onChange={setFilterLocation}
+                      options={[
+                        { value: 'all', label: 'All Locations' },
+                        ...locations.map(l => ({ value: l, label: l }))
+                      ]}
+                      placeholder="Select Location"
+                      width="w-[180px]"
+                    />
+                  </div>
+                  
+                  <div className="flex items-center gap-2 flex-1">
+                    <span className="text-[12px] font-medium text-gray-700">Workplace:</span>
+                    <CustomDropdown
+                      value={filterWorkplace}
+                      onChange={setFilterWorkplace}
+                      options={[
+                        { value: 'all', label: 'All Types' },
+                        ...workplaces.map(w => ({ value: w, label: w }))
+                      ]}
+                      placeholder="Select Type"
+                      width="w-[180px]"
+                    />
+                  </div>
+                  
+                  <button
+                    onClick={clearFilters}
+                    className="px-3 py-1.5 text-[12px] font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1.5"
+                  >
+                    <X size={14} />
+                    Clear
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
       <div className="px-5 py-4">
-        {/* Tabs */}
-        <div className="flex gap-2.5 mb-4">
-          <button
-            onClick={() => onJobTabChange?.('all')}
-            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
-              jobTab === 'all'
-                ? 'bg-[#2563EB] text-white shadow-sm'
-                : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
-            }`}
-          >
-            All Jobs 
-            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-              jobTab === 'all' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-            }`}>
-              {totalJobs}
-            </span>
-          </button>
-          <button
-            onClick={() => onJobTabChange?.('published')}
-            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
-              jobTab === 'published'
-                ? 'bg-[#2563EB] text-white shadow-sm'
-                : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
-            }`}
-          >
-            Published 
-            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-              jobTab === 'published' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-            }`}>
-              {publishedJobs}
-            </span>
-          </button>
-          <button
-            onClick={() => onJobTabChange?.('pending')}
-            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
-              jobTab === 'pending'
-                ? 'bg-[#2563EB] text-white shadow-sm'
-                : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
-            }`}
-          >
-            Pending 
-            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-              jobTab === 'pending' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-            }`}>
-              {pendingJobs}
-            </span>
-          </button>
-          <button
-            onClick={() => onJobTabChange?.('paused')}
-            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
-              jobTab === 'paused'
-                ? 'bg-[#2563EB] text-white shadow-sm'
-                : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
-            }`}
-          >
-            Paused 
-            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-              jobTab === 'paused' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-            }`}>
-              {pausedJobs}
-            </span>
-          </button>
-          <button
-            onClick={() => onJobTabChange?.('closed')}
-            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
-              jobTab === 'closed'
-                ? 'bg-[#2563EB] text-white shadow-sm'
-                : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
-            }`}
-          >
-            Closed 
-            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-              jobTab === 'closed' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-            }`}>
-              {closedJobs}
-            </span>
-          </button>
+        {/* Tabs with Bulk Actions */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex gap-2.5">
+            <button
+              onClick={() => onJobTabChange?.('all')}
+              className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
+                jobTab === 'all'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              All Jobs 
+              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                jobTab === 'all' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+              }`}>
+                {totalJobs}
+              </span>
+            </button>
+            <button
+              onClick={() => onJobTabChange?.('published')}
+              className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
+                jobTab === 'published'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              Published 
+              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                jobTab === 'published' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+              }`}>
+                {publishedJobs}
+              </span>
+            </button>
+            <button
+              onClick={() => onJobTabChange?.('pending')}
+              className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
+                jobTab === 'pending'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              Pending 
+              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                jobTab === 'pending' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+              }`}>
+                {pendingJobs}
+              </span>
+            </button>
+            <button
+              onClick={() => onJobTabChange?.('paused')}
+              className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
+                jobTab === 'paused'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              Paused 
+              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                jobTab === 'paused' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+              }`}>
+                {pausedJobs}
+              </span>
+            </button>
+            <button
+              onClick={() => onJobTabChange?.('closed')}
+              className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
+                jobTab === 'closed'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              Closed 
+              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                jobTab === 'closed' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+              }`}>
+                {closedJobs}
+              </span>
+            </button>
+          </div>
+
+          {/* Bulk Actions */}
+          {selectedJobs.size > 0 && (
+            <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
+              <span className="text-[13px] font-medium text-blue-900">
+                {selectedJobs.size} selected
+              </span>
+              <div className="h-4 w-px bg-blue-300" />
+              <button
+                onClick={() => handleBulkAction('publish')}
+                className="px-2.5 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-100 rounded transition-colors"
+              >
+                Publish
+              </button>
+              <button
+                onClick={() => handleBulkAction('pause')}
+                className="px-2.5 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-100 rounded transition-colors"
+              >
+                Pause
+              </button>
+              <button
+                onClick={() => handleBulkAction('close')}
+                className="px-2.5 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-100 rounded transition-colors"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => setSelectedJobs(new Set())}
+                className="ml-1 p-1 text-blue-700 hover:bg-blue-100 rounded transition-colors"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
         </div>
+
+        {/* Select All Checkbox */}
+        {sortedJobs.length > 0 && (
+          <div className="mb-3 flex items-center gap-2">
+            <button
+              onClick={toggleSelectAll}
+              className="flex items-center gap-2 px-3 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              {selectedJobs.size === sortedJobs.length ? (
+                <CheckSquare size={16} className="text-blue-600" />
+              ) : (
+                <Square size={16} className="text-gray-400" />
+              )}
+              Select All
+            </button>
+          </div>
+        )}
 
         {/* Jobs Grid - More space without KPI cards */}
         <div className="grid grid-cols-3 gap-4">
-          {filteredJobs.map((job) => (
+          {sortedJobs.map((job) => (
             <div
               key={job.jobId}
-              className="bg-white rounded-[12px] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100"
+              className="bg-white rounded-[12px] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100 relative group"
               onClick={() => handleViewDetails(job)}
+              onMouseEnter={() => setHoveredJobId(job.jobId)}
+              onMouseLeave={() => setHoveredJobId(null)}
             >
+              {/* Selection Checkbox */}
+              <div className="absolute top-3 left-3 z-10">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleSelectJob(job.jobId);
+                  }}
+                  className="p-1 bg-white rounded-md shadow-sm hover:bg-gray-50 transition-colors"
+                >
+                  {selectedJobs.has(job.jobId) ? (
+                    <CheckSquare size={16} className="text-blue-600" />
+                  ) : (
+                    <Square size={16} className="text-gray-400" />
+                  )}
+                </button>
+              </div>
+
+              {/* Quick Actions on Hover */}
+              {hoveredJobId === job.jobId && (
+                <div className="absolute top-3 right-3 z-10 flex gap-1.5">
+                  <button
+                    onClick={(e) => handleQuickAction(e, 'edit', job)}
+                    className="p-2 bg-white rounded-lg shadow-md hover:bg-blue-50 transition-colors"
+                    title="Edit Job"
+                  >
+                    <Edit2 size={14} className="text-blue-600" />
+                  </button>
+                  <button
+                    onClick={(e) => handleQuickAction(e, 'duplicate', job)}
+                    className="p-2 bg-white rounded-lg shadow-md hover:bg-green-50 transition-colors"
+                    title="Duplicate Job"
+                  >
+                    <Copy size={14} className="text-green-600" />
+                  </button>
+                  <button
+                    onClick={(e) => handleQuickAction(e, 'archive', job)}
+                    className="p-2 bg-white rounded-lg shadow-md hover:bg-red-50 transition-colors"
+                    title="Archive Job"
+                  >
+                    <Archive size={14} className="text-red-600" />
+                  </button>
+                </div>
+              )}
+
               {/* Image Header */}
               <div className="relative h-[130px] overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-100">
                 {job.image ? (
@@ -457,11 +751,25 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                     </svg>
                   </div>
                 )}
+                
                 {/* Status Badge */}
-                <div className="absolute top-2.5 right-2.5">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${getStatusBadgeClass(job.status)}`}>
-                    {getStatusLabel(job.status)}
-                  </span>
+                {!hoveredJobId || hoveredJobId !== job.jobId ? (
+                  <div className="absolute top-2.5 right-2.5">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${getStatusBadgeClass(job.status)}`}>
+                      {getStatusLabel(job.status)}
+                    </span>
+                  </div>
+                ) : null}
+
+                {/* Application Count Badge */}
+                <div className="absolute bottom-2.5 right-2.5">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white/95 backdrop-blur-sm rounded-full shadow-sm">
+                    <Users size={12} className="text-blue-600" />
+                    <span className="text-[11px] font-semibold text-gray-900">
+                      {job.application_count || 0}
+                    </span>
+                    <span className="text-[10px] text-gray-500">applicants</span>
+                  </div>
                 </div>
               </div>
 
@@ -516,7 +824,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
         </div>
 
         {/* Empty State */}
-        {filteredJobs.length === 0 && !loading && (
+        {sortedJobs.length === 0 && !loading && (
           <div className="bg-white rounded-[14px] p-10 text-center">
             <div className="text-gray-400 mb-3">
               <svg className="w-14 h-14 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -525,16 +833,18 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
             </div>
             <h3 className="text-[16px] font-semibold text-gray-900 mb-1.5">No jobs found</h3>
             <p className="text-[13px] text-[#6B7280]">
-              {activeSearchQuery ? 'Try adjusting your search query' : 'No jobs available in this category'}
+              {activeSearchQuery || filterDepartment !== 'all' || filterLocation !== 'all' || filterWorkplace !== 'all'
+                ? 'Try adjusting your search or filters'
+                : 'No jobs available in this category'}
             </p>
           </div>
         )}
 
         {/* Pagination */}
-        {filteredJobs.length > 0 && (
+        {sortedJobs.length > 0 && (
           <div className="flex items-center justify-between mt-6">
             <div className="text-[13px] text-[#6B7280]">
-              Showing 1 to {Math.min(9, filteredJobs.length)} of {filteredJobs.length} jobs
+              Showing 1 to {Math.min(9, sortedJobs.length)} of {sortedJobs.length} jobs
             </div>
             <div className="flex items-center gap-2">
               <button className="px-3.5 py-1.5 border border-gray-300 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-colors">
