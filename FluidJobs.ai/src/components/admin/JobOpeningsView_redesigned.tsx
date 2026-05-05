@@ -156,6 +156,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     setLoading(true);
     try {
       const data = await jobService.getAllJobs();
+      console.log('Fetched jobs data:', data); // Debug log
       if (data && Array.isArray(data)) {
         const formattedJobs: JobData[] = data.map((job: any) => ({
           jobId: job.job_id,
@@ -182,6 +183,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           account_name: job.account_name,
           created_by_user_name: job.created_by_user_name
         }));
+        console.log('Formatted jobs:', formattedJobs); // Debug log
         setJobs(formattedJobs);
       }
     } catch (error) {
@@ -279,11 +281,11 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="h-full bg-[#F8FAFC] overflow-auto">
       {/* Header */}
       {!hideHeader && (
         <div className="bg-white border-b border-gray-200">
-          <div className="max-w-[1280px] mx-auto px-6 py-6">
+          <div className="px-6 py-6">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h1 className="text-[24px] font-semibold text-gray-900">Job Openings</h1>
@@ -317,7 +319,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
         </div>
       )}
 
-      <div className="max-w-[1280px] mx-auto px-6 py-6">
+      <div className="px-6 py-6">
         {/* Tabs */}
         <div className="flex gap-3 mb-6">
           <button
@@ -506,7 +508,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
         </div>
 
         {/* Empty State */}
-        {filteredJobs.length === 0 && (
+        {filteredJobs.length === 0 && !loading && (
           <div className="bg-white rounded-[16px] p-12 text-center">
             <div className="text-gray-400 mb-4">
               <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -514,7 +516,9 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
               </svg>
             </div>
             <h3 className="text-[18px] font-semibold text-gray-900 mb-2">No jobs found</h3>
-            <p className="text-[14px] text-[#6B7280]">Try adjusting your filters or search query</p>
+            <p className="text-[14px] text-[#6B7280]">
+              {activeSearchQuery ? 'Try adjusting your search query' : 'No jobs available in this category'}
+            </p>
           </div>
         )}
 
