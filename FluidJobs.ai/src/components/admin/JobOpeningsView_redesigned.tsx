@@ -206,17 +206,23 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const [filterLocation, setFilterLocation] = useState<string>('all');
   const [filterWorkplace, setFilterWorkplace] = useState<string>('all');
   const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [totalJobs, setTotalJobs] = useState<number>(0);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(9);
 
   const activeSearchQuery = externalSearchQuery !== undefined ? externalSearchQuery : searchQuery;
 
   useEffect(() => {
     fetchJobs();
-  }, []);
+  }, [currentPage, itemsPerPage]);
 
   const fetchJobs = async () => {
     setLoading(true);
     try {
-      const result = await jobService.getJobs();
+      const result = await jobService.getJobs(currentPage, itemsPerPage);
       console.log('Fetched jobs:', result);
 
       if (result.success && result.jobs) {
@@ -255,10 +261,17 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           status_updated_by_name: job.status_updated_by_name,
           account_name: job.account_name,
           created_by_user_name: job.created_by_user_name,
-          application_count: job.application_count || Math.floor(Math.random() * 50) // TODO: Replace with real data from backend
+          application_count: job.application_count || 0
         }));
         console.log('Formatted jobs:', formattedJobs);
         setJobs(formattedJobs);
+        
+        // Update pagination state
+        if (result.pagination) {
+          setTotalPages(result.pagination.totalPages);
+          setTotalJobs(result.pagination.totalJobs);
+          setCurrentPage(result.pagination.currentPage);
+        }
       }
     } catch (error) {
       console.error('Error fetching jobs:', error);
@@ -339,10 +352,37 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     setSelectedJobs(newSelected);
   };
 
-  const handleBulkAction = (action: string) => {
+  const handleBulkAction = async (action: string) => {
     console.log(`Bulk action: ${action} on jobs:`, Array.from(selectedJobs));
-    // TODO: Implement bulk actions
-    alert(`Bulk ${action} will be implemented for ${selectedJobs.size} jobs`);
+    
+    const jobIds = Array.from(selectedJobs).map(id => parseInt(id));
+    let reason = '';
+    
+    if (action === 'pause' || action === 'close') {
+      reason = prompt(`Please provide a reason for ${action}ing these jobs:`) || '';
+      if (!reason.trim()) {
+        alert(`A reason is required to ${action} jobs.`);
+        return;
+      }
+    }
+    
+    setLoading(true);
+    try {
+      const result = await jobService.bulkUpdateJobStatus(jobIds, action as 'publish' | 'pause' | 'close', reason);
+      
+      if (result.success) {
+        alert(result.message || `Successfully ${action}ed ${result.updatedCount} job(s)`);
+        setSelectedJobs(new Set());
+        await fetchJobs();
+      } else {
+        alert(result.message || `Failed to ${action} jobs`);
+      }
+    } catch (error) {
+      console.error('Bulk action error:', error);
+      alert(`Error performing bulk ${action}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const clearFilters = () => {
@@ -397,11 +437,58 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     setShowJobDashboard(true);
   };
 
-  const handleQuickAction = (e: React.MouseEvent, action: string, job: JobData) => {
+  const handleQuickAction = async (e: React.MouseEvent, action: string, job: JobData) => {
     e.stopPropagation();
     console.log(`Quick action: ${action} on job:`, job.jobId);
-    // TODO: Implement quick actions
-    alert(`${action} action will be implemented for job: ${job.title}`);
+    
+    if (action === 'edit') {
+      // Navigate to edit page (implement based on your routing)
+      alert(`Edit functionality will navigate to job edit page for: ${job.title}`);
+      return;
+    }
+    
+    if (action === 'duplicate') {
+      if (!confirm(`Are you sure you want to duplicate "${job.title}"?`)) return;
+      
+      setLoading(true);
+      try {
+        const result = await jobService.duplicateJob(job.jobId);
+        if (result.success) {
+          alert(result.message || 'Job duplicated successfully');
+          await fetchJobs();
+        } else {
+          alert(result.message || 'Failed to duplicate job');
+        }
+      } catch (error) {
+        console.error('Duplicate error:', error);
+        alert('Error duplicating job');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+    
+    if (action === 'archive') {
+      const reason = prompt(`Please provide a reason for archiving "${job.title}":`);
+      if (reason === null) return; // User cancelled
+      
+      setLoading(true);
+      try {
+        const result = await jobService.archiveJob(job.jobId, reason);
+        if (result.success) {
+          alert(result.message || 'Job archived successfully');
+          await fetchJobs();
+        } else {
+          alert(result.message || 'Failed to archive job');
+        }
+      } catch (error) {
+        console.error('Archive error:', error);
+        alert('Error archiving job');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
   };
 
   if (showJobDashboard && selectedJobForDashboard) {

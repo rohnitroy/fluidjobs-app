@@ -609,14 +609,21 @@ router.get('/stats', (req, res, next) => {
 // Get all jobs (Role-based access)
 router.get('/list', authenticateToken, async (req, res) => {
   try {
+    // Pagination parameters
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 9;
+    const offset = (page - 1) * limit;
+
     let query = `
       SELECT 
         j.*,
         a.account_name,
-        ad.name as created_by_user_name
+        ad.name as created_by_user_name,
+        COUNT(DISTINCT ja.candidate_id) as application_count
       FROM jobs_enhanced j
       LEFT JOIN accounts a ON j.account_id = a.account_id
       LEFT JOIN users ad ON j.created_by_user_id = ad.id
+      LEFT JOIN job_applications ja ON ja.job_id = j.id
       WHERE j.status NOT IN ('rejected', 'deleted', 'unpublished')
     `;
 
@@ -636,11 +643,25 @@ router.get('/list', authenticateToken, async (req, res) => {
       params.push(`%"${userId}"%`);
     } else {
       // All other roles (Admin, Recruiter, Sales, HR) see jobs from their assigned accounts
-      query += ` AND j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $1) `;
+      query += ` AND j.account_id IN (SELECT account_id FROM account_users WHERE user_id = $${params.length + 1}) `;
       params.push(userId);
     }
 
-    query += ` ORDER BY j.created_at DESC;`;
+    query += ` GROUP BY j.id, a.account_name, ad.name`;
+    query += ` ORDER BY j.created_at DESC`;
+
+    // Get total count for pagination (remove GROUP BY and ORDER BY for accurate count)
+    const countQuery = query
+      .replace(/SELECT[\s\S]*?FROM/, 'SELECT COUNT(DISTINCT j.id) as total FROM')
+      .replace(/ GROUP BY[^]*?(?= ORDER BY| LIMIT|$)/, '')
+      .replace(/ ORDER BY[^]*?(?= LIMIT|$)/, '');
+    const countResult = await pool.query(countQuery, params);
+    const totalJobs = parseInt(countResult.rows[0]?.total) || 0;
+    const totalPages = Math.ceil(totalJobs / limit);
+
+    // Add pagination
+    query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+    params.push(limit, offset);
 
     const result = await pool.query(query, params);
 
@@ -668,10 +689,23 @@ router.get('/list', authenticateToken, async (req, res) => {
       status: job.status,
       created_at: job.created_at,
       account_name: job.account_name,
-      created_by_user_name: job.created_by_user_name
+      created_by_user_name: job.created_by_user_name,
+      application_count: parseInt(job.application_count) || 0,
+      workplace: job.mode_of_job || job.job_type
     })));
 
-    res.json({ success: true, jobs });
+    res.json({ 
+      success: true, 
+      jobs,
+      pagination: {
+        currentPage: page,
+        totalPages,
+        totalJobs,
+        limit,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1
+      }
+    });
   } catch (error) {
     console.error('Error fetching jobs:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -1063,6 +1097,201 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
     res.json({ success: true, status: storedStatus, message: `Job ${actionLabel.toLowerCase()} successfully.` });
   } catch (error) {
     console.error('[status] Error:', error.message, error.stack);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── POST /bulk-actions — Bulk update job statuses ────────────────────
+router.post('/bulk-actions', authenticateToken, async (req, res) => {
+  try {
+    const { jobIds, action, reason } = req.body;
+    const userId = req.user?.id || req.user?.adminId;
+    const userName = req.user?.name || req.user?.email || 'Unknown';
+    const userRole = (req.user?.role || '').toLowerCase();
+
+    console.log(`[BULK ACTION] User ${userId} (${userRole}) requested "${action}" on ${jobIds?.length} jobs`);
+
+    // Only admin, superadmin, hr can perform bulk actions
+    const allowed = ['admin', 'superadmin', 'hr'];
+    if (!allowed.includes(userRole)) {
+      return res.status(403).json({ success: false, error: 'Only Admin, SuperAdmin, or HR can perform bulk actions.' });
+    }
+
+    if (!jobIds || !Array.isArray(jobIds) || jobIds.length === 0) {
+      return res.status(400).json({ success: false, error: 'jobIds array is required' });
+    }
+
+    if (!action || !['publish', 'pause', 'close'].includes(action.toLowerCase())) {
+      return res.status(400).json({ success: false, error: 'Invalid action. Must be publish, pause, or close.' });
+    }
+
+    // Map action to status
+    let storedStatus;
+    let actionLabel;
+    if (action.toLowerCase() === 'publish') {
+      storedStatus = 'Published';
+      actionLabel = 'Published';
+    } else if (action.toLowerCase() === 'pause') {
+      storedStatus = 'Paused';
+      actionLabel = 'Paused';
+    } else if (action.toLowerCase() === 'close') {
+      storedStatus = 'Closed';
+      actionLabel = 'Closed';
+    }
+
+    // Require reason for pause and close
+    if ((storedStatus === 'Paused' || storedStatus === 'Closed') && !reason?.trim()) {
+      return res.status(400).json({ success: false, error: 'A reason is required when pausing or closing jobs.' });
+    }
+
+    // Update all jobs
+    const updateResult = await pool.query(
+      `UPDATE jobs_enhanced
+       SET status = $1,
+           status_reason = $2,
+           status_updated_at = NOW(),
+           status_updated_by = $3
+       WHERE id = ANY($4::int[])
+       RETURNING id`,
+      [storedStatus, reason || null, userId, jobIds]
+    );
+
+    // Log activity for each job
+    for (const jobId of jobIds) {
+      await pool.query(
+        `INSERT INTO job_activity_log (job_id, action, performed_by, reason, created_at)
+         VALUES ($1, $2, $3, $4, NOW())`,
+        [jobId, actionLabel, userId, reason || null]
+      );
+    }
+
+    await logAudit(userId, userName, 'BULK_JOB_ACTION', `Bulk ${actionLabel} on ${updateResult.rowCount} jobs`, 'job', null, req);
+
+    console.log(`[BULK ACTION] Successfully updated ${updateResult.rowCount} jobs to ${storedStatus}`);
+
+    res.json({ 
+      success: true, 
+      message: `Successfully ${actionLabel.toLowerCase()} ${updateResult.rowCount} job(s)`,
+      updatedCount: updateResult.rowCount
+    });
+  } catch (error) {
+    console.error('[bulk-actions] Error:', error.message, error.stack);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── POST /:id/duplicate — Duplicate a job ────────────────────
+router.post('/:id/duplicate', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.id || req.user?.adminId;
+    const userName = req.user?.name || req.user?.email || 'Unknown';
+
+    console.log(`[DUPLICATE JOB] User ${userId} duplicating job ${id}`);
+
+    // Get the original job
+    const jobResult = await pool.query('SELECT * FROM jobs_enhanced WHERE id = $1', [id]);
+    if (jobResult.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+
+    const originalJob = jobResult.rows[0];
+
+    // Create duplicate with modified title
+    const newTitle = `${originalJob.title} (Copy)`;
+
+    const insertResult = await pool.query(`
+      INSERT INTO jobs_enhanced (
+        title, company, job_type, job_domain, locations, mode_of_job,
+        min_experience, max_experience, min_salary, max_salary,
+        show_salary_to_candidate, skills, description, selected_image,
+        registration_opening_date, registration_closing_date, no_of_openings,
+        requirements, education, account_id, created_by_user_id,
+        status, interview_stages, hiring_process, team_assignments,
+        created_at, updated_at
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, NOW(), NOW()
+      ) RETURNING id
+    `, [
+      newTitle, originalJob.company, originalJob.job_type, originalJob.job_domain,
+      originalJob.locations, originalJob.mode_of_job, originalJob.min_experience,
+      originalJob.max_experience, originalJob.min_salary, originalJob.max_salary,
+      originalJob.show_salary_to_candidate, originalJob.skills, originalJob.description,
+      originalJob.selected_image, originalJob.registration_opening_date,
+      originalJob.registration_closing_date, originalJob.no_of_openings,
+      originalJob.requirements, originalJob.education, originalJob.account_id,
+      userId, 'pending', originalJob.interview_stages, originalJob.hiring_process,
+      originalJob.team_assignments
+    ]);
+
+    const newJobId = insertResult.rows[0].id;
+
+    await logAudit(userId, userName, 'JOB_DUPLICATED', `Duplicated job ${id} to new job ${newJobId}`, 'job', newJobId, req);
+
+    console.log(`[DUPLICATE JOB] Successfully created duplicate job ${newJobId}`);
+
+    res.json({ 
+      success: true, 
+      message: 'Job duplicated successfully',
+      newJobId
+    });
+  } catch (error) {
+    console.error('[duplicate] Error:', error.message, error.stack);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── POST /:id/archive — Archive a job (soft delete) ────────────────────
+router.post('/:id/archive', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+    const userId = req.user?.id || req.user?.adminId;
+    const userName = req.user?.name || req.user?.email || 'Unknown';
+    const userRole = (req.user?.role || '').toLowerCase();
+
+    console.log(`[ARCHIVE JOB] User ${userId} (${userRole}) archiving job ${id}`);
+
+    // Only admin, superadmin, hr can archive
+    const allowed = ['admin', 'superadmin', 'hr'];
+    if (!allowed.includes(userRole)) {
+      return res.status(403).json({ success: false, error: 'Only Admin, SuperAdmin, or HR can archive jobs.' });
+    }
+
+    // Update job to archived status
+    const updateResult = await pool.query(
+      `UPDATE jobs_enhanced
+       SET status = 'archived',
+           status_reason = $1,
+           status_updated_at = NOW(),
+           status_updated_by = $2,
+           is_deleted = true
+       WHERE id = $3
+       RETURNING id`,
+      [reason || 'Archived by user', userId, id]
+    );
+
+    if (updateResult.rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+
+    // Log activity
+    await pool.query(
+      `INSERT INTO job_activity_log (job_id, action, performed_by, reason, created_at)
+       VALUES ($1, $2, $3, $4, NOW())`,
+      [id, 'Archived', userId, reason || 'Archived by user']
+    );
+
+    await logAudit(userId, userName, 'JOB_ARCHIVED', `Archived job ${id}`, 'job', id, req);
+
+    console.log(`[ARCHIVE JOB] Successfully archived job ${id}`);
+
+    res.json({ 
+      success: true, 
+      message: 'Job archived successfully'
+    });
+  } catch (error) {
+    console.error('[archive] Error:', error.message, error.stack);
     res.status(500).json({ success: false, error: error.message });
   }
 });

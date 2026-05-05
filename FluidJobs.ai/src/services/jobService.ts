@@ -252,15 +252,56 @@ export const jobService = {
     }
   },
 
-  async getJobs(): Promise<{ success: boolean; jobs: any[] }> {
+  async getJobs(page: number = 1, limit: number = 9): Promise<{ success: boolean; jobs: any[]; pagination?: any }> {
     try {
-      const response = await fetch(`${API_BASE_URL}/jobs-enhanced/list`, {
+      const response = await fetch(`${API_BASE_URL}/jobs-enhanced/list?page=${page}&limit=${limit}`, {
         headers: getAuthHeaders()
       });
       return await response.json();
     } catch (error) {
       console.error('Error getting all jobs:', error);
       return { success: false, jobs: [] };
+    }
+  },
+
+  async bulkUpdateJobStatus(jobIds: number[], action: 'publish' | 'pause' | 'close', reason?: string): Promise<{ success: boolean; message?: string; updatedCount?: number }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/jobs-enhanced/bulk-actions`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ jobIds, action, reason })
+      });
+      return await response.json();
+    } catch (error) {
+      console.error('Error performing bulk action:', error);
+      return { success: false, message: 'Failed to perform bulk action' };
+    }
+  },
+
+  async duplicateJob(jobId: string): Promise<{ success: boolean; newJobId?: number; message?: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/jobs-enhanced/${jobId}/duplicate`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      });
+      return await response.json();
+    } catch (error) {
+      console.error('Error duplicating job:', error);
+      return { success: false, message: 'Failed to duplicate job' };
+    }
+  },
+
+  async archiveJob(jobId: string, reason?: string): Promise<{ success: boolean; message?: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/jobs-enhanced/${jobId}/archive`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ reason })
+      });
+      return await response.json();
+    } catch (error) {
+      console.error('Error archiving job:', error);
+      return { success: false, message: 'Failed to archive job' };
     }
   },
 

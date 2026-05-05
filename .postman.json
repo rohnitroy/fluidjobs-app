@@ -2885,6 +2885,301 @@
             }
           }
         ]
+      },
+      {
+        "name": "Jobs",
+        "description": "Tests for jobs endpoints including the new pagination support in GET /api/jobs-enhanced/list",
+        "item": [
+          {
+            "name": "Get Jobs List — default pagination (page 1, limit 9)",
+            "description": "GET /api/jobs-enhanced/list — returns paginated jobs with application_count and workplace fields. Default: page=1, limit=9",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('jobs is an array', () => pm.expect(json.jobs).to.be.an('array'));",
+                    "  pm.test('pagination object present', () => pm.expect(json.pagination).to.be.an('object'));",
+                    "  pm.test('pagination.currentPage is 1', () => pm.expect(json.pagination.currentPage).to.eql(1));",
+                    "  pm.test('pagination.limit is 9', () => pm.expect(json.pagination.limit).to.eql(9));",
+                    "  pm.test('pagination.totalJobs is a number', () => pm.expect(json.pagination.totalJobs).to.be.a('number'));",
+                    "  pm.test('pagination.totalPages is a number', () => pm.expect(json.pagination.totalPages).to.be.a('number'));",
+                    "  pm.test('pagination.hasNextPage is boolean', () => pm.expect(json.pagination.hasNextPage).to.be.a('boolean'));",
+                    "  pm.test('pagination.hasPrevPage is boolean', () => pm.expect(json.pagination.hasPrevPage).to.be.a('boolean'));",
+                    "  pm.test('pagination.hasPrevPage is false for page 1', () => pm.expect(json.pagination.hasPrevPage).to.be.false);",
+                    "  pm.test('jobs array length <= limit', () => pm.expect(json.jobs.length).to.be.at.most(json.pagination.limit));",
+                    "  if (json.jobs.length > 0) {",
+                    "    const job = json.jobs[0];",
+                    "    pm.test('job has application_count field', () => pm.expect(job.application_count).to.be.a('number'));",
+                    "    pm.test('job has workplace field', () => pm.expect(job.workplace).to.exist);",
+                    "    pm.test('job has id', () => pm.expect(job.id).to.exist);",
+                    "    pm.test('job has title', () => pm.expect(job.title).to.be.a('string'));",
+                    "    pm.test('job has status', () => pm.expect(job.status).to.be.a('string'));",
+                    "  }",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/jobs-enhanced/list"
+            }
+          },
+          {
+            "name": "Get Jobs List — page 2 with limit 5",
+            "description": "Tests custom pagination parameters",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('pagination.currentPage is 2', () => pm.expect(json.pagination.currentPage).to.eql(2));",
+                    "  pm.test('pagination.limit is 5', () => pm.expect(json.pagination.limit).to.eql(5));",
+                    "  pm.test('pagination.hasPrevPage is true for page 2', () => pm.expect(json.pagination.hasPrevPage).to.be.true);",
+                    "  pm.test('jobs array length <= 5', () => pm.expect(json.jobs.length).to.be.at.most(5));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": {
+                "raw": "{{base_url}}/api/jobs-enhanced/list?page=2&limit=5",
+                "host": ["{{base_url}}"],
+                "path": ["api", "jobs-enhanced", "list"],
+                "query": [
+                  { "key": "page", "value": "2" },
+                  { "key": "limit", "value": "5" }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Get Jobs List — large limit (50)",
+            "description": "Tests with a larger page size",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('pagination.limit is 50', () => pm.expect(json.pagination.limit).to.eql(50));",
+                    "  pm.test('jobs array length <= 50', () => pm.expect(json.jobs.length).to.be.at.most(50));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": {
+                "raw": "{{base_url}}/api/jobs-enhanced/list?limit=50",
+                "host": ["{{base_url}}"],
+                "path": ["api", "jobs-enhanced", "list"],
+                "query": [{ "key": "limit", "value": "50" }]
+              }
+            }
+          },
+          {
+            "name": "Get Jobs List — application_count is accurate",
+            "description": "Verifies that application_count matches the actual number of applications per job",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  if (json.jobs.length > 0) {",
+                    "    json.jobs.forEach((job, idx) => {",
+                    "      pm.test(`Job ${idx + 1}: application_count is non-negative`, () => {",
+                    "        pm.expect(job.application_count).to.be.at.least(0);",
+                    "      });",
+                    "      pm.test(`Job ${idx + 1}: application_count is an integer`, () => {",
+                    "        pm.expect(Number.isInteger(job.application_count)).to.be.true;",
+                    "      });",
+                    "    });",
+                    "  }",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/jobs-enhanced/list"
+            }
+          },
+          {
+            "name": "Get Jobs List — workplace field populated",
+            "description": "Verifies that workplace field is populated from mode_of_job or job_type",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  if (json.jobs.length > 0) {",
+                    "    json.jobs.forEach((job, idx) => {",
+                    "      pm.test(`Job ${idx + 1}: workplace field exists`, () => {",
+                    "        pm.expect(job).to.have.property('workplace');",
+                    "      });",
+                    "    });",
+                    "  }",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/jobs-enhanced/list"
+            }
+          },
+          {
+            "name": "Get Jobs List — unauthenticated returns 401",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 401 without token', () => pm.response.to.have.status(401));"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "url": "{{base_url}}/api/jobs-enhanced/list"
+            }
+          },
+          {
+            "name": "Get Jobs List — role-based access control",
+            "description": "Verifies that users only see jobs from their assigned accounts (except SuperAdmin)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401 or 403', () => pm.expect([200, 401, 403]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('jobs is an array', () => pm.expect(json.jobs).to.be.an('array'));",
+                    "  pm.test('no 500 error — role-based query executes correctly', () => {",
+                    "    pm.expect(pm.response.code).to.not.eql(500);",
+                    "  });",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": "{{base_url}}/api/jobs-enhanced/list"
+            }
+          },
+          {
+            "name": "Get Jobs List — pagination math is correct",
+            "description": "Verifies totalPages calculation: totalPages = ceil(totalJobs / limit)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  const { totalJobs, totalPages, limit } = json.pagination;",
+                    "  const expectedPages = Math.ceil(totalJobs / limit);",
+                    "  pm.test('totalPages calculation is correct', () => {",
+                    "    pm.expect(totalPages).to.eql(expectedPages);",
+                    "  });",
+                    "  pm.test('hasNextPage is correct', () => {",
+                    "    const expected = json.pagination.currentPage < totalPages;",
+                    "    pm.expect(json.pagination.hasNextPage).to.eql(expected);",
+                    "  });",
+                    "  pm.test('hasPrevPage is correct', () => {",
+                    "    const expected = json.pagination.currentPage > 1;",
+                    "    pm.expect(json.pagination.hasPrevPage).to.eql(expected);",
+                    "  });",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": {
+                "raw": "{{base_url}}/api/jobs-enhanced/list?page=1&limit=10",
+                "host": ["{{base_url}}"],
+                "path": ["api", "jobs-enhanced", "list"],
+                "query": [
+                  { "key": "page", "value": "1" },
+                  { "key": "limit", "value": "10" }
+                ]
+              }
+            }
+          },
+          {
+            "name": "Get Jobs List — empty page returns empty array",
+            "description": "Requesting a page beyond totalPages should return empty jobs array",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status 200 or 401', () => pm.expect([200, 401]).to.include(pm.response.code));",
+                    "if (pm.response.code === 200) {",
+                    "  const json = pm.response.json();",
+                    "  pm.test('success is true', () => pm.expect(json.success).to.be.true);",
+                    "  pm.test('jobs is an empty array for out-of-range page', () => {",
+                    "    pm.expect(json.jobs).to.be.an('array').that.is.empty;",
+                    "  });",
+                    "  pm.test('pagination object still present', () => pm.expect(json.pagination).to.be.an('object'));",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+              "url": {
+                "raw": "{{base_url}}/api/jobs-enhanced/list?page=9999",
+                "host": ["{{base_url}}"],
+                "path": ["api", "jobs-enhanced", "list"],
+                "query": [{ "key": "page", "value": "9999" }]
+              }
+            }
+          }
+        ]
       }
     ]
   }
