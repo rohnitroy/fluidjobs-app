@@ -144,7 +144,7 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
 
     return (
         <div className="h-full flex flex-col">
-            <div className="flex-1 overflow-auto p-6">
+            <div className="flex-1 overflow-auto p-4">
                 <CandidateTracker
                     onAddCandidate={handleAddCandidate}
                     onViewProfile={handleViewProfile}
@@ -155,3 +155,5 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
 };
 
 export default CandidatesWrapper;
+
+
