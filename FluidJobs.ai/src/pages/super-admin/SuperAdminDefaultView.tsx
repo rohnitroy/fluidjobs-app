@@ -938,16 +938,8 @@ const SuperAdminDefaultView: React.FC = () => {
   };
 
   const handleEditAccount = async (account: any) => {
-    setSelectedAccount({
-      ...account,
-      locations: account.locations ? [account.locations] : []
-    });
-    setSelectedUserIds(account.assignedUsers?.map((u: any) => u.id) || []);
-    await fetchUsers();
-    setAvailableUsers(users);
-    setLocationSearch('');
-    setShowLocationDropdown(false);
-    setShowEditAccountModal(true);
+    // Navigate to edit page instead of showing modal
+    navigate(`/superadmin-dashboard/accounts/edit/${account.id}`);
   };
 
   const handleDeleteAccount = (account: any) => {

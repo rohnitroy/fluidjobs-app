@@ -12,6 +12,7 @@ import AccessRestricted from './pages/AccessRestricted';
 import SuperAdminDashboard from './pages/super-admin/SuperAdminDashboard';
 import SuperAdminDefaultView from './pages/super-admin/SuperAdminDefaultView';
 import SuperAdminApprovals from './pages/super-admin/approvals/SuperAdminApprovals';
+import EditAccount from './pages/super-admin/EditAccount';
 import CandidateDashboard from './pages/candidate/CandidateDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminOverview from './pages/admin/views/AdminOverview';
@@ -156,6 +157,7 @@ const router = createBrowserRouter(
         <Route path="approvals/:status" element={<SuperAdminApprovals />} />
 
         <Route path="accounts" element={<SuperAdminDefaultView />} />
+        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
 
         {/* Jobs - Nested Routes */}
         <Route path="jobs" element={<Navigate to="all" replace />} />
