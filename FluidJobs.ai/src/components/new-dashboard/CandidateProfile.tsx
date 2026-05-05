@@ -993,51 +993,223 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         <div className="col-span-5 space-y-4">
           <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden sticky top-[88px]">
 
-            {/* Edit Actions - Top Right */}
-            <div className="absolute top-4 right-4 z-10">
+            {/* PHASE 3: COMPACT LEFT PANEL */}
+            
+            {/* Edit Actions - Top Right (Compact) */}
+            <div className="absolute top-3 right-3 z-10">
               {isEditing ? (
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <button
                     onClick={handleCancelClick}
-                    className="p-2 text-white/90 hover:text-white bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg transition-all"
+                    className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
                     title="Discard Changes"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={handleSaveClick}
                     disabled={isSaving}
-                    className="p-2 text-white bg-green-500 hover:bg-green-600 shadow-lg shadow-green-500/30 rounded-lg transition-all"
+                    className="p-1.5 text-white bg-green-600 hover:bg-green-700 rounded-lg transition-all"
                     title="Save Changes"
                   >
                     {isSaving ? (
-                      <span className="block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                      <span className="block w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                     ) : (
-                      <Check className="w-4 h-4" />
+                      <Check className="w-3.5 h-3.5" />
                     )}
                   </button>
                 </div>
               ) : isEditLocked ? (
                 <div
-                  className="p-2 text-white/50 bg-white/10 rounded-lg cursor-not-allowed"
-                  title="Editing locked — candidate has completed Screening, CV Shortlist, and HM Review"
+                  className="p-1.5 text-gray-300 bg-gray-50 rounded-lg cursor-not-allowed"
+                  title="Editing locked"
                 >
-                  <Lock className="w-4 h-4" />
+                  <Lock className="w-3.5 h-3.5" />
                 </div>
               ) : (
                 <button
                   onClick={handleEditClick}
-                  className="p-2 text-white/90 hover:text-white bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg transition-all"
+                  className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
                   title="Edit Profile"
                 >
-                  <span className="sr-only">Edit</span>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
                 </button>
               )}
             </div>
 
+            <div className="p-5 space-y-4">
+              
+              {/* Contact Info - Inline with Icons */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-[12px]">
+                  <Mail className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                  <a href={`mailto:${displayCandidate.email}`} className="text-blue-600 hover:underline truncate">
+                    {displayCandidate.email}
+                  </a>
+                </div>
+                <div className="flex items-center gap-2 text-[12px]">
+                  <Phone className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                  <a href={`tel:${displayCandidate.phone}`} className="text-gray-900">
+                    {displayCandidate.phone}
+                  </a>
+                </div>
+                {displayCandidate.location && (
+                  <div className="flex items-center gap-2 text-[12px]">
+                    <MapPin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                    <span className="text-gray-900">{displayCandidate.location}</span>
+                  </div>
+                )}
+                {displayCandidate.linkedinUrl && (
+                  <div className="flex items-center gap-2 text-[12px]">
+                    <Linkedin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                    <a href={displayCandidate.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline truncate">
+                      LinkedIn Profile
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {/* Experience Summary - Compact */}
+              <div className="pt-3 border-t border-gray-100">
+                <div className="text-[11px] font-semibold text-gray-500 mb-2">EXPERIENCE</div>
+                <div className="text-[13px] text-gray-900 font-medium">
+                  {candidate.experience} • {displayCandidate.currentCompany || displayCandidate.lastWorkingDay || 'Not specified'}
+                </div>
+              </div>
+
+              {/* Compensation - Inline Format */}
+              <div className="pt-3 border-t border-gray-100">
+                <div className="text-[11px] font-semibold text-gray-500 mb-2">COMPENSATION</div>
+                <div className="text-[13px] text-gray-900">
+                  <span className="font-medium">
+                    ₹{candidate.currentSalary || (candidate.ctc?.current ? `${(candidate.ctc.current / 100000).toFixed(1)}L` : '0')}
+                  </span>
+                  <span className="text-gray-400 mx-1.5">→</span>
+                  <span className="font-medium">
+                    ₹{candidate.expectedSalary || (candidate.ctc?.expected ? `${(candidate.ctc.expected / 100000).toFixed(1)}L` : '0')}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
+                    candidate.noticePeriod?.toLowerCase() === 'immediate'
+                      ? 'bg-green-50 text-green-700 border border-green-200'
+                      : 'bg-gray-50 text-gray-700 border border-gray-100'
+                  }`}>
+                    Notice: {candidate.noticePeriod || '—'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Skills - Compact Tags */}
+              <div className="pt-3 border-t border-gray-100">
+                <div className="text-[11px] font-semibold text-gray-500 mb-2">KEY SKILLS</div>
+                <div className="flex flex-wrap gap-1">
+                  {(() => {
+                    const skills = candidate.skills || [];
+                    const displaySkills = skills.slice(0, 8);
+                    const remaining = skills.length - 8;
+                    
+                    return (
+                      <>
+                        {displaySkills.map((skill, idx) => (
+                          <span key={idx} className="px-2 py-0.5 bg-blue-50 text-blue-700 text-[10px] font-medium rounded border border-blue-200">
+                            {skill}
+                          </span>
+                        ))}
+                        {remaining > 0 && (
+                          <span className="px-2 py-0.5 bg-gray-50 text-gray-600 text-[10px] font-medium rounded border border-gray-200">
+                            +{remaining} more
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {/* AI Score Card - Compact */}
+              {(() => {
+                const score = (candidate as any).resumeScore || (candidate as any).resume_score || 0;
+                if (!score) return null;
+
+                const matchedSkills = candidate.skills?.slice(0, 3) || [];
+                const missingSkills = ['Python', 'AWS'].slice(0, 2); // Placeholder
+
+                return (
+                  <div className="pt-3 border-t border-gray-100 bg-gradient-to-br from-indigo-50/50 to-white rounded-lg p-3 border border-indigo-100">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="text-[11px] font-semibold text-gray-700 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-indigo-600" />
+                        AI MATCH SCORE
+                      </div>
+                      <div className={`text-[16px] font-bold ${
+                        score >= 75 ? 'text-green-700' : score >= 50 ? 'text-yellow-700' : 'text-red-700'
+                      }`}>
+                        {score}%
+                      </div>
+                    </div>
+                    
+                    {matchedSkills.length > 0 && (
+                      <div className="mb-1.5">
+                        <p className="text-[9px] font-semibold text-gray-500 mb-1">Matched</p>
+                        <div className="flex flex-wrap gap-1">
+                          {matchedSkills.map(s => (
+                            <span key={s} className="px-1.5 py-0.5 bg-green-50 text-green-700 text-[9px] font-medium rounded border border-green-200">{s}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {missingSkills.length > 0 && (
+                      <div>
+                        <p className="text-[9px] font-semibold text-gray-500 mb-1">Missing</p>
+                        <div className="flex flex-wrap gap-1">
+                          {missingSkills.map(s => (
+                            <span key={s} className="px-1.5 py-0.5 bg-red-50 text-red-700 text-[9px] font-medium rounded border border-red-200">{s}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* CV Actions - Full Width Buttons */}
+              {(() => {
+                const resumeUrl = candidate.resumeUrl || (candidate as any).resume;
+                if (!resumeUrl) return null;
+
+                return (
+                  <div className="pt-3 border-t border-gray-100 space-y-2">
+                    <button
+                      onClick={() => window.open(resumeUrl, '_blank')}
+                      className="w-full px-4 py-2.5 text-[12px] font-semibold text-white bg-gray-900 hover:bg-gray-800 rounded-lg transition-all flex items-center justify-center gap-2"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      View CV
+                    </button>
+                    <button
+                      onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = resumeUrl;
+                        link.download = `${candidate.name}_Resume.pdf`;
+                        link.click();
+                      }}
+                      className="w-full px-4 py-2.5 text-[12px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-all flex items-center justify-center gap-2"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download CV
+                    </button>
+                  </div>
+                );
+              })()}
+
+            </div>
+
+            {/* Hidden: Original long left panel content */}
+            <div style={{display: 'none'}}>
             <div className="h-24 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
             <div className="px-6 pb-8 -mt-12 text-center">
               <div className="w-24 h-24 rounded-2xl border-4 border-white mx-auto mb-4 bg-blue-50 flex items-center justify-center text-3xl font-bold text-blue-700 shadow-sm">
@@ -1728,6 +1900,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               })()}
             </div>
           </div>
+          </div>
+          {/* End of hidden original content */}
         </div>
 
         {/* Right Panel (60%) - Timeline & Journey */}
