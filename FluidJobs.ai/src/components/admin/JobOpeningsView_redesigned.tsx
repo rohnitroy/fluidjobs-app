@@ -1,7 +1,7 @@
 // JobOpeningsView_redesigned.tsx - Modern SaaS UI for Jobs Page
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, ChevronDown, MoreVertical, Edit2, Eye } from 'lucide-react';
+import { Search, Filter, ChevronDown, Eye } from 'lucide-react';
 import NewDashboardContainer from '../new-dashboard/NewDashboardContainer';
 import Loader from '../Loader';
 import { jobService } from '../../services/jobService';
@@ -355,14 +355,14 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
         <div className="flex gap-2.5 mb-4">
           <button
             onClick={() => onJobTabChange?.('all')}
-            className={`px-5 py-2 rounded-full text-[13px] font-medium transition-all flex items-center gap-2 ${
+            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
               jobTab === 'all'
                 ? 'bg-[#2563EB] text-white shadow-sm'
                 : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
             }`}
           >
             All Jobs 
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
               jobTab === 'all' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
             }`}>
               {totalJobs}
@@ -370,14 +370,14 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           </button>
           <button
             onClick={() => onJobTabChange?.('published')}
-            className={`px-5 py-2 rounded-full text-[13px] font-medium transition-all flex items-center gap-2 ${
+            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
               jobTab === 'published'
                 ? 'bg-[#2563EB] text-white shadow-sm'
                 : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
             }`}
           >
             Published 
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
               jobTab === 'published' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
             }`}>
               {publishedJobs}
@@ -385,14 +385,14 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           </button>
           <button
             onClick={() => onJobTabChange?.('pending')}
-            className={`px-5 py-2 rounded-full text-[13px] font-medium transition-all flex items-center gap-2 ${
+            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
               jobTab === 'pending'
                 ? 'bg-[#2563EB] text-white shadow-sm'
                 : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
             }`}
           >
             Pending 
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
               jobTab === 'pending' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
             }`}>
               {pendingJobs}
@@ -400,14 +400,14 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           </button>
           <button
             onClick={() => onJobTabChange?.('paused')}
-            className={`px-5 py-2 rounded-full text-[13px] font-medium transition-all flex items-center gap-2 ${
+            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
               jobTab === 'paused'
                 ? 'bg-[#2563EB] text-white shadow-sm'
                 : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
             }`}
           >
             Paused 
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
               jobTab === 'paused' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
             }`}>
               {pausedJobs}
@@ -415,14 +415,14 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           </button>
           <button
             onClick={() => onJobTabChange?.('closed')}
-            className={`px-5 py-2 rounded-full text-[13px] font-medium transition-all flex items-center gap-2 ${
+            className={`px-5 py-2 rounded-lg text-[13px] font-medium transition-all flex items-center gap-2 ${
               jobTab === 'closed'
                 ? 'bg-[#2563EB] text-white shadow-sm'
                 : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
             }`}
           >
             Closed 
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
               jobTab === 'closed' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
             }`}>
               {closedJobs}
@@ -543,33 +543,16 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleViewDetails(job);
-                    }}
-                    className="flex-1 px-2.5 py-1.5 text-[12px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    <Eye size={13} />
-                    View Details
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/admin-dashboard/jobs/edit/${job.jobId}`);
-                    }}
-                    className="px-2.5 py-1.5 text-[12px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-                  >
-                    <Edit2 size={13} />
-                  </button>
-                  <button
-                    onClick={(e) => e.stopPropagation()}
-                    className="px-2.5 py-1.5 text-[12px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-                  >
-                    <MoreVertical size={13} />
-                  </button>
-                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleViewDetails(job);
+                  }}
+                  className="w-full px-3 py-2 text-[13px] font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <Eye size={14} />
+                  View Details
+                </button>
               </div>
             </div>
           ))}
