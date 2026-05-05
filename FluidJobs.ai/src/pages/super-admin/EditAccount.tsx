@@ -334,7 +334,7 @@ const EditAccount: React.FC = () => {
                 {getSelectedUsers().map((user) => (
                   <div
                     key={user.id}
-                    className="flex items-center gap-2 px-3 py-2 bg-[#EFF6FF] text-[#2563EB] rounded-full text-[13px] font-medium border border-[#DBEAFE]"
+                    className="flex items-center gap-2 px-3 py-2 bg-[#E0EDFF] text-[#2563EB] rounded-full text-[13px] font-medium"
                   >
                     <span className="text-[11px] font-bold">{getInitials(user.name)}</span>
                     <span>{user.name}</span>
