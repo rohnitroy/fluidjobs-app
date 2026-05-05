@@ -1931,11 +1931,65 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             </div>
 
+            {/* PHASE 4: HORIZONTAL PIPELINE STEPPER */}
+            <div className="mb-6 pb-6 border-b border-gray-200">
+              <div className="flex items-center justify-between overflow-x-auto pb-2">
+                {BOARD_STAGES.filter(stage => !TERMINAL_OUTCOMES.includes(stage)).map((stage, index, arr) => {
+                  const stageStatus = getStageStatus(stage);
+                  const isLast = index === arr.length - 1;
+                  
+                  return (
+                    <div key={stage} className="flex items-center flex-shrink-0">
+                      {/* Stage Step */}
+                      <div className="flex flex-col items-center">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold transition-all ${
+                          stageStatus === 'completed'
+                            ? 'bg-green-500 text-white'
+                            : stageStatus === 'current'
+                            ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                            : stageStatus === 'skipped'
+                            ? 'bg-red-100 text-red-600 border-2 border-red-300'
+                            : 'bg-gray-100 text-gray-400 border-2 border-gray-200'
+                        }`}>
+                          {stageStatus === 'completed' ? (
+                            <Check className="w-4 h-4" />
+                          ) : stageStatus === 'current' ? (
+                            <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></div>
+                          ) : stageStatus === 'skipped' ? (
+                            <X className="w-3.5 h-3.5" />
+                          ) : (
+                            <span>{index + 1}</span>
+                          )}
+                        </div>
+                        <span className={`mt-1.5 text-[9px] font-medium text-center max-w-[60px] leading-tight ${
+                          stageStatus === 'current' ? 'text-blue-700' :
+                          stageStatus === 'completed' ? 'text-gray-700' :
+                          stageStatus === 'skipped' ? 'text-red-600' :
+                          'text-gray-400'
+                        }`}>
+                          {stage === 'Assignment' ? 'Assessment' : stage.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      
+                      {/* Connector Line */}
+                      {!isLast && (
+                        <div className={`h-0.5 w-8 mx-1 ${
+                          stageStatus === 'completed' ? 'bg-green-300' :
+                          stageStatus === 'current' ? 'bg-blue-200' :
+                          'bg-gray-200'
+                        }`}></div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Enhanced Timeline - All 18 Stages */}
             <div className="space-y-1">
               {/* Active Stages Section */}
-              <div className="mb-6">
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Active Pipeline</h4>
+              <div className="mb-4">
+                <h4 className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Detailed Timeline</h4>
 
                 {BOARD_STAGES.filter(stage => !TERMINAL_OUTCOMES.includes(stage)).map((stage, index) => {
                   const stageStatus = getStageStatus(stage);
@@ -1956,24 +2010,24 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                       )}
 
                       {/* Stage Item */}
-                      <div className={`relative flex gap-4 pb-6 ${stageStatus === 'current' ? 'bg-blue-50/50 -mx-4 px-4 py-3 rounded-lg' : ''
+                      <div className={`relative flex gap-3 pb-4 ${stageStatus === 'current' ? 'bg-blue-50/50 -mx-3 px-3 py-2 rounded-lg' : ''
                         }`}>
                         {/* Stage Icon */}
-                        <div className={`relative z-10 flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${stageStatus === 'completed'
+                        <div className={`relative z-10 flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all ${stageStatus === 'completed'
                           ? 'bg-green-100 border-green-400 text-green-700' :
                           stageStatus === 'current'
-                            ? 'bg-blue-100 border-blue-400 text-blue-700 ring-4 ring-blue-100' :
+                            ? 'bg-blue-100 border-blue-400 text-blue-700 ring-3 ring-blue-100' :
                             stageStatus === 'skipped'
                               ? 'bg-red-50 border-red-300 text-red-600' :
                             stageStatus === 'not-visited'
                               ? 'bg-amber-50 border-amber-300 text-amber-600' :
                               'bg-gray-50 border-gray-300 text-gray-400'
                           }`}>
-                          {stageStatus === 'completed' && <Check className="w-4 h-4" />}
-                          {stageStatus === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></div>}
-                          {stageStatus === 'skipped' && <X className="w-4 h-4" />}
-                          {stageStatus === 'not-visited' && <div className="w-2 h-2 rounded-full bg-amber-400"></div>}
-                          {stageStatus === 'pending' && <div className="w-2 h-2 rounded-full bg-gray-300"></div>}
+                          {stageStatus === 'completed' && <Check className="w-3.5 h-3.5" />}
+                          {stageStatus === 'current' && <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></div>}
+                          {stageStatus === 'skipped' && <X className="w-3.5 h-3.5" />}
+                          {stageStatus === 'not-visited' && <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>}
+                          {stageStatus === 'pending' && <div className="w-1.5 h-1.5 rounded-full bg-gray-300"></div>}
                         </div>
 
                         {/* Stage Content */}
