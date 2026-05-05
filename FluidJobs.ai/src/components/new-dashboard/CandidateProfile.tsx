@@ -987,10 +987,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Sidebar: Profile Summary */}
-        <div className="lg:col-span-4 space-y-6">
-          <div className="relative bg-white rounded-2xl border border-slate-200 overflow-hidden sticky top-24">
+      {/* PHASE 2: TWO-COLUMN LAYOUT (40% / 60%) */}
+      <div className="grid grid-cols-12 gap-5 items-start">
+        {/* Left Panel (40%) - Candidate Overview */}
+        <div className="col-span-5 space-y-4">
+          <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden sticky top-[88px]">
 
             {/* Edit Actions - Top Right */}
             <div className="absolute top-4 right-4 z-10">
@@ -1729,27 +1730,27 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           </div>
         </div>
 
-        {/* Right Content: Hiring Timeline & Journey */}
-        <div className="lg:col-span-8 space-y-8">
-          <div className="bg-white p-8 rounded-2xl border border-slate-200">
-            <div className="flex items-center justify-between mb-10">
-              <h3 className="text-xl font-bold text-slate-900">Hiring Journey Timeline</h3>
+        {/* Right Panel (60%) - Timeline & Journey */}
+        <div className="col-span-7 space-y-4">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-[17px] font-bold text-gray-900">Hiring Journey Timeline</h3>
               <div className="flex gap-2 items-center">
                 {/* Recruiter badge */}
                 {(() => {
                   const assigned = (candidate as any).assignedRecruiters || [];
                   return assigned.length > 0 ? (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg text-xs font-medium text-green-700">
-                      <div className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center text-[9px] font-bold text-green-700">
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 border border-purple-200 rounded-lg text-[11px] font-medium text-purple-700">
+                      <div className="w-4 h-4 rounded-full bg-purple-200 flex items-center justify-center text-[9px] font-bold text-purple-700">
                         {assigned[0].recruiterName.charAt(0).toUpperCase()}
                       </div>
-                      <span>Recruiter: {assigned.map((r: any) => r.recruiterName.split(' ')[0]).join(' · ')}</span>
+                      <span>{assigned.map((r: any) => r.recruiterName.split(' ')[0]).join(' · ')}</span>
                     </div>
                   ) : null;
                 })()}
                 <button
                   onClick={handleMoveToNextStage}
-                  className="px-4 py-2 text-xs font-bold rounded-lg transition-all bg-blue-600 text-white hover:bg-blue-700"
+                  className="px-4 py-2 text-[12px] font-semibold rounded-lg transition-all bg-blue-600 text-white hover:bg-blue-700"
                 >
                   Move to Next Stage
                 </button>
