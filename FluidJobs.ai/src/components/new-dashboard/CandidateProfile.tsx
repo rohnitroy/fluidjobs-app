@@ -826,23 +826,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* PHASE 1: STICKY HEADER - Decision-First Interface */}
+      {/* PHASE 1: STICKY HEADER - Decision-First Interface (Compact) - Positioned to cover breadcrumbs area */}
       <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-[1280px] mx-auto px-6 py-4">
-          <div className="flex items-center justify-between gap-6">
+        <div className="max-w-[1400px] mx-auto px-5 py-2.5">
+          <div className="flex items-center justify-between gap-4">
             {/* Left: Back Button + Candidate Info */}
-            <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
               <button
                 onClick={handleBack}
-                className="flex-shrink-0 p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+                className="flex-shrink-0 p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
                 title="Back to Candidates"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="w-4 h-4" />
               </button>
 
               {/* Avatar + Name + Meta */}
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-11 h-11 rounded-full flex items-center justify-center text-[15px] font-bold flex-shrink-0 ${
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold flex-shrink-0 ${
                   displayCandidate.isRestricted 
                     ? 'bg-red-50 border-2 border-red-200 text-red-700' 
                     : 'bg-blue-50 border-2 border-blue-200 text-blue-700'
@@ -852,14 +852,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h1 className="text-[17px] font-bold text-gray-900 truncate">{displayCandidate.name}</h1>
+                    <h1 className="text-[15px] font-bold text-gray-900 truncate">{displayCandidate.name}</h1>
                     {displayCandidate.isRestricted && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-200 flex-shrink-0">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold bg-red-100 text-red-700 border border-red-200 flex-shrink-0">
                         RESTRICTED
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                  <div className="flex items-center gap-1.5 text-[10px] text-gray-500">
                     <span className="truncate">{displayCandidate.position || displayCandidate.jobTitle}</span>
                     <span>•</span>
                     <span>{displayCandidate.experienceYears || 0} yrs</span>
@@ -887,8 +887,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             </div>
 
             {/* Right: Score + Stage + Actions */}
-            <div className="flex items-center gap-3 flex-shrink-0">
-              {/* Score Badge - Circular */}
+            <div className="flex items-center gap-2.5 flex-shrink-0">
+              {/* Score Badge - Circular (Compact) */}
               {(() => {
                 const score = (displayCandidate as any).resumeScore || (displayCandidate as any).resume_score || 0;
                 if (!score) return null;
@@ -903,19 +903,19 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 
                 return (
                   <div className="flex flex-col items-center gap-0.5">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center text-[14px] font-bold border-2 ${colors.bg} ${colors.text} ${colors.border}`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-bold border-2 ${colors.bg} ${colors.text} ${colors.border}`}>
                       {score}
                     </div>
-                    <span className={`text-[9px] font-medium ${colors.text}`}>
+                    <span className={`text-[8px] font-medium ${colors.text}`}>
                       {colors.label}
                     </span>
                   </div>
                 );
               })()}
 
-              {/* Stage Badge */}
-              <div className="flex flex-col items-center gap-1">
-                <span className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border ${
+              {/* Stage Badge (Compact) */}
+              <div className="flex flex-col items-center gap-0.5">
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
                   candidate.currentStage === InterviewStage.SELECTED ? 'bg-green-50 text-green-700 border-green-200' :
                   candidate.currentStage === InterviewStage.REJECTED ? 'bg-red-50 text-red-700 border-red-200' :
                   candidate.currentStage === InterviewStage.DROPPED ? 'bg-gray-50 text-gray-700 border-gray-200' :
@@ -925,16 +925,16 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 </span>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2">
+              {/* Action Buttons (Compact) */}
+              <div className="flex items-center gap-1.5">
                 {/* Move Stage Dropdown */}
                 {!FIXED_TERMINAL.includes(candidate.currentStage as InterviewStage) && (
                   <button
                     onClick={() => setShowMoveModal(true)}
-                    className="px-4 py-2 text-[13px] font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition-all flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-[11px] font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition-all flex items-center gap-1"
                   >
-                    Move Stage
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    Move
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
@@ -944,9 +944,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 {candidate.currentStage !== InterviewStage.SELECTED && candidate.currentStage !== InterviewStage.REJECTED && (
                   <button
                     onClick={() => handleQuickStageMove(InterviewStage.SELECTED)}
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg transition-all flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-[11px] font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg transition-all flex items-center gap-1"
                   >
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3 h-3" />
                     Shortlist
                   </button>
                 )}
@@ -955,19 +955,19 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 {candidate.currentStage !== InterviewStage.REJECTED && candidate.currentStage !== InterviewStage.SELECTED && (
                   <button
                     onClick={() => handleQuickStageMove(InterviewStage.REJECTED)}
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-[11px] font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all flex items-center gap-1"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-3 h-3" />
                     Reject
                   </button>
                 )}
 
                 {/* More Actions Menu */}
                 <button
-                  className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+                  className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
                   title="More actions"
                 >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
                   </svg>
                 </button>
@@ -977,24 +977,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         </div>
       </div>
 
-      {/* Main Content - Will be updated in next phases */}
-      <div className="max-w-[1280px] mx-auto px-6 py-6">
-      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
-      <div className="flex items-center justify-between mb-6" style={{display: 'none'}}>
-        <button
-          onClick={handleBack}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Candidates
-        </button>
-      </div>
-
+      {/* Main Content */}
+      <div className="max-w-[1400px] mx-auto px-5 py-4">
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
+      
       {/* PHASE 2: TWO-COLUMN LAYOUT (40% / 60%) */}
-      <div className="grid grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-12 gap-4 items-start">
         {/* Left Panel (40%) - Candidate Overview */}
-        <div className="col-span-5 space-y-4">
-          <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden sticky top-[88px]">
+        <div className="col-span-5 space-y-3">
+          <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 
             {/* PHASE 3: COMPACT LEFT PANEL */}
             
@@ -1042,7 +1033,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               )}
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-4 space-y-3">
               
               {/* Contact Info - Inline with Icons */}
               <div className="space-y-2">
@@ -1132,49 +1123,84 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 </div>
               </div>
 
-              {/* AI Score Card - Compact */}
+              {/* AI Score Card - Expanded for Better Balance */}
               {(() => {
                 const score = (candidate as any).resumeScore || (candidate as any).resume_score || 0;
                 if (!score) return null;
 
-                const matchedSkills = candidate.skills?.slice(0, 3) || [];
-                const missingSkills = ['Python', 'AWS'].slice(0, 2); // Placeholder
+                const matchedSkills = candidate.skills?.slice(0, 5) || [];
+                const missingSkills = ['Python', 'AWS'].slice(0, 3); // Placeholder - should come from backend
 
                 return (
-                  <div className="pt-3 border-t border-gray-100 bg-gradient-to-br from-indigo-50/50 to-white rounded-lg p-3 border border-indigo-100">
-                    <div className="flex items-center justify-between mb-2">
+                  <div className="pt-3 border-t border-gray-100 bg-gradient-to-br from-indigo-50/50 to-white rounded-lg p-4 border border-indigo-100">
+                    <div className="flex items-center justify-between mb-3">
                       <div className="text-[11px] font-semibold text-gray-700 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-indigo-600" />
-                        AI MATCH SCORE
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                        AI MATCH ANALYSIS
                       </div>
-                      <div className={`text-[16px] font-bold ${
+                      <div className={`text-[20px] font-bold ${
                         score >= 75 ? 'text-green-700' : score >= 50 ? 'text-yellow-700' : 'text-red-700'
                       }`}>
                         {score}%
                       </div>
                     </div>
-                    
+
+                    {/* Progress Bar */}
+                    <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+                      <div
+                        className={`h-2 rounded-full transition-all ${
+                          score >= 75 ? 'bg-green-500' : score >= 50 ? 'bg-yellow-500' : 'bg-red-500'
+                        }`}
+                        style={{ width: `${score}%` }}
+                      ></div>
+                    </div>
+
+                    {/* Match Quality Label */}
+                    <div className="mb-3">
+                      <span className={`inline-flex items-center px-2 py-1 rounded text-[10px] font-bold ${
+                        score >= 75 ? 'bg-green-100 text-green-700 border border-green-200' :
+                        score >= 50 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
+                        'bg-red-100 text-red-700 border border-red-200'
+                      }`}>
+                        {score >= 75 ? '✓ Top Match' : score >= 50 ? '~ Good Match' : '✗ Needs Review'}
+                      </span>
+                    </div>
+
+                    {/* Matched Skills */}
                     {matchedSkills.length > 0 && (
-                      <div className="mb-1.5">
-                        <p className="text-[9px] font-semibold text-gray-500 mb-1">Matched</p>
+                      <div className="mb-2">
+                        <p className="text-[9px] font-semibold text-gray-500 mb-1.5">✓ Matched Skills</p>
                         <div className="flex flex-wrap gap-1">
                           {matchedSkills.map(s => (
-                            <span key={s} className="px-1.5 py-0.5 bg-green-50 text-green-700 text-[9px] font-medium rounded border border-green-200">{s}</span>
+                            <span key={s} className="px-2 py-0.5 bg-green-50 text-green-700 text-[9px] font-medium rounded border border-green-200">{s}</span>
                           ))}
                         </div>
                       </div>
                     )}
                     
+                    {/* Missing Skills */}
                     {missingSkills.length > 0 && (
-                      <div>
-                        <p className="text-[9px] font-semibold text-gray-500 mb-1">Missing</p>
+                      <div className="mb-2">
+                        <p className="text-[9px] font-semibold text-gray-500 mb-1.5">✗ Missing Skills</p>
                         <div className="flex flex-wrap gap-1">
                           {missingSkills.map(s => (
-                            <span key={s} className="px-1.5 py-0.5 bg-red-50 text-red-700 text-[9px] font-medium rounded border border-red-200">{s}</span>
+                            <span key={s} className="px-2 py-0.5 bg-red-50 text-red-700 text-[9px] font-medium rounded border border-red-200">{s}</span>
                           ))}
                         </div>
                       </div>
                     )}
+
+                    {/* AI Recommendation */}
+                    <div className="mt-3 pt-3 border-t border-indigo-100">
+                      <p className="text-[9px] font-semibold text-indigo-700 mb-1">AI Recommendation</p>
+                      <p className="text-[10px] text-gray-600 leading-relaxed">
+                        {score >= 75 
+                          ? 'Strong candidate with excellent skill match. Recommend fast-tracking to interview.'
+                          : score >= 50
+                          ? 'Good potential candidate. Consider for next round with skill assessment.'
+                          : 'Limited skill match. May require additional training or upskilling.'}
+                      </p>
+                    </div>
                   </div>
                 );
               })()}
@@ -1908,17 +1934,17 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         </div>
 
         {/* Right Panel (60%) - Timeline & Journey */}
-        <div className="col-span-7 space-y-4">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-[17px] font-bold text-gray-900">Hiring Journey Timeline</h3>
+        <div className="col-span-7 space-y-3">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-[15px] font-bold text-gray-900">Hiring Journey Timeline</h3>
               <div className="flex gap-2 items-center">
                 {/* Recruiter badge */}
                 {(() => {
                   const assigned = (candidate as any).assignedRecruiters || [];
                   return assigned.length > 0 ? (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 border border-purple-200 rounded-lg text-[11px] font-medium text-purple-700">
-                      <div className="w-4 h-4 rounded-full bg-purple-200 flex items-center justify-center text-[9px] font-bold text-purple-700">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-purple-50 border border-purple-200 rounded-lg text-[10px] font-medium text-purple-700">
+                      <div className="w-3.5 h-3.5 rounded-full bg-purple-200 flex items-center justify-center text-[8px] font-bold text-purple-700">
                         {assigned[0].recruiterName.charAt(0).toUpperCase()}
                       </div>
                       <span>{assigned.map((r: any) => r.recruiterName.split(' ')[0]).join(' · ')}</span>
@@ -1927,44 +1953,44 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 })()}
                 <button
                   onClick={handleMoveToNextStage}
-                  className="px-4 py-2 text-[12px] font-semibold rounded-lg transition-all bg-blue-600 text-white hover:bg-blue-700"
+                  className="px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all bg-blue-600 text-white hover:bg-blue-700"
                 >
                   Move to Next Stage
                 </button>
               </div>
             </div>
 
-            {/* PHASE 4: HORIZONTAL PIPELINE STEPPER */}
-            <div className="mb-6 pb-6 border-b border-gray-200">
-              <div className="flex items-center justify-between overflow-x-auto pb-2">
+            {/* PHASE 4: HORIZONTAL PIPELINE STEPPER (More Compact) */}
+            <div className="mb-4 pb-4 border-b border-gray-200">
+              <div className="flex items-center justify-between overflow-x-auto pb-1.5">
                 {BOARD_STAGES.filter(stage => !TERMINAL_OUTCOMES.includes(stage)).map((stage, index, arr) => {
                   const stageStatus = getStageStatus(stage);
                   const isLast = index === arr.length - 1;
                   
                   return (
                     <div key={stage} className="flex items-center flex-shrink-0">
-                      {/* Stage Step */}
+                      {/* Stage Step (Smaller) */}
                       <div className="flex flex-col items-center">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold transition-all ${
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
                           stageStatus === 'completed'
                             ? 'bg-green-500 text-white'
                             : stageStatus === 'current'
-                            ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                            ? 'bg-blue-600 text-white ring-3 ring-blue-100'
                             : stageStatus === 'skipped'
                             ? 'bg-red-100 text-red-600 border-2 border-red-300'
                             : 'bg-gray-100 text-gray-400 border-2 border-gray-200'
                         }`}>
                           {stageStatus === 'completed' ? (
-                            <Check className="w-4 h-4" />
+                            <Check className="w-3.5 h-3.5" />
                           ) : stageStatus === 'current' ? (
-                            <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></div>
+                            <div className="w-2 h-2 rounded-full bg-white animate-pulse"></div>
                           ) : stageStatus === 'skipped' ? (
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-3 h-3" />
                           ) : (
                             <span>{index + 1}</span>
                           )}
                         </div>
-                        <span className={`mt-1.5 text-[9px] font-medium text-center max-w-[60px] leading-tight ${
+                        <span className={`mt-1 text-[8px] font-medium text-center max-w-[55px] leading-tight ${
                           stageStatus === 'current' ? 'text-blue-700' :
                           stageStatus === 'completed' ? 'text-gray-700' :
                           stageStatus === 'skipped' ? 'text-red-600' :
@@ -1974,9 +2000,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         </span>
                       </div>
                       
-                      {/* Connector Line */}
+                      {/* Connector Line (Thinner) */}
                       {!isLast && (
-                        <div className={`h-0.5 w-8 mx-1 ${
+                        <div className={`h-0.5 w-6 mx-0.5 ${
                           stageStatus === 'completed' ? 'bg-green-300' :
                           stageStatus === 'current' ? 'bg-blue-200' :
                           'bg-gray-200'
@@ -1988,11 +2014,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             </div>
 
-            {/* Enhanced Timeline - All 18 Stages */}
-            <div className="space-y-1">
+            {/* Enhanced Timeline - All 18 Stages (More Compact) */}
+            <div className="space-y-0.5">
               {/* Active Stages Section */}
-              <div className="mb-4">
-                <h4 className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Detailed Timeline</h4>
+              <div className="mb-3">
+                <h4 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-2">Detailed Timeline</h4>
 
                 {BOARD_STAGES.filter(stage => !TERMINAL_OUTCOMES.includes(stage)).map((stage, index) => {
                   const stageStatus = getStageStatus(stage);
@@ -2002,9 +2028,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
                   return (
                     <div key={stage} className="relative">
-                      {/* Timeline Line */}
+                      {/* Timeline Line (Thinner) */}
                       {!isLast && (
-                        <div className={`absolute left-[15px] top-8 bottom-0 w-0.5 ${stageStatus === 'completed' ? 'bg-green-300' :
+                        <div className={`absolute left-[13px] top-7 bottom-0 w-0.5 ${stageStatus === 'completed' ? 'bg-green-300' :
                           stageStatus === 'current' ? 'bg-blue-300' :
                             stageStatus === 'skipped' ? 'bg-red-200' :
                             stageStatus === 'not-visited' ? 'bg-amber-200' :
@@ -2012,23 +2038,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           }`}></div>
                       )}
 
-                      {/* Stage Item */}
-                      <div className={`relative flex gap-3 pb-4 ${stageStatus === 'current' ? 'bg-blue-50/50 -mx-3 px-3 py-2 rounded-lg' : ''
+                      {/* Stage Item (More Compact) */}
+                      <div className={`relative flex gap-2.5 pb-3 ${stageStatus === 'current' ? 'bg-blue-50/50 -mx-2.5 px-2.5 py-1.5 rounded-lg' : ''
                         }`}>
-                        {/* Stage Icon */}
-                        <div className={`relative z-10 flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all ${stageStatus === 'completed'
+                        {/* Stage Icon (Smaller) */}
+                        <div className={`relative z-10 flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all ${stageStatus === 'completed'
                           ? 'bg-green-100 border-green-400 text-green-700' :
                           stageStatus === 'current'
-                            ? 'bg-blue-100 border-blue-400 text-blue-700 ring-3 ring-blue-100' :
+                            ? 'bg-blue-100 border-blue-400 text-blue-700 ring-2 ring-blue-100' :
                             stageStatus === 'skipped'
                               ? 'bg-red-50 border-red-300 text-red-600' :
                             stageStatus === 'not-visited'
                               ? 'bg-amber-50 border-amber-300 text-amber-600' :
                               'bg-gray-50 border-gray-300 text-gray-400'
                           }`}>
-                          {stageStatus === 'completed' && <Check className="w-3.5 h-3.5" />}
+                          {stageStatus === 'completed' && <Check className="w-3 h-3" />}
                           {stageStatus === 'current' && <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></div>}
-                          {stageStatus === 'skipped' && <X className="w-3.5 h-3.5" />}
+                          {stageStatus === 'skipped' && <X className="w-3 h-3" />}
                           {stageStatus === 'not-visited' && <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>}
                           {stageStatus === 'pending' && <div className="w-1.5 h-1.5 rounded-full bg-gray-300"></div>}
                         </div>
@@ -2037,9 +2063,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <div className="flex-1 min-w-0">
 
                           {/* Stage Name & Status */}
-                          <div className="flex items-start justify-between gap-2 mb-1">
+                          <div className="flex items-start justify-between gap-2 mb-0.5">
                             <div>
-                              <h4 className={`text-sm font-semibold ${stageStatus === 'current' ? 'text-blue-900' :
+                              <h4 className={`text-[12px] font-semibold ${stageStatus === 'current' ? 'text-blue-900' :
                                 stageStatus === 'completed' ? 'text-gray-900' :
                                   stageStatus === 'skipped' ? 'text-red-700' :
                                   stageStatus === 'not-visited' ? 'text-amber-700' :
@@ -2048,23 +2074,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                                 {stage === 'Assignment' ? 'Assessment' : stage}
                               </h4>
                               {stageStatus === 'current' && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-medium rounded border border-blue-200 mt-1">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-100 text-blue-700 text-[9px] font-medium rounded border border-blue-200 mt-0.5">
                                   Current Stage
                                 </span>
                               )}
                               {stageStatus === 'not-visited' && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-medium rounded border border-amber-200 mt-1">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[9px] font-medium rounded border border-amber-200 mt-0.5">
                                   Not Visited Yet
                                 </span>
                               )}
                               {stageStatus === 'skipped' && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-medium rounded border border-red-200 mt-1">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-red-100 text-red-700 text-[9px] font-medium rounded border border-red-200 mt-0.5">
                                   Skipped
                                 </span>
                               )}
                             </div>
 
-                            <div className="flex flex-col items-end gap-1">
+                            <div className="flex flex-col items-end gap-0.5">
                               {stageData && stageStatus !== 'pending' && (
                                 <span className="text-[10px] text-gray-500 whitespace-nowrap">
                                   {stageData.duration}d
@@ -2374,24 +2400,23 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             </div>
           </div>
 
-          {/* PHASE 5: TAB-BASED CONTENT SECTION */}
+          {/* PHASE 5: TAB-BASED CONTENT SECTION (Compact) */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            {/* Tab Navigation */}
-            <div className="border-b border-gray-200 px-6">
-              <div className="flex gap-6">
+            {/* Tab Navigation (Compact) */}
+            <div className="border-b border-gray-200 px-4">
+              <div className="flex gap-4">
                 <button
                   onClick={() => setActiveTab('notes')}
-                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                  className={`relative py-3 text-[12px] font-semibold transition-all ${
                     activeTab === 'notes'
                       ? 'text-blue-600'
                       : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4" />
+                  }`}>
+                  <div className="flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5" />
                     <span>Notes</span>
                     {comments.length > 0 && (
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
                         activeTab === 'notes'
                           ? 'bg-blue-100 text-blue-700'
                           : 'bg-gray-100 text-gray-600'
@@ -2407,14 +2432,13 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
                 <button
                   onClick={() => setActiveTab('ai-insights')}
-                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                  className={`relative py-3 text-[12px] font-semibold transition-all ${
                     activeTab === 'ai-insights'
                       ? 'text-blue-600'
                       : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4" />
+                  }`}>
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>AI Insights</span>
                   </div>
                   {activeTab === 'ai-insights' && (
@@ -2424,14 +2448,13 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
                 <button
                   onClick={() => setActiveTab('resume')}
-                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                  className={`relative py-3 text-[12px] font-semibold transition-all ${
                     activeTab === 'resume'
                       ? 'text-blue-600'
                       : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
+                  }`}>
+                  <div className="flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5" />
                     <span>Resume</span>
                   </div>
                   {activeTab === 'resume' && (
@@ -2441,14 +2464,13 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
                 <button
                   onClick={() => setActiveTab('activity')}
-                  className={`relative py-4 text-[13px] font-semibold transition-all ${
+                  className={`relative py-3 text-[12px] font-semibold transition-all ${
                     activeTab === 'activity'
                       ? 'text-blue-600'
                       : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4" />
+                  }`}>
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
                     <span>Activity</span>
                   </div>
                   {activeTab === 'activity' && (
@@ -2458,15 +2480,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             </div>
 
-            {/* Tab Content */}
-            <div className="p-6">
+            {/* Tab Content (Compact) */}
+            <div className="p-4">
               {/* Notes Tab */}
               {activeTab === 'notes' && (
-                <div className="space-y-6">
-                  <h3 className="text-[15px] font-bold text-gray-900">Internal Reviewer Comments</h3>
+                <div className="space-y-4">
+                  <h3 className="text-[13px] font-bold text-gray-900">Internal Reviewer Comments</h3>
 
                   {/* Comments list */}
-                  <div className="space-y-4">
+                  <div className="space-y-3">
               {comments.length > 0 ? (
                 comments.map((comment) => {
                   const initials = comment.author_name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
