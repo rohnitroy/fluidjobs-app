@@ -18,7 +18,7 @@ const getToken = () => sessionStorage.getItem('fluidjobs_token') || localStorage
 const MiniBars: React.FC<{ values: number[]; color: string }> = ({ values, color }) => {
   const max = Math.max(...values);
   return (
-    <div className="flex items-end gap-1.5 h-14">
+    <div className="flex items-end gap-1.5 h-12">
       {values.map((val, idx) => (
         <div
           key={idx}
@@ -36,7 +36,7 @@ const MiniBars: React.FC<{ values: number[]; color: string }> = ({ values, color
 
 const TrendBlocks: React.FC<{ values: number[]; color: string }> = ({ values, color }) => {
   return (
-    <div className="flex items-center gap-1.5 h-14">
+    <div className="flex items-center gap-1.5 h-12">
       {values.map((val, idx) => (
         <div
           key={idx}
@@ -54,7 +54,7 @@ const TrendBlocks: React.FC<{ values: number[]; color: string }> = ({ values, co
 
 const SegmentedBar: React.FC<{ segments: number; active: number; color: string }> = ({ segments, active, color }) => {
   return (
-    <div className="flex gap-1.5 h-14">
+    <div className="flex gap-1.5 h-12">
       {Array.from({ length: segments }).map((_, idx) => (
         <div
           key={idx}
@@ -71,14 +71,14 @@ const SegmentedBar: React.FC<{ segments: number; active: number; color: string }
 
 const DualProgress: React.FC<{ value: number; color: string }> = ({ value, color }) => {
   return (
-    <div className="space-y-2.5 h-14 flex flex-col justify-center">
-      <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+    <div className="space-y-2 h-12 flex flex-col justify-center">
+      <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${value}%`, backgroundColor: color }}
         />
       </div>
-      <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+      <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${100 - value}%`, backgroundColor: color, opacity: 0.4 }}
@@ -90,8 +90,8 @@ const DualProgress: React.FC<{ value: number; color: string }> = ({ value, color
 
 const ProgressBar: React.FC<{ value: number; color: string }> = ({ value, color }) => {
   return (
-    <div className="h-14 flex items-center">
-      <div className="w-full h-4 bg-gray-100 rounded-full overflow-hidden">
+    <div className="h-12 flex items-center">
+      <div className="w-full h-3.5 bg-gray-100 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${value}%`, backgroundColor: color }}
@@ -748,12 +748,12 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   }
 
   return (
-    <div className={`space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12 ${(isReadOnly || isSalesRole) ? 'tracker-readonly' : ''}`}>
+    <div className={`space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-8 ${(isReadOnly || isSalesRole) ? 'tracker-readonly' : ''}`}>
       {/* View Only Banner for Sales */}
       {(isReadOnly || isSalesRole) && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-yellow-600" />
-          <span className="text-sm text-yellow-800 font-medium">View Only Mode - You cannot add or edit candidates</span>
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-yellow-600" />
+          <span className="text-xs text-yellow-800 font-medium">View Only Mode - You cannot add or edit candidates</span>
         </div>
       )}
       
@@ -770,44 +770,44 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       {/* ============================================================================ */}
       {/* KPI CARDS SECTION (Phase 2 - SaaS Redesign) */}
       {/* ============================================================================ */}
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-5 gap-3">
         {/* Total Candidates */}
-        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Total Candidates</div>
-          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.total}</div>
-          <div className="text-[10px] text-[#6B7280] font-medium mb-2">All candidates</div>
+        <div className="bg-white rounded-[10px] p-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[11px] text-[#6B7280] font-medium mb-0.5">Total Candidates</div>
+          <div className="text-[20px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.total}</div>
+          <div className="text-[9px] text-[#6B7280] font-medium mb-1.5">All candidates</div>
           <MiniBars values={kpiMetrics.generateBarsForTotal()} color="#2563EB" />
         </div>
 
         {/* Shortlisted */}
-        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Shortlisted</div>
-          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.shortlisted}</div>
-          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.shortlistedPercentage}% of total</div>
+        <div className="bg-white rounded-[10px] p-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[11px] text-[#6B7280] font-medium mb-0.5">Shortlisted</div>
+          <div className="text-[20px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.shortlisted}</div>
+          <div className="text-[9px] text-[#6B7280] font-medium mb-1.5">{kpiMetrics.shortlistedPercentage}% of total</div>
           <TrendBlocks values={kpiMetrics.generateBarsForShortlisted()} color="#16A34A" />
         </div>
 
         {/* In Interview */}
-        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">In Interview</div>
-          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.inInterview}</div>
-          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.inInterviewPercentage}% in process</div>
+        <div className="bg-white rounded-[10px] p-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[11px] text-[#6B7280] font-medium mb-0.5">In Interview</div>
+          <div className="text-[20px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.inInterview}</div>
+          <div className="text-[9px] text-[#6B7280] font-medium mb-1.5">{kpiMetrics.inInterviewPercentage}% in process</div>
           <SegmentedBar segments={5} active={Math.min(kpiMetrics.inInterview, 5)} color="#F59E0B" />
         </div>
 
         {/* Offered */}
-        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Offered</div>
-          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.offered}</div>
-          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.offeredPercentage}% received offers</div>
+        <div className="bg-white rounded-[10px] p-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[11px] text-[#6B7280] font-medium mb-0.5">Offered</div>
+          <div className="text-[20px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.offered}</div>
+          <div className="text-[9px] text-[#6B7280] font-medium mb-1.5">{kpiMetrics.offeredPercentage}% received offers</div>
           <DualProgress value={kpiMetrics.offeredPercentage} color="#8B5CF6" />
         </div>
 
         {/* Rejected */}
-        <div className="bg-white rounded-[12px] p-3.5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
-          <div className="text-[12px] text-[#6B7280] font-medium mb-0.5">Rejected</div>
-          <div className="text-[22px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.rejected}</div>
-          <div className="text-[10px] text-[#6B7280] font-medium mb-2">{kpiMetrics.rejectedPercentage}% not selected</div>
+        <div className="bg-white rounded-[10px] p-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100">
+          <div className="text-[11px] text-[#6B7280] font-medium mb-0.5">Rejected</div>
+          <div className="text-[20px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.rejected}</div>
+          <div className="text-[9px] text-[#6B7280] font-medium mb-1.5">{kpiMetrics.rejectedPercentage}% not selected</div>
           <ProgressBar value={kpiMetrics.rejectedPercentage} color="#EF4444" />
         </div>
       </div>
@@ -818,21 +818,21 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       {/* ============================================================================ */}
       {/* FILTER BAR (Phase 3 - SaaS Redesign) */}
       {/* ============================================================================ */}
-      <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center gap-2.5">
+      <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center gap-2">
         {/* Search - Flex Grow */}
         <div className="relative flex-1 min-w-[240px] w-full lg:w-auto">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5" />
           <input
             type="text"
             placeholder="Search candidates by name, email, or skills..."
-            className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
             onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, query: e.target.value }))}
             value={activeFilters.query || ''}
           />
         </div>
 
         {/* Filters Group - Horizontal Scroll on mobile, Flex wrap on desktop */}
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
 
           {/* Job Filter — only shown in global (non-job-scoped) mode */}
           {!jobId && (
