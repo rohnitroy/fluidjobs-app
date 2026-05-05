@@ -1032,325 +1032,324 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         </div>
       )}
 
-      {/* Clean Enterprise List View */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50/50 border-b border-gray-100">
-                {/* Bulk-select checkbox for "Add to Job" — only shown for roles that can create candidates */}
-                {canCreateCandidate && (
-                  <th className="pl-4 pr-2 py-3 bg-gray-50 w-10">
-                    <button
-                      onClick={() => toggleBulkSelectAll(paginatedCandidates.map(c => c.id))}
-                      className="text-gray-400 hover:text-blue-600 transition-colors"
-                      title="Select all on this page"
-                    >
-                      {paginatedCandidates.length > 0 && paginatedCandidates.every(c => bulkSelectedIds.has(c.id))
-                        ? <CheckSquare className="w-4 h-4 text-blue-600" />
-                        : <Square className="w-4 h-4" />}
-                    </button>
-                  </th>
-                )}
-                {isRecruiter && activeJobId && (
-                  <th className="pl-4 pr-2 py-3 bg-gray-50 w-10">
-                    <button
-                      onClick={() => toggleSelectAll(paginatedCandidates.map(c => c.id))}
-                      className="text-gray-400 hover:text-blue-600 transition-colors"
-                      title="Claim select all on this page"
-                    >
-                      {paginatedCandidates.length > 0 && paginatedCandidates.every(c => selectedIds.has(c.id))
-                        ? <CheckSquare className="w-4 h-4 text-purple-600" />
-                        : <Square className="w-4 h-4" />}
-                    </button>
-                  </th>
-                )}
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Name</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Contact</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Experience</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">CTC</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Notice</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Stage</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Score</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Recruiter</th>
-                {(isRecruiter || isAdminLike) && activeJobId && (
-                  <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">Claimed By</th>
-                )}
-                {/* Hide Actions column for Sales and Interviewer */}
-                {!['Sales', 'Interviewer'].includes(userRole) && (
-                  <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50 text-right">Actions</th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedCandidates.map((c, index) => {
-                // Determine company to display based on Working? status
-                let displayCompany = 'Not specified';
-
-                if (c.currentlyEmployed?.toLowerCase() === 'yes') {
-                  displayCompany = c.currentCompany || c.lastWorkingDay || 'Not specified';
-                } else {
-                  displayCompany = c.lastWorkingDay || c.currentCompany || 'Not specified';
-                }
-
-                // Calculate aging in days
-                const agingDays = Math.floor((new Date().getTime() - new Date(c.applicationDate || c.appliedDate).getTime()) / (1000 * 60 * 60 * 24));
-
-                // Determine audit status color
-                const getAuditStatusColor = () => {
-                  if (c.isRestricted) return 'bg-red-500';
-                  if (c.currentStage === InterviewStage.SELECTED) return 'bg-green-500';
-                  if (c.currentStage === InterviewStage.REJECTED) return 'bg-gray-400';
-                  if (agingDays > 30) return 'bg-orange-500';
-                  return 'bg-blue-500';
-                };
-
-                const getAuditStatusText = () => {
-                  if (c.isRestricted) return 'Restricted';
-                  if (c.currentStage === InterviewStage.SELECTED) return 'Selected';
-                  if (c.currentStage === InterviewStage.REJECTED) return 'Rejected';
-                  if (agingDays > 30) return 'Aging - Needs attention';
-                  return 'Active in pipeline';
-                };
-
-                // Assignment info
-                const assignment = getAssignment(c.id);
-                const isClaimedByMe = assignment && currentUserId && assignment.recruiter_id === currentUserId;
-                const isClaimedByOther = assignment && (!currentUserId || assignment.recruiter_id !== currentUserId);
-                const isChecked = selectedIds.has(c.id);
-                const isBulkChecked = bulkSelectedIds.has(c.id);
-                const isBlocked = isRecruiter && !!isClaimedByOther;
-
-                return (
-                  <tr
-                    key={c.id}
-                    className={`group transition-all duration-200 cursor-pointer ${isBlocked ? 'opacity-60' : 'hover:bg-gray-50/50'
-                      } ${index !== paginatedCandidates.length - 1 ? 'border-b border-gray-50' : ''} ${isBulkChecked ? 'bg-green-50/40' : isChecked ? 'bg-blue-50/40' : ''
-                      }`}
-                    onClick={() => !isRecruiter && onViewProfile(c.id)}
-                  >
-                    {/* BULK-SELECT CHECKBOX (Add to Job — only for roles that can create candidates) */}
-                    {canCreateCandidate && (
-                      <td className="pl-4 pr-2 py-4" onClick={(e) => { e.stopPropagation(); toggleBulkSelect(c.id); }}>
-                        <button className={`transition-colors ${isBulkChecked ? 'text-green-600' : 'text-gray-300 hover:text-green-400'}`}>
-                          {isBulkChecked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-                        </button>
-                      </td>
-                    )}
-                    {/* CHECKBOX (Recruiter claim only) */}
-                    {isRecruiter && activeJobId && (
-                      <td className="pl-4 pr-2 py-4" onClick={(e) => { e.stopPropagation(); toggleSelect(c.id, isBlocked); }}>
-                        {isClaimedByOther ? (
-                          <span title={`Claimed by ${assignment?.recruiter_name}`}><UserCheck className="w-4 h-4 text-slate-300" /></span>
-                        ) : (
-                          <button className={`transition-colors ${isChecked ? 'text-blue-600' : 'text-gray-300 hover:text-blue-400'}`}>
-                            {isChecked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-                          </button>
-                        )}
-                      </td>
-                    )}
-                    {/* NAME Column */}
-                    <td className="px-6 py-4" onClick={() => onViewProfile(c.id)}>
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-full ring-2 flex items-center justify-center text-sm font-semibold flex-shrink-0 ${c.isRestricted ? 'ring-red-200 bg-red-50 border border-red-100 text-red-700' : 'ring-gray-100 bg-blue-50 border border-blue-100 text-blue-700'}`}>
-                          {c.name ? c.name.charAt(0).toUpperCase() : '?'}
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-sm font-semibold text-gray-900 truncate" title={c.name}>{c.name}</span>
-                            {c.isRestricted && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-200 flex-shrink-0">RESTRICTED</span>
-                            )}
-                          </div>
-                          <span className="text-xs text-gray-500 truncate" title={c.jobTitle}>{c.jobTitle}</span>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* CONTACT Column */}
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-sm text-gray-900 truncate max-w-[200px]" title={c.email}>{c.email}</span>
-                        {c.phone && (
-                          <span className="text-xs text-gray-500">{c.phone}</span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* EXPERIENCE Column */}
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-1">
-                        <div className="text-sm text-gray-900">{c.experienceYears} Years</div>
-                        <div className="text-xs text-gray-500 truncate max-w-[150px]" title={displayCompany}>
-                          {displayCompany}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* CTC (Current, Expected) Column */}
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-0.5">
-                        <div className="text-sm text-gray-900">
-                          Current: {c.currentSalary || (c.ctc?.current ? `INR ${c.ctc.current.toLocaleString()}` : 'INR 0')}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          Expected: {c.expectedSalary || (c.ctc?.expected ? `INR ${c.ctc.expected.toLocaleString()}` : 'INR 0')}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* NOTICE PERIOD Column */}
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${c.noticePeriod?.toLowerCase() === 'immediate' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
-                        'bg-gray-50 text-gray-700 border border-gray-100'
-                        }`}>
-                        {c.noticePeriod || '—'}
-                      </span>
-                    </td>
-
-                    {/* STAGE Column */}
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-1">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLORS[c.currentStage] || 'bg-gray-100 text-gray-700 border-gray-200'}`}>
-                          {c.currentStage.replace(/_/g, ' ')}
-                        </span>
-                        {agingDays > 30 && (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-orange-600 font-medium">
-                            <Clock className="w-2.5 h-2.5" />
-                            {agingDays}d aging
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* RESUME SCORE Column */}
-                    <td className="px-6 py-4">
-                      {(() => {
-                        const score = (c as any).resumeScore || (c as any).resume_score || 0;
-                        if (!score) return <span className="text-xs text-gray-300">—</span>;
-                        const color = score >= 80 ? 'text-green-700 bg-green-50 border-green-200' : score >= 60 ? 'text-yellow-700 bg-yellow-50 border-yellow-200' : 'text-red-700 bg-red-50 border-red-200';
-                        return (
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border ${color}`}>
-                            {score}
-                          </span>
-                        );
-                      })()}
-                    </td>
-
-                    {/* RECRUITER Column — always visible */}
-                    <td className="px-6 py-4">
-                      {(() => {
-                        // Prefer assignedRecruiters from by-job API, fall back to assignments map
-                        const assigned = (c as any).assignedRecruiters || [];
-                        if (assigned.length > 0) {
-                          return (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-purple-700">
-                              <User className="w-3 h-3" />
-                              {assigned.map((r: any) => r.recruiterName?.split(' ')[0]).join(', ')}
-                            </span>
-                          );
-                        }
-                        // Fallback: check assignments array (from /api/candidate-assignments)
-                        const fallbackAssignment = getAssignment(c.id);
-                        if (fallbackAssignment?.recruiter_name) {
-                          return (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-purple-700">
-                              <User className="w-3 h-3" />
-                              {fallbackAssignment.recruiter_name.split(' ')[0]}
-                            </span>
-                          );
-                        }
-                        return <span className="text-xs text-gray-300">Unassigned</span>;
-                      })()}
-                    </td>
-
-                    {/* CLAIMED BY Column (when job is selected) */}
-                    {(isRecruiter || isAdminLike) && activeJobId && (
-                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                        {assignment ? (
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${isClaimedByMe
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
-                            }`}>
-                            <UserCheck className="w-3 h-3" />
-                            {isClaimedByMe ? 'You' : assignment.recruiter_name}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-300">Unclaimed</span>
-                        )}
-                      </td>
-                    )}
-
-                    {/* ACTIONS Column — 3-dot menu (portal-rendered to escape overflow clipping) - Hidden for Sales and Interviewer */}
-                    {!['Sales', 'Interviewer'].includes(userRole) && (
-                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (openMenuId === c.id) {
-                                setOpenMenuId(null);
-                                setMenuPosition(null);
-                              } else {
-                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                setMenuPosition({
-                                  top: rect.bottom + window.scrollY + 4,
-                                  right: window.innerWidth - rect.right,
-                                });
-                                setOpenMenuId(c.id);
-                              }
-                            }}
-                            className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all"
-                            title="Actions"
-                          >
-                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {paginatedCandidates.length === 0 && (
-            <div className="py-24 flex flex-col items-center justify-center text-gray-400 gap-3">
-              <Search className="w-12 h-12 opacity-20" />
-              <p className="text-sm font-medium text-gray-500">No candidates match your current filter criteria.</p>
-              {paginationInfo.totalItems > 0 && (
-                <p className="text-xs text-gray-400">
-                  Try adjusting your filters or changing the page size.
-                </p>
-              )}
+      {/* Card-Based Candidate List */}
+      <div className="space-y-2">
+        {/* Header Row - Sticky */}
+        <div className="bg-gray-50/80 rounded-lg px-4 py-2.5 flex items-center gap-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider sticky top-0 z-10">
+          {canCreateCandidate && (
+            <div className="w-8 flex items-center justify-center">
+              <button
+                onClick={() => toggleBulkSelectAll(paginatedCandidates.map(c => c.id))}
+                className="text-gray-400 hover:text-blue-600 transition-colors"
+                title="Select all on this page"
+              >
+                {paginatedCandidates.length > 0 && paginatedCandidates.every(c => bulkSelectedIds.has(c.id))
+                  ? <CheckSquare className="w-3.5 h-3.5 text-blue-600" />
+                  : <Square className="w-3.5 h-3.5" />}
+              </button>
             </div>
           )}
+          {isRecruiter && activeJobId && (
+            <div className="w-8 flex items-center justify-center">
+              <button
+                onClick={() => toggleSelectAll(paginatedCandidates.map(c => c.id))}
+                className="text-gray-400 hover:text-blue-600 transition-colors"
+                title="Claim select all on this page"
+              >
+                {paginatedCandidates.length > 0 && paginatedCandidates.every(c => selectedIds.has(c.id))
+                  ? <CheckSquare className="w-3.5 h-3.5 text-purple-600" />
+                  : <Square className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+          )}
+          <div className="flex-1 min-w-[200px]">Candidate</div>
+          <div className="w-[140px]">Experience</div>
+          <div className="w-[140px]">CTC</div>
+          <div className="w-[80px]">Notice</div>
+          <div className="w-[110px]">Stage</div>
+          <div className="w-[70px] text-center">Score</div>
+          <div className="w-[100px]">Recruiter</div>
+          {(isRecruiter || isAdminLike) && activeJobId && (
+            <div className="w-[100px]">Claimed By</div>
+          )}
+          {!['Sales', 'Interviewer'].includes(userRole) && (
+            <div className="w-[80px] text-right">Actions</div>
+          )}
         </div>
+
+        {/* Candidate Cards */}
+        <div className="space-y-2">
+          {paginatedCandidates.map((c, index) => {
+            // Determine company to display based on Working? status
+            let displayCompany = 'Not specified';
+
+            if (c.currentlyEmployed?.toLowerCase() === 'yes') {
+              displayCompany = c.currentCompany || c.lastWorkingDay || 'Not specified';
+            } else {
+              displayCompany = c.lastWorkingDay || c.currentCompany || 'Not specified';
+            }
+
+            // Calculate aging in days
+            const agingDays = Math.floor((new Date().getTime() - new Date(c.applicationDate || c.appliedDate).getTime()) / (1000 * 60 * 60 * 24));
+
+            // Assignment info
+            const assignment = getAssignment(c.id);
+            const isClaimedByMe = assignment && currentUserId && assignment.recruiter_id === currentUserId;
+            const isClaimedByOther = assignment && (!currentUserId || assignment.recruiter_id !== currentUserId);
+            const isChecked = selectedIds.has(c.id);
+            const isBulkChecked = bulkSelectedIds.has(c.id);
+            const isBlocked = isRecruiter && !!isClaimedByOther;
+
+            // Calculate match score
+            const score = (c as any).resumeScore || (c as any).resume_score || 0;
+            const getScoreColor = () => {
+              if (score >= 75) return 'bg-green-50 text-green-700 border-green-200';
+              if (score >= 50) return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+              return 'bg-red-50 text-red-700 border-red-200';
+            };
+            const getScoreLabel = () => {
+              if (score >= 75) return 'Top Match';
+              if (score >= 50) return 'Good Match';
+              return 'Needs Review';
+            };
+
+            return (
+              <div
+                key={c.id}
+                className={`bg-white rounded-lg border transition-all duration-200 cursor-pointer ${
+                  isBlocked ? 'opacity-60 border-gray-200' : 'hover:bg-gray-50/50 hover:shadow-md border-gray-100'
+                } ${isBulkChecked ? 'bg-green-50/40 border-green-200' : isChecked ? 'bg-blue-50/40 border-blue-200' : ''}`}
+                onClick={() => !isRecruiter && onViewProfile(c.id)}
+              >
+                <div className="px-4 py-3 flex items-center gap-3">
+                  {/* BULK-SELECT CHECKBOX */}
+                  {canCreateCandidate && (
+                    <div className="w-8 flex items-center justify-center" onClick={(e) => { e.stopPropagation(); toggleBulkSelect(c.id); }}>
+                      <button className={`transition-colors ${isBulkChecked ? 'text-green-600' : 'text-gray-300 hover:text-green-400'}`}>
+                        {isBulkChecked ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  )}
+                  
+                  {/* RECRUITER CLAIM CHECKBOX */}
+                  {isRecruiter && activeJobId && (
+                    <div className="w-8 flex items-center justify-center" onClick={(e) => { e.stopPropagation(); toggleSelect(c.id, isBlocked); }}>
+                      {isClaimedByOther ? (
+                        <span title={`Claimed by ${assignment?.recruiter_name}`}><UserCheck className="w-3.5 h-3.5 text-slate-300" /></span>
+                      ) : (
+                        <button className={`transition-colors ${isChecked ? 'text-blue-600' : 'text-gray-300 hover:text-blue-400'}`}>
+                          {isChecked ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* CANDIDATE INFO */}
+                  <div className="flex-1 min-w-[200px] flex items-center gap-3" onClick={() => onViewProfile(c.id)}>
+                    {/* Avatar Circle */}
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-semibold flex-shrink-0 ${
+                      c.isRestricted 
+                        ? 'bg-red-50 border-2 border-red-200 text-red-700' 
+                        : 'bg-blue-50 border-2 border-blue-200 text-blue-700'
+                    }`}>
+                      {c.name ? c.name.charAt(0).toUpperCase() : '?'}
+                    </div>
+                    
+                    {/* Name, Role, Contact */}
+                    <div className="flex flex-col min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[13px] font-semibold text-gray-900 truncate" title={c.name}>{c.name}</span>
+                        {c.isRestricted && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-200 flex-shrink-0">RESTRICTED</span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-gray-600 truncate" title={c.jobTitle}>{c.jobTitle}</span>
+                      <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
+                        <span className="truncate max-w-[150px]" title={c.email}>{c.email}</span>
+                        {c.phone && (
+                          <>
+                            <span>•</span>
+                            <span>{c.phone}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* EXPERIENCE */}
+                  <div className="w-[140px] flex flex-col gap-0.5">
+                    <div className="text-[12px] font-medium text-gray-900">{c.experienceYears} yrs</div>
+                    <div className="text-[10px] text-gray-500 truncate" title={displayCompany}>
+                      {displayCompany}
+                    </div>
+                  </div>
+
+                  {/* CTC */}
+                  <div className="w-[140px] flex flex-col gap-0.5">
+                    <div className="text-[11px] text-gray-900">
+                      ₹{c.currentSalary || (c.ctc?.current ? `${(c.ctc.current / 100000).toFixed(1)}L` : '0')}
+                    </div>
+                    <div className="text-[10px] text-gray-500">
+                      → ₹{c.expectedSalary || (c.ctc?.expected ? `${(c.ctc.expected / 100000).toFixed(1)}L` : '0')}
+                    </div>
+                  </div>
+
+                  {/* NOTICE PERIOD */}
+                  <div className="w-[80px]">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
+                      c.noticePeriod?.toLowerCase() === 'immediate' 
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' 
+                        : 'bg-gray-50 text-gray-700 border border-gray-100'
+                    }`}>
+                      {c.noticePeriod || '—'}
+                    </span>
+                  </div>
+
+                  {/* STAGE */}
+                  <div className="w-[110px] flex flex-col gap-1">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                      STATUS_COLORS[c.currentStage] || 'bg-gray-100 text-gray-700 border-gray-200'
+                    }`}>
+                      {c.currentStage.replace(/_/g, ' ')}
+                    </span>
+                    {agingDays > 30 && (
+                      <span className="inline-flex items-center gap-0.5 text-[9px] text-orange-600 font-medium">
+                        <Clock className="w-2.5 h-2.5" />
+                        {agingDays}d aging
+                      </span>
+                    )}
+                  </div>
+
+                  {/* SCORE - Circular Badge */}
+                  <div className="w-[70px] flex items-center justify-center">
+                    {score ? (
+                      <div className="flex flex-col items-center gap-0.5">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold border-2 ${getScoreColor()}`}>
+                          {score}
+                        </div>
+                        <span className={`text-[8px] font-medium ${
+                          score >= 75 ? 'text-green-700' : score >= 50 ? 'text-yellow-700' : 'text-red-700'
+                        }`}>
+                          {getScoreLabel()}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-[10px] text-gray-300">—</span>
+                    )}
+                  </div>
+
+                  {/* RECRUITER */}
+                  <div className="w-[100px]">
+                    {(() => {
+                      const assigned = (c as any).assignedRecruiters || [];
+                      if (assigned.length > 0) {
+                        return (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-100">
+                            <User className="w-2.5 h-2.5" />
+                            {assigned.map((r: any) => r.recruiterName?.split(' ')[0]).join(', ')}
+                          </span>
+                        );
+                      }
+                      const fallbackAssignment = getAssignment(c.id);
+                      if (fallbackAssignment?.recruiter_name) {
+                        return (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-100">
+                            <User className="w-2.5 h-2.5" />
+                            {fallbackAssignment.recruiter_name.split(' ')[0]}
+                          </span>
+                        );
+                      }
+                      return <span className="text-[10px] text-gray-300">Unassigned</span>;
+                    })()}
+                  </div>
+
+                  {/* CLAIMED BY */}
+                  {(isRecruiter || isAdminLike) && activeJobId && (
+                    <div className="w-[100px]" onClick={(e) => e.stopPropagation()}>
+                      {assignment ? (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-medium border ${
+                          isClaimedByMe
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                        }`}>
+                          <UserCheck className="w-2.5 h-2.5" />
+                          {isClaimedByMe ? 'You' : assignment.recruiter_name.split(' ')[0]}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-slate-300">Unclaimed</span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* ACTIONS */}
+                  {!['Sales', 'Interviewer'].includes(userRole) && (
+                    <div className="w-[80px] flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (openMenuId === c.id) {
+                            setOpenMenuId(null);
+                            setMenuPosition(null);
+                          } else {
+                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            setMenuPosition({
+                              top: rect.bottom + window.scrollY + 4,
+                              right: window.innerWidth - rect.right,
+                            });
+                            setOpenMenuId(c.id);
+                          }
+                        }}
+                        className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all"
+                        title="Actions"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                        </svg>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Empty State */}
+        {paginatedCandidates.length === 0 && (
+          <div className="bg-white rounded-lg p-16 flex flex-col items-center justify-center text-gray-400 gap-3">
+            <Search className="w-12 h-12 opacity-20" />
+            <p className="text-[13px] font-medium text-gray-500">No candidates match your current filter criteria.</p>
+            {paginationInfo.totalItems > 0 && (
+              <p className="text-[11px] text-gray-400">
+                Try adjusting your filters or changing the page size.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Results Summary and Pagination Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white rounded-xl border border-gray-200 px-6 py-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white rounded-lg border border-gray-200 px-5 py-3">
         <div className="flex items-center gap-4">
-          <div className="text-sm text-gray-600">
+          <div className="text-[12px] text-gray-600">
             Showing <span className="font-medium text-gray-900">{paginationInfo.startItem}</span> to{' '}
             <span className="font-medium text-gray-900">{paginationInfo.endItem}</span> of{' '}
             <span className="font-medium text-gray-900">{paginationInfo.totalItems}</span> candidates
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600">Show:</label>
+            <label className="text-[12px] text-gray-600">Show:</label>
             <select
               value={itemsPerPage}
               onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
-              className="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="text-[12px] border border-gray-300 rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value={10}>10</option>
               <option value={25}>25</option>
               <option value={50}>50</option>
               <option value={100}>100</option>
             </select>
-            <span className="text-sm text-gray-600">per page</span>
+            <span className="text-[12px] text-gray-600">per page</span>
           </div>
         </div>
 
@@ -1360,10 +1359,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-gray-100"
               title="Previous page"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
             <div className="flex items-center gap-1">
@@ -1384,10 +1383,11 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                   <button
                     key={pageNum}
                     onClick={() => handlePageChange(pageNum)}
-                    className={`px-3 py-1 text-sm rounded transition-colors ${currentPage === pageNum
-                      ? 'bg-blue-600 text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
-                      }`}
+                    className={`px-3 py-1 text-[12px] font-medium rounded-lg transition-all ${
+                      currentPage === pageNum
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-gray-600 hover:bg-gray-100 border border-gray-300'
+                    }`}
                   >
                     {pageNum}
                   </button>
@@ -1398,10 +1398,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === paginationInfo.totalPages}
-              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-gray-100"
               title="Next page"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
