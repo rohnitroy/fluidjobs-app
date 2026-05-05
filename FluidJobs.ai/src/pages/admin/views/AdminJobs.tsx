@@ -104,7 +104,7 @@ const AdminJobs: React.FC = () => {
         <div className="flex flex-col flex-1 overflow-hidden">
             <div className="flex-1 overflow-auto">
                 <JobOpeningsViewRedesigned
-                    hideHeader={true}
+                    hideHeader={false}
                     searchQuery={jobSearchQuery}
                     showFilters={showJobFilters}
                     jobTab={jobTab}
