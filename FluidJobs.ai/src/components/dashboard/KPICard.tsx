@@ -414,7 +414,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   );
 };
 
-// Tiny Area Chart Component - Compact area chart for KPI cards
+// Tiny Step Area Chart Component - Compact step area chart for KPI cards
 interface TinyAreaChartProps {
   data?: Array<{ value: number }>;
   color?: string;
@@ -443,17 +443,18 @@ export const TinyAreaChart: React.FC<TinyAreaChartProps> = ({
         margin={{ top: 5, right: 0, left: 0, bottom: 5 }}
       >
         <defs>
-          <linearGradient id={`areaGradient-${color}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={color} stopOpacity={0.3} />
-            <stop offset="95%" stopColor={color} stopOpacity={0} />
+          <linearGradient id={`stepAreaGradient-${color}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor={color} stopOpacity={0.4} />
+            <stop offset="95%" stopColor={color} stopOpacity={0.1} />
           </linearGradient>
         </defs>
         <Area
-          type="monotone"
+          type="step"
           dataKey="value"
           stroke={color}
           strokeWidth={2}
-          fill={`url(#areaGradient-${color})`}
+          fill={`url(#stepAreaGradient-${color})`}
+          fillOpacity={0.4}
           isAnimationActive={true}
           animationDuration={800}
         />
