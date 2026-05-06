@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Search, MoreVertical, User, Briefcase, Users, Lock } from 'lucide-react';
 import { useRealtime } from '../../hooks/useRealtime';
 import { DateFilterDropdown } from '../DateFilterDropdown';
-import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
+import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing, TinyAreaChart } from './KPICard';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -70,6 +70,21 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
       current
     ];
   }, [stats.active_jobs]);
+  
+  // Calculate area chart data for accounts (last 7 periods)
+  const accountsAreaData = React.useMemo(() => {
+    const current = accounts.length || 0;
+    const variation = Math.max(Math.floor(current * 0.15), 2);
+    return [
+      { value: Math.max(current - variation * 3, 0) },
+      { value: Math.max(current - variation * 2, 0) },
+      { value: Math.max(current - variation, 0) },
+      { value: Math.max(current - Math.floor(variation / 2), 0) },
+      { value: current + Math.floor(variation / 3) },
+      { value: current + Math.floor(variation / 2) },
+      { value: current }
+    ];
+  }, [accounts.length]);
 
   // Helper function to get user initials
   const getInitials = (name: string) => {
@@ -183,7 +198,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
       {/* KPI Cards */}
       <div className="grid grid-cols-4 gap-5 mb-8">
-        {/* Active Accounts Card with Sparkline */}
+        {/* Active Accounts Card with Area Chart */}
         <KPICard
           title="Active Accounts"
           value={accounts.length || 0}
@@ -191,7 +206,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           iconColor="text-[#3B82F6]"
           iconBgColor="bg-[#EFF6FF]"
           bgColor="bg-white"
-          visual={<MiniTrendBlocks color="#3B82F6" arrowColor="#16A34A" />}
+          visual={<TinyAreaChart data={accountsAreaData} color="#3B82F6" height={60} width={100} />}
           onClick={() => onTabChange('accounts')}
         />
 

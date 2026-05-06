@@ -1,5 +1,6 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus, LucideIcon } from 'lucide-react';
+import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 
 interface KPICardProps {
   title: string;
@@ -410,5 +411,53 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
         </span>
       </div>
     </div>
+  );
+};
+
+// Tiny Area Chart Component - Compact area chart for KPI cards
+interface TinyAreaChartProps {
+  data?: Array<{ value: number }>;
+  color?: string;
+  height?: number;
+  width?: number;
+}
+
+export const TinyAreaChart: React.FC<TinyAreaChartProps> = ({
+  data = [
+    { value: 4000 },
+    { value: 3000 },
+    { value: 2000 },
+    { value: 2780 },
+    { value: 1890 },
+    { value: 2390 },
+    { value: 3490 },
+  ],
+  color = '#3B82F6',
+  height = 60,
+  width = 100
+}) => {
+  return (
+    <ResponsiveContainer width={width} height={height}>
+      <AreaChart
+        data={data}
+        margin={{ top: 5, right: 0, left: 0, bottom: 5 }}
+      >
+        <defs>
+          <linearGradient id={`areaGradient-${color}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor={color} stopOpacity={0.3} />
+            <stop offset="95%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <Area
+          type="monotone"
+          dataKey="value"
+          stroke={color}
+          strokeWidth={2}
+          fill={`url(#areaGradient-${color})`}
+          isAnimationActive={true}
+          animationDuration={800}
+        />
+      </AreaChart>
+    </ResponsiveContainer>
   );
 };

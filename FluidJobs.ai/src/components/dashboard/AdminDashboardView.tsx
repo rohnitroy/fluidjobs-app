@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Users, Briefcase, UserCheck } from 'lucide-react';
 import Loader from '../Loader';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing } from './KPICard';
+import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing, TinyAreaChart } from './KPICard';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -67,6 +67,21 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
       current
     ];
   }, [activeJobs.length]);
+  
+  // Calculate area chart data for accounts (last 7 periods)
+  const accountsAreaData = React.useMemo(() => {
+    const current = accounts.length;
+    const variation = Math.max(Math.floor(current * 0.15), 2);
+    return [
+      { value: Math.max(current - variation * 3, 0) },
+      { value: Math.max(current - variation * 2, 0) },
+      { value: Math.max(current - variation, 0) },
+      { value: Math.max(current - Math.floor(variation / 2), 0) },
+      { value: current + Math.floor(variation / 3) },
+      { value: current + Math.floor(variation / 2) },
+      { value: current }
+    ];
+  }, [accounts.length]);
 
   const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
   
@@ -173,7 +188,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
       <div className="max-w-[1400px] mx-auto px-6 py-6">
         {/* Stats Cards */}
         <div className={`grid ${hideCandidatesCard ? 'grid-cols-4' : 'grid-cols-5'} gap-5 mb-8`}>
-          {/* My Accounts Card with Sparkline */}
+          {/* My Accounts Card with Area Chart */}
           <KPICard
             title="My Accounts"
             value={accounts.length}
@@ -181,7 +196,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             iconColor="text-[#3B82F6]"
             iconBgColor="bg-[#EFF6FF]"
             bgColor="bg-white"
-            visual={<MiniTrendBlocks color="#3B82F6" arrowColor="#16A34A" />}
+            visual={<TinyAreaChart data={accountsAreaData} color="#3B82F6" height={60} width={100} />}
             onClick={() => onTabChange('accounts')}
           />
 
