@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import CandidateTracker from '../new-dashboard/CandidateTracker';
-import CandidateProfile from '../new-dashboard/CandidateProfile';
+import CandidateProfile from '../new-dashboard/CandidateProfileRedesigned';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Candidate } from '../new-dashboard/types';
 import { CandidateService } from '../../services/candidateService';

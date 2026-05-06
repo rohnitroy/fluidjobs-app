@@ -111,9 +111,13 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
     .slice(0, 2);
 
   return (
-    <div className="h-full bg-[#F8FAFC] flex">
-      {/* LEFT PANEL - Candidate Details View (68%) */}
-      <div className="flex-1 overflow-y-auto" style={{ width: '68%' }}>
+    <div className="h-full bg-[#F8FAFC] flex relative">
+      {/* LEFT PANEL - Candidate Details View (Full width when drawer closed, 68% when open) */}
+      <div 
+        className={`flex-1 overflow-y-auto transition-all duration-300 ${
+          activeEditSection ? 'mr-[420px]' : ''
+        }`}
+      >
         {/* Sticky Header */}
         <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-6 py-5">
           <div className="flex items-center justify-between">
@@ -333,12 +337,20 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
         </div>
       </div>
 
-      {/* RIGHT PANEL - Editable Drawer (32%) */}
+      {/* RIGHT PANEL - Editable Drawer (32%) - Hidden by default, slides in when editing */}
       {activeEditSection && (
-        <div
-          className="fixed right-0 top-0 h-full bg-white border-l border-gray-200 shadow-2xl overflow-y-auto transition-transform duration-300 ease-in-out"
-          style={{ width: '420px', zIndex: 50 }}
-        >
+        <>
+          {/* Overlay backdrop */}
+          <div 
+            className="fixed inset-0 bg-black/20 z-40 transition-opacity duration-300"
+            onClick={handleCloseDrawer}
+          />
+          
+          {/* Drawer */}
+          <div
+            className="fixed right-0 top-0 h-full bg-white border-l border-gray-200 shadow-2xl overflow-y-auto z-50 animate-in slide-in-from-right duration-300"
+            style={{ width: '420px' }}
+          >
           {/* Drawer Header */}
           <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-5 z-10">
             <div className="flex items-center justify-between">
@@ -355,10 +367,78 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
             </div>
           </div>
 
-          {/* Drawer Content */}
-          <div className="p-6">
-            {/* Contact Info Section */}
-            {activeEditSection === 'contact' && (
+          {/* Drawer Content - Two Column Layout */}
+          <div className="flex h-[calc(100vh-140px)]">
+            {/* Left Navigation Menu */}
+            <div className="w-48 border-r border-gray-200 py-4 px-3">
+              <nav className="space-y-1">
+                <button
+                  onClick={() => setActiveEditSection('contact')}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    activeEditSection === 'contact'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Contact Info
+                </button>
+                <button
+                  onClick={() => setActiveEditSection('experience')}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    activeEditSection === 'experience'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Experience
+                </button>
+                <button
+                  onClick={() => setActiveEditSection('compensation')}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    activeEditSection === 'compensation'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Compensation
+                </button>
+                <button
+                  onClick={() => setActiveEditSection('personal')}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    activeEditSection === 'personal'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Personal Details
+                </button>
+                <button
+                  onClick={() => setActiveEditSection('employment')}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    activeEditSection === 'employment'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Employment
+                </button>
+                <button
+                  onClick={() => setActiveEditSection('skills')}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    activeEditSection === 'skills'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Skills
+                </button>
+              </nav>
+            </div>
+
+            {/* Right Form Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {/* Contact Info Section */}
+              {activeEditSection === 'contact' && (
               <div className="space-y-4">
                 <h3 className="text-sm font-bold text-gray-700 mb-4">Contact Information</h3>
                 
@@ -571,6 +651,7 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
                 </div>
               </div>
             )}
+            </div>
           </div>
 
           {/* Drawer Footer */}
@@ -590,6 +671,7 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
             </button>
           </div>
         </div>
+        </>
       )}
     </div>
   );
