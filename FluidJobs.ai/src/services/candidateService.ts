@@ -158,7 +158,50 @@ export class CandidateService {
         ...filters
       });
 
-      // Use the new admin list endpoint for comprehensive view
+      // First try to get all candidates from the candidates table (includes bulk imported)
+      const candidatesResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidates?${queryParams}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.getAuthToken()}`
+        }
+      });
+
+      if (candidatesResponse.ok) {
+        const candidatesData = await candidatesResponse.json();
+        
+        if (candidatesData.status === 'success' && candidatesData.data?.candidates) {
+          // Transform database candidates to match our Candidate interface
+          const transformedCandidates = candidatesData.data.candidates.map((cand: any) => {
+            return {
+              ...this.mapDbCandidateToCandidate(cand),
+              id: cand.candidate_id || cand.id?.toString(),
+              name: cand.full_name,
+              email: cand.email,
+              phone: cand.phone_number,
+              jobId: '', // Bulk imported candidates don't have a job yet
+              jobTitle: cand.job_title || 'General Pool',
+              accountName: 'Unassigned',
+              source: cand.source || 'Bulk Import',
+              currentStage: InterviewStage.APPLIED,
+              appliedDate: new Date(cand.created_at || Date.now()).toISOString(),
+              lastUpdateDate: new Date(cand.updated_at || Date.now()).toISOString(),
+              resumeUrl: cand.resume_link || null,
+              permissions: { canCreate: true, canBulkEdit: true },
+              resumeScore: cand.resume_score || 0,
+              linkedinUrl: cand.linkedin_url || null,
+              assignedRecruiters: [],
+            };
+          });
+
+          return {
+            candidates: transformedCandidates,
+            total: candidatesData.data.pagination?.totalCandidates || transformedCandidates.length,
+            permissions: { canCreate: true, canBulkEdit: true }
+          };
+        }
+      }
+
+      // Fallback: Use the job-applications admin list endpoint for candidates with applications
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/job-applications/admin/list?${queryParams}`, {
         headers: {
           'Content-Type': 'application/json',
