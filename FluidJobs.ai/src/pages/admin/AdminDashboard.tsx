@@ -715,7 +715,7 @@ const AdminDashboard: React.FC = () => {
 
         {/* Main Content */}
         <div className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-20'
-          } flex flex-col h-screen overflow-hidden`}>
+          } flex flex-col h-screen`}>
 
           {/* Breadcrumbs - Fixed */}
           <div className="flex-shrink-0 px-8 pt-6 pb-4 bg-gray-50">
@@ -723,7 +723,7 @@ const AdminDashboard: React.FC = () => {
           </div>
 
           {/* Scrollable Content */}
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <Outlet context={{
               handleTabChange: (tab: string) => navigate(tab),
               handleAccountsUpdate,
