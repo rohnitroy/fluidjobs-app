@@ -90,7 +90,7 @@ const SuperAdminDashboard: React.FC = () => {
         <div className="flex-shrink-0 px-6 pt-6 pb-0">
           <SuperAdminBreadcrumbs />
         </div>
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
           <Outlet />
         </div>
       </div>
