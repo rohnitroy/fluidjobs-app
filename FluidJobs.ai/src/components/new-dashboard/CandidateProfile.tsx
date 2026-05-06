@@ -926,8 +926,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="max-w-[1400px] mx-auto px-5 py-4">
+      {/* Main Content - Shrinks when editing */}
+      <div 
+        className={`max-w-[1400px] mx-auto px-5 py-4 transition-all duration-500 ease-in-out ${
+          isEditing ? 'mr-[40%] pr-8' : ''
+        }`}
+        style={{
+          minWidth: isEditing ? '60%' : 'auto'
+        }}
+      >
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
       
       {/* PHASE 2: TWO-COLUMN LAYOUT (40% / 60%) */}
@@ -2977,112 +2984,138 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           </div>
         )}
 
-        {/* INLINE EDIT DRAWER - Slides in from right when editing */}
+        {/* INLINE EDIT PANEL - Integrated split-screen when editing */}
         {isEditing && activeEditSection && (
-          <>
-            {/* Backdrop */}
-            <div 
-              className="fixed inset-0 bg-black/20 z-40 transition-opacity duration-300"
-              onClick={() => {
-                setShowDiscardModal(true);
-              }}
-            />
-            
-            {/* Drawer */}
-            <div
-              className="fixed right-0 top-0 h-full bg-white border-l border-gray-200 shadow-2xl overflow-y-auto z-50 animate-in slide-in-from-right duration-300"
-              style={{ width: '420px' }}
-            >
-              {/* Drawer Header */}
-              <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-5 z-10">
+          <div
+            className="fixed right-0 top-0 h-full bg-white border-l border-gray-200 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
+            style={{ 
+              width: '40%',
+              minWidth: '480px',
+              maxWidth: '600px',
+              boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.06)'
+            }}
+          >
+              {/* Panel Header - Modern & Clean */}
+              <div className="sticky top-0 bg-gradient-to-b from-white to-gray-50/50 backdrop-blur-sm border-b border-gray-200 px-6 py-4 z-10">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg font-bold text-gray-900">Edit Candidate Details</h2>
-                    <p className="text-sm text-gray-500 mt-0.5">Make changes to candidate information</p>
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                      <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h2 className="text-base font-bold text-gray-900">Edit Details</h2>
+                      <p className="text-xs text-gray-500">Changes save automatically</p>
+                    </div>
                   </div>
                   <button
                     onClick={() => setShowDiscardModal(true)}
-                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors group"
+                    title="Close"
                   >
-                    <X className="w-5 h-5 text-gray-500" />
+                    <X className="w-4 h-4 text-gray-400 group-hover:text-gray-600" />
                   </button>
                 </div>
               </div>
 
-              {/* Drawer Content - Two Column Layout */}
+              {/* Panel Content - Modern Layout */}
               <div className="flex h-[calc(100vh-140px)]">
-                {/* Left Navigation Menu */}
-                <div className="w-48 border-r border-gray-200 py-4 px-3">
-                  <nav className="space-y-1">
+                {/* Left Navigation Menu - Sleek Design */}
+                <div className="w-44 border-r border-gray-100 py-3 px-2 bg-gray-50/50">
+                  <nav className="space-y-0.5">
                     <button
                       onClick={() => setActiveEditSection('contact')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                         activeEditSection === 'contact'
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-gray-600 hover:bg-white hover:text-gray-900'
                       }`}
                     >
-                      Contact Info
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>Contact</span>
+                      </div>
                     </button>
                     <button
                       onClick={() => setActiveEditSection('experience')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                         activeEditSection === 'experience'
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-gray-600 hover:bg-white hover:text-gray-900'
                       }`}
                     >
-                      Experience
+                      <div className="flex items-center gap-2">
+                        <Briefcase className="w-3.5 h-3.5" />
+                        <span>Experience</span>
+                      </div>
                     </button>
                     <button
                       onClick={() => setActiveEditSection('compensation')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                         activeEditSection === 'compensation'
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-gray-600 hover:bg-white hover:text-gray-900'
                       }`}
                     >
-                      Compensation
+                      <div className="flex items-center gap-2">
+                        <DollarSign className="w-3.5 h-3.5" />
+                        <span>Compensation</span>
+                      </div>
                     </button>
                     <button
                       onClick={() => setActiveEditSection('personal')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                         activeEditSection === 'personal'
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-gray-600 hover:bg-white hover:text-gray-900'
                       }`}
                     >
-                      Personal Details
+                      <div className="flex items-center gap-2">
+                        <User className="w-3.5 h-3.5" />
+                        <span>Personal</span>
+                      </div>
                     </button>
                     <button
                       onClick={() => setActiveEditSection('employment')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                         activeEditSection === 'employment'
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-gray-600 hover:bg-white hover:text-gray-900'
                       }`}
                     >
-                      Employment
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>Employment</span>
+                      </div>
                     </button>
                     <button
                       onClick={() => setActiveEditSection('skills')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                         activeEditSection === 'skills'
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-gray-600 hover:bg-white hover:text-gray-900'
                       }`}
                     >
-                      Skills
+                      <div className="flex items-center gap-2">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>Skills</span>
+                      </div>
                     </button>
                   </nav>
                 </div>
 
-                {/* Right Form Content */}
-                <div className="flex-1 overflow-y-auto p-6">
+                {/* Right Form Content - Clean & Spacious */}
+                <div className="flex-1 overflow-y-auto p-5 bg-white">
                   {/* Contact Info Section */}
                   {activeEditSection === 'contact' && (
                     <div className="space-y-4">
-                      <h3 className="text-sm font-bold text-gray-700 mb-4">Contact Information</h3>
+                      <div className="flex items-center gap-2 mb-5">
+                        <div className="w-1 h-5 bg-blue-600 rounded-full"></div>
+                        <h3 className="text-sm font-bold text-gray-900">Contact Information</h3>
+                      </div>
                       
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-2">Full Name</label>
@@ -3140,7 +3173,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   {/* Experience Section */}
                   {activeEditSection === 'experience' && (
                     <div className="space-y-4">
-                      <h3 className="text-sm font-bold text-gray-700 mb-4">Experience</h3>
+                      <div className="flex items-center gap-2 mb-5">
+                        <div className="w-1 h-5 bg-blue-600 rounded-full"></div>
+                        <h3 className="text-sm font-bold text-gray-900">Experience</h3>
+                      </div>
                       
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-2">Job Profile (if general application)</label>
@@ -3190,7 +3226,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   {/* Compensation Section */}
                   {activeEditSection === 'compensation' && (
                     <div className="space-y-4">
-                      <h3 className="text-sm font-bold text-gray-700 mb-4">Compensation</h3>
+                      <div className="flex items-center gap-2 mb-5">
+                        <div className="w-1 h-5 bg-blue-600 rounded-full"></div>
+                        <h3 className="text-sm font-bold text-gray-900">Compensation</h3>
+                      </div>
                       
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-2">Current CTC (₹)</label>
@@ -3243,7 +3282,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   {/* Personal Details Section */}
                   {activeEditSection === 'personal' && (
                     <div className="space-y-4">
-                      <h3 className="text-sm font-bold text-gray-700 mb-4">Personal Details</h3>
+                      <div className="flex items-center gap-2 mb-5">
+                        <div className="w-1 h-5 bg-blue-600 rounded-full"></div>
+                        <h3 className="text-sm font-bold text-gray-900">Personal Details</h3>
+                      </div>
                       
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-2">Gender</label>
@@ -3291,7 +3333,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   {/* Employment Status Section */}
                   {activeEditSection === 'employment' && (
                     <div className="space-y-4">
-                      <h3 className="text-sm font-bold text-gray-700 mb-4">Employment Status</h3>
+                      <div className="flex items-center gap-2 mb-5">
+                        <div className="w-1 h-5 bg-blue-600 rounded-full"></div>
+                        <h3 className="text-sm font-bold text-gray-900">Employment Status</h3>
+                      </div>
                       
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-2">Currently Working</label>
@@ -3340,7 +3385,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   {/* Skills Section */}
                   {activeEditSection === 'skills' && (
                     <div className="space-y-4">
-                      <h3 className="text-sm font-bold text-gray-700 mb-4">Key Skills</h3>
+                      <div className="flex items-center gap-2 mb-5">
+                        <div className="w-1 h-5 bg-blue-600 rounded-full"></div>
+                        <h3 className="text-sm font-bold text-gray-900">Key Skills</h3>
+                      </div>
                       
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-2">Skills (comma-separated)</label>
@@ -3356,24 +3404,33 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 </div>
               </div>
 
-              {/* Drawer Footer */}
-              <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 flex gap-3">
+              {/* Panel Footer - Modern Actions */}
+              <div className="sticky bottom-0 bg-gradient-to-t from-white to-gray-50/50 backdrop-blur-sm border-t border-gray-200 px-5 py-3 flex gap-2">
                 <button
                   onClick={() => setShowDiscardModal(true)}
-                  className="flex-1 h-11 px-4 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+                  className="flex-1 h-10 px-4 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-all text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSaveClick}
                   disabled={isSaving}
-                  className="flex-1 h-11 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 h-10 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30 transition-all text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  {isSaving ? 'Saving...' : 'Save Changes'}
+                  {isSaving ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Save Changes</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
-          </>
         )}
 
       </div>
