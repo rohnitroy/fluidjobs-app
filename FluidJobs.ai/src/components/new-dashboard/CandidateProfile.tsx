@@ -6,6 +6,7 @@ import { ValidationService } from '../../services';
 import { StageJumpModal } from './StageJumpModals';
 import InterviewScheduler from '../interview/InterviewScheduler';
 import TestLinkScheduler from '../interview/TestLinkScheduler';
+import SkillsRadarChart from './SkillsRadarChart';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import SuccessModal from '../SuccessModal';
@@ -1188,7 +1189,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                       </div>
 
                       {/* Match Quality Label */}
-                      <div className="mb-3">
+                      <div className="mb-4">
                         <span className={`inline-flex items-center px-2 py-1 rounded text-[10px] font-bold ${
                           score >= 75 ? 'bg-green-100 text-green-700 border border-green-200' :
                           score >= 50 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
@@ -1197,6 +1198,13 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                           {score >= 75 ? '✓ Top Match' : score >= 50 ? '~ Good Match' : score > 0 ? '✗ Needs Review' : '⚠ Not Analyzed'}
                         </span>
                       </div>
+
+                      {/* Skills Radar Chart */}
+                      {matchedSkills.length > 0 && (
+                        <div className="mb-4 pb-4 border-b border-indigo-100">
+                          <SkillsRadarChart skills={matchedSkills} maxSkills={6} />
+                        </div>
+                      )}
 
                       {/* Matched Skills */}
                       {matchedSkills.length > 0 && (
