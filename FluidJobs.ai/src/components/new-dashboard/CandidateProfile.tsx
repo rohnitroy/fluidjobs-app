@@ -829,7 +829,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50"> {/* Removed relative positioning since edit panel is now fixed */}
       {/* PHASE 1: STICKY HEADER - Decision-First Interface (Compact) - Positioned to cover breadcrumbs area */}
       <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-[1400px] mx-auto px-5 py-2.5">
@@ -2998,8 +2998,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             className="fixed right-0 bg-white border-l border-gray-200 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
             style={{ 
               width: '40%',
-              top: '140px', // Start below the sticky header + job header (combined ~140px)
-              height: 'calc(100vh - 140px)', // Full height minus headers
+              top: '60px', // Start below the sticky header (60px height)
+              height: 'calc(100vh - 60px)', // Full viewport height minus header
               minWidth: '480px',
               maxWidth: '600px',
               boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.06)'
@@ -3030,7 +3030,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               {/* Panel Content - Modern Layout */}
-              <div className="flex flex-row" style={{ height: 'calc(100vh - 140px - 80px)' }}> {/* Full viewport height minus headers (140px) and panel header (80px) */}
+              <div className="flex flex-row" style={{ height: 'calc(100vh - 60px - 80px)' }}> {/* Full height minus header (60px) and panel header (80px) */}
                 {/* Left Navigation Menu - Sleek Design */}
                 <div className="w-44 flex-shrink-0 border-r border-gray-100 py-3 px-2 bg-gray-50/50">
                   <nav className="space-y-0.5">
