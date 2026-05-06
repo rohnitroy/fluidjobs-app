@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Search, MoreVertical, User, Briefcase, Users, Lock } from 'lucide-react';
 import { useRealtime } from '../../hooks/useRealtime';
 import { DateFilterDropdown } from '../DateFilterDropdown';
-import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing, TinyAreaChart } from './KPICard';
+import { KPICard, MiniTrendBlocks, MiniBarChart, AvatarStack, ProgressRing, TinyAreaChart, TinyMultipleBarChart } from './KPICard';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -60,14 +60,16 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
   // Calculate bar chart data based on active jobs trend
   const jobsBarData = React.useMemo(() => {
     const current = parseInt(stats.active_jobs as any) || 0;
-    const variation = Math.max(Math.floor(current * 0.15), 3);
+    const variation = Math.max(Math.floor(current * 0.15), 2);
+    
+    // Generate data for multiple bar chart (primary and secondary values)
     return [
-      Math.max(current - variation * 2, 0),
-      Math.max(current - variation, 0),
-      Math.max(current - Math.floor(variation / 2), 0),
-      current + Math.floor(variation / 3),
-      current + Math.floor(variation / 2),
-      current
+      { primary: Math.max(current - variation * 2, 0), secondary: Math.max(Math.floor((current - variation * 2) * 0.6), 0) },
+      { primary: Math.max(current - variation, 0), secondary: Math.max(Math.floor((current - variation) * 0.7), 0) },
+      { primary: Math.max(current - Math.floor(variation / 2), 0), secondary: Math.max(Math.floor((current - Math.floor(variation / 2)) * 0.5), 0) },
+      { primary: current + Math.floor(variation / 3), secondary: Math.max(Math.floor((current + Math.floor(variation / 3)) * 0.8), 0) },
+      { primary: current + Math.floor(variation / 2), secondary: Math.max(Math.floor((current + Math.floor(variation / 2)) * 0.6), 0) },
+      { primary: current, secondary: Math.max(Math.floor(current * 0.65), 0) }
     ];
   }, [stats.active_jobs]);
   
@@ -206,11 +208,11 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           iconColor="text-[#3B82F6]"
           iconBgColor="bg-[#EFF6FF]"
           bgColor="bg-white"
-          visual={<TinyAreaChart data={accountsAreaData} color="#3B82F6" height={60} width={100} />}
+          visual={<TinyAreaChart data={accountsAreaData} color="#3B82F6" height={70} width={120} />}
           onClick={() => onTabChange('accounts')}
         />
 
-        {/* Total Active Jobs Card with Mini Bar Chart */}
+        {/* Total Active Jobs Card with Multiple Bar Chart */}
         <KPICard
           title="Total Active Jobs"
           value={parseInt(stats.active_jobs as any) || 0}
@@ -218,7 +220,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
           iconColor="text-[#8B5CF6]"
           iconBgColor="bg-[#F3E8FF]"
           bgColor="bg-white"
-          visual={<MiniBarChart color="#8B5CF6" height={40} data={jobsBarData} />}
+          visual={<TinyMultipleBarChart data={jobsBarData} primaryColor="#8B5CF6" secondaryColor="#A78BFA" height={70} width={120} />}
           onClick={() => onTabChange('job-openings')}
         />
 

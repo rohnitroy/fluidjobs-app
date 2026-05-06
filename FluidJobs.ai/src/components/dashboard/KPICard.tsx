@@ -1,6 +1,6 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus, LucideIcon } from 'lucide-react';
-import { AreaChart, Area, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, ResponsiveContainer, BarChart, Bar, XAxis } from 'recharts';
 
 interface KPICardProps {
   title: string;
@@ -433,32 +433,81 @@ export const TinyAreaChart: React.FC<TinyAreaChartProps> = ({
     { value: 3490 },
   ],
   color = '#3B82F6',
-  height = 60,
-  width = 100
+  height = 70,
+  width = 120
 }) => {
   return (
     <ResponsiveContainer width={width} height={height}>
       <AreaChart
         data={data}
-        margin={{ top: 5, right: 0, left: 0, bottom: 5 }}
+        margin={{ top: 8, right: 5, left: 5, bottom: 8 }}
       >
         <defs>
           <linearGradient id={`stepAreaGradient-${color}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={color} stopOpacity={0.4} />
-            <stop offset="95%" stopColor={color} stopOpacity={0.1} />
+            <stop offset="5%" stopColor={color} stopOpacity={0.5} />
+            <stop offset="95%" stopColor={color} stopOpacity={0.05} />
           </linearGradient>
         </defs>
         <Area
           type="step"
           dataKey="value"
           stroke={color}
-          strokeWidth={2}
+          strokeWidth={2.5}
           fill={`url(#stepAreaGradient-${color})`}
-          fillOpacity={0.4}
+          fillOpacity={0.6}
           isAnimationActive={true}
           animationDuration={800}
         />
       </AreaChart>
+    </ResponsiveContainer>
+  );
+};
+
+// Tiny Multiple Bar Chart Component - Compact multiple bar chart for KPI cards
+interface TinyMultipleBarChartProps {
+  data?: Array<{ primary: number; secondary: number }>;
+  primaryColor?: string;
+  secondaryColor?: string;
+  height?: number;
+  width?: number;
+}
+
+export const TinyMultipleBarChart: React.FC<TinyMultipleBarChartProps> = ({
+  data = [
+    { primary: 186, secondary: 80 },
+    { primary: 305, secondary: 200 },
+    { primary: 237, secondary: 120 },
+    { primary: 73, secondary: 190 },
+    { primary: 209, secondary: 130 },
+    { primary: 214, secondary: 140 },
+  ],
+  primaryColor = '#8B5CF6',
+  secondaryColor = '#A78BFA',
+  height = 70,
+  width = 120
+}) => {
+  return (
+    <ResponsiveContainer width={width} height={height}>
+      <BarChart
+        data={data}
+        margin={{ top: 8, right: 5, left: 5, bottom: 8 }}
+      >
+        <XAxis hide />
+        <Bar 
+          dataKey="primary" 
+          fill={primaryColor} 
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={true}
+          animationDuration={800}
+        />
+        <Bar 
+          dataKey="secondary" 
+          fill={secondaryColor} 
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={true}
+          animationDuration={800}
+        />
+      </BarChart>
     </ResponsiveContainer>
   );
 };
