@@ -18,8 +18,9 @@ interface CandidateProfileProps {
   onDirtyChange?: (isDirty: boolean) => void;
   jobId?: string;
   jobStages?: { name: string; order?: number }[];
-  onEditClick?: () => void; // New prop for triggering edit view
 }
+
+type EditSection = 'contact' | 'experience' | 'compensation' | 'personal' | 'employment' | 'skills' | null;
 
 interface CandidateComment {
   id: number;
@@ -34,9 +35,10 @@ interface CandidateComment {
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
-const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, onStageUpdate, onCandidateUpdate, onDirtyChange, jobId, jobStages, onEditClick }) => {
+const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, onStageUpdate, onCandidateUpdate, onDirtyChange, jobId, jobStages }) => {
   const [showMoveModal, setShowMoveModal] = React.useState(false);
   const [isEditing, setIsEditing] = React.useState(false);
+  const [activeEditSection, setActiveEditSection] = React.useState<EditSection>(null);
   const [editedCandidate, setEditedCandidate] = React.useState<Candidate>(candidate);
   const [displayCandidate, setDisplayCandidate] = React.useState<Candidate>(candidate);
   const [showDiscardModal, setShowDiscardModal] = React.useState(false);
@@ -904,19 +906,21 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 {candidate.currentStage.replace(/_/g, ' ')}
               </span>
 
-              {/* Edit Profile Button */}
-              {onEditClick && (
-                <button
-                  onClick={onEditClick}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-                  title="Edit Profile"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                  Edit Profile
-                </button>
-              )}
+              {/* Edit Profile Button - Opens inline edit drawer */}
+              <button
+                onClick={() => {
+                  setIsEditing(true);
+                  setActiveEditSection('contact');
+                  setEditedCandidate({ ...displayCandidate });
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                title="Edit Profile"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Edit Profile
+              </button>
             </div>
           </div>
         </div>
@@ -934,8 +938,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
             {/* PHASE 3: COMPACT LEFT PANEL */}
             
-            {/* Edit Actions - Top Right (Compact) */}
-            <div className="absolute top-3 right-3 z-10">
+            {/* Edit Actions - Hidden (using new Edit Profile button in header instead) */}
+            <div className="absolute top-3 right-3 z-10" style={{ display: 'none' }}>
               {isEditing ? (
                 <div className="flex gap-1.5">
                   <button
@@ -2971,6 +2975,405 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               onSendSuccess={() => setShowTestLinkModal(false)}
             />
           </div>
+        )}
+
+        {/* INLINE EDIT DRAWER - Slides in from right when editing */}
+        {isEditing && activeEditSection && (
+          <>
+            {/* Backdrop */}
+            <div 
+              className="fixed inset-0 bg-black/20 z-40 transition-opacity duration-300"
+              onClick={() => {
+                setShowDiscardModal(true);
+              }}
+            />
+            
+            {/* Drawer */}
+            <div
+              className="fixed right-0 top-0 h-full bg-white border-l border-gray-200 shadow-2xl overflow-y-auto z-50 animate-in slide-in-from-right duration-300"
+              style={{ width: '420px' }}
+            >
+              {/* Drawer Header */}
+              <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-5 z-10">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-900">Edit Candidate Details</h2>
+                    <p className="text-sm text-gray-500 mt-0.5">Make changes to candidate information</p>
+                  </div>
+                  <button
+                    onClick={() => setShowDiscardModal(true)}
+                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  >
+                    <X className="w-5 h-5 text-gray-500" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Drawer Content - Two Column Layout */}
+              <div className="flex h-[calc(100vh-140px)]">
+                {/* Left Navigation Menu */}
+                <div className="w-48 border-r border-gray-200 py-4 px-3">
+                  <nav className="space-y-1">
+                    <button
+                      onClick={() => setActiveEditSection('contact')}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        activeEditSection === 'contact'
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      Contact Info
+                    </button>
+                    <button
+                      onClick={() => setActiveEditSection('experience')}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        activeEditSection === 'experience'
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      Experience
+                    </button>
+                    <button
+                      onClick={() => setActiveEditSection('compensation')}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        activeEditSection === 'compensation'
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      Compensation
+                    </button>
+                    <button
+                      onClick={() => setActiveEditSection('personal')}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        activeEditSection === 'personal'
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      Personal Details
+                    </button>
+                    <button
+                      onClick={() => setActiveEditSection('employment')}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        activeEditSection === 'employment'
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      Employment
+                    </button>
+                    <button
+                      onClick={() => setActiveEditSection('skills')}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        activeEditSection === 'skills'
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      Skills
+                    </button>
+                  </nav>
+                </div>
+
+                {/* Right Form Content */}
+                <div className="flex-1 overflow-y-auto p-6">
+                  {/* Contact Info Section */}
+                  {activeEditSection === 'contact' && (
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-bold text-gray-700 mb-4">Contact Information</h3>
+                      
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Full Name</label>
+                        <input
+                          type="text"
+                          value={editedCandidate.name}
+                          onChange={(e) => handleInputChange('name', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Email</label>
+                        <input
+                          type="email"
+                          value={editedCandidate.email}
+                          onChange={(e) => handleInputChange('email', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Phone</label>
+                        <input
+                          type="tel"
+                          value={editedCandidate.phone}
+                          onChange={(e) => handleInputChange('phone', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Location</label>
+                        <input
+                          type="text"
+                          value={editedCandidate.location}
+                          onChange={(e) => handleInputChange('location', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">LinkedIn Profile</label>
+                        <input
+                          type="url"
+                          value={editedCandidate.linkedinUrl || ''}
+                          onChange={(e) => handleInputChange('linkedinUrl', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                          placeholder="https://linkedin.com/in/..."
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Experience Section */}
+                  {activeEditSection === 'experience' && (
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-bold text-gray-700 mb-4">Experience</h3>
+                      
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Job Profile (if general application)</label>
+                        <input
+                          type="text"
+                          value={(editedCandidate as any).jobProfile || ''}
+                          onChange={(e) => handleInputChange('jobProfile' as any, e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                          placeholder="e.g., Software Engineer"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Total Experience</label>
+                        <input
+                          type="text"
+                          value={editedCandidate.experience}
+                          onChange={(e) => handleInputChange('experience', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                          placeholder="e.g., 2 Years"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Current Company</label>
+                        <input
+                          type="text"
+                          value={editedCandidate.currentCompany || ''}
+                          onChange={(e) => handleInputChange('currentCompany', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Last Company</label>
+                        <input
+                          type="text"
+                          value={(editedCandidate as any).lastCompany || ''}
+                          onChange={(e) => handleInputChange('lastCompany' as any, e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                          placeholder="For non-working candidates"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Compensation Section */}
+                  {activeEditSection === 'compensation' && (
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-bold text-gray-700 mb-4">Compensation</h3>
+                      
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Current CTC (₹)</label>
+                        <input
+                          type="number"
+                          value={editedCandidate.ctc?.current || 0}
+                          onChange={(e) => handleNestedInputChange('ctc', 'current', parseFloat(e.target.value) || 0)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Expected CTC (₹L)</label>
+                        <input
+                          type="number"
+                          value={editedCandidate.ctc?.expected || 0}
+                          onChange={(e) => handleNestedInputChange('ctc', 'expected', parseFloat(e.target.value) || 0)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Last CTC (₹)</label>
+                        <input
+                          type="text"
+                          value={(editedCandidate as any).lastCTC || ''}
+                          onChange={(e) => handleInputChange('lastCTC' as any, e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                          placeholder="For non-working candidates"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Notice Period</label>
+                        <select
+                          value={editedCandidate.noticePeriod}
+                          onChange={(e) => handleInputChange('noticePeriod', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        >
+                          <option value="Immediate">Immediate</option>
+                          <option value="15 Days">15 Days</option>
+                          <option value="1 Month">1 Month</option>
+                          <option value="2 Months">2 Months</option>
+                          <option value="3 Months">3 Months</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Personal Details Section */}
+                  {activeEditSection === 'personal' && (
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-bold text-gray-700 mb-4">Personal Details</h3>
+                      
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Gender</label>
+                        <select
+                          value={editedCandidate.gender || ''}
+                          onChange={(e) => handleInputChange('gender', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        >
+                          <option value="">Select Gender</option>
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Marital Status</label>
+                        <select
+                          value={editedCandidate.maritalStatus || ''}
+                          onChange={(e) => handleInputChange('maritalStatus', e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        >
+                          <option value="">Select Status</option>
+                          <option value="Single">Single</option>
+                          <option value="Married">Married</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Work Mode</label>
+                        <select
+                          value={(editedCandidate as any).workMode || ''}
+                          onChange={(e) => handleInputChange('workMode' as any, e.target.value)}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        >
+                          <option value="">Select Mode</option>
+                          <option value="Work from Office">Work from Office</option>
+                          <option value="Work from Home">Work from Home</option>
+                          <option value="Hybrid">Hybrid</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Employment Status Section */}
+                  {activeEditSection === 'employment' && (
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-bold text-gray-700 mb-4">Employment Status</h3>
+                      
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Currently Working</label>
+                        <select
+                          value={(editedCandidate as any).currentlyWorking || editedCandidate.currentlyEmployed || ''}
+                          onChange={(e) => {
+                            handleInputChange('currentlyWorking' as any, e.target.value);
+                            handleInputChange('currentlyEmployed', e.target.value);
+                          }}
+                          className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                        >
+                          <option value="">Select Status</option>
+                          <option value="Yes">Yes</option>
+                          <option value="yes">Yes</option>
+                          <option value="No">No</option>
+                          <option value="no">No</option>
+                        </select>
+                      </div>
+
+                      {((editedCandidate as any).currentlyWorking === 'Yes' || (editedCandidate as any).currentlyWorking === 'yes') && (
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-2">Last Working Day</label>
+                          <input
+                            type="date"
+                            value={(editedCandidate as any).lastWorkingDay || ''}
+                            onChange={(e) => handleInputChange('lastWorkingDay' as any, e.target.value)}
+                            className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                          />
+                        </div>
+                      )}
+
+                      {((editedCandidate as any).currentlyWorking === 'No' || (editedCandidate as any).currentlyWorking === 'no') && (
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-2">Earliest Joining Date</label>
+                          <input
+                            type="date"
+                            value={(editedCandidate as any).joiningDate || ''}
+                            onChange={(e) => handleInputChange('joiningDate' as any, e.target.value)}
+                            className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Skills Section */}
+                  {activeEditSection === 'skills' && (
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-bold text-gray-700 mb-4">Key Skills</h3>
+                      
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">Skills (comma-separated)</label>
+                        <textarea
+                          value={(editedCandidate.skills || []).join(', ')}
+                          onChange={(e) => handleInputChange('skills', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                          className="w-full h-24 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm resize-none"
+                          placeholder="React, JavaScript, Node.js"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Drawer Footer */}
+              <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 flex gap-3">
+                <button
+                  onClick={() => setShowDiscardModal(true)}
+                  className="flex-1 h-11 px-4 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveClick}
+                  disabled={isSaving}
+                  className="flex-1 h-11 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSaving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
+          </>
         )}
 
       </div>

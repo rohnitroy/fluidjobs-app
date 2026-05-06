@@ -111,45 +111,32 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
     .slice(0, 2);
 
   return (
-    <div className="h-full bg-[#F8FAFC] flex relative">
-      {/* LEFT PANEL - Candidate Details View (Full width when drawer closed, 68% when open) */}
-      <div 
-        className={`flex-1 overflow-y-auto transition-all duration-300 ${
-          activeEditSection ? 'mr-[420px]' : ''
-        }`}
-      >
+    <div className="h-full bg-[#F8FAFC] flex">
+      {/* FULL PAGE EDIT VIEW - Split into left preview (40%) and right edit form (60%) */}
+      
+      {/* LEFT PANEL - Read-only Preview (40%) */}
+      <div className="w-[40%] bg-white border-r border-gray-200 overflow-y-auto">
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-6 py-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={onBack}
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span className="text-sm font-medium">Back</span>
-              </button>
+        <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onBack}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="text-sm font-medium">Back</span>
+            </button>
 
-              {/* Avatar Circle */}
-              <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-                <span className="text-blue-600 font-bold text-lg">{initials}</span>
-              </div>
-
-              {/* Name and Meta */}
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">{displayCandidate.name}</h1>
-                <p className="text-sm text-gray-500 mt-0.5">{candidateMeta}</p>
-              </div>
+            {/* Avatar Circle */}
+            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+              <span className="text-blue-600 font-bold text-base">{initials}</span>
             </div>
 
-            {/* Edit Profile Button */}
-            <button
-              onClick={() => handleEditClick('contact')}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-            >
-              <Edit2 className="w-4 h-4" />
-              Edit Profile
-            </button>
+            {/* Name */}
+            <div className="flex-1 min-w-0">
+              <h1 className="text-base font-bold text-gray-900 truncate">{displayCandidate.name}</h1>
+              <p className="text-xs text-gray-500 truncate">{candidateMeta}</p>
+            </div>
           </div>
         </div>
 
