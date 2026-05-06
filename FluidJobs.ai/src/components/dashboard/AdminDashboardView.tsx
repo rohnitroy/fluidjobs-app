@@ -186,6 +186,18 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
   return (
     <div className="w-full bg-[#F8FAFC]">
       <div className="max-w-[1400px] mx-auto px-6 py-6">
+        {/* Header Section with Welcome Message */}
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-[24px] font-semibold text-gray-900 mb-1">
+              Welcome back {admin.name || admin.email || 'User'}! 👋
+            </h1>
+            <p className="text-[14px] text-[#6B7280]">
+              Here's what's happening in your platform.
+            </p>
+          </div>
+        </div>
+
         {/* Stats Cards */}
         <div className={`grid ${hideCandidatesCard ? 'grid-cols-4' : 'grid-cols-5'} gap-5 mb-8`}>
           {/* My Accounts Card with Area Chart */}
