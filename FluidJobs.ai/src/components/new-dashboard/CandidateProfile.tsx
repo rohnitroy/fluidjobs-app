@@ -829,7 +829,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   };
 
   return (
-    <div className="min-h-screen bg-gray-50"> {/* Root container */}
+    <div className="min-h-screen bg-gray-50 relative"> {/* Added relative for absolute positioning context */}
       {/* PHASE 1: STICKY HEADER - Decision-First Interface (Compact) - Positioned to cover breadcrumbs area */}
       <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-[1400px] mx-auto px-5 py-2.5">
@@ -2995,11 +2995,10 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         {/* INLINE EDIT PANEL - Integrated split-screen when editing */}
         {isEditing && activeEditSection && (
           <div
-            className="fixed right-0 bg-white border-l border-gray-200 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
+            className="absolute right-0 top-0 bg-white border-l border-gray-200 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
             style={{ 
               width: '40%',
-              top: '120px', // Start below breadcrumbs (~60px) + sticky header (~60px) = 120px
-              height: 'calc(100vh - 120px)', // Full viewport height minus breadcrumbs and header
+              height: '100%', // Full height of parent container
               minWidth: '480px',
               maxWidth: '600px',
               boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.06)'
@@ -3030,7 +3029,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               {/* Panel Content - Modern Layout */}
-              <div className="flex flex-row" style={{ height: 'calc(100vh - 120px - 80px)' }}> {/* Full height minus breadcrumbs (60px) + header (60px) + panel header (80px) */}
+              <div className="flex flex-row h-full"> {/* Use full height of parent */}
                 {/* Left Navigation Menu - Sleek Design */}
                 <div className="w-44 flex-shrink-0 border-r border-gray-100 py-3 px-2 bg-gray-50/50">
                   <nav className="space-y-0.5">
