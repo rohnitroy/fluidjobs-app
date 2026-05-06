@@ -1,0 +1,11 @@
+Git Author Configuration Check
+==============================
+
+This file was created to verify git author configuration.
+
+Current Configuration:
+- User: rxmbtw
+- Email: ramsurse2@gmail.com
+- Repository: https://github.com/rxmbtw/FluidJobs.ai.git
+
+All future commits will be made with rxmbtw credentials.
