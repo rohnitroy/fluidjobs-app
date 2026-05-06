@@ -95,7 +95,12 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
       jobId,
       stagesCount: stages?.length || 0,
       candidatesCount: candidates?.length || 0,
-      candidates: candidates.slice(0, 3) // Log first 3 candidates for debugging
+      firstThreeCandidates: candidates.slice(0, 3).map(c => ({
+        id: c.id,
+        name: c.name,
+        currentStage: c.currentStage,
+        appliedDate: c.appliedDate
+      }))
     });
   }, [jobId, stages, candidates]);
 
@@ -187,6 +192,16 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
 
   // Filter candidates by time period
   const filteredCandidates = useMemo(() => {
+    console.log('AnalyticsWidget - Filtering candidates:', {
+      totalCandidates: candidates.length,
+      timeFilter,
+      sampleAppliedDates: candidates.slice(0, 3).map(c => ({
+        name: c.name,
+        appliedDate: c.appliedDate,
+        parsed: new Date(c.appliedDate).toISOString()
+      }))
+    });
+    
     if (!candidates.length) return [];
     const now = new Date();
     const cutoff = new Date();
@@ -197,14 +212,28 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
       case 'last_month': {
         cutoff.setMonth(now.getMonth() - 1); cutoff.setDate(1); cutoff.setHours(0, 0, 0, 0);
         const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
-        return candidates.filter(c => {
+        const filtered = candidates.filter(c => {
           const d = new Date(c.appliedDate);
           return d >= cutoff && d <= endOfLastMonth;
         });
+        console.log('AnalyticsWidget - After filtering:', {
+          filteredCount: filtered.length,
+          cutoff: cutoff.toISOString(),
+          endOfLastMonth: endOfLastMonth.toISOString()
+        });
+        return filtered;
       }
-      default: return candidates;
+      default: 
+        console.log('AnalyticsWidget - No filter, returning all candidates');
+        return candidates;
     }
-    return candidates.filter(c => new Date(c.appliedDate) >= cutoff);
+    const filtered = candidates.filter(c => new Date(c.appliedDate) >= cutoff);
+    console.log('AnalyticsWidget - After filtering:', {
+      filteredCount: filtered.length,
+      cutoff: cutoff.toISOString(),
+      now: now.toISOString()
+    });
+    return filtered;
   }, [candidates, timeFilter]);
 
   // KPI stats from real candidate data

@@ -2091,7 +2091,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           {/* Subtle edge gradient for scroll indication */}
           <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/80 to-transparent pointer-events-none z-10"></div>
 
-          <div className="flex gap-6 pb-4 select-none h-full min-h-[600px]">
+          <div className="flex gap-6 pb-4 select-none h-full min-h-[600px] min-w-max">
             {activeStages.map(stage => {
               // Terminal stages use full candidates list (not filtered); active stages use activeCandidates
               const isTerminal = TERMINAL_OUTCOMES.includes(stage);
