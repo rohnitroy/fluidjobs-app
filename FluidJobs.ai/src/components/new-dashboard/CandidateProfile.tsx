@@ -18,6 +18,7 @@ interface CandidateProfileProps {
   onDirtyChange?: (isDirty: boolean) => void;
   jobId?: string;
   jobStages?: { name: string; order?: number }[];
+  onEditClick?: () => void; // New prop for triggering edit view
 }
 
 interface CandidateComment {
@@ -33,7 +34,7 @@ interface CandidateComment {
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
-const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, onStageUpdate, onCandidateUpdate, onDirtyChange, jobId, jobStages }) => {
+const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, onStageUpdate, onCandidateUpdate, onDirtyChange, jobId, jobStages, onEditClick }) => {
   const [showMoveModal, setShowMoveModal] = React.useState(false);
   const [isEditing, setIsEditing] = React.useState(false);
   const [editedCandidate, setEditedCandidate] = React.useState<Candidate>(candidate);
@@ -891,7 +892,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             </div>
 
-            {/* Right: Stage Badge Only */}
+            {/* Right: Stage Badge + Edit Profile Button */}
             <div className="flex items-center gap-2.5 flex-shrink-0">
               {/* Stage Badge */}
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
@@ -902,6 +903,20 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               }`}>
                 {candidate.currentStage.replace(/_/g, ' ')}
               </span>
+
+              {/* Edit Profile Button */}
+              {onEditClick && (
+                <button
+                  onClick={onEditClick}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                  title="Edit Profile"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  Edit Profile
+                </button>
+              )}
             </div>
           </div>
         </div>

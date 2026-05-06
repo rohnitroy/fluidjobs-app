@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import CandidateTracker from '../new-dashboard/CandidateTracker';
-import CandidateProfile from '../new-dashboard/CandidateProfileRedesigned';
+import CandidateProfile from '../new-dashboard/CandidateProfile';
+import CandidateProfileRedesigned from '../new-dashboard/CandidateProfileRedesigned';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Candidate } from '../new-dashboard/types';
 import { CandidateService } from '../../services/candidateService';
@@ -18,6 +19,7 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
     const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
     const [activeJobId, setActiveJobId] = useState<string | undefined>(undefined);
     const [loading, setLoading] = useState(false);
+    const [showEditView, setShowEditView] = useState(false);
 
     // Derive the base candidates path from the current URL
     const basePath = location.pathname.includes('/candidates/')
@@ -129,7 +131,8 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
         }
 
         return (
-            <div className="h-full flex flex-col bg-gray-50 overflow-y-auto">
+            <div className="h-full flex flex-col bg-gray-50 overflow-y-auto relative">
+                {/* Original CandidateProfile - Default View */}
                 <CandidateProfile
                     candidate={selectedCandidate}
                     onBack={handleBack}
@@ -137,7 +140,38 @@ const CandidatesWrapper: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin 
                     onCandidateUpdate={(updated) => setSelectedCandidate(updated)}
                     onDirtyChange={() => { }}
                     jobId={activeJobId}
+                    onEditClick={() => setShowEditView(true)}
                 />
+
+                {/* Edit View - Slide-in Overlay */}
+                {showEditView && (
+                    <>
+                        {/* Backdrop */}
+                        <div 
+                            className="fixed inset-0 bg-black/30 z-40"
+                            onClick={() => setShowEditView(false)}
+                        />
+                        
+                        {/* Edit Panel */}
+                        <div className="fixed inset-0 z-50 pointer-events-none">
+                            <div className="h-full flex justify-end pointer-events-auto">
+                                <div className="w-full max-w-[900px] bg-white shadow-2xl animate-in slide-in-from-right duration-300">
+                                    <CandidateProfileRedesigned
+                                        candidate={selectedCandidate}
+                                        onBack={() => setShowEditView(false)}
+                                        onStageUpdate={async () => { }}
+                                        onCandidateUpdate={(updated) => {
+                                            setSelectedCandidate(updated);
+                                            setShowEditView(false);
+                                        }}
+                                        onDirtyChange={() => { }}
+                                        jobId={activeJobId}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </>
+                )}
             </div>
         );
     }
