@@ -5,7 +5,7 @@ import { ArrowLeft, BarChart3, Users, Kanban, TrendingUp, Settings, UserCircle, 
 import AnalyticsWidget from './AnalyticsWidget';
 import PipelineBoard from './PipelineBoard';
 import CandidateTracker from './CandidateTracker';
-import CandidateProfile from './CandidateProfile';
+import CandidateProfile from './CandidateProfileRedesigned';
 import RecruiterAnalytics from './RecruiterAnalytics';
 import JobSettings from './JobSettings';
 import ErrorBoundary from './ErrorBoundary';
