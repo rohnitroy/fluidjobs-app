@@ -927,7 +927,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
           <DashboardHeaderContext.Provider value={{ setHeaderActions }}>
             {renderContent}
           </DashboardHeaderContext.Provider>

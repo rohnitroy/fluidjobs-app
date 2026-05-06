@@ -160,36 +160,12 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
     return () => clearInterval(interval);
   }, [fetchActivity]);
 
-  // Header: date filter dropdown (also rendered on tab)
+  // Remove header actions - filter is now only rendered on the tab itself
   useEffect(() => {
-    const DateFilter = () => (
-      <div ref={dropdownRef} className="relative">
-        <button
-          onClick={() => setDropdownOpen(p => !p)}
-          className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold bg-white border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 transition-all"
-        >
-          <Calendar className="w-3.5 h-3.5 text-gray-400" strokeWidth={1.5} />
-          {activeLabel}
-          <ChevronDown className={`w-3 h-3 text-gray-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
-        </button>
-        {dropdownOpen && (
-          <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-50">
-            {filterOptions.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => { setTimeFilter(opt.value); setDropdownOpen(false); }}
-                className={`w-full text-left px-4 py-2 text-xs font-medium transition-colors ${timeFilter === opt.value ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'}`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-    setHeaderActions(<DateFilter />);
+    // Clear any header actions when this component mounts
+    setHeaderActions(null);
     return () => setHeaderActions(null);
-  }, [timeFilter, dropdownOpen, activeLabel, setHeaderActions]);
+  }, [setHeaderActions]);
 
   // Date filter component for rendering on the tab
   const DateFilterComponent = () => (

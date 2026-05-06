@@ -1157,11 +1157,44 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                     
                     {/* Name, Role, Contact */}
                     <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                         <span className="text-[13px] font-semibold text-gray-900 truncate" title={c.name}>{c.name}</span>
                         {c.isRestricted && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-200 flex-shrink-0">RESTRICTED</span>
                         )}
+                        {/* Job Opening Tags - Only show when NOT in job-specific mode */}
+                        {!jobId && (() => {
+                          // Get job information from candidateJobStatuses or use jobId
+                          const jobStatuses = (c as any).candidateJobStatuses || [];
+                          if (jobStatuses.length > 0) {
+                            // Show first job (or all jobs if multiple)
+                            return jobStatuses.slice(0, 2).map((jobStatus: any, idx: number) => (
+                              <span 
+                                key={idx}
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 flex-shrink-0"
+                                title={`Applied to: ${jobStatus.job_title}`}
+                              >
+                                <Briefcase className="w-2.5 h-2.5 mr-1" />
+                                {jobStatus.job_title}
+                              </span>
+                            ));
+                          } else if (c.jobId) {
+                            // Fallback: show job from availableJobs list
+                            const job = availableJobs.find(j => String(j.job_id) === String(c.jobId));
+                            if (job) {
+                              return (
+                                <span 
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 flex-shrink-0"
+                                  title={`Applied to: ${job.job_title}`}
+                                >
+                                  <Briefcase className="w-2.5 h-2.5 mr-1" />
+                                  {job.job_title}
+                                </span>
+                              );
+                            }
+                          }
+                          return null;
+                        })()}
                       </div>
                       <span className="text-[11px] text-gray-600 truncate" title={c.jobTitle}>{c.jobTitle}</span>
                       <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
