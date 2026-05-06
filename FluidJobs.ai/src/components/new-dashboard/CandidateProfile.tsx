@@ -2995,10 +2995,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         {/* INLINE EDIT PANEL - Integrated split-screen when editing */}
         {isEditing && activeEditSection && (
           <div
-            className="absolute right-0 top-0 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
+            className="absolute right-0 bg-gray-50 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
             style={{ 
               width: '40%',
-              height: '100%',
+              top: '16px', // Match the py-4 (1rem = 16px) top padding of main content
+              height: 'calc(100% - 16px)', // Adjust height to account for top offset
               minWidth: '480px',
               maxWidth: '600px'
             }}
@@ -3047,6 +3048,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <span>Contact</span>
                       </div>
                     </button>
+                    
+                    <div className="border-b border-gray-200 my-1"></div>
+                    
                     <button
                       onClick={() => setActiveEditSection('experience')}
                       className={`w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
@@ -3060,6 +3064,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <span>Experience</span>
                       </div>
                     </button>
+                    
+                    <div className="border-b border-gray-200 my-1"></div>
+                    
                     <button
                       onClick={() => setActiveEditSection('compensation')}
                       className={`w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
@@ -3073,6 +3080,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <span>Compensation</span>
                       </div>
                     </button>
+                    
+                    <div className="border-b border-gray-200 my-1"></div>
+                    
                     <button
                       onClick={() => setActiveEditSection('personal')}
                       className={`w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
@@ -3086,6 +3096,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <span>Personal</span>
                       </div>
                     </button>
+                    
+                    <div className="border-b border-gray-200 my-1"></div>
+                    
                     <button
                       onClick={() => setActiveEditSection('employment')}
                       className={`w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
@@ -3099,6 +3112,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <span>Employment</span>
                       </div>
                     </button>
+                    
+                    <div className="border-b border-gray-200 my-1"></div>
+                    
                     <button
                       onClick={() => setActiveEditSection('skills')}
                       className={`w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
