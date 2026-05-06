@@ -197,6 +197,26 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
             </div>
           </div>
 
+          {/* Job Profile Card (for general applications) */}
+          {displayCandidate.jobProfile && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-6">
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="text-[13px] font-bold uppercase tracking-wider text-gray-500">
+                  Job Profile
+                </h2>
+                <button
+                  onClick={() => handleEditClick('experience')}
+                  className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <Edit2 className="w-4 h-4 text-gray-400" />
+                </button>
+              </div>
+              <div className="text-sm text-gray-700">
+                <span className="font-medium">{displayCandidate.jobProfile}</span>
+              </div>
+            </div>
+          )}
+
           {/* Experience Card */}
           <div className="bg-white rounded-2xl border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-5">
@@ -210,14 +230,22 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
                 <Edit2 className="w-4 h-4 text-gray-400" />
               </button>
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-700">
-              <Briefcase className="w-4 h-4 text-gray-400" />
-              <span>{displayCandidate.experience || '0 Years'}</span>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-sm text-gray-700">
+                <Briefcase className="w-4 h-4 text-gray-400" />
+                <span>{displayCandidate.experience || '0 Years'}</span>
+              </div>
               {displayCandidate.currentCompany && (
-                <>
-                  <span className="text-gray-400">•</span>
-                  <span>{displayCandidate.currentCompany}</span>
-                </>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Current Company</p>
+                  <p className="text-sm text-gray-700">{displayCandidate.currentCompany}</p>
+                </div>
+              )}
+              {displayCandidate.lastCompany && (
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Last Company</p>
+                  <p className="text-sm text-gray-700">{displayCandidate.lastCompany}</p>
+                </div>
               )}
             </div>
           </div>
@@ -235,17 +263,25 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
                 <Edit2 className="w-4 h-4 text-gray-400" />
               </button>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-gray-700">
-                <DollarSign className="w-4 h-4 text-gray-400" />
-                <span>₹{displayCandidate.ctc?.current || 0}</span>
-                <span className="text-gray-400">→</span>
-                <span className="font-semibold">₹{displayCandidate.ctc?.expected || 0}L</span>
+            <div className="space-y-3">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 text-sm text-gray-700">
+                  <DollarSign className="w-4 h-4 text-gray-400" />
+                  <span>₹{displayCandidate.ctc?.current || 0}</span>
+                  <span className="text-gray-400">→</span>
+                  <span className="font-semibold">₹{displayCandidate.ctc?.expected || 0}L</span>
+                </div>
+                {displayCandidate.noticePeriod && (
+                  <span className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-medium">
+                    {displayCandidate.noticePeriod}
+                  </span>
+                )}
               </div>
-              {displayCandidate.noticePeriod && (
-                <span className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-medium">
-                  {displayCandidate.noticePeriod}
-                </span>
+              {displayCandidate.lastCTC && (
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Last CTC</p>
+                  <p className="text-sm text-gray-700">₹{displayCandidate.lastCTC}</p>
+                </div>
               )}
             </div>
           </div>
@@ -297,12 +333,18 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
             <div className="space-y-3">
               <div>
                 <p className="text-xs text-gray-500 mb-1">Currently Working</p>
-                <p className="text-sm text-gray-700">{displayCandidate.currentlyWorking || '—'}</p>
+                <p className="text-sm text-gray-700">{displayCandidate.currentlyWorking || displayCandidate.currentlyEmployed || '—'}</p>
               </div>
               {displayCandidate.lastWorkingDay && (
                 <div>
                   <p className="text-xs text-gray-500 mb-1">Last Working Day</p>
-                  <p className="text-sm text-gray-700">{displayCandidate.lastWorkingDay}</p>
+                  <p className="text-sm text-gray-700">{new Date(displayCandidate.lastWorkingDay).toLocaleDateString()}</p>
+                </div>
+              )}
+              {displayCandidate.joiningDate && (
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Earliest Joining Date</p>
+                  <p className="text-sm text-gray-700">{new Date(displayCandidate.joiningDate).toLocaleDateString()}</p>
                 </div>
               )}
             </div>
@@ -491,6 +533,17 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
                 <h3 className="text-sm font-bold text-gray-700 mb-4">Experience</h3>
                 
                 <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-2">Job Profile (if general application)</label>
+                  <input
+                    type="text"
+                    value={editedCandidate.jobProfile || ''}
+                    onChange={(e) => handleInputChange('jobProfile', e.target.value)}
+                    className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                    placeholder="e.g., Software Engineer"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-xs font-medium text-gray-700 mb-2">Total Experience</label>
                   <input
                     type="text"
@@ -508,6 +561,17 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
                     value={editedCandidate.currentCompany || ''}
                     onChange={(e) => handleInputChange('currentCompany', e.target.value)}
                     className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-2">Last Company</label>
+                  <input
+                    type="text"
+                    value={editedCandidate.lastCompany || ''}
+                    onChange={(e) => handleInputChange('lastCompany', e.target.value)}
+                    className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                    placeholder="For non-working candidates"
                   />
                 </div>
               </div>
@@ -535,6 +599,17 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
                     value={editedCandidate.ctc?.expected || 0}
                     onChange={(e) => handleNestedInputChange('ctc', 'expected', parseFloat(e.target.value) || 0)}
                     className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-2">Last CTC (₹)</label>
+                  <input
+                    type="text"
+                    value={editedCandidate.lastCTC || ''}
+                    onChange={(e) => handleInputChange('lastCTC', e.target.value)}
+                    className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                    placeholder="For non-working candidates"
                   />
                 </div>
 
@@ -611,23 +686,40 @@ const CandidateProfileRedesigned: React.FC<CandidateProfileRedesignedProps> = ({
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-2">Currently Working</label>
                   <select
-                    value={editedCandidate.currentlyWorking || ''}
-                    onChange={(e) => handleInputChange('currentlyWorking', e.target.value)}
+                    value={editedCandidate.currentlyWorking || editedCandidate.currentlyEmployed || ''}
+                    onChange={(e) => {
+                      handleInputChange('currentlyWorking', e.target.value);
+                      handleInputChange('currentlyEmployed', e.target.value);
+                    }}
                     className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                   >
                     <option value="">Select Status</option>
                     <option value="Yes">Yes</option>
+                    <option value="yes">Yes</option>
                     <option value="No">No</option>
+                    <option value="no">No</option>
                   </select>
                 </div>
 
-                {editedCandidate.currentlyWorking === 'Yes' && (
+                {(editedCandidate.currentlyWorking === 'Yes' || editedCandidate.currentlyWorking === 'yes') && (
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-2">Last Working Day</label>
                     <input
                       type="date"
                       value={editedCandidate.lastWorkingDay || ''}
                       onChange={(e) => handleInputChange('lastWorkingDay', e.target.value)}
+                      className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                    />
+                  </div>
+                )}
+
+                {(editedCandidate.currentlyWorking === 'No' || editedCandidate.currentlyWorking === 'no') && (
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-2">Earliest Joining Date</label>
+                    <input
+                      type="date"
+                      value={editedCandidate.joiningDate || ''}
+                      onChange={(e) => handleInputChange('joiningDate', e.target.value)}
                       className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                     />
                   </div>
