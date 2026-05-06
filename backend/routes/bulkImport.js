@@ -123,6 +123,70 @@ const FIELD_MAP = {
   'technical skills': 'skills', 'core skills': 'skills',
 };
 
+// ── Validation Functions ─────────────────────────────────────────────────────
+function validateEmail(email) {
+  if (!email) return { valid: false, error: 'Email is required' };
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return { valid: false, error: 'Invalid email format' };
+  }
+  if (email.length > 255) {
+    return { valid: false, error: 'Email too long (max 255 characters)' };
+  }
+  return { valid: true };
+}
+
+function validatePhone(phone) {
+  if (!phone) return { valid: true }; // Phone is optional
+  const cleaned = phone.replace(/[\s\-\(\)]/g, '');
+  if (cleaned.length < 10 || cleaned.length > 15) {
+    return { valid: false, error: 'Phone number must be 10-15 digits' };
+  }
+  if (!/^\+?[0-9]+$/.test(cleaned)) {
+    return { valid: false, error: 'Phone number contains invalid characters' };
+  }
+  return { valid: true };
+}
+
+function validateName(name) {
+  if (!name) return { valid: false, error: 'Name is required' };
+  if (name.length < 2) {
+    return { valid: false, error: 'Name too short (min 2 characters)' };
+  }
+  if (name.length > 255) {
+    return { valid: false, error: 'Name too long (max 255 characters)' };
+  }
+  return { valid: true };
+}
+
+function validateUrl(url, fieldName) {
+  if (!url) return { valid: true }; // URLs are optional
+  try {
+    new URL(url);
+    return { valid: true };
+  } catch {
+    return { valid: false, error: `Invalid ${fieldName} URL format` };
+  }
+}
+
+function validateGender(gender) {
+  if (!gender) return { valid: true }; // Optional
+  const validGenders = ['male', 'female', 'other', 'm', 'f', 'o'];
+  if (!validGenders.includes(gender.toLowerCase())) {
+    return { valid: false, error: 'Gender must be Male, Female, or Other' };
+  }
+  return { valid: true };
+}
+
+function validateMaritalStatus(status) {
+  if (!status) return { valid: true }; // Optional
+  const validStatuses = ['single', 'married', 'divorced', 'widowed'];
+  if (!validStatuses.includes(status.toLowerCase())) {
+    return { valid: false, error: 'Marital status must be Single, Married, Divorced, or Widowed' };
+  }
+  return { valid: true };
+}
+
 function normalizeRow(rawRow) {
   const normalized = {};
   for (const [key, value] of Object.entries(rawRow)) {
@@ -137,6 +201,72 @@ function normalizeRow(rawRow) {
     normalized.full_name = [normalized.first_name, normalized.last_name].filter(Boolean).join(' ');
   }
   return normalized;
+}
+
+function validateRow(row, rowNumber) {
+  const errors = [];
+  
+  // Validate required fields
+  const nameValidation = validateName(row.full_name);
+  if (!nameValidation.valid) {
+    errors.push(`Row ${rowNumber}: ${nameValidation.error}`);
+  }
+  
+  const emailValidation = validateEmail(row.email);
+  if (!emailValidation.valid) {
+    errors.push(`Row ${rowNumber}: ${emailValidation.error}`);
+  }
+  
+  // Validate optional fields
+  if (row.phone_number) {
+    const phoneValidation = validatePhone(row.phone_number);
+    if (!phoneValidation.valid) {
+      errors.push(`Row ${rowNumber}: ${phoneValidation.error}`);
+    }
+  }
+  
+  if (row.linkedin_url) {
+    const linkedinValidation = validateUrl(row.linkedin_url, 'LinkedIn');
+    if (!linkedinValidation.valid) {
+      errors.push(`Row ${rowNumber}: ${linkedinValidation.error}`);
+    }
+  }
+  
+  if (row.resume_link) {
+    const resumeValidation = validateUrl(row.resume_link, 'Resume');
+    if (!resumeValidation.valid) {
+      errors.push(`Row ${rowNumber}: ${resumeValidation.error}`);
+    }
+  }
+  
+  if (row.gender) {
+    const genderValidation = validateGender(row.gender);
+    if (!genderValidation.valid) {
+      errors.push(`Row ${rowNumber}: ${genderValidation.error}`);
+    }
+  }
+  
+  if (row.marital_status) {
+    const maritalValidation = validateMaritalStatus(row.marital_status);
+    if (!maritalValidation.valid) {
+      errors.push(`Row ${rowNumber}: ${maritalValidation.error}`);
+    }
+  }
+  
+  // Validate numeric fields
+  if (row.current_ctc && safeFloat(row.current_ctc) === null) {
+    errors.push(`Row ${rowNumber}: Invalid current CTC value`);
+  }
+  
+  if (row.expected_ctc && safeFloat(row.expected_ctc) === null) {
+    errors.push(`Row ${rowNumber}: Invalid expected CTC value`);
+  }
+  
+  if (row.experience_years && safeFloat(row.experience_years) === null) {
+    errors.push(`Row ${rowNumber}: Invalid experience years value`);
+  }
+  
+  return errors;
 }
 
 function safeFloat(val) {
@@ -251,7 +381,6 @@ router.post('/candidates', authenticateToken, upload.single('file'), async (req,
           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
           'Bulk Import', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         )
-        ON CONFLICT (email) DO NOTHING
         RETURNING candidate_id
       `, [
         candidateId,                          // $1
@@ -281,9 +410,6 @@ router.post('/candidates', authenticateToken, upload.single('file'), async (req,
       if (inserted.rows.length > 0) {
         importedIds.push(inserted.rows[0].candidate_id);
         results.processed++;
-      } else {
-        // ON CONFLICT DO NOTHING — email already exists
-        results.duplicates++;
       }
     } catch (err) {
       console.error(`Bulk import row ${i + 2} error:`, err.message);
