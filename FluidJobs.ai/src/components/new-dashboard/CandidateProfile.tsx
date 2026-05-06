@@ -2998,8 +2998,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             className="fixed right-0 bg-white border-l border-gray-200 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
             style={{ 
               width: '40%',
-              top: '60px', // Start below the sticky header (header height is ~60px with padding)
-              height: 'calc(100vh - 60px)', // Full height minus header
+              top: '140px', // Start below the sticky header + job header (combined ~140px)
+              height: 'calc(100vh - 140px)', // Full height minus headers
               minWidth: '480px',
               maxWidth: '600px',
               boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.06)'
@@ -3030,7 +3030,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               {/* Panel Content - Modern Layout */}
-              <div className="flex flex-row" style={{ height: 'calc(100vh - 60px - 80px)' }}> {/* Full viewport height minus main header (60px) and panel header (80px) */}
+              <div className="flex flex-row" style={{ height: 'calc(100vh - 140px - 80px)' }}> {/* Full viewport height minus headers (140px) and panel header (80px) */}
                 {/* Left Navigation Menu - Sleek Design */}
                 <div className="w-44 flex-shrink-0 border-r border-gray-100 py-3 px-2 bg-gray-50/50">
                   <nav className="space-y-0.5">
