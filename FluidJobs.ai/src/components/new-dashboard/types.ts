@@ -182,12 +182,17 @@ export interface Candidate {
   position?: string;
   experienceYears?: number;
   currentlyEmployed?: string;
+  currentlyWorking?: string; // Yes/No from application form
   currentCompany?: string;
   previousCompany?: string; // Newly added
   lastWorkingDay?: string; // Newly added
+  lastCompany?: string; // For non-working candidates
+  lastCTC?: string; // Last CTC for non-working candidates
   currentSalary?: string;
   expectedSalary?: string;
   maritalStatus?: string;
+  workMode?: string; // Work from Office/Work from Home/Hybrid
+  jobProfile?: string; // For general applications
   resumeScore?: number;
   skills?: string[];
   linkedinUrl?: string | null;

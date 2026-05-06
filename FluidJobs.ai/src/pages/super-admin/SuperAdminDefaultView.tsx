@@ -81,7 +81,7 @@ const SuperAdminDefaultView: React.FC = () => {
   const [sortBy, setSortBy] = useState('Sort by: Latest');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showSortDropdown, setShowSortDropdown] = useState(false);
-  const { status, jobSlug } = useParams<{ status: string; jobSlug: string }>();
+  const { status, jobSlug, candidateId } = useParams<{ status: string; jobSlug: string; candidateId: string }>();
 
   // Determine activeTab from path or search params
   const getActiveTabFromPath = (path: string) => {
@@ -1430,7 +1430,8 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'candidates' && (
               <div className="flex flex-col h-full">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                {/* Header - Hide with CSS when candidateId exists in URL */}
+                <div className={`flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm transition-all ${candidateId ? 'hidden' : ''}`}>
                   <h1 className="text-3xl font-semibold text-gray-900">Manage Candidates</h1>
                   <p className="text-gray-600">View and manage all candidates across all accounts.</p>
                 </div>

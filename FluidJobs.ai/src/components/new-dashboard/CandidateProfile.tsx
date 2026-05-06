@@ -1024,7 +1024,84 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     Notice: {candidate.noticePeriod || '—'}
                   </span>
                 </div>
+                {/* Show Last CTC if candidate is not currently working */}
+                {candidate.currentlyWorking === 'no' && candidate.lastCTC && (
+                  <div className="mt-2 text-[12px] text-gray-600">
+                    <span className="text-gray-500">Last CTC:</span>{' '}
+                    <span className="font-medium text-gray-900">
+                      ₹{(parseInt(candidate.lastCTC) / 100000).toFixed(1)}L
+                    </span>
+                  </div>
+                )}
               </div>
+
+              {/* Personal Details Section - NEW */}
+              <div className="pt-3 border-t border-gray-100">
+                <div className="text-[11px] font-semibold text-gray-500 mb-2">PERSONAL DETAILS</div>
+                <div className="space-y-1.5 text-[12px]">
+                  {candidate.gender && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Gender:</span>
+                      <span className="text-gray-900 font-medium capitalize">{candidate.gender}</span>
+                    </div>
+                  )}
+                  {candidate.maritalStatus && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Marital Status:</span>
+                      <span className="text-gray-900 font-medium capitalize">{candidate.maritalStatus}</span>
+                    </div>
+                  )}
+                  {candidate.workMode && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Work Mode:</span>
+                      <span className="text-gray-900 font-medium capitalize">
+                        {candidate.workMode.replace(/-/g, ' ')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Employment Status Section - NEW */}
+              {(candidate.currentlyWorking || candidate.joiningDate || candidate.lastCompany) && (
+                <div className="pt-3 border-t border-gray-100">
+                  <div className="text-[11px] font-semibold text-gray-500 mb-2">EMPLOYMENT STATUS</div>
+                  <div className="space-y-1.5 text-[12px]">
+                    {candidate.currentlyWorking && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Currently Working:</span>
+                        <span className={`font-medium ${candidate.currentlyWorking === 'yes' ? 'text-green-700' : 'text-gray-700'}`}>
+                          {candidate.currentlyWorking === 'yes' ? 'Yes' : 'No'}
+                        </span>
+                      </div>
+                    )}
+                    {candidate.currentlyWorking === 'no' && candidate.joiningDate && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Can Join By:</span>
+                        <span className="text-gray-900 font-medium">
+                          {new Date(candidate.joiningDate).toLocaleDateString('en-IN', { 
+                            day: 'numeric', 
+                            month: 'short', 
+                            year: 'numeric' 
+                          })}
+                        </span>
+                      </div>
+                    )}
+                    {candidate.currentlyWorking === 'no' && candidate.lastCompany && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Last Company:</span>
+                        <span className="text-gray-900 font-medium">{candidate.lastCompany}</span>
+                      </div>
+                    )}
+                    {candidate.jobProfile && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Applied For:</span>
+                        <span className="text-gray-900 font-medium">{candidate.jobProfile}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Skills - Compact Tags */}
               <div className="pt-3 border-t border-gray-100">
