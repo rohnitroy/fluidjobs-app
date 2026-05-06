@@ -83,7 +83,7 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] }) => {
   const { setHeaderActions } = useDashboardHeader();
-  const [timeFilter, setTimeFilter] = useState('this_month');
+  const [timeFilter, setTimeFilter] = useState('all_time'); // Changed from 'this_month' to 'all_time'
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
@@ -105,12 +105,13 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
   }, [jobId, stages, candidates]);
 
   const filterOptions = [
+    { label: 'All Time', value: 'all_time' },
     { label: 'Today', value: 'today' },
     { label: 'This Week', value: 'this_week' },
     { label: 'This Month', value: 'this_month' },
     { label: 'Last Month', value: 'last_month' },
   ];
-  const activeLabel = filterOptions.find(o => o.value === timeFilter)?.label || 'This Month';
+  const activeLabel = filterOptions.find(o => o.value === timeFilter)?.label || 'All Time';
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -203,6 +204,13 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
     });
     
     if (!candidates.length) return [];
+    
+    // If 'all_time', return all candidates without filtering
+    if (timeFilter === 'all_time') {
+      console.log('AnalyticsWidget - All Time filter, returning all candidates');
+      return candidates;
+    }
+    
     const now = new Date();
     const cutoff = new Date();
     switch (timeFilter) {
