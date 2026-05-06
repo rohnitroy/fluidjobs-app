@@ -13,7 +13,7 @@ const AdminCreateCandidate: React.FC = () => {
     const userRole = admin.role || 'User';
     const canSendInvites = ['Admin', 'HR', 'Recruiter', 'SuperAdmin'].includes(userRole);
     const canBulkImport = admin.permissions?.bulk_import_candidates === true
-        || ['Admin', 'HR', 'SuperAdmin'].includes(userRole);
+        || ['Admin', 'HR', 'Recruiter', 'SuperAdmin'].includes(userRole);
 
     return (
         <div className="flex flex-col flex-1 overflow-hidden">
