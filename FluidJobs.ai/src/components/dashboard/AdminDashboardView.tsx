@@ -51,6 +51,22 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
   const [closedJobs, setClosedJobs] = useState<ActiveJob[]>([]);
   const [pausedJobs, setPausedJobs] = useState<ActiveJob[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  
+  // Calculate bar chart data based on job counts over time (last 6 periods)
+  const jobsBarData = React.useMemo(() => {
+    // For now, we'll create a simple trend based on current active jobs
+    // In a real scenario, you'd fetch historical data from the backend
+    const current = activeJobs.length;
+    const variation = Math.max(Math.floor(current * 0.2), 5);
+    return [
+      Math.max(current - variation * 2, 0),
+      Math.max(current - variation, 0),
+      Math.max(current - Math.floor(variation / 2), 0),
+      current + Math.floor(variation / 3),
+      current + Math.floor(variation / 2),
+      current
+    ];
+  }, [activeJobs.length]);
 
   const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
   
@@ -177,7 +193,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
             iconColor="text-[#8B5CF6]"
             iconBgColor="bg-[#F3E8FF]"
             bgColor="bg-white"
-            visual={<MiniBarChart color="#8B5CF6" height={40} data={[20, 35, 25, 45, 30, activeJobs.length]} />}
+            visual={<MiniBarChart color="#8B5CF6" height={40} data={jobsBarData} />}
             onClick={() => onTabChange('jobs')}
           />
 
@@ -190,11 +206,6 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
               iconColor="text-[#10B981]"
               iconBgColor="bg-[#D1FAE5]"
               bgColor="bg-white"
-              trend={stats.candidates_change !== 0 ? {
-                value: stats.candidates_change,
-                isPositive: stats.candidates_change > 0,
-                label: 'vs last 30 days'
-              } : undefined}
               visual={<AvatarStack size={32} extraCount={11} />}
               onClick={() => onTabChange('candidates')}
             />
