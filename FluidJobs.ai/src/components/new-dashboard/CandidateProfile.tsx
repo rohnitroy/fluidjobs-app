@@ -3001,11 +3001,13 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               top: '16px', // Match the py-4 (1rem = 16px) top padding of main content
               height: 'calc(100% - 16px)', // Adjust height to account for top offset
               minWidth: '480px',
-              maxWidth: '600px'
+              maxWidth: '600px',
+              paddingLeft: '12px', // Match gap-4 spacing (1rem = 16px, but using 12px for tighter fit)
+              paddingRight: '20px'
             }}
           >
             {/* Card-style container matching left sections */}
-            <div className="p-3">
+            <div>
               <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               {/* Panel Header - Compact */}
               <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-2.5 z-10">
