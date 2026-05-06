@@ -291,7 +291,6 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
                 <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Email</th>
                 <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Role</th>
                 <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]">Joined</th>
-                <th className="text-left py-3 px-4 text-[13px] font-medium text-[#6B7280]"></th>
               </tr>
             </thead>
             <tbody className="bg-white">
@@ -324,11 +323,6 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
                       day: 'numeric', 
                       year: 'numeric' 
                     })}
-                  </td>
-                  <td className="py-3 px-4">
-                    <button className="p-1.5 hover:bg-blue-50 rounded-md transition-colors">
-                      <MoreVertical className="w-4 h-4 text-gray-400" />
-                    </button>
                   </td>
                 </tr>
               ))}
