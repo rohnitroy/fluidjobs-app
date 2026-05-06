@@ -2001,17 +2001,17 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   };
 
   return (
-    <div className={`${viewMode === 'board' ? 'h-[calc(100vh-140px)]' : 'min-h-0'} flex flex-col gap-6 p-6 animate-in fade-in duration-500 ${isFullyReadOnly ? 'pipeline-readonly' : ''}`}>
+    <div className={`${viewMode === 'board' ? 'h-[calc(100vh-140px)]' : 'min-h-0'} flex flex-col gap-6 animate-in fade-in duration-500 ${isFullyReadOnly ? 'pipeline-readonly' : ''}`}>
       {/* View Only Banner for Sales */}
       {isFullyReadOnly && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 flex items-center gap-2">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 flex items-center gap-2 mx-6 mt-6">
           <AlertCircle className="w-5 h-5 text-yellow-600" />
           <span className="text-sm text-yellow-800 font-medium">View Only Mode - You cannot move candidates or edit pipeline</span>
         </div>
       )}
       {/* Partial read-only banner for HR/Interviewer with assigned stages */}
       {!isFullyReadOnly && isActionsDisabled && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex items-center gap-2">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex items-center gap-2 mx-6 mt-6">
           <AlertCircle className="w-5 h-5 text-blue-500" />
           <span className="text-sm text-blue-800 font-medium">
             {assignedStages && assignedStages.length > 0
@@ -2035,7 +2035,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
       {/* Bulk Action Bar - Hidden for HR and Interviewer */}
       {selectedCandidates.size > 0 && !isFullyReadOnly && !isHRRole && !isInterviewerRole && (
-        <div className="sticky top-0 z-10 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex items-center justify-between animate-in slide-in-from-top duration-200">
+        <div className="sticky top-0 z-10 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex items-center justify-between animate-in slide-in-from-top duration-200 mx-6">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-blue-900">
               {selectedCandidates.size} candidate{selectedCandidates.size > 1 ? 's' : ''} selected
@@ -2087,11 +2087,11 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
 
       {viewMode === 'board' ? (
         /* Board View - Modern Redesign with Subtle Borders & Dot Pattern */
-        <div className="flex-1 overflow-x-auto overflow-y-hidden relative bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] scrollbar-thin">
+        <div className="flex-1 overflow-x-auto overflow-y-hidden relative bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] scrollbar-thin px-6">
           {/* Subtle edge gradient for scroll indication */}
           <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/80 to-transparent pointer-events-none z-10"></div>
 
-          <div className="flex gap-6 pb-4 select-none h-full min-h-[600px] min-w-max px-2">
+          <div className="flex gap-6 pb-4 select-none h-full min-h-[600px] min-w-max">
             {activeStages.map(stage => {
               // Terminal stages use full candidates list (not filtered); active stages use activeCandidates
               const isTerminal = TERMINAL_OUTCOMES.includes(stage);
