@@ -1,11 +1,28 @@
 import React from 'react';
-import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer } from 'recharts';
+import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from 'recharts';
 import { Sparkles } from 'lucide-react';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "../ui/chart";
 
 interface SkillsRadarChartProps {
   skills: string[];
   maxSkills?: number;
 }
+
+const chartConfig = {
+  proficiency: {
+    label: "Proficiency",
+    color: "#6366f1",
+  },
+  match: {
+    label: "Job Match",
+    color: "#10b981",
+  },
+} satisfies ChartConfig;
 
 const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ skills, maxSkills = 6 }) => {
   // Take top skills and create chart data
@@ -40,13 +57,13 @@ const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ skills, maxSkills =
       </div>
 
       {/* Radar Chart */}
-      <ResponsiveContainer width="100%" height={220}>
+      <ChartContainer
+        config={chartConfig}
+        className="mx-auto aspect-square max-h-[220px]"
+      >
         <RadarChart data={chartData}>
-          <PolarGrid 
-            stroke="#e5e7eb" 
-            strokeWidth={1}
-          />
-          {/* @ts-ignore - Recharts type issue */}
+          <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+          {/* @ts-ignore - Recharts type compatibility issue */}
           <PolarAngleAxis 
             dataKey="skill" 
             tick={{ 
@@ -55,36 +72,40 @@ const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ skills, maxSkills =
               fontWeight: 500
             }}
           />
+          <PolarGrid 
+            stroke="#e5e7eb" 
+            strokeWidth={1}
+          />
           
           {/* Proficiency Level */}
-          {/* @ts-ignore - Recharts type issue */}
+          {/* @ts-ignore - Recharts type compatibility issue */}
           <Radar
-            name="Proficiency"
+            name="proficiency"
             dataKey="proficiency"
-            stroke="#6366f1"
-            fill="#6366f1"
+            stroke="var(--color-proficiency)"
+            fill="var(--color-proficiency)"
             fillOpacity={0.25}
             strokeWidth={2}
           />
           
           {/* Match Score */}
-          {/* @ts-ignore - Recharts type issue */}
+          {/* @ts-ignore - Recharts type compatibility issue */}
           <Radar
-            name="Match"
+            name="match"
             dataKey="match"
-            stroke="#10b981"
-            fill="#10b981"
+            stroke="var(--color-match)"
+            fill="var(--color-match)"
             fillOpacity={0.25}
             strokeWidth={2}
             dot={{
               r: 4,
-              fill: '#10b981',
+              fill: 'var(--color-match)',
               strokeWidth: 2,
               stroke: '#fff'
             }}
           />
         </RadarChart>
-      </ResponsiveContainer>
+      </ChartContainer>
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-4 mt-3">
