@@ -3030,7 +3030,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
 
               {/* Panel Content - Modern Layout */}
-              <div className="flex h-[calc(100vh-140px)]">
+              <div className="flex" style={{ height: 'calc(100vh - 60px - 80px)' }}> {/* Full viewport height minus main header (60px) and panel header (80px) */}
                 {/* Left Navigation Menu - Sleek Design */}
                 <div className="w-44 border-r border-gray-100 py-3 px-2 bg-gray-50/50">
                   <nav className="space-y-0.5">
