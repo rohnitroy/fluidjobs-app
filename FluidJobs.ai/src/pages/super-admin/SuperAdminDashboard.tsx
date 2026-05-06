@@ -71,7 +71,7 @@ const SuperAdminDashboard: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen bg-gray-50">
       <SuperAdminSidebar
         isExpanded={isSidebarExpanded}
         setIsExpanded={setIsSidebarExpanded}
@@ -90,7 +90,7 @@ const SuperAdminDashboard: React.FC = () => {
         <div className="flex-shrink-0 px-6 pt-6 pb-0">
           <SuperAdminBreadcrumbs />
         </div>
-        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="flex-1 overflow-auto">
           <Outlet />
         </div>
       </div>
