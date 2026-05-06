@@ -683,7 +683,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'hiring-pipeline':
         return (
           <ErrorBoundary>
-            <div className="h-full flex flex-col">
+            <div className="h-full overflow-x-auto">
               <PipelineBoard
                 onViewProfile={handleViewProfile}
                 candidates={pipelineCandidates}
@@ -795,7 +795,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   const showModal = blocker.state === 'blocked' || showNavigationWarning;
 
   return (
-    <div className="h-full bg-gray-50 flex flex-col">
+    <div className="h-full bg-gray-50 flex flex-col overflow-hidden">
       <ErrorToastContainer errors={errors} />
 
       {/* Navigation Warning Modal */}
@@ -927,7 +927,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-hidden">
           <DashboardHeaderContext.Provider value={{ setHeaderActions }}>
             {renderContent}
           </DashboardHeaderContext.Provider>

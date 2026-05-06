@@ -87,9 +87,11 @@ const SuperAdminDashboard: React.FC = () => {
         className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-20'
           } flex flex-col h-screen`}
       >
-        <div className="flex-shrink-0 px-6 pt-6 pb-0">
+        {/* Fixed Breadcrumb */}
+        <div className="flex-shrink-0 px-6 pt-6 pb-4 bg-gray-50">
           <SuperAdminBreadcrumbs />
         </div>
+        {/* Scrollable Content */}
         <div className="flex-1 overflow-auto">
           <Outlet />
         </div>
