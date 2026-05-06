@@ -2001,7 +2001,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   };
 
   return (
-    <div className={`${viewMode === 'board' ? 'h-[calc(100vh-140px)]' : 'min-h-0'} flex flex-col gap-6 animate-in fade-in duration-500 ${isFullyReadOnly ? 'pipeline-readonly' : ''}`}>
+    <div className={`${viewMode === 'board' ? 'h-[calc(100vh-140px)]' : 'min-h-0'} flex flex-col gap-6 p-6 animate-in fade-in duration-500 ${isFullyReadOnly ? 'pipeline-readonly' : ''}`}>
       {/* View Only Banner for Sales */}
       {isFullyReadOnly && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 flex items-center gap-2">

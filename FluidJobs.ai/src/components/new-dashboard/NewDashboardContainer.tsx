@@ -621,6 +621,14 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
 
     switch (effectiveView) {
       case 'executive-summary':
+        console.log('Executive Summary - Rendering with:', {
+          effectiveJobId,
+          jobStagesCount: jobStages?.length || 0,
+          pipelineCandidatesCount: pipelineCandidates?.length || 0,
+          candidatesCount: candidates?.length || 0,
+          firstCandidate: pipelineCandidates?.[0],
+          loading
+        });
         return (
           <ErrorBoundary>
             <div className="p-6">
@@ -675,7 +683,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'hiring-pipeline':
         return (
           <ErrorBoundary>
-            <div className="h-full flex flex-col p-6">
+            <div className="h-full flex flex-col">
               <PipelineBoard
                 onViewProfile={handleViewProfile}
                 candidates={pipelineCandidates}
@@ -919,7 +927,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
           </div>
         )}
 
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-y-auto">
           <DashboardHeaderContext.Provider value={{ setHeaderActions }}>
             {renderContent}
           </DashboardHeaderContext.Provider>
