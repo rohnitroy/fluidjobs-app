@@ -2998,11 +2998,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             className="absolute right-0 bg-gray-50 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
             style={{ 
               width: '40%',
-              top: '16px', // Match the py-4 (1rem = 16px) top padding of main content
-              height: 'calc(100% - 16px)', // Adjust height to account for top offset
+              top: '76px', // Sticky header (~60px) + main content py-4 top padding (16px) = 76px
+              height: 'calc(100% - 76px)', // Adjust height to account for top offset
               minWidth: '480px',
               maxWidth: '600px',
-              paddingLeft: '12px', // Match gap-4 spacing (1rem = 16px, but using 12px for tighter fit)
+              paddingLeft: '12px',
               paddingRight: '20px'
             }}
           >
