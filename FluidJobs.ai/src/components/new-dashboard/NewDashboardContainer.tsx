@@ -683,24 +683,22 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'hiring-pipeline':
         return (
           <ErrorBoundary>
-            <div className="h-full overflow-x-auto">
-              <PipelineBoard
-                onViewProfile={handleViewProfile}
-                candidates={pipelineCandidates}
-                users={users}
-                stages={jobStages}
-                isReadOnly={isPipelineReadOnly}
-                teamAssignments={jobTeamAssignments}
-                jobId={effectiveJobId}
-                onAssignmentChange={() => {
-                  fetchAssignments();
-                  fetchCandidates();
-                }}
-                jobAssignedRecruiterIds={jobAssignedRecruiterIds}
-                assignedStages={interviewerAssignedStages}
-                externalViewMode={pipelineViewMode}
-              />
-            </div>
+            <PipelineBoard
+              onViewProfile={handleViewProfile}
+              candidates={pipelineCandidates}
+              users={users}
+              stages={jobStages}
+              isReadOnly={isPipelineReadOnly}
+              teamAssignments={jobTeamAssignments}
+              jobId={effectiveJobId}
+              onAssignmentChange={() => {
+                fetchAssignments();
+                fetchCandidates();
+              }}
+              jobAssignedRecruiterIds={jobAssignedRecruiterIds}
+              assignedStages={interviewerAssignedStages}
+              externalViewMode={pipelineViewMode}
+            />
           </ErrorBoundary>
         );
       case 'candidate-tracker':
@@ -795,7 +793,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   const showModal = blocker.state === 'blocked' || showNavigationWarning;
 
   return (
-    <div className="h-full bg-gray-50 flex flex-col overflow-hidden">
+    <div className="h-full bg-gray-50 flex flex-col">
       <ErrorToastContainer errors={errors} />
 
       {/* Navigation Warning Modal */}
@@ -830,7 +828,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
         </div>
       )}
 
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col overflow-hidden">
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -927,7 +925,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
           </div>
         )}
 
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-auto">
           <DashboardHeaderContext.Provider value={{ setHeaderActions }}>
             {renderContent}
           </DashboardHeaderContext.Provider>
