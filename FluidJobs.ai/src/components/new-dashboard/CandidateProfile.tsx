@@ -2995,9 +2995,11 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         {/* INLINE EDIT PANEL - Integrated split-screen when editing */}
         {isEditing && activeEditSection && (
           <div
-            className="fixed right-0 top-0 h-full bg-white border-l border-gray-200 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
+            className="fixed right-0 bg-white border-l border-gray-200 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
             style={{ 
               width: '40%',
+              top: '60px', // Start below the sticky header (header height is ~60px with padding)
+              height: 'calc(100vh - 60px)', // Full height minus header
               minWidth: '480px',
               maxWidth: '600px',
               boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.06)'
