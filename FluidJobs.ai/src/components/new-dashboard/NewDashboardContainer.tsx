@@ -623,7 +623,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'executive-summary':
         return (
           <ErrorBoundary>
-            <div className="flex flex-col gap-6 h-full overflow-auto">
+            <div className="p-6">
               <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
               {/* Top Candidates widget — only shown when viewing a specific job */}
               {effectiveJobId && pipelineCandidates.length > 0 && (() => {
@@ -633,7 +633,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
                   .slice(0, 5);
                 if (topCandidates.length === 0) return null;
                 return (
-                  <div className="mx-6 mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                  <div className="mt-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                     <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-indigo-500" />
                       <h3 className="text-sm font-bold text-gray-900">Top Candidates for this Job</h3>
@@ -675,28 +675,32 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'hiring-pipeline':
         return (
           <ErrorBoundary>
-            <PipelineBoard
-              onViewProfile={handleViewProfile}
-              candidates={pipelineCandidates}
-              users={users}
-              stages={jobStages}
-              isReadOnly={isPipelineReadOnly}
-              teamAssignments={jobTeamAssignments}
-              jobId={effectiveJobId}
-              onAssignmentChange={() => {
-                fetchAssignments();
-                fetchCandidates();
-              }}
-              jobAssignedRecruiterIds={jobAssignedRecruiterIds}
-              assignedStages={interviewerAssignedStages}
-              externalViewMode={pipelineViewMode}
-            />
+            <div className="h-full flex flex-col p-6">
+              <PipelineBoard
+                onViewProfile={handleViewProfile}
+                candidates={pipelineCandidates}
+                users={users}
+                stages={jobStages}
+                isReadOnly={isPipelineReadOnly}
+                teamAssignments={jobTeamAssignments}
+                jobId={effectiveJobId}
+                onAssignmentChange={() => {
+                  fetchAssignments();
+                  fetchCandidates();
+                }}
+                jobAssignedRecruiterIds={jobAssignedRecruiterIds}
+                assignedStages={interviewerAssignedStages}
+                externalViewMode={pipelineViewMode}
+              />
+            </div>
           </ErrorBoundary>
         );
       case 'candidate-tracker':
         return (
           <ErrorBoundary>
-            <CandidateTracker onAddCandidate={handleAddCandidate} onViewProfile={handleViewProfile} isReadOnly={isPipelineReadOnly} jobId={effectiveJobId} />
+            <div className="h-full p-6">
+              <CandidateTracker onAddCandidate={handleAddCandidate} onViewProfile={handleViewProfile} isReadOnly={isPipelineReadOnly} jobId={effectiveJobId} />
+            </div>
           </ErrorBoundary>
         );
       case 'profile':
@@ -716,19 +720,25 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'interview-analytics':
         return (
           <ErrorBoundary>
-            <RecruiterAnalytics jobId={effectiveJobId} teamAssignments={jobTeamAssignments} users={users} />
+            <div className="h-full p-6">
+              <RecruiterAnalytics jobId={effectiveJobId} teamAssignments={jobTeamAssignments} users={users} />
+            </div>
           </ErrorBoundary>
         );
       case 'job-settings':
         return (
           <ErrorBoundary>
-            <JobSettings onDirtyChange={handleDirtyChange} onSaveSuccess={fetchJobDetails} isReadOnly={isJobSettingsReadOnly} />
+            <div className="h-full p-6">
+              <JobSettings onDirtyChange={handleDirtyChange} onSaveSuccess={fetchJobDetails} isReadOnly={isJobSettingsReadOnly} />
+            </div>
           </ErrorBoundary>
         );
       default:
         return (
           <ErrorBoundary>
-            <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
+            <div className="h-full p-6">
+              <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
+            </div>
           </ErrorBoundary>
         );
     }
@@ -909,7 +919,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-auto">
           <DashboardHeaderContext.Provider value={{ setHeaderActions }}>
             {renderContent}
           </DashboardHeaderContext.Provider>

@@ -89,6 +89,16 @@ const Dashboard: React.FC<DashboardProps> = ({ jobId, stages, candidates = [] })
   const [activityLoading, setActivityLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Debug logging
+  useEffect(() => {
+    console.log('AnalyticsWidget - Received props:', {
+      jobId,
+      stagesCount: stages?.length || 0,
+      candidatesCount: candidates?.length || 0,
+      candidates: candidates.slice(0, 3) // Log first 3 candidates for debugging
+    });
+  }, [jobId, stages, candidates]);
+
   const filterOptions = [
     { label: 'Today', value: 'today' },
     { label: 'This Week', value: 'this_week' },
