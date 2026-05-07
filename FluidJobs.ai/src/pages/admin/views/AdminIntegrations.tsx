@@ -78,7 +78,7 @@ const AdminIntegrations: React.FC = () => {
                     </div>
 
                     {/* Coming Soon Card */}
-                    <div className="bg-white rounded-[18px] border border-gray-200 p-5">
+                    <div className="bg-white rounded-[18px] border border-gray-200 p-5 overflow-visible">
                         <div className="flex items-center justify-between gap-6">
                             <div className="flex items-start gap-4 flex-1">
                                 <div className="w-12 h-12 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -92,7 +92,7 @@ const AdminIntegrations: React.FC = () => {
                                 </div>
                             </div>
                             {/* 3D Boxes Animation */}
-                            <div className="flex items-center justify-center w-32 h-24 flex-shrink-0">
+                            <div className="flex items-center justify-center w-40 h-32 flex-shrink-0 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl" style={{ perspective: '1000px' }}>
                                 <BoxesLoader />
                             </div>
                         </div>
