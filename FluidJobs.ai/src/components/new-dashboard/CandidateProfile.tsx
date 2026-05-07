@@ -927,21 +927,18 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         </div>
       </div>
 
-      {/* Main Content - Shrinks when editing */}
+      {/* Main Content - Three equal sections when editing */}
       <div 
         className={`max-w-[1400px] mx-auto px-5 py-4 transition-all duration-500 ease-in-out ${
-          isEditing ? 'mr-[40%] pr-8' : ''
+          isEditing ? 'mr-[33.33%]' : ''
         }`}
-        style={{
-          minWidth: isEditing ? '60%' : 'auto'
-        }}
       >
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
       
-      {/* PHASE 2: TWO-COLUMN LAYOUT (40% / 60%) */}
-      <div className="grid grid-cols-12 gap-4 items-start">
-        {/* Left Panel (40%) - Candidate Overview */}
-        <div className="col-span-5 space-y-3">
+      {/* PHASE 2: TWO EQUAL COLUMNS when editing, TWO-COLUMN (40/60) when not */}
+      <div className={`grid ${isEditing ? 'grid-cols-2' : 'grid-cols-12'} gap-4 items-start`}>
+        {/* Left Panel - Candidate Overview */}
+        <div className={`${isEditing ? 'col-span-1' : 'col-span-5'} space-y-3`}>
           <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 
             {/* PHASE 3: COMPACT LEFT PANEL */}
@@ -1976,8 +1973,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           {/* End of hidden original content */}
         </div>
 
-        {/* Right Panel (60%) - Timeline & Journey */}
-        <div className="col-span-7 space-y-3">
+        {/* Right Panel - Timeline & Journey */}
+        <div className={`${isEditing ? 'col-span-1' : 'col-span-7'} space-y-3`}>
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[15px] font-bold text-gray-900">Hiring Journey Timeline</h3>
@@ -2992,17 +2989,15 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           </div>
         )}
 
-        {/* INLINE EDIT PANEL - Integrated split-screen when editing */}
+        {/* INLINE EDIT PANEL - Third equal section */}
         {isEditing && activeEditSection && (
           <div
             className="absolute right-0 bg-gray-50 overflow-y-auto z-40 transition-all duration-500 ease-in-out"
             style={{ 
-              width: '40%',
-              top: '76px', // Sticky header (~60px) + main content py-4 top padding (16px) = 76px
-              height: 'calc(100% - 76px)', // Adjust height to account for top offset
-              minWidth: '480px',
-              maxWidth: '600px',
-              paddingLeft: '12px',
+              width: '33.33%', // Equal width - one third
+              top: '76px',
+              height: 'calc(100% - 76px)',
+              paddingLeft: '8px', // Half of gap-4 (16px / 2)
               paddingRight: '20px'
             }}
           >
