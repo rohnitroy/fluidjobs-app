@@ -92,7 +92,7 @@ const AdminIntegrations: React.FC = () => {
                                 </div>
                             </div>
                             {/* 3D Boxes Animation */}
-                            <div className="hidden lg:flex items-center justify-center w-32 h-24 flex-shrink-0">
+                            <div className="flex items-center justify-center w-32 h-24 flex-shrink-0">
                                 <BoxesLoader />
                             </div>
                         </div>
