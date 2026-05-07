@@ -159,7 +159,7 @@ const GoogleAccountConnection: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div className="flex items-center justify-center py-8">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           <p className="text-sm text-gray-600">Loading integration status...</p>
@@ -169,17 +169,17 @@ const GoogleAccountConnection: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Alert Messages */}
       {error && (
-        <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl">
+        <div className="flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-xl">
           <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
           <p className="text-sm text-red-800 flex-1">{error}</p>
         </div>
       )}
 
       {success && (
-        <div className="flex items-start gap-3 p-4 bg-green-50 border border-green-200 rounded-xl">
+        <div className="flex items-start gap-3 p-3 bg-green-50 border border-green-200 rounded-xl">
           <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
           <p className="text-sm text-green-800 flex-1">{success}</p>
         </div>
@@ -187,9 +187,9 @@ const GoogleAccountConnection: React.FC = () => {
 
       {status.connected ? (
         /* Connected State - 3 Column Layout */
-        <div className="grid grid-cols-1 lg:grid-cols-[35%_40%_25%] gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[35%_40%_25%] gap-5">
           {/* LEFT COLUMN - Account Information */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Integration Identity */}
             <div className="flex items-start gap-3">
               <div className="w-12 h-12 bg-white rounded-xl border border-gray-200 flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -213,8 +213,8 @@ const GoogleAccountConnection: React.FC = () => {
             </div>
 
             {/* Connected Account Card */}
-            <div className="bg-gray-50 rounded-[14px] p-4">
-              <p className="text-xs font-medium text-gray-500 mb-3">Connected Account</p>
+            <div className="bg-gray-50 rounded-[14px] p-3">
+              <p className="text-xs font-medium text-gray-500 mb-2">Connected Account</p>
               <div className="flex items-center gap-3">
                 {status.profilePhoto ? (
                   <img
@@ -248,12 +248,12 @@ const GoogleAccountConnection: React.FC = () => {
           </div>
 
           {/* MIDDLE COLUMN - Connected Features */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-gray-900 mb-3">Connected Features</h4>
+          <div className="space-y-2.5">
+            <h4 className="text-sm font-semibold text-gray-900 mb-2">Connected Features</h4>
             
             {/* Feature Cards */}
-            <div className="space-y-3">
-              <div className="bg-white border border-gray-200 rounded-[14px] p-4 flex items-start justify-between gap-3 hover:shadow-sm transition-shadow">
+            <div className="space-y-2.5">
+              <div className="bg-white border border-gray-200 rounded-[14px] p-3 flex items-start justify-between gap-3 hover:shadow-sm transition-shadow">
                 <div className="flex items-start gap-3 flex-1">
                   <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
                     <Mail className="w-4 h-4 text-blue-600" />
@@ -266,7 +266,7 @@ const GoogleAccountConnection: React.FC = () => {
                 <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
               </div>
 
-              <div className="bg-white border border-gray-200 rounded-[14px] p-4 flex items-start justify-between gap-3 hover:shadow-sm transition-shadow">
+              <div className="bg-white border border-gray-200 rounded-[14px] p-3 flex items-start justify-between gap-3 hover:shadow-sm transition-shadow">
                 <div className="flex items-start gap-3 flex-1">
                   <div className="w-9 h-9 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
                     <Calendar className="w-4 h-4 text-green-600" />
@@ -279,7 +279,7 @@ const GoogleAccountConnection: React.FC = () => {
                 <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
               </div>
 
-              <div className="bg-white border border-gray-200 rounded-[14px] p-4 flex items-start justify-between gap-3 hover:shadow-sm transition-shadow">
+              <div className="bg-white border border-gray-200 rounded-[14px] p-3 flex items-start justify-between gap-3 hover:shadow-sm transition-shadow">
                 <div className="flex items-start gap-3 flex-1">
                   <div className="w-9 h-9 bg-purple-50 rounded-lg flex items-center justify-center flex-shrink-0">
                     <Video className="w-4 h-4 text-purple-600" />
@@ -295,11 +295,11 @@ const GoogleAccountConnection: React.FC = () => {
           </div>
 
           {/* RIGHT COLUMN - Sync Status & Actions */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <h4 className="text-sm font-semibold text-gray-900">Sync Status</h4>
             
             {/* Status Card */}
-            <div className="bg-green-50 border border-green-200 rounded-[14px] p-4">
+            <div className="bg-green-50 border border-green-200 rounded-[14px] p-3">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
                   <RefreshCw className="w-4 h-4 text-green-600" />
@@ -340,7 +340,7 @@ const GoogleAccountConnection: React.FC = () => {
         </div>
       ) : (
         /* Disconnected State - Connect Button */
-        <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+        <div className="flex flex-col items-center justify-center py-8 px-6 text-center">
           <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-4">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -350,7 +350,7 @@ const GoogleAccountConnection: React.FC = () => {
             </svg>
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Connect Your Google Account</h3>
-          <p className="text-sm text-gray-600 mb-6 max-w-md">
+          <p className="text-sm text-gray-600 mb-5 max-w-md">
             Enable automated emails, calendar scheduling, and Google Meet link generation for your interviews.
           </p>
           <button
