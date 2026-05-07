@@ -631,7 +631,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
         });
         return (
           <ErrorBoundary>
-            <div className="w-full max-w-[1400px] mx-auto px-6 py-6">
+            <div className="p-6">
               <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
               {/* Top Candidates widget — only shown when viewing a specific job */}
               {effectiveJobId && pipelineCandidates.length > 0 && (() => {
@@ -704,7 +704,9 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'candidate-tracker':
         return (
           <ErrorBoundary>
-            <CandidateTracker onAddCandidate={handleAddCandidate} onViewProfile={handleViewProfile} isReadOnly={isPipelineReadOnly} jobId={effectiveJobId} />
+            <div className="h-full p-6">
+              <CandidateTracker onAddCandidate={handleAddCandidate} onViewProfile={handleViewProfile} isReadOnly={isPipelineReadOnly} jobId={effectiveJobId} />
+            </div>
           </ErrorBoundary>
         );
       case 'profile':
@@ -724,7 +726,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'interview-analytics':
         return (
           <ErrorBoundary>
-            <div className="w-full max-w-[1400px] mx-auto px-6 py-6">
+            <div className="h-full p-6">
               <RecruiterAnalytics jobId={effectiveJobId} teamAssignments={jobTeamAssignments} users={users} />
             </div>
           </ErrorBoundary>
@@ -732,7 +734,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       case 'job-settings':
         return (
           <ErrorBoundary>
-            <div className="w-full max-w-[1400px] mx-auto px-6 py-6">
+            <div className="h-full p-6">
               <JobSettings onDirtyChange={handleDirtyChange} onSaveSuccess={fetchJobDetails} isReadOnly={isJobSettingsReadOnly} />
             </div>
           </ErrorBoundary>
@@ -740,7 +742,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       default:
         return (
           <ErrorBoundary>
-            <div className="w-full max-w-[1400px] mx-auto px-6 py-6">
+            <div className="h-full p-6">
               <AnalyticsWidget jobId={effectiveJobId} stages={jobStages} candidates={pipelineCandidates} />
             </div>
           </ErrorBoundary>
@@ -827,54 +829,47 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       )}
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Unified Page Header - Compact SaaS Style */}
-        <div className="bg-white border-b border-gray-200 flex-shrink-0 ml-6">
-          {/* Breadcrumb + Header Row */}
-          <div className="px-6 pt-5 pb-3">
-            {/* Back Button (Breadcrumb) */}
-            <button
-              onClick={handleMainBack}
-              className="inline-flex items-center space-x-1.5 text-gray-500 hover:text-gray-900 transition-colors mb-3"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="text-sm font-medium">Back to Jobs</span>
-            </button>
+        <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={handleMainBack}
+                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span className="text-sm font-medium">Back to Jobs</span>
+              </button>
 
-            {/* Job Title Row */}
-            <div className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                {/* Job Avatar */}
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm">
-                  <span className="text-white font-bold text-lg">{jobInfo.icon}</span>
+                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <span className="text-blue-600 font-bold text-sm">{jobInfo.icon}</span>
                 </div>
 
-                {/* Job Title + Badges */}
-                <div className="flex flex-col gap-2">
-                  <h1 className="text-2xl font-semibold text-gray-900">{jobInfo.title}</h1>
-                  
-                  {/* Badges Row */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-lg font-bold text-gray-900">{jobInfo.title}</h1>
+
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {jobInfo.domain && jobInfo.domain !== 'N/A' && (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                         {jobInfo.domain}
                       </span>
                     )}
                     {jobInfo.workType && jobInfo.workType !== 'N/A' && (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-50 text-gray-600 border border-gray-100">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-600 border border-slate-200">
                         {jobInfo.workType}
                       </span>
                     )}
                     {jobInfo.schedule && jobInfo.schedule !== 'N/A' && (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-50 text-gray-600 border border-gray-100">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-600 border border-slate-200">
                         {jobInfo.schedule}
                       </span>
                     )}
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
                       jobInfo.status === 'Active' || jobInfo.status === 'Published'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : jobInfo.status === 'Closed'
-                        ? 'bg-gray-50 text-gray-600 border-gray-100'
-                        : 'bg-amber-50 text-amber-700 border-amber-100'
+                        ? 'bg-gray-100 text-gray-600 border-gray-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${
                         jobInfo.status === 'Active' || jobInfo.status === 'Published' ? 'bg-emerald-500' :
@@ -887,48 +882,48 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               </div>
             </div>
           </div>
-
-          {/* Navigation Tabs - Integrated */}
-          {activeView !== 'profile' && !urlCandidateId && (
-            <div className="flex flex-row justify-between items-center px-6 h-12 border-t border-gray-100">
-              <div className="flex space-x-1 h-full">
-                {menuItems.map((item) => (
-                  <MenuItem
-                    key={item.id}
-                    item={item}
-                    isActive={activeView === item.id}
-                    onClick={() => handleMenuClick(item.id)}
-                  />
-                ))}
-              </div>
-              {/* Hoisted Actions Area */}
-              <div className="flex items-center gap-2">
-                {activeView === 'hiring-pipeline' ? (
-                  <div className="flex bg-gray-50 p-0.5 rounded-lg border border-gray-200">
-                    <button
-                      onClick={() => setPipelineViewMode('board')}
-                      className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${pipelineViewMode === 'board' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
-                    >
-                      <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
-                      Board
-                    </button>
-                    <button
-                      onClick={() => setPipelineViewMode('list')}
-                      className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${pipelineViewMode === 'list' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
-                    >
-                      <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
-                      List
-                    </button>
-                  </div>
-                ) : (
-                  <div id="dashboard-header-actions" className="flex items-center gap-2">
-                    {headerActions}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
+
+
+        {activeView !== 'profile' && !urlCandidateId && (
+          <div className="bg-white border-b border-gray-200 flex-shrink-0 flex flex-row justify-between items-center px-6 h-14">
+            <div className="flex space-x-1 h-full">
+              {menuItems.map((item) => (
+                <MenuItem
+                  key={item.id}
+                  item={item}
+                  isActive={activeView === item.id}
+                  onClick={() => handleMenuClick(item.id)}
+                />
+              ))}
+            </div>
+            {/* Hoisted Actions Area — or inline pipeline toggle */}
+            <div className="flex items-center gap-2">
+              {activeView === 'hiring-pipeline' ? (
+                <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200">
+                  <button
+                    onClick={() => setPipelineViewMode('board')}
+                    className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${pipelineViewMode === 'board' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                  >
+                    <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                    Board
+                  </button>
+                  <button
+                    onClick={() => setPipelineViewMode('list')}
+                    className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all ${pipelineViewMode === 'list' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                  >
+                    <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+                    List
+                  </button>
+                </div>
+              ) : (
+                <div id="dashboard-header-actions" className="flex items-center gap-2">
+                  {headerActions}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex-1 overflow-auto">
           <DashboardHeaderContext.Provider value={{ setHeaderActions }}>
