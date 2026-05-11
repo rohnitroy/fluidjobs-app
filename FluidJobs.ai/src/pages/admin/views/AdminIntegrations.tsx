@@ -92,8 +92,10 @@ const AdminIntegrations: React.FC = () => {
                                 </div>
                             </div>
                             {/* 3D Boxes Animation */}
-                            <div className="flex items-center justify-center w-40 h-32 flex-shrink-0 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl" style={{ perspective: '1000px' }}>
+                            <div className="flex items-center justify-center w-40 h-32 flex-shrink-0 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl border-2 border-blue-300" style={{ perspective: '1000px' }}>
                                 <BoxesLoader />
+                                {/* Fallback text for debugging */}
+                                <div className="absolute text-xs text-blue-600 font-semibold">Animation</div>
                             </div>
                         </div>
                     </div>
