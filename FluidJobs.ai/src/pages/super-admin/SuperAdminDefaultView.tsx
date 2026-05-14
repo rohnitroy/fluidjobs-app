@@ -24,6 +24,7 @@ import AdminCreateUser from '../admin/views/AdminCreateUser';
 import AdminSendInvite from '../admin/views/AdminSendInvite';
 import AuditLogsView from '../../components/super-admin/AuditLogsView';
 import BoxesLoader from '../../components/animations/BoxesLoader';
+import CreateAccountRedesigned from '../../components/super-admin/CreateAccountRedesigned';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -1927,170 +1928,52 @@ const SuperAdminDefaultView: React.FC = () => {
 
           {
             activeTab === 'create-account-page' && (
-              <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
-                  <h1 className="text-3xl font-semibold text-gray-900">Create New Account</h1>
-                  <p className="text-gray-600">Add a new client account to the system</p>
-                </div>
-                <div className="flex-1 overflow-auto px-8 py-6">
-                  <div className="bg-white rounded-lg border border-gray-200 p-6 max-w-2xl mx-auto">
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Account Name *</label>
-                        <input
-                          type="text"
-                          value={newAccount.name}
-                          onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          placeholder="Enter account name"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                        <div className="flex gap-3">
-                          {['Active', 'Inactive'].map((s) => (
-                            <button
-                              key={s}
-                              type="button"
-                              onClick={() => setNewAccount({ ...newAccount, status: s })}
-                              className={`flex-1 py-3 rounded-lg font-medium text-sm border-2 transition-all ${
-                                newAccount.status === s
-                                  ? s === 'Active'
-                                    ? 'bg-green-500 border-green-500 text-white shadow-md'
-                                    : 'bg-red-500 border-red-500 text-white shadow-md'
-                                  : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
-                              }`}
-                            >
-                              <span className="flex items-center justify-center gap-2">
-                                <span className={`w-2 h-2 rounded-full ${newAccount.status === s ? 'bg-white' : s === 'Active' ? 'bg-green-400' : 'bg-red-400'}`} />
-                                {s}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-                        <div className="relative">
-                          <input
-                            type="text"
-                            value={newAccount.locations.length > 0 ? newAccount.locations[0] : locationSearch}
-                            onChange={(e) => {
-                              setLocationSearch(e.target.value);
-                              setNewAccount({ ...newAccount, locations: [] });
-                              setShowLocationDropdown(e.target.value.length > 0);
-                            }}
-                            onFocus={() => {
-                              if (newAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length > 0);
-                            }}
-                            onBlur={() => setTimeout(() => setShowLocationDropdown(false), 300)}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            placeholder="Search location..."
-                          />
-                          {showLocationDropdown && locationSearch && (
-                            <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                              {locationOptions
-                                .filter(loc => loc.toLowerCase().includes(locationSearch.toLowerCase()))
-                                .map((location) => (
-                                  <div
-                                    key={location}
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => {
-                                      setNewAccount({ ...newAccount, locations: [location] });
-                                      setLocationSearch('');
-                                      setShowLocationDropdown(false);
-                                    }}
-                                    className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm"
-                                  >
-                                    {location}
-                                  </div>
-                                ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Assign Users</label>
-                        <div className="border border-gray-300 rounded-lg p-4 max-h-60 overflow-y-auto">
-                          {users.map((user) => (
-                            <div key={user.id} className="flex items-center space-x-3 py-2 hover:bg-gray-50 px-2 rounded">
-                              <input
-                                type="checkbox"
-                                checked={newAccount.assignedUsers.includes(user.id)}
-                                onChange={() => {
-                                  setNewAccount(prev => ({
-                                    ...prev,
-                                    assignedUsers: prev.assignedUsers.includes(user.id)
-                                      ? prev.assignedUsers.filter(id => id !== user.id)
-                                      : [...prev.assignedUsers, user.id]
-                                  }));
-                                }}
-                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                              />
-                              <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-900">{user.name}</p>
-                                <p className="text-xs text-gray-500">{user.email} - {user.role}</p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex space-x-3 pt-4">
-                        <button
-                          onClick={() => {
-                            setActiveTab('dashboard');
-                            setNewAccount({ name: '', status: 'Active', locations: [], assignedUsers: [] as number[] });
-                          }}
-                          className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          onClick={async () => {
-                            if (!newAccount.name) {
-                              setErrorMessage({
-                                title: 'Missing Field',
-                                message: 'Please enter account name'
-                              });
-                              setShowErrorModal(true);
-                              return;
-                            }
-                            setCreatingAccount(true);
-                            try {
-                              await axios.post(`${API_BASE}/api/superadmin/accounts`, {
-                                ...newAccount,
-                                locations: newAccount.locations.length > 0 ? newAccount.locations[0] : null
-                              });
-                              setNewAccount({ name: '', status: 'Active', locations: [], assignedUsers: [] as number[] });
-                              fetchAccounts();
-                              setSuccessMessage({
-                                title: 'Success!',
-                                message: 'Client Company created successfully'
-                              });
-                              setShowSuccessModal(true);
-                              setActiveTab('accounts');
-                            } catch (error: any) {
-                              console.error('Error creating account:', error);
-                              console.error('Error response:', error.response?.data);
-                              setErrorMessage({
-                                title: 'Error',
-                                message: error.response?.data?.error || error.response?.data?.detail || 'Error creating account'
-                              });
-                              setShowErrorModal(true);
-                            } finally {
-                              setCreatingAccount(false);
-                            }
-                          }}
-                          disabled={creatingAccount || !newAccount.name}
-                          className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {creatingAccount ? 'Creating...' : 'Create Account'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <CreateAccountRedesigned
+                newAccount={newAccount}
+                setNewAccount={setNewAccount}
+                users={users}
+                locationOptions={locationOptions}
+                onCancel={() => {
+                  setActiveTab('dashboard');
+                  setNewAccount({ name: '', status: 'Active', locations: [], assignedUsers: [] as number[] });
+                }}
+                onSubmit={async () => {
+                  if (!newAccount.name) {
+                    setErrorMessage({
+                      title: 'Missing Field',
+                      message: 'Please enter account name'
+                    });
+                    setShowErrorModal(true);
+                    return;
+                  }
+                  setCreatingAccount(true);
+                  try {
+                    await axios.post(`${API_BASE}/api/superadmin/accounts`, {
+                      ...newAccount,
+                      locations: newAccount.locations.length > 0 ? newAccount.locations[0] : null
+                    });
+                    setNewAccount({ name: '', status: 'Active', locations: [], assignedUsers: [] as number[] });
+                    fetchAccounts();
+                    setSuccessMessage({
+                      title: 'Success!',
+                      message: 'Client Company created successfully'
+                    });
+                    setShowSuccessModal(true);
+                    setActiveTab('accounts');
+                  } catch (error: any) {
+                    console.error('Error creating account:', error);
+                    console.error('Error response:', error.response?.data);
+                    setErrorMessage({
+                      title: 'Error',
+                      message: error.response?.data?.error || error.response?.data?.detail || 'Error creating account'
+                    });
+                    setShowErrorModal(true);
+                  } finally {
+                    setCreatingAccount(false);
+                  }
+                }}
+                creatingAccount={creatingAccount}
+              />
             )
           }
 
