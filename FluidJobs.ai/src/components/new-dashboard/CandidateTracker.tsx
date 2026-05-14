@@ -6,6 +6,7 @@ import { useDashboardHeader } from './NewDashboardContainer';
 import { CandidateService } from '../../services/candidateService';
 import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle, PlusCircle } from 'lucide-react';
 import axios from 'axios';
+import TinyBarChart from './TinyBarChart';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const getToken = () => sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
@@ -776,7 +777,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           <div className="text-[11px] text-[#6B7280] font-medium mb-0.5">Total Candidates</div>
           <div className="text-[20px] font-semibold text-gray-900 mb-0.5">{kpiMetrics.total}</div>
           <div className="text-[9px] text-[#6B7280] font-medium mb-1.5">All candidates</div>
-          <MiniBars values={kpiMetrics.generateBarsForTotal()} color="#2563EB" />
+          <TinyBarChart values={kpiMetrics.generateBarsForTotal()} color="#2563EB" />
         </div>
 
         {/* Shortlisted */}
