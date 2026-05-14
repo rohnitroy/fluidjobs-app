@@ -1,7 +1,7 @@
 // JobOpeningsView_redesigned.tsx - Modern SaaS UI for Jobs Page
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronDown, Eye, Edit2, Copy, Archive, Users, CheckSquare, Square, X, SlidersHorizontal } from 'lucide-react';
+import { Search, ChevronDown, Eye, Edit2, Users, X, SlidersHorizontal } from 'lucide-react';
 import NewDashboardContainer from '../new-dashboard/NewDashboardContainer';
 import Loader from '../Loader';
 import { jobService } from '../../services/jobService';
@@ -200,7 +200,6 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const [selectedJobForDashboard, setSelectedJobForDashboard] = useState<JobData | null>(null);
   
   // New state for enhanced features
-  const [selectedJobs, setSelectedJobs] = useState<Set<string>>(new Set());
   const [sortBy, setSortBy] = useState<string>('newest');
   const [filterDepartment, setFilterDepartment] = useState<string>('all');
   const [filterLocation, setFilterLocation] = useState<string>('all');
@@ -333,58 +332,6 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const locations = Array.from(new Set(jobs.flatMap(j => j.location.split(',').map(l => l.trim()))));
   const workplaces = Array.from(new Set(jobs.map(j => j.workplace).filter(Boolean))) as string[];
 
-  // Bulk action handlers
-  const toggleSelectAll = () => {
-    if (selectedJobs.size === sortedJobs.length) {
-      setSelectedJobs(new Set());
-    } else {
-      setSelectedJobs(new Set(sortedJobs.map(j => j.jobId)));
-    }
-  };
-
-  const toggleSelectJob = (jobId: string) => {
-    const newSelected = new Set(selectedJobs);
-    if (newSelected.has(jobId)) {
-      newSelected.delete(jobId);
-    } else {
-      newSelected.add(jobId);
-    }
-    setSelectedJobs(newSelected);
-  };
-
-  const handleBulkAction = async (action: string) => {
-    console.log(`Bulk action: ${action} on jobs:`, Array.from(selectedJobs));
-    
-    const jobIds = Array.from(selectedJobs).map(id => parseInt(id));
-    let reason = '';
-    
-    if (action === 'pause' || action === 'close') {
-      reason = prompt(`Please provide a reason for ${action}ing these jobs:`) || '';
-      if (!reason.trim()) {
-        alert(`A reason is required to ${action} jobs.`);
-        return;
-      }
-    }
-    
-    setLoading(true);
-    try {
-      const result = await jobService.bulkUpdateJobStatus(jobIds, action as 'publish' | 'pause' | 'close', reason);
-      
-      if (result.success) {
-        alert(result.message || `Successfully ${action}ed ${result.updatedCount} job(s)`);
-        setSelectedJobs(new Set());
-        await fetchJobs();
-      } else {
-        alert(result.message || `Failed to ${action} jobs`);
-      }
-    } catch (error) {
-      console.error('Bulk action error:', error);
-      alert(`Error performing bulk ${action}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const clearFilters = () => {
     setFilterDepartment('all');
     setFilterLocation('all');
@@ -436,58 +383,11 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     setShowJobDashboard(true);
   };
 
-  const handleQuickAction = async (e: React.MouseEvent, action: string, job: JobData) => {
+  const handleEditJob = (e: React.MouseEvent, job: JobData) => {
     e.stopPropagation();
-    console.log(`Quick action: ${action} on job:`, job.jobId);
-    
-    if (action === 'edit') {
-      // Navigate to edit page (implement based on your routing)
-      alert(`Edit functionality will navigate to job edit page for: ${job.title}`);
-      return;
-    }
-    
-    if (action === 'duplicate') {
-      if (!window.confirm(`Are you sure you want to duplicate "${job.title}"?`)) return;
-      
-      setLoading(true);
-      try {
-        const result = await jobService.duplicateJob(job.jobId);
-        if (result.success) {
-          alert(result.message || 'Job duplicated successfully');
-          await fetchJobs();
-        } else {
-          alert(result.message || 'Failed to duplicate job');
-        }
-      } catch (error) {
-        console.error('Duplicate error:', error);
-        alert('Error duplicating job');
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-    
-    if (action === 'archive') {
-      const reason = prompt(`Please provide a reason for archiving "${job.title}":`);
-      if (reason === null) return; // User cancelled
-      
-      setLoading(true);
-      try {
-        const result = await jobService.archiveJob(job.jobId, reason);
-        if (result.success) {
-          alert(result.message || 'Job archived successfully');
-          await fetchJobs();
-        } else {
-          alert(result.message || 'Failed to archive job');
-        }
-      } catch (error) {
-        console.error('Archive error:', error);
-        alert('Error archiving job');
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
+    // Navigate to Job Settings for this specific job
+    setSelectedJobForDashboard(job);
+    setShowJobDashboard(true);
   };
 
   if (showJobDashboard && selectedJobForDashboard) {
@@ -639,7 +539,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
       )}
 
       <div className="px-5 py-4">
-        {/* Tabs with Bulk Actions */}
+        {/* Tabs */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex gap-2.5">
             <button
@@ -718,60 +618,9 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
               </span>
             </button>
           </div>
-
-          {/* Bulk Actions */}
-          {selectedJobs.size > 0 && (
-            <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
-              <span className="text-[13px] font-medium text-blue-900">
-                {selectedJobs.size} selected
-              </span>
-              <div className="h-4 w-px bg-blue-300" />
-              <button
-                onClick={() => handleBulkAction('publish')}
-                className="px-2.5 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-100 rounded transition-colors"
-              >
-                Publish
-              </button>
-              <button
-                onClick={() => handleBulkAction('pause')}
-                className="px-2.5 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-100 rounded transition-colors"
-              >
-                Pause
-              </button>
-              <button
-                onClick={() => handleBulkAction('close')}
-                className="px-2.5 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-100 rounded transition-colors"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => setSelectedJobs(new Set())}
-                className="ml-1 p-1 text-blue-700 hover:bg-blue-100 rounded transition-colors"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          )}
         </div>
 
-        {/* Select All Checkbox */}
-        {sortedJobs.length > 0 && (
-          <div className="mb-3 flex items-center gap-2">
-            <button
-              onClick={toggleSelectAll}
-              className="flex items-center gap-2 px-3 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              {selectedJobs.size === sortedJobs.length ? (
-                <CheckSquare size={16} className="text-blue-600" />
-              ) : (
-                <Square size={16} className="text-gray-400" />
-              )}
-              Select All
-            </button>
-          </div>
-        )}
-
-        {/* Jobs Grid - More space without KPI cards */}
+        {/* Jobs Grid */}
         <div className="grid grid-cols-3 gap-4">
           {sortedJobs.map((job) => (
             <div
@@ -781,46 +630,15 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
               onMouseEnter={() => setHoveredJobId(job.jobId)}
               onMouseLeave={() => setHoveredJobId(null)}
             >
-              {/* Selection Checkbox */}
-              <div className="absolute top-3 left-3 z-10">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleSelectJob(job.jobId);
-                  }}
-                  className="p-1 bg-white rounded-md shadow-sm hover:bg-gray-50 transition-colors"
-                >
-                  {selectedJobs.has(job.jobId) ? (
-                    <CheckSquare size={16} className="text-blue-600" />
-                  ) : (
-                    <Square size={16} className="text-gray-400" />
-                  )}
-                </button>
-              </div>
-
-              {/* Quick Actions on Hover */}
+              {/* Edit Button on Hover */}
               {hoveredJobId === job.jobId && (
-                <div className="absolute top-3 right-3 z-10 flex gap-1.5">
+                <div className="absolute top-3 right-3 z-10">
                   <button
-                    onClick={(e) => handleQuickAction(e, 'edit', job)}
+                    onClick={(e) => handleEditJob(e, job)}
                     className="p-2 bg-white rounded-lg shadow-md hover:bg-blue-50 transition-colors"
-                    title="Edit Job"
+                    title="Edit Job Settings"
                   >
-                    <Edit2 size={14} className="text-blue-600" />
-                  </button>
-                  <button
-                    onClick={(e) => handleQuickAction(e, 'duplicate', job)}
-                    className="p-2 bg-white rounded-lg shadow-md hover:bg-green-50 transition-colors"
-                    title="Duplicate Job"
-                  >
-                    <Copy size={14} className="text-green-600" />
-                  </button>
-                  <button
-                    onClick={(e) => handleQuickAction(e, 'archive', job)}
-                    className="p-2 bg-white rounded-lg shadow-md hover:bg-red-50 transition-colors"
-                    title="Archive Job"
-                  >
-                    <Archive size={14} className="text-red-600" />
+                    <Edit2 size={16} className="text-blue-600" />
                   </button>
                 </div>
               )}
