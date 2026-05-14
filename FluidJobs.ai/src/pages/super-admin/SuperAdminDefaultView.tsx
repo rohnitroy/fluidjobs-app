@@ -1447,7 +1447,7 @@ const SuperAdminDefaultView: React.FC = () => {
             activeTab === 'job-openings' && (
               <div className="flex flex-col h-full overflow-hidden">
                 <JobOpeningsViewRedesigned
-                  hideHeader={true}
+                  hideHeader={false}
                   searchQuery={undefined}
                   showFilters={undefined}
                   jobTab={status || 'all'}
