@@ -9,22 +9,18 @@ const BoxesLoader: React.FC = () => {
           <div />
           <div />
           <div />
+        </div>
+        <div className="box">
+          <div />
+          <div />
           <div />
         </div>
         <div className="box">
           <div />
           <div />
           <div />
-          <div />
         </div>
         <div className="box">
-          <div />
-          <div />
-          <div />
-          <div />
-        </div>
-        <div className="box">
-          <div />
           <div />
           <div />
           <div />
@@ -35,15 +31,20 @@ const BoxesLoader: React.FC = () => {
 };
 
 const StyledWrapper = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+
   .boxes {
-    --size: 32px;
+    --size: 28px;
     --duration: 800ms;
     height: calc(var(--size) * 2);
     width: calc(var(--size) * 3);
     position: relative;
     transform-style: preserve-3d;
     transform-origin: 50% 50%;
-    margin-top: calc(var(--size) * 1.5 * -1);
     transform: rotateX(60deg) rotateZ(45deg) rotateY(0deg) translateZ(0px);
   }
 
@@ -110,13 +111,6 @@ const StyledWrapper = styled.div`
   .boxes .box > div:nth-child(3) {
     --background: #447cf5;
     --rotateX: -90deg;
-  }
-
-  .boxes .box > div:nth-child(4) {
-    --background: #DBE3F4;
-    --top: 0;
-    --left: 0;
-    --translateZ: calc(var(--size) * 3 * -1);
   }
 
   @keyframes box1 {
