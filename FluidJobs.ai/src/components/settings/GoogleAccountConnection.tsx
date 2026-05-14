@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Calendar, Video, CheckCircle, RefreshCw, Settings as SettingsIcon, AlertCircle, Check } from 'lucide-react';
+import { Mail, Calendar, Video, CheckCircle, RefreshCw, AlertCircle, Check } from 'lucide-react';
 
 interface ConnectionStatus {
   connected: boolean;
@@ -299,43 +299,33 @@ const GoogleAccountConnection: React.FC = () => {
             <h4 className="text-sm font-semibold text-gray-900">Sync Status</h4>
             
             {/* Status Card */}
-            <div className="bg-green-50 border border-green-200 rounded-[14px] p-3">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <RefreshCw className="w-4 h-4 text-green-600" />
+            <div className="bg-green-50 border border-green-200 rounded-[14px] p-2.5">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <RefreshCw className="w-3.5 h-3.5 text-green-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h5 className="text-sm font-semibold text-gray-900 mb-0.5">All systems up to date</h5>
+                  <h5 className="text-xs font-semibold text-gray-900 mb-0.5">All systems up to date</h5>
                   <p className="text-xs text-gray-600">Everything is working smoothly.</p>
                 </div>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="space-y-2">
-              <button
-                className="w-full h-11 flex items-center justify-center gap-2 px-4 bg-white border border-blue-600 text-blue-600 rounded-[10px] text-sm font-medium hover:bg-blue-50 transition-colors"
-                onClick={() => {/* Configure action */}}
-              >
-                <SettingsIcon className="w-4 h-4" />
-                Configure
-              </button>
-              
-              <button
-                className="w-full h-11 flex items-center justify-center gap-2 px-4 bg-white border border-red-300 text-red-600 rounded-[10px] text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                onClick={handleDisconnect}
-                disabled={disconnecting}
-              >
-                {disconnecting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
-                    Disconnecting...
-                  </>
-                ) : (
-                  'Disconnect'
-                )}
-              </button>
-            </div>
+            {/* Action Button */}
+            <button
+              className="w-full h-9 flex items-center justify-center gap-2 px-3 bg-white border border-red-300 text-red-600 rounded-[10px] text-xs font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={handleDisconnect}
+              disabled={disconnecting}
+            >
+              {disconnecting ? (
+                <>
+                  <div className="w-3.5 h-3.5 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
+                  Disconnecting...
+                </>
+              ) : (
+                'Disconnect'
+              )}
+            </button>
           </div>
         </div>
       ) : (

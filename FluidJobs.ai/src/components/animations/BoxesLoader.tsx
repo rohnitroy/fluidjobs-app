@@ -46,6 +46,7 @@ const StyledWrapper = styled.div`
     transform-style: preserve-3d;
     transform-origin: 50% 50%;
     transform: rotateX(60deg) rotateZ(45deg) rotateY(0deg) translateZ(0px);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
   }
 
   .boxes .box {
