@@ -249,8 +249,8 @@ const AdminDashboard: React.FC = () => {
         }
       `;
     }
-    return `w-full flex items-center space-x-3 px-4 py-3 rounded-lg mb-1 text-left transition-all ${
-      isActive(path) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
+    return `w-full flex items-center space-x-3 px-4 py-3 rounded-xl mb-1.5 text-left transition-all duration-200 ease-in-out ${
+      isActive(path) ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20' : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
     }`;
   };
 
@@ -549,11 +549,11 @@ const AdminDashboard: React.FC = () => {
                        w-11 h-11 rounded-xl mx-auto my-1.5
                        transition-all duration-200 ease-in-out
                        ${location.pathname.includes('/settings') 
-                           ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
+                           ? 'bg-[#1D4ED8] text-white shadow-[0_4px_10px_rgba(37,99,235,0.25)] before:absolute before:-left-2 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-[#2563EB] before:rounded-r' 
                            : 'bg-transparent text-gray-600 hover:bg-[#2563EB] hover:text-white hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] hover:scale-[1.03]'
                        }`
-                    : `w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-all ${
-                        location.pathname.includes('/settings') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
+                    : `group w-full flex items-center justify-start px-3 py-2.5 rounded-xl text-left transition-all duration-200 ease-in-out ${
+                        location.pathname.includes('/settings') ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20' : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
                       }`
                 }
               >
@@ -565,7 +565,7 @@ const AdminDashboard: React.FC = () => {
                 ) : (
                   <>
                     <Settings size={20} className="flex-shrink-0" />
-                    <span className="text-sm font-medium whitespace-nowrap">Settings</span>
+                    <span className="ml-3 text-sm font-medium whitespace-nowrap">Settings</span>
                   </>
                 )}
               </button>
@@ -606,7 +606,6 @@ const AdminDashboard: React.FC = () => {
 
           <div 
             className="p-4 overflow-visible relative profile-container" 
-            style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}
             onMouseEnter={() => setIsSidebarExpanded(true)}
           >
             <div
@@ -618,7 +617,10 @@ const AdminDashboard: React.FC = () => {
                      shadow-[0_6px_14px_rgba(37,99,235,0.25)]
                      transition-all duration-200 ease-in-out
                      hover:scale-105`
-                  : `flex items-center justify-between cursor-pointer hover:opacity-90 transition`
+                  : `flex items-center justify-between 
+                     cursor-pointer transition-all duration-200
+                     bg-[#2563EB] rounded-xl p-3 shadow-lg shadow-blue-500/20
+                     hover:bg-[#1D4ED8]`
               }
               onClick={() => setIsProfileOpen(!isProfileOpen)}
               onMouseEnter={() => setHoveredItem('profile')}
@@ -648,11 +650,17 @@ const AdminDashboard: React.FC = () => {
                       {admin.name?.charAt(0) || 'A'}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-900 whitespace-nowrap">{admin.name || 'User'}</p>
-                      <p className="text-xs text-blue-600">{admin.role || 'User'}</p>
+                      <p className="text-sm font-semibold text-white whitespace-nowrap">{admin.name || 'User'}</p>
+                      <p className="text-xs text-blue-200">{admin.role || 'User'}</p>
                     </div>
                   </div>
-                  <button onClick={(e) => { e.stopPropagation(); handleLogout(); }} className="text-red-500 hover:text-red-700">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleLogout();
+                    }}
+                    className="text-white hover:text-blue-100 transition-colors"
+                  >
                     <LogOut size={20} />
                   </button>
                 </>
