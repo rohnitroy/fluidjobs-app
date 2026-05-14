@@ -187,7 +187,7 @@ const GoogleAccountConnection: React.FC = () => {
 
       {status.connected ? (
         /* Connected State - 3 Column Layout */
-        <div className="grid grid-cols-1 lg:grid-cols-[32%_38%_30%] gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-[30%_37%_33%] gap-4">
           {/* LEFT COLUMN - Account Information */}
           <div className="space-y-3">
             {/* Integration Identity */}
@@ -295,35 +295,35 @@ const GoogleAccountConnection: React.FC = () => {
           </div>
 
           {/* RIGHT COLUMN - Sync Status & Actions */}
-          <div className="space-y-2.5">
-            <h4 className="text-sm font-semibold text-gray-900">Sync Status</h4>
+          <div className="space-y-1.5">
+            <h4 className="text-[10px] font-semibold text-gray-900 uppercase tracking-wide">Sync Status</h4>
             
             {/* Status Card */}
-            <div className="bg-green-50 border border-green-200 rounded-[14px] p-3">
-              <div className="flex items-start gap-2.5">
-                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <RefreshCw className="w-4 h-4 text-green-600" />
+            <div className="bg-green-50 border border-green-200 rounded-[10px] p-1.5">
+              <div className="flex items-start gap-1.5">
+                <div className="w-6 h-6 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <RefreshCw className="w-3 h-3 text-green-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h5 className="text-sm font-semibold text-gray-900 mb-0.5">All systems up to date</h5>
-                  <p className="text-xs text-gray-600">Everything is working smoothly.</p>
+                  <h5 className="text-[10px] font-semibold text-gray-900 leading-tight">All systems up to date</h5>
+                  <p className="text-[9px] text-gray-600 leading-tight mt-0.5">Everything working smoothly</p>
                 </div>
               </div>
             </div>
 
             {/* Action Button */}
             <button
-              className="w-full h-10 flex items-center justify-center gap-2 px-3 bg-white border border-red-300 text-red-600 rounded-[10px] text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-7 flex items-center justify-center px-2 bg-white border border-red-300 text-red-600 rounded-[8px] text-[10px] font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={handleDisconnect}
               disabled={disconnecting}
             >
               {disconnecting ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
-                  Disconnecting...
+                  <div className="w-2.5 h-2.5 border-2 border-red-600 border-t-transparent rounded-full animate-spin mr-1"></div>
+                  <span>Disconnecting...</span>
                 </>
               ) : (
-                'Disconnect'
+                <span>Disconnect</span>
               )}
             </button>
           </div>
