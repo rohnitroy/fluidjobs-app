@@ -187,7 +187,7 @@ const GoogleAccountConnection: React.FC = () => {
 
       {status.connected ? (
         /* Connected State - 3 Column Layout */
-        <div className="grid grid-cols-1 lg:grid-cols-[35%_40%_25%] gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[32%_38%_30%] gap-4">
           {/* LEFT COLUMN - Account Information */}
           <div className="space-y-3">
             {/* Integration Identity */}
@@ -295,17 +295,17 @@ const GoogleAccountConnection: React.FC = () => {
           </div>
 
           {/* RIGHT COLUMN - Sync Status & Actions */}
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <h4 className="text-sm font-semibold text-gray-900">Sync Status</h4>
             
             {/* Status Card */}
-            <div className="bg-green-50 border border-green-200 rounded-[14px] p-2.5">
+            <div className="bg-green-50 border border-green-200 rounded-[14px] p-3">
               <div className="flex items-start gap-2.5">
                 <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <RefreshCw className="w-3.5 h-3.5 text-green-600" />
+                  <RefreshCw className="w-4 h-4 text-green-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h5 className="text-xs font-semibold text-gray-900 mb-0.5">All systems up to date</h5>
+                  <h5 className="text-sm font-semibold text-gray-900 mb-0.5">All systems up to date</h5>
                   <p className="text-xs text-gray-600">Everything is working smoothly.</p>
                 </div>
               </div>
@@ -313,13 +313,13 @@ const GoogleAccountConnection: React.FC = () => {
 
             {/* Action Button */}
             <button
-              className="w-full h-9 flex items-center justify-center gap-2 px-3 bg-white border border-red-300 text-red-600 rounded-[10px] text-xs font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-10 flex items-center justify-center gap-2 px-3 bg-white border border-red-300 text-red-600 rounded-[10px] text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={handleDisconnect}
               disabled={disconnecting}
             >
               {disconnecting ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
                   Disconnecting...
                 </>
               ) : (

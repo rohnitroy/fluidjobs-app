@@ -38,7 +38,7 @@ const StyledWrapper = styled.div`
   height: 100%;
 
   .boxes {
-    --size: 28px;
+    --size: 24px;
     --duration: 800ms;
     height: calc(var(--size) * 2);
     width: calc(var(--size) * 3);
@@ -46,7 +46,6 @@ const StyledWrapper = styled.div`
     transform-style: preserve-3d;
     transform-origin: 50% 50%;
     transform: rotateX(60deg) rotateZ(45deg) rotateY(0deg) translateZ(0px);
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
   }
 
   .boxes .box {

@@ -60,8 +60,8 @@ const AdminIntegrations: React.FC = () => {
                                     </p>
                                 </div>
                             </div>
-                            {/* 3D Animation Container */}
-                            <div className="flex items-center justify-center w-32 h-24 flex-shrink-0 rounded-xl overflow-hidden">
+                            {/* 3D Animation Container with Background and Shadow */}
+                            <div className="flex items-center justify-center w-36 h-28 flex-shrink-0 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 shadow-sm">
                                 <BoxesLoader />
                             </div>
                         </div>
