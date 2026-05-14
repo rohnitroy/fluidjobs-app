@@ -58,25 +58,21 @@ const StyledWrapper = styled.div`
 
   .boxes .box:nth-child(1) {
     transform: translate(100%, 0);
-    -webkit-animation: box1 var(--duration) linear infinite;
     animation: box1 var(--duration) linear infinite;
   }
 
   .boxes .box:nth-child(2) {
     transform: translate(0, 100%);
-    -webkit-animation: box2 var(--duration) linear infinite;
     animation: box2 var(--duration) linear infinite;
   }
 
   .boxes .box:nth-child(3) {
     transform: translate(100%, 100%);
-    -webkit-animation: box3 var(--duration) linear infinite;
     animation: box3 var(--duration) linear infinite;
   }
 
   .boxes .box:nth-child(4) {
     transform: translate(200%, 0);
-    -webkit-animation: box4 var(--duration) linear infinite;
     animation: box4 var(--duration) linear infinite;
   }
 
@@ -123,33 +119,12 @@ const StyledWrapper = styled.div`
     --translateZ: calc(var(--size) * 3 * -1);
   }
 
-  @-webkit-keyframes box1 {
-    0%, 50% {
-      transform: translate(100%, 0);
-    }
-    100% {
-      transform: translate(200%, 0);
-    }
-  }
-
   @keyframes box1 {
     0%, 50% {
       transform: translate(100%, 0);
     }
     100% {
       transform: translate(200%, 0);
-    }
-  }
-
-  @-webkit-keyframes box2 {
-    0% {
-      transform: translate(0, 100%);
-    }
-    50% {
-      transform: translate(0, 0);
-    }
-    100% {
-      transform: translate(100%, 0);
     }
   }
 
@@ -165,33 +140,12 @@ const StyledWrapper = styled.div`
     }
   }
 
-  @-webkit-keyframes box3 {
-    0%, 50% {
-      transform: translate(100%, 100%);
-    }
-    100% {
-      transform: translate(0, 100%);
-    }
-  }
-
   @keyframes box3 {
     0%, 50% {
       transform: translate(100%, 100%);
     }
     100% {
       transform: translate(0, 100%);
-    }
-  }
-
-  @-webkit-keyframes box4 {
-    0% {
-      transform: translate(200%, 0);
-    }
-    50% {
-      transform: translate(200%, 100%);
-    }
-    100% {
-      transform: translate(100%, 100%);
     }
   }
 

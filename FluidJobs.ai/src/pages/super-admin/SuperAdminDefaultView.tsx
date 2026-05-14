@@ -23,6 +23,7 @@ import AdminUserManagement from '../../components/admin/AdminUserManagement';
 import AdminCreateUser from '../admin/views/AdminCreateUser';
 import AdminSendInvite from '../admin/views/AdminSendInvite';
 import AuditLogsView from '../../components/super-admin/AuditLogsView';
+import BoxesLoader from '../../components/animations/BoxesLoader';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -1595,10 +1596,23 @@ const SuperAdminDefaultView: React.FC = () => {
 
                     {/* Future integrations placeholder */}
                     <div className="bg-white rounded-lg border border-gray-200 p-6">
-                      <h4 className="text-lg font-semibold text-gray-900 mb-2">More Integrations Coming Soon</h4>
-                      <p className="text-sm text-gray-600">
-                        Additional integrations will be available in future updates.
-                      </p>
+                      <div className="flex items-center justify-between gap-6">
+                        <div className="flex items-start gap-4 flex-1">
+                          <div className="w-12 h-12 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <Sparkles className="w-6 h-6 text-blue-600" />
+                          </div>
+                          <div>
+                            <h4 className="text-base font-semibold text-gray-900 mb-0.5">More Integrations Coming Soon</h4>
+                            <p className="text-sm text-gray-600">
+                              Additional integrations will be available in future updates.
+                            </p>
+                          </div>
+                        </div>
+                        {/* 3D Animation Container */}
+                        <div className="flex items-center justify-center w-40 h-32 flex-shrink-0 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 relative" style={{ perspective: '1000px' }}>
+                          <BoxesLoader />
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
