@@ -3,6 +3,7 @@ import { Search, Plus, X } from 'lucide-react';
 import SuccessModal from '../SuccessModal';
 import ErrorModal from '../ErrorModal';
 import PermissionsSelector, { PermissionItem } from './PermissionsSelector';
+import UserDetailDrawer from './UserDetailDrawer';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -75,6 +76,10 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
   const [userAccounts, setUserAccounts] = useState<any[]>([]);
   const [transferTargetUserId, setTransferTargetUserId] = useState('');
   const [deletingUser, setDeletingUser] = useState(false);
+  
+  // Drawer state
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [selectedUserForDrawer, setSelectedUserForDrawer] = useState<User | null>(null);
 
   useEffect(() => {
     fetchUsers();
@@ -287,6 +292,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     setShowEditRoleDropdown(false);
     setEditPermissionsLoading(true);
     setShowEditModal(true);
+    setIsDrawerOpen(false); // Close drawer when opening edit modal
     try {
       const token = getToken();
       const res = await fetch(`${API_BASE}/api/admin/users/${user.id}/permissions`, {
@@ -383,6 +389,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     setSelectedUser(user);
     setTransferTargetUserId('');
     setUserAccounts([]);
+    setIsDrawerOpen(false); // Close drawer when opening delete modal
     
     // Fetch user's assigned accounts
     try {
@@ -406,6 +413,16 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     }
     
     setShowDeleteConfirmModal(true);
+  };
+
+  const handleRowClick = (user: User) => {
+    setSelectedUserForDrawer(user);
+    setIsDrawerOpen(true);
+  };
+
+  const handleCloseDrawer = () => {
+    setIsDrawerOpen(false);
+    setSelectedUserForDrawer(null);
   };
 
   const confirmDeleteUser = async () => {
@@ -501,6 +518,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
     setSelectedUser(user);
     await fetchUserPermissions(user.id, user.role);
     setShowPermissionsModal(true);
+    setIsDrawerOpen(false); // Close drawer when opening permissions modal
   };
 
   const handlePermissionChange = (permissionName: string, granted: boolean) => {
@@ -621,7 +639,11 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
             </thead>
             <tbody>
               {filteredUsers.map(user => (
-                <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50">
+                <tr 
+                  key={user.id} 
+                  className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"
+                  onClick={() => handleRowClick(user)}
+                >
                   <td className="py-4 px-4 text-sm text-gray-900">{user.name}</td>
                   <td className="py-4 px-4 text-sm text-gray-600">{user.email}</td>
                   <td className="py-4 px-4 text-sm text-gray-600">{user.role}</td>
@@ -637,19 +659,28 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
                   <td className="py-4 px-4 text-right">
                     <div className="flex items-center justify-end space-x-3">
                       <button
-                        onClick={() => openEditModal(user)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditModal(user);
+                        }}
                         className="text-blue-600 hover:text-blue-700 text-sm font-medium"
                       >
                         Edit
                       </button>
                       <button
-                        onClick={() => handleManagePermissions(user)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleManagePermissions(user);
+                        }}
                         className="text-purple-600 hover:text-purple-700 text-sm font-medium"
                       >
                         Permissions
                       </button>
                       <button
-                        onClick={() => handleDeleteUser(user)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteUser(user);
+                        }}
                         className="text-red-600 hover:text-red-700 text-sm font-medium"
                       >
                         Delete
@@ -1025,6 +1056,16 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
           </div>
         </div>
       )}
+      
+      {/* User Detail Drawer */}
+      <UserDetailDrawer
+        user={selectedUserForDrawer}
+        isOpen={isDrawerOpen}
+        onClose={handleCloseDrawer}
+        onEdit={openEditModal}
+        onManagePermissions={handleManagePermissions}
+        onDelete={handleDeleteUser}
+      />
     </div>
   );
 };
