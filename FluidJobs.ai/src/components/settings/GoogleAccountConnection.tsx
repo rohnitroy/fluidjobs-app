@@ -311,9 +311,9 @@ const GoogleAccountConnection: React.FC = () => {
               </div>
             </div>
 
-            {/* Action Button */}
+            {/* Action Button - Narrower to fit container */}
             <button
-              className="w-full h-10 flex items-center justify-center px-4 bg-white border border-red-300 text-red-600 rounded-[10px] text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full max-w-[200px] h-10 flex items-center justify-center px-3 bg-white border border-red-300 text-red-600 rounded-[10px] text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={handleDisconnect}
               disabled={disconnecting}
             >

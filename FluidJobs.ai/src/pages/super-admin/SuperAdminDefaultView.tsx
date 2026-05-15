@@ -1584,19 +1584,9 @@ const SuperAdminDefaultView: React.FC = () => {
                 <div className="flex-1 overflow-auto">
                   <div className="w-full max-w-[1440px] mx-auto px-6 py-4 space-y-4">
                     {/* Header Section */}
-                    <div className="flex items-center justify-between mb-1">
-                      <div>
-                        <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
-                        <p className="text-sm text-gray-600 mt-0.5">Connect external services and manage integrations</p>
-                      </div>
-                      <a
-                        href="#"
-                        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
-                        onClick={(e) => e.preventDefault()}
-                      >
-                        <Info className="w-4 h-4" />
-                        How Integrations Work
-                      </a>
+                    <div className="mb-1">
+                      <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
+                      <p className="text-sm text-gray-600 mt-0.5">Connect external services and manage integrations</p>
                     </div>
 
                     {/* Main Integration Card */}
