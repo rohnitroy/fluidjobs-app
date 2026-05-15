@@ -298,15 +298,15 @@ const GoogleAccountConnection: React.FC = () => {
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-gray-900">Sync Status</h4>
             
-            {/* Status Card */}
-            <div className="bg-green-50 border border-green-200 rounded-[14px] p-3.5">
-              <div className="flex items-start gap-2.5">
-                <div className="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <RefreshCw className="w-4 h-4 text-green-600" />
+            {/* Status Card - Constrained width to fit container */}
+            <div className="bg-green-50 border border-green-200 rounded-[14px] p-3 max-w-[280px]">
+              <div className="flex items-start gap-2">
+                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <RefreshCw className="w-3.5 h-3.5 text-green-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h5 className="text-sm font-semibold text-gray-900 leading-tight">All systems up to date</h5>
-                  <p className="text-xs text-gray-600 leading-tight mt-1">Everything working smoothly</p>
+                  <h5 className="text-xs font-semibold text-gray-900 leading-tight">All systems up to date</h5>
+                  <p className="text-[11px] text-gray-600 leading-tight mt-0.5">Everything working smoothly</p>
                 </div>
               </div>
             </div>
