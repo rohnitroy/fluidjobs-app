@@ -624,7 +624,7 @@ router.get('/list', authenticateToken, async (req, res) => {
       LEFT JOIN accounts a ON j.account_id = a.account_id
       LEFT JOIN users ad ON j.created_by_user_id = ad.id
       LEFT JOIN job_applications ja ON ja.job_id = j.id
-      WHERE j.status NOT IN ('rejected', 'deleted', 'unpublished')
+      WHERE j.status NOT IN ('rejected', 'deleted')
     `;
 
     const params = [];

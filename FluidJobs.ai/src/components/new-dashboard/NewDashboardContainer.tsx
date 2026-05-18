@@ -442,7 +442,11 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     else if (currentPath.includes('/recruiter-dashboard')) dashboardPrefix = '/recruiter-dashboard';
     else if (currentPath.includes('/sales-dashboard')) dashboardPrefix = '/sales-dashboard';
     else if (currentPath.includes('/hr-dashboard')) dashboardPrefix = '/hr-dashboard';
-    navigate(`${dashboardPrefix}/jobs/job-dashboard/${urlSlug}/candidate-tracker/${candidateId}`);
+    if (dashboardPrefix === '/superadmin') {
+      navigate(`${dashboardPrefix}/jobs/${urlSlug}/dashboard/candidate-tracker/${candidateId}`);
+    } else {
+      navigate(`${dashboardPrefix}/jobs/job-dashboard/${urlSlug}/candidate-tracker/${candidateId}`);
+    }
   }, [candidates, effectiveJobId, jobInfo.title, jobSlug, propJobId, navigate]);
 
 
@@ -581,7 +585,12 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     }
 
     // Use absolute path with correct route structure
-    navigate(`${dashboardPrefix}/jobs/job-dashboard/${urlSlug}/${viewId}`);
+    // SuperAdmin uses new clean URL pattern, other roles use legacy pattern
+    if (dashboardPrefix === '/superadmin') {
+      navigate(`${dashboardPrefix}/jobs/${urlSlug}/dashboard/${viewId}`);
+    } else {
+      navigate(`${dashboardPrefix}/jobs/job-dashboard/${urlSlug}/${viewId}`);
+    }
   }, [navigate, effectiveJobId, jobInfo.title, jobSlug, propJobId]);
 
   const handleBackFromProfile = useCallback(() => {

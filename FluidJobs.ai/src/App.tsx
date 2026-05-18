@@ -163,10 +163,10 @@ const router = createBrowserRouter(
         {/* Jobs */}
         <Route path="jobs" element={<SuperAdminDefaultView />} />
         <Route path="jobs/new" element={<SuperAdminDefaultView />} />
-        <Route path="jobs/:status" element={<SuperAdminDefaultView />} />
         <Route path="jobs/:jobSlug/dashboard" element={<SuperAdminDefaultView />} />
         <Route path="jobs/:jobSlug/dashboard/:view" element={<SuperAdminDefaultView />} />
         <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<SuperAdminDefaultView />} />
+        <Route path="jobs/:status" element={<SuperAdminDefaultView />} />
 
         {/* Candidates */}
         <Route path="candidates" element={<SuperAdminDefaultView />} />
