@@ -87,41 +87,37 @@ const SuperAdminDefaultView: React.FC = () => {
 
   // Determine activeTab from path or search params
   const getActiveTabFromPath = (path: string) => {
-    if (path.includes('/superadmin-dashboard/approvals')) return 'approvals';
-    if (path.includes('/superadmin-dashboard/accounts')) return 'accounts';
+    if (path.includes('/superadmin/approvals')) return 'approvals';
 
-    // Jobs
-    if (path.includes('/superadmin-dashboard/jobs')) return 'job-openings';
-
-    // Candidates
-    if (path.includes('/superadmin-dashboard/candidates')) return 'candidates';
-
-    // Create Candidate Nested Routes
-    if (path.includes('/superadmin-dashboard/create-candidate/invite')) return 'send-invitation';
-    if (path.includes('/superadmin-dashboard/create-candidate/import')) return 'bulk-import';
-    if (path.includes('/superadmin-dashboard/create-candidate')) return 'create-candidate';
-
-    if (path.includes('/superadmin-dashboard/users')) return 'users';
-    if (path.includes('/superadmin-dashboard/create-job')) return 'create-job';
-    if (path.includes('/superadmin-dashboard/create-user')) return 'create-user-page';
-    if (path.includes('/superadmin-dashboard/create-account')) return 'create-account-page';
-
-    // Legacy support (redirects handled in App.tsx but good to have)
-    if (path.includes('/superadmin-dashboard/send-invitation')) return 'send-invitation';
-    if (path.includes('/superadmin-dashboard/bulk-import')) return 'bulk-import';
+    // Create routes (must be checked before their parent routes)
+    if (path.includes('/superadmin/candidates/new/invite')) return 'send-invitation';
+    if (path.includes('/superadmin/candidates/new/import')) return 'bulk-import';
+    if (path.includes('/superadmin/candidates/new')) return 'create-candidate';
+    if (path.includes('/superadmin/jobs/new')) return 'create-job';
+    if (path.includes('/superadmin/users/new')) return 'create-user-page';
+    if (path.includes('/superadmin/accounts/new')) return 'create-account-page';
 
     // Job Dashboard
-    if (path.includes('/superadmin-dashboard/jobs/job-dashboard/')) return 'job-dashboard';
+    if (path.match(/\/superadmin\/jobs\/[^/]+\/dashboard/)) return 'job-dashboard';
+
+    // Accounts
+    if (path.includes('/superadmin/accounts')) return 'accounts';
 
     // Jobs
-    if (path.includes('/superadmin-dashboard/jobs')) return 'job-openings';
+    if (path.includes('/superadmin/jobs')) return 'job-openings';
+
+    // Candidates
+    if (path.includes('/superadmin/candidates')) return 'candidates';
+
+    // Users
+    if (path.includes('/superadmin/users')) return 'users';
     
     // Settings Routes
-    if (path.includes('/superadmin-dashboard/settings/policies')) return 'settings-ai-policies';
-    if (path.includes('/superadmin-dashboard/settings/integrations')) return 'settings-integrations';
-    if (path.includes('/superadmin-dashboard/settings/audit-logs')) return 'settings-audit-logs';
+    if (path.includes('/superadmin/settings/policies')) return 'settings-ai-policies';
+    if (path.includes('/superadmin/settings/integrations')) return 'settings-integrations';
+    if (path.includes('/superadmin/settings/audit-logs')) return 'settings-audit-logs';
     
-    if (path.includes('/superadmin-dashboard/profile')) return 'profile-settings';
+    if (path.includes('/superadmin/profile')) return 'profile-settings';
     return 'dashboard';
   };
 
@@ -130,25 +126,25 @@ const SuperAdminDefaultView: React.FC = () => {
     : (searchParams.get('tab') || 'dashboard');
 
   const setActiveTab = (tab: string) => {
-    if (tab === 'dashboard') navigate('/superadmin-dashboard');
-    else if (tab === 'approvals') navigate('/superadmin-dashboard/approvals');
-    else if (tab === 'accounts') navigate('/superadmin-dashboard/accounts');
-    else if (tab === 'job-openings') navigate('/superadmin-dashboard/jobs');
-    else if (tab === 'candidates') navigate('/superadmin-dashboard/candidates');
-    else if (tab === 'users') navigate('/superadmin-dashboard/users');
-    else if (tab === 'create-job') navigate('/superadmin-dashboard/create-job');
-    else if (tab === 'create-user-page') navigate('/superadmin-dashboard/create-user');
-    else if (tab === 'create-account-page') navigate('/superadmin-dashboard/create-account');
+    if (tab === 'dashboard') navigate('/superadmin');
+    else if (tab === 'approvals') navigate('/superadmin/approvals');
+    else if (tab === 'accounts') navigate('/superadmin/accounts');
+    else if (tab === 'job-openings') navigate('/superadmin/jobs');
+    else if (tab === 'candidates') navigate('/superadmin/candidates');
+    else if (tab === 'users') navigate('/superadmin/users');
+    else if (tab === 'create-job') navigate('/superadmin/jobs/new');
+    else if (tab === 'create-user-page') navigate('/superadmin/users/new');
+    else if (tab === 'create-account-page') navigate('/superadmin/accounts/new');
 
     // Create Candidate Navigation
-    else if (tab === 'create-candidate') navigate('/superadmin-dashboard/create-candidate');
-    else if (tab === 'send-invitation') navigate('/superadmin-dashboard/create-candidate/invite');
-    else if (tab === 'bulk-import') navigate('/superadmin-dashboard/create-candidate/import');
+    else if (tab === 'create-candidate') navigate('/superadmin/candidates/new');
+    else if (tab === 'send-invitation') navigate('/superadmin/candidates/new/invite');
+    else if (tab === 'bulk-import') navigate('/superadmin/candidates/new/import');
 
-    else if (tab === 'settings-ai-policies') navigate('/superadmin-dashboard/settings/policies');
-    else if (tab === 'settings-integrations') navigate('/superadmin-dashboard/settings/integrations');
-    else if (tab === 'settings-audit-logs') navigate('/superadmin-dashboard/settings/audit-logs');
-    else if (tab === 'profile-settings') navigate('/superadmin-dashboard/profile');
+    else if (tab === 'settings-ai-policies') navigate('/superadmin/settings/policies');
+    else if (tab === 'settings-integrations') navigate('/superadmin/settings/integrations');
+    else if (tab === 'settings-audit-logs') navigate('/superadmin/settings/audit-logs');
+    else if (tab === 'profile-settings') navigate('/superadmin/profile');
     else setSearchParams({ tab });
   };
   // These are controlled by URL parameters or local state if they are sub-features
@@ -942,7 +938,7 @@ const SuperAdminDefaultView: React.FC = () => {
 
   const handleEditAccount = async (account: any) => {
     // Navigate to edit page instead of showing modal
-    navigate(`/superadmin-dashboard/accounts/edit/${account.id}`);
+    navigate(`/superadmin/accounts/edit/${account.id}`);
   };
 
   const handleDeleteAccount = (account: any) => {
@@ -1165,12 +1161,9 @@ const SuperAdminDefaultView: React.FC = () => {
                 <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <div className="max-w-[1280px] mx-auto flex justify-between items-center">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-[#EFF6FF] rounded-[12px] flex items-center justify-center">
-                        <Building2 size={24} className="text-[#2563EB]" />
-                      </div>
                       <div>
-                        <h1 className="text-[24px] font-semibold text-gray-900">Client Companies</h1>
-                        <p className="text-[14px] text-[#6B7280] mt-1">Manage client companies and their dedicated hiring managers.</p>
+                        <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Client Companies</h1>
+                        <p className="text-[14px] text-[#6B7280]">Manage client companies and their dedicated hiring managers.</p>
                       </div>
                     </div>
                     <button
@@ -1434,8 +1427,8 @@ const SuperAdminDefaultView: React.FC = () => {
               <div className="flex flex-col h-full">
                 {/* Header - Hide with CSS when candidateId exists in URL */}
                 <div className={`flex-shrink-0 bg-white border-b border-gray-200 shadow-sm px-8 py-6 transition-all ${candidateId ? 'hidden' : ''}`}>
-                  <h1 className="text-3xl font-semibold text-gray-900">Manage Candidates</h1>
-                  <p className="text-gray-600">View and manage all candidates across all accounts.</p>
+                  <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Manage Candidates</h1>
+                  <p className="text-[14px] text-[#6B7280]">View and manage all candidates across all accounts.</p>
                 </div>
                 <div className="flex-1 overflow-auto">
                   <CandidatesWrapper isSuperAdmin={true} />
@@ -1452,7 +1445,7 @@ const SuperAdminDefaultView: React.FC = () => {
                   searchQuery={undefined}
                   showFilters={undefined}
                   jobTab={status || 'all'}
-                  onJobTabChange={(tab) => navigate(`/superadmin-dashboard/jobs/${tab}`)}
+                  onJobTabChange={(tab) => navigate(`/superadmin/jobs/${tab}`)}
                 />
               </div>
             )
@@ -2681,7 +2674,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             (activeTab === 'new-dashboard' || activeTab === 'job-dashboard') && (
               <NewDashboardContainer
-                onBack={() => navigate('/superadmin-dashboard/jobs')}
+                onBack={() => navigate('/superadmin/jobs')}
                 isSidebarExpanded={true}
               />
             )

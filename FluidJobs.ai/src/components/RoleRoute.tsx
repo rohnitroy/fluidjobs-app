@@ -20,7 +20,7 @@ const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRoles }) => {
   if (!allowed.includes(role)) {
     // Redirect to their own dashboard instead of a generic unauthorized page
     const dashboardMap: Record<string, string> = {
-      superadmin: '/superadmin-dashboard',
+      superadmin: '/superadmin',
       admin: '/admin-dashboard',
       hr: '/hr-dashboard',
       recruiter: '/recruiter-dashboard',

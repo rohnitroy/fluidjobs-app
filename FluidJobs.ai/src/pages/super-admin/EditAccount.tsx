@@ -91,7 +91,7 @@ const EditAccount: React.FC = () => {
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      navigate('/superadmin-dashboard/accounts');
+      navigate('/superadmin/accounts');
     } catch (error) {
       console.error('Error updating account:', error);
       alert('Failed to update account');
@@ -154,7 +154,7 @@ const EditAccount: React.FC = () => {
             </div>
             <div className="flex items-center gap-3">
               <button
-                onClick={() => navigate('/superadmin-dashboard/accounts')}
+                onClick={() => navigate('/superadmin/accounts')}
                 className="px-4 py-2 border border-[#D1D5DB] text-[#374151] rounded-[8px] hover:bg-[#F9FAFB] transition-all text-[13px] font-medium"
               >
                 Cancel

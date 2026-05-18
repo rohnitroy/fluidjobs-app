@@ -221,8 +221,8 @@ const RecruitersDashboard: React.FC = () => {
             <div className="bg-white border-b border-gray-100 sticky top-0 z-10">
                 <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
                     <div>
-                        <h1 className="text-lg font-semibold text-gray-900">Recruiters Performance</h1>
-                        <p className="text-xs text-gray-500 mt-0.5">Global performance overview of all assigned users across jobs</p>
+                        <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Recruiters Performance</h1>
+                        <p className="text-[14px] text-[#6B7280]">Global performance overview of all assigned users across jobs</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <div className="flex items-center bg-gray-100 rounded-lg p-0.5 gap-0.5">

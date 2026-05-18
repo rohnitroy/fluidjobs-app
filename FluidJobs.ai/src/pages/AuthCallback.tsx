@@ -60,7 +60,7 @@ const AuthCallback: React.FC = () => {
         const internalRoles = ['SuperAdmin', 'Admin', 'HR', 'Sales', 'Recruiter', 'Interviewer'];
         if (internalRoles.includes(user.role)) {
           let dashboardPath = '/admin-dashboard';
-          if (user.role === 'SuperAdmin') dashboardPath = '/superadmin-dashboard';
+          if (user.role === 'SuperAdmin') dashboardPath = '/superadmin';
           else if (user.role === 'Recruiter') dashboardPath = '/recruiter-dashboard';
           else if (user.role === 'Interviewer') dashboardPath = '/interviewer-dashboard';
           else if (user.role === 'HR') dashboardPath = '/hr-dashboard';

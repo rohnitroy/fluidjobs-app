@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus,
-    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp, Bot, CheckCircle, BarChart3
+    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp, CheckCircle
 } from 'lucide-react';
 
 interface SuperAdminSidebarProps {
@@ -36,8 +36,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
     const [hoveredItem, setHoveredItem] = useState<string | null>(null);
 
     const isActive = (path: string) => {
-        if (path === '/superadmin-dashboard' && location.pathname === '/superadmin-dashboard') return true;
-        if (path !== '/superadmin-dashboard' && location.pathname.startsWith(path)) return true;
+        if (path === '/superadmin' && (location.pathname === '/superadmin' || location.pathname === '/superadmin/overview')) return true;
+        if (path !== '/superadmin' && location.pathname.startsWith(path)) return true;
         return false;
     };
 
@@ -112,7 +112,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
         <div
             className="fixed left-0 top-0 bottom-0 bg-white border-r-0 flex flex-col transition-all duration-300 z-40"
             style={{
-                width: isExpanded ? '256px' : '80px',
+                width: isExpanded ? '280px' : '80px',
                 boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
             }}
             onMouseLeave={() => {
@@ -159,7 +159,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             <nav className="p-2">
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/create-job');
+                                        navigate('/superadmin/jobs/new');
                                         setIsNewDropdownOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -169,7 +169,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/create-user');
+                                        navigate('/superadmin/users/new');
                                         setIsNewDropdownOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -179,7 +179,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/create-account');
+                                        navigate('/superadmin/accounts/new');
                                         setIsNewDropdownOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -189,7 +189,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/create-candidate');
+                                        navigate('/superadmin/candidates/new');
                                         setIsNewDropdownOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -207,8 +207,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 <div className="my-4" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.6)' }}></div>
 
                 <button
-                    onClick={() => navigate('/superadmin-dashboard')}
-                    className={navItemClass('/superadmin-dashboard')}
+                    onClick={() => navigate('/superadmin')}
+                    className={navItemClass('/superadmin')}
                     onMouseEnter={() => setHoveredItem('dashboard')}
                     onMouseLeave={() => setHoveredItem(null)}
                 >
@@ -219,7 +219,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                         </>
                     ) : (
                         <>
-                            <div className={iconContainerClass('/superadmin-dashboard')}>
+                            <div className={iconContainerClass('/superadmin')}>
                                 <FileText size={20} className="flex-shrink-0" />
                             </div>
                             <span className="ml-3 text-sm font-medium whitespace-nowrap">Dashboard</span>
@@ -228,8 +228,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </button>
 
                 <button
-                    onClick={() => navigate('/superadmin-dashboard/approvals/pending')}
-                    className={navItemClass('/superadmin-dashboard/approvals')}
+                    onClick={() => navigate('/superadmin/approvals/pending')}
+                    className={navItemClass('/superadmin/approvals')}
                     onMouseEnter={() => setHoveredItem('approvals')}
                     onMouseLeave={() => setHoveredItem(null)}
                 >
@@ -238,7 +238,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             <div className="relative">
                                 <CheckCircle size={20} className="flex-shrink-0" />
                                 {stats.pendingApprovals > 0 && (
-                                    <span className={badgeClass('/superadmin-dashboard/approvals', stats.pendingApprovals)}>
+                                    <span className={badgeClass('/superadmin/approvals', stats.pendingApprovals)}>
                                         {stats.pendingApprovals}
                                     </span>
                                 )}
@@ -247,10 +247,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                         </>
                     ) : (
                         <>
-                            <div className={iconContainerClass('/superadmin-dashboard/approvals')}>
+                            <div className={iconContainerClass('/superadmin/approvals')}>
                                 <CheckCircle size={20} className="flex-shrink-0" />
                                 {stats.pendingApprovals > 0 && (
-                                    <span className={badgeClass('/superadmin-dashboard/approvals', stats.pendingApprovals)}>
+                                    <span className={badgeClass('/superadmin/approvals', stats.pendingApprovals)}>
                                         {stats.pendingApprovals}
                                     </span>
                                 )}
@@ -261,8 +261,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </button>
 
                 <button
-                    onClick={() => navigate('/superadmin-dashboard/accounts')}
-                    className={navItemClass('/superadmin-dashboard/accounts')}
+                    onClick={() => navigate('/superadmin/accounts')}
+                    className={navItemClass('/superadmin/accounts')}
                     onMouseEnter={() => setHoveredItem('accounts')}
                     onMouseLeave={() => setHoveredItem(null)}
                 >
@@ -271,7 +271,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             <div className="relative">
                                 <Building2 size={20} className="flex-shrink-0" />
                                 {stats.activeAccounts > 0 && (
-                                    <span className={badgeClass('/superadmin-dashboard/accounts', stats.activeAccounts)}>
+                                    <span className={badgeClass('/superadmin/accounts', stats.activeAccounts)}>
                                         {stats.activeAccounts}
                                     </span>
                                 )}
@@ -280,10 +280,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                         </>
                     ) : (
                         <>
-                            <div className={iconContainerClass('/superadmin-dashboard/accounts')}>
+                            <div className={iconContainerClass('/superadmin/accounts')}>
                                 <Building2 size={20} className="flex-shrink-0" />
                                 {stats.activeAccounts > 0 && (
-                                    <span className={badgeClass('/superadmin-dashboard/accounts', stats.activeAccounts)}>
+                                    <span className={badgeClass('/superadmin/accounts', stats.activeAccounts)}>
                                         {stats.activeAccounts}
                                     </span>
                                 )}
@@ -294,8 +294,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </button>
 
                 <button
-                    onClick={() => navigate('/superadmin-dashboard/jobs/all-jobs')}
-                    className={navItemClass('/superadmin-dashboard/jobs')}
+                    onClick={() => navigate('/superadmin/jobs')}
+                    className={navItemClass('/superadmin/jobs')}
                     onMouseEnter={() => setHoveredItem('jobs')}
                     onMouseLeave={() => setHoveredItem(null)}
                 >
@@ -304,7 +304,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             <div className="relative">
                                 <Briefcase size={20} className="flex-shrink-0" />
                                 {stats.activeJobs > 0 && (
-                                    <span className={badgeClass('/superadmin-dashboard/jobs', stats.activeJobs)}>
+                                    <span className={badgeClass('/superadmin/jobs', stats.activeJobs)}>
                                         {stats.activeJobs}
                                     </span>
                                 )}
@@ -313,10 +313,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                         </>
                     ) : (
                         <>
-                            <div className={iconContainerClass('/superadmin-dashboard/jobs')}>
+                            <div className={iconContainerClass('/superadmin/jobs')}>
                                 <Briefcase size={20} className="flex-shrink-0" />
                                 {stats.activeJobs > 0 && (
-                                    <span className={badgeClass('/superadmin-dashboard/jobs', stats.activeJobs)}>
+                                    <span className={badgeClass('/superadmin/jobs', stats.activeJobs)}>
                                         {stats.activeJobs}
                                     </span>
                                 )}
@@ -327,8 +327,8 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 </button>
 
                 <button
-                    onClick={() => navigate('/superadmin-dashboard/candidates')}
-                    className={navItemClass('/superadmin-dashboard/candidates')}
+                    onClick={() => navigate('/superadmin/candidates')}
+                    className={navItemClass('/superadmin/candidates')}
                     onMouseEnter={() => setHoveredItem('candidates')}
                     onMouseLeave={() => setHoveredItem(null)}
                 >
@@ -339,7 +339,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                         </>
                     ) : (
                         <>
-                            <div className={iconContainerClass('/superadmin-dashboard/candidates')}>
+                            <div className={iconContainerClass('/superadmin/candidates')}>
                                 <Users size={20} className="flex-shrink-0" />
                             </div>
                             <span className="ml-3 text-sm font-medium whitespace-nowrap">Candidates</span>
@@ -347,42 +347,23 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                     )}
                 </button>
 
-                <button
-                    onClick={() => navigate('/superadmin-dashboard/ai-mentor')}
-                    className={navItemClass('/superadmin-dashboard/ai-mentor')}
-                    onMouseEnter={() => setHoveredItem('ai-mentor')}
-                    onMouseLeave={() => setHoveredItem(null)}
-                >
-                    {!isExpanded ? (
-                        <>
-                            <Bot size={20} className="flex-shrink-0" />
-                            <Tooltip text="AI Mentor" show={hoveredItem === 'ai-mentor'} />
-                        </>
-                    ) : (
-                        <>
-                            <div className={iconContainerClass('/superadmin-dashboard/ai-mentor')}>
-                                <Bot size={20} className="flex-shrink-0" />
-                            </div>
-                            <span className="ml-3 text-sm font-medium whitespace-nowrap">AI Mentor</span>
-                        </>
-                    )}
-                </button>
+
 
                 <button
-                    onClick={() => navigate('/superadmin-dashboard/recruiters')}
-                    className={navItemClass('/superadmin-dashboard/recruiters')}
+                    onClick={() => navigate('/superadmin/recruiters')}
+                    className={navItemClass('/superadmin/recruiters')}
                     onMouseEnter={() => setHoveredItem('recruiters')}
                     onMouseLeave={() => setHoveredItem(null)}
                 >
                     {!isExpanded ? (
                         <>
-                            <BarChart3 size={20} className="flex-shrink-0" />
+                            <TrendingUp size={20} className="flex-shrink-0" />
                             <Tooltip text="Recruiters Performance" show={hoveredItem === 'recruiters'} />
                         </>
                     ) : (
                         <>
-                            <div className={iconContainerClass('/superadmin-dashboard/recruiters')}>
-                                <BarChart3 size={20} className="flex-shrink-0" />
+                            <div className={iconContainerClass('/superadmin/recruiters')}>
+                                <TrendingUp size={20} className="flex-shrink-0" />
                             </div>
                             <span className="ml-3 text-sm font-medium whitespace-nowrap">Recruiters Performance</span>
                         </>
@@ -452,7 +433,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             <div className="p-2">
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/settings/policies');
+                                        navigate('/superadmin/settings/policies');
                                         setIsSettingsOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -462,7 +443,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/settings/integrations');
+                                        navigate('/superadmin/settings/integrations');
                                         setIsSettingsOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -472,7 +453,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/settings/audit-logs');
+                                        navigate('/superadmin/settings/audit-logs');
                                         setIsSettingsOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -482,7 +463,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 </button>
                                 <button
                                     onClick={() => {
-                                        navigate('/superadmin-dashboard/users');
+                                        navigate('/superadmin/users');
                                         setIsSettingsOpen(false);
                                     }}
                                     className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
@@ -506,14 +487,14 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                         !isExpanded
                             ? `relative flex items-center justify-center
                                w-12 h-12 rounded-[14px] mx-auto
-                               bg-[#2563EB] cursor-pointer
-                               shadow-[0_6px_14px_rgba(37,99,235,0.25)]
+                               bg-[#EFF6FF] cursor-pointer
+                               shadow-sm border border-[#BFDBFE]
                                transition-all duration-200 ease-in-out
                                hover:scale-105`
                             : `flex items-center justify-between 
                                cursor-pointer transition-all duration-200
-                               bg-[#2563EB] rounded-xl p-3 shadow-lg shadow-blue-500/20
-                               hover:bg-[#1D4ED8]`
+                               bg-[#EFF6FF] rounded-xl p-3 border border-[#BFDBFE]
+                               hover:bg-[#DBEAFE]`
                     }
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
                     onMouseEnter={() => setHoveredItem('profile')}
@@ -538,14 +519,14 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     />
                                 ) : null}
                                 <div 
-                                    className="w-8 h-8 bg-white/20 rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
+                                    className="w-8 h-8 bg-[#2563EB] rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
                                     style={{ display: adminProfilePicture ? 'none' : 'flex' }}
                                 >
                                     {adminName?.charAt(0) || 'D'}
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-white whitespace-nowrap">{adminName || 'Super Admin'}</p>
-                                    <p className="text-xs text-blue-200">Super Admin</p>
+                                    <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">{adminName || 'Super Admin'}</p>
+                                    <p className="text-xs text-[#2563EB]">Super Admin</p>
                                 </div>
                             </div>
                             <button
@@ -553,7 +534,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                     e.stopPropagation();
                                     onLogout();
                                 }}
-                                className="text-white hover:text-blue-100 transition-colors"
+                                className="text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
                             >
                                 <LogOut size={20} />
                             </button>
@@ -575,7 +556,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 />
                             ) : null}
                             <div 
-                                className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                                className="w-8 h-8 bg-[#2563EB] rounded-full flex items-center justify-center text-white font-semibold text-sm"
                                 style={{ display: adminProfilePicture ? 'none' : 'flex' }}
                             >
                                 {adminName?.charAt(0) || 'D'}
@@ -602,7 +583,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                             </div>
                             <button
                                 onClick={() => {
-                                    navigate('/superadmin-dashboard/profile');
+                                    navigate('/superadmin/profile');
                                     setIsProfileOpen(false);
                                 }}
                                 className="w-full mt-3 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition"

@@ -437,7 +437,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     }
     const currentPath = window.location.pathname;
     let dashboardPrefix = '/admin-dashboard';
-    if (currentPath.includes('/superadmin-dashboard')) dashboardPrefix = '/superadmin-dashboard';
+    if (currentPath.includes('/superadmin')) dashboardPrefix = '/superadmin';
     else if (currentPath.includes('/interviewer-dashboard')) dashboardPrefix = '/interviewer-dashboard';
     else if (currentPath.includes('/recruiter-dashboard')) dashboardPrefix = '/recruiter-dashboard';
     else if (currentPath.includes('/sales-dashboard')) dashboardPrefix = '/sales-dashboard';
@@ -568,8 +568,8 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     const currentPath = window.location.pathname;
     let dashboardPrefix = '/admin-dashboard';
     
-    if (currentPath.includes('/superadmin-dashboard')) {
-      dashboardPrefix = '/superadmin-dashboard';
+    if (currentPath.includes('/superadmin')) {
+      dashboardPrefix = '/superadmin';
     } else if (currentPath.includes('/interviewer-dashboard')) {
       dashboardPrefix = '/interviewer-dashboard';
     } else if (currentPath.includes('/recruiter-dashboard')) {

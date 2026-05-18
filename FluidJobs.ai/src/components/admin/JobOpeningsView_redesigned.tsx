@@ -420,8 +420,8 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           {/* Page Title Section - Below Breadcrumbs */}
           <div className="flex-shrink-0 bg-white border-b border-gray-200 pt-6 pb-5">
             <div className="px-8">
-              <h1 className="text-3xl font-semibold text-gray-900">Job Openings</h1>
-              <p className="text-gray-600 mt-1">View and manage all job openings</p>
+              <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Job Openings</h1>
+              <p className="text-[14px] text-[#6B7280]">View and manage all job openings</p>
             </div>
           </div>
 

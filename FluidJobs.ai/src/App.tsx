@@ -147,48 +147,55 @@ const router = createBrowserRouter(
 
       {/* Super Admin Routes — only superadmin role */}
       <Route element={<RoleRoute allowedRoles={['SuperAdmin', 'superadmin']} />}>
-      <Route path="/superadmin-dashboard" element={<SuperAdminDashboard />}>
+      <Route path="/superadmin" element={<SuperAdminDashboard />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<SuperAdminDefaultView />} />
-        <Route path="ai-mentor" element={<AIMentor />} />
 
-        {/* Approvals - Nested Routes */}
+        {/* Approvals */}
         <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<SuperAdminApprovals />} />
 
+        {/* Accounts */}
         <Route path="accounts" element={<SuperAdminDefaultView />} />
+        <Route path="accounts/new" element={<SuperAdminDefaultView />} />
         <Route path="accounts/edit/:accountId" element={<EditAccount />} />
 
-        {/* Jobs - Nested Routes */}
-        <Route path="jobs" element={<Navigate to="all" replace />} />
+        {/* Jobs */}
+        <Route path="jobs" element={<SuperAdminDefaultView />} />
+        <Route path="jobs/new" element={<SuperAdminDefaultView />} />
         <Route path="jobs/:status" element={<SuperAdminDefaultView />} />
-        {/* Job Dashboard Route within Super Admin */}
-        <Route path="jobs/job-dashboard/:jobSlug" element={<SuperAdminDefaultView />} />
-        <Route path="jobs/job-dashboard/:jobSlug/:view" element={<SuperAdminDefaultView />} />
-        <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<SuperAdminDefaultView />} />
+        <Route path="jobs/:jobSlug/dashboard" element={<SuperAdminDefaultView />} />
+        <Route path="jobs/:jobSlug/dashboard/:view" element={<SuperAdminDefaultView />} />
+        <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<SuperAdminDefaultView />} />
 
+        {/* Candidates */}
         <Route path="candidates" element={<SuperAdminDefaultView />} />
+        <Route path="candidates/new" element={<SuperAdminDefaultView />} />
+        <Route path="candidates/new/invite" element={<SuperAdminDefaultView />} />
+        <Route path="candidates/new/import" element={<SuperAdminDefaultView />} />
         <Route path="candidates/:candidateId" element={<SuperAdminDefaultView />} />
+
+        {/* Users */}
         <Route path="users" element={<SuperAdminDefaultView />} />
+        <Route path="users/new" element={<SuperAdminDefaultView />} />
 
-        {/* Create Candidate - Nested Routes */}
-        <Route path="create-candidate" element={<SuperAdminDefaultView />} />
-        <Route path="create-candidate/invite" element={<SuperAdminDefaultView />} />
-        <Route path="create-candidate/import" element={<SuperAdminDefaultView />} />
-
-        <Route path="create-job" element={<SuperAdminDefaultView />} />
-        <Route path="create-user" element={<SuperAdminDefaultView />} />
-        <Route path="create-account" element={<SuperAdminDefaultView />} />
-
-        {/* Recruiters Analytics Dashboard */}
+        {/* Recruiters Analytics */}
         <Route path="recruiters" element={<RecruitersDashboard />} />
 
-        {/* Legacy routes mappings (can be removed or kept for safety if external links exist) */}
-        <Route path="send-invitation" element={<Navigate to="create-candidate/invite" replace />} />
-        <Route path="bulk-import" element={<Navigate to="create-candidate/import" replace />} />
-
+        {/* Settings */}
         <Route path="settings/*" element={<SuperAdminDefaultView />} />
         <Route path="profile" element={<SuperAdminDefaultView />} />
+
+        {/* Legacy redirects */}
+        <Route path="create-job" element={<Navigate to="/superadmin/jobs/new" replace />} />
+        <Route path="create-user" element={<Navigate to="/superadmin/users/new" replace />} />
+        <Route path="create-account" element={<Navigate to="/superadmin/accounts/new" replace />} />
+        <Route path="create-candidate" element={<Navigate to="/superadmin/candidates/new" replace />} />
+        <Route path="create-candidate/invite" element={<Navigate to="/superadmin/candidates/new/invite" replace />} />
+        <Route path="create-candidate/import" element={<Navigate to="/superadmin/candidates/new/import" replace />} />
+        <Route path="send-invitation" element={<Navigate to="/superadmin/candidates/new/invite" replace />} />
+        <Route path="bulk-import" element={<Navigate to="/superadmin/candidates/new/import" replace />} />
+
         <Route path="*" element={<SuperAdminDefaultView />} />
       </Route>
       </Route>{/* end RoleRoute SuperAdmin */}
@@ -346,8 +353,10 @@ const router = createBrowserRouter(
       </Route>{/* end PrivateRoute */}
 
       {/* Legacy Redirects */}
-      <Route path="/super-admin" element={<Navigate to="/superadmin-dashboard" replace />} />
-      <Route path="/superadmin/dashboard" element={<Navigate to="/superadmin-dashboard" replace />} />
+      <Route path="/super-admin" element={<Navigate to="/superadmin" replace />} />
+      <Route path="/superadmin/dashboard" element={<Navigate to="/superadmin" replace />} />
+      <Route path="/superadmin" element={<Navigate to="/superadmin" replace />} />
+      <Route path="/superadmin/*" element={<Navigate to="/superadmin" replace />} />
       <Route path="/company-dashboard" element={<Navigate to="/admin-dashboard" replace />} />
 
     </>

@@ -94,7 +94,7 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     localStorage.setItem('superadmin_token', data.token);
                     const adminData = { ...data.admin, role: data.admin?.role || 'superadmin' };
                     localStorage.setItem('superadmin', JSON.stringify(adminData));
-                    navigate('/superadmin-dashboard');
+                    navigate('/superadmin');
                     return;
                 } else if (superadminResponse.status !== 401) {
                     superadminResponse.json().catch(() => null).then(d =>

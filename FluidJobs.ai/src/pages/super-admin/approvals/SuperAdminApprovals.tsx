@@ -22,7 +22,7 @@ const SuperAdminApprovals: React.FC = () => {
     const approvalFilter = searchParams.get('filter') || 'all';
     
     const setApprovalTab = (tab: string) => {
-        navigate(`/superadmin-dashboard/approvals/${tab}?filter=${approvalFilter}`);
+        navigate(`/superadmin/approvals/${tab}?filter=${approvalFilter}`);
     };
 
     const setApprovalFilter = (filter: string) => {
@@ -384,13 +384,13 @@ const SuperAdminApprovals: React.FC = () => {
         </button>
     );
     const openCandidate = (id: string | number, name: string) => {
-        // In new routing, we should navigate to /superadmin-dashboard/candidates/:id
-        navigate(`/superadmin-dashboard/candidates/${id}`);
+        // In new routing, we should navigate to /superadmin/candidates/:id
+        navigate(`/superadmin/candidates/${id}`);
     };
 
     const openJob = (jobId: string, title: string) => {
         // Navigate to the job dashboard with the job ID
-        navigate(`/superadmin-dashboard/jobs/job-dashboard/${jobId}/executive-summary`);
+        navigate(`/superadmin/jobs/${jobId}/dashboard/executive-summary`);
     };
 
     const renderEditDiff = (original: any, changes: any) => {
@@ -568,8 +568,8 @@ const SuperAdminApprovals: React.FC = () => {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-start mb-6">
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Approvals Dashboard</h1>
-                            <p className="text-gray-500 text-sm mt-1">Manage job postings and candidate restrictions</p>
+                            <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Approvals Dashboard</h1>
+                            <p className="text-[14px] text-[#6B7280]">Manage job postings and candidate restrictions</p>
                         </div>
                         <DateFilterDropdown onDateRangeChange={(start, end) => setApprovalsDateRange({ start, end })} />
                     </div>

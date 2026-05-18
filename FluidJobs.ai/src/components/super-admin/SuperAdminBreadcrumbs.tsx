@@ -8,47 +8,40 @@ const SuperAdminBreadcrumbs: React.FC = () => {
 
     // Map path segments to readable names
     const routeNameMap: { [key: string]: string } = {
-        'superadmin-dashboard': 'Home',
+        'superadmin': 'Home',
         'overview': 'Dashboard',
         'jobs': 'Jobs',
-        'create-job': 'Create Job',
+        'new': 'New',
         'candidates': 'Candidates',
-        'create-candidate': 'Create Candidate',
-        'send-invitation': 'Send Invitation',
-        'bulk-import': 'Bulk Import',
+        'invite': 'Send Invitation',
+        'import': 'Bulk Import',
         'accounts': 'Accounts',
         'approvals': 'Approvals',
         'users': 'User Management',
         'settings': 'Settings',
         'policies': 'AI Policies',
         'audit-logs': 'Audit Logs',
-        'profile-settings': 'Profile Settings',
-        'create-user': 'Create User',
-        'create-account': 'Create Account',
-        'job-dashboard': 'Job Dashboard',
-        'job-settings': 'Job Settings',
-        'invite': 'Send Invitation',
-        'import': 'Bulk Import',
+        'profile': 'Profile Settings',
+        'dashboard': 'Job Dashboard',
         'published': 'Published',
         'unpublished': 'Unpublished',
         'pending': 'Pending',
         'closed': 'Closed',
-        'all-jobs': 'All Jobs',
+        'all': 'All Jobs',
         'approved': 'Approved',
         'declined': 'Declined',
         'hiring-pipeline': 'Hiring Pipeline',
         'interview-analytics': 'Recruiter Analytics',
         'executive-summary': 'Executive Summary',
         'candidate-tracker': 'Candidate Tracker',
-        'candidate-details': 'Candidate Details',
-
+        'recruiters': 'Recruiters Performance',
     };
 
     if (pathnames.length === 0) return null;
 
     return (
-        <nav className="flex items-center text-sm text-gray-500 mb-6 bg-white px-4 py-3 rounded-lg border border-gray-100 shadow-sm" aria-label="Breadcrumb">
-            <Link to="/superadmin-dashboard/overview" className="flex items-center hover:text-blue-600 transition-colors cursor-pointer">
+        <nav className="flex items-center text-sm text-gray-500 mb-0 bg-white px-4 py-3 rounded-lg border border-gray-100 shadow-sm" aria-label="Breadcrumb">
+            <Link to="/superadmin/overview" className="flex items-center hover:text-blue-600 transition-colors cursor-pointer">
                 <Home size={16} className="mr-1" />
                 <span className="sr-only">Home</span>
             </Link>
@@ -59,29 +52,30 @@ const SuperAdminBreadcrumbs: React.FC = () => {
                 let displayName = routeNameMap[value] || value.charAt(0).toUpperCase() + value.slice(1).replace(/-/g, ' ');
                 let isHidden = false;
 
-                // Handle dynamic segments (IDs)
+                // Handle dynamic segments (IDs) and contextual names
                 if (index > 0) {
                     const prevSegment = pathnames[index - 1];
-                    if (prevSegment === 'candidates' && /^\d+$/.test(value)) {
+                    if (value === 'new') {
+                        // Contextual "new" based on parent
+                        if (prevSegment === 'jobs') displayName = 'Create Job';
+                        else if (prevSegment === 'candidates') displayName = 'Create Candidate';
+                        else if (prevSegment === 'users') displayName = 'Create User';
+                        else if (prevSegment === 'accounts') displayName = 'Create Account';
+                        else displayName = 'New';
+                    } else if (prevSegment === 'candidates' && /^\d+$/.test(value)) {
                         displayName = 'Candidate Profile';
                     } else if (prevSegment === 'candidate-tracker' && /^\d+$/.test(value)) {
                         displayName = 'Candidate Details';
                     } else if (prevSegment === 'jobs' && /^\d+$/.test(value)) {
                         displayName = 'Job Details';
-                    } else if (value === 'job-dashboard') {
-                        isHidden = true;
-                    } else if (prevSegment === 'job-dashboard') {
-                        // Value might be ID (123) or ID-Slug (123-job-title)
-                        // Try to extract title part
+                    } else if (value === 'dashboard' && prevSegment !== 'superadmin') {
+                        displayName = 'Job Dashboard';
+                    } else if (prevSegment === 'dashboard') {
+                        // Value might be a view name or ID-Slug
                         const match = value.match(/^\d+-(.+)$/);
                         if (match) {
-                            // Capitalize words
                             displayName = match[1].split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                        } else {
-                            // Only ID
-                            displayName = `#${value}`;
                         }
-                        isHidden = false;
                     }
                 }
 

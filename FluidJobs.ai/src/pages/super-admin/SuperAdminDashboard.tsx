@@ -3,6 +3,7 @@ import { useNavigate, Outlet } from 'react-router-dom';
 import axios from 'axios';
 import SuperAdminSidebar from '../../components/super-admin/SuperAdminSidebar';
 import SuperAdminBreadcrumbs from '../../components/super-admin/SuperAdminBreadcrumbs';
+import AIMentorChatbot from '../../components/super-admin/AIMentorChatbot';
 import Loader from '../../components/Loader';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
 
@@ -84,18 +85,21 @@ const SuperAdminDashboard: React.FC = () => {
 
       {/* Main Content Area */}
       <div
-        className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-20'
+        className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-[280px]' : 'ml-20'
           } flex flex-col h-screen overflow-hidden`}
       >
         {/* Fixed Breadcrumb */}
-        <div className="flex-shrink-0 px-6 pt-6 pb-4 bg-gray-50">
+        <div className="flex-shrink-0 px-6 pt-6 pb-2 bg-gray-50">
           <SuperAdminBreadcrumbs />
         </div>
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-y-auto">
           <Outlet />
         </div>
       </div>
+
+      {/* Floating AI Mentor Chatbot */}
+      <AIMentorChatbot />
     </div>
   );
 };

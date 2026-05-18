@@ -178,7 +178,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
 
   return (
     <div className="w-full bg-[#F8FAFC]">
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-6 py-4">
         {/* Header Section */}
         <div className="flex justify-between items-center mb-6">
           <div>
