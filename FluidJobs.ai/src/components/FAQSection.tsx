@@ -50,7 +50,7 @@ const FAQSection = () => {
           {faqs.map((faq, index) => (
             <div 
               key={index}
-              className="bg-white rounded-lg border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-200"
+              className="bg-white rounded-lg border border-gray-100 hover:shadow-md transition-shadow duration-200"
             >
               <button
                 onClick={() => toggleItem(index)}

@@ -1008,7 +1008,7 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
         {selectedCandidate && (
           <>
             {/* Top Header - Candidate Profile Card */}
-            <div className="flex-shrink-0 bg-white border-b border-gray-100 p-3 shadow-sm">
+            <div className="flex-shrink-0 bg-white border-b border-gray-100 p-3">
               {/* Action Buttons */}
               <div className="flex justify-between items-center mb-6">
                 {/* Show buttons for Admin and SuperAdmin users */}

@@ -56,7 +56,7 @@ const ProfilePage: React.FC = () => {
       {/* Main Content Column */}
       <div className="lg:col-span-3">
         {/* Profile Header Card */}
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           {/* Cover Image */}
           <div className="relative h-32 bg-gradient-to-r from-purple-500 to-indigo-600 overflow-hidden z-[1]">
             {profileData.coverImage && (
@@ -135,7 +135,7 @@ const ProfilePage: React.FC = () => {
         {activeTab === 'career' && (
           <div className="space-y-5 mt-5">
             {/* Work Experience */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
               <h2 className="text-base font-semibold text-gray-900 mb-4">Work Experience</h2>
               <div className="space-y-4">
                 {profileData.workStatus === 'Yes' && profileData.currentCompany ? (
@@ -162,7 +162,7 @@ const ProfilePage: React.FC = () => {
             </div>
             
             {/* Resume Section */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
               <h2 className="text-base font-semibold text-gray-900 mb-4">Resume & Documents</h2>
               <div className="space-y-3">
                 {profileData.resumes && profileData.resumes.length > 0 ? (
@@ -219,7 +219,7 @@ const ProfilePage: React.FC = () => {
 
         {/* Contact Information Section */}
         {activeTab === 'contact' && (
-          <div className="bg-white rounded-xl shadow-sm p-6 mt-5">
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mt-5">
             <h2 className="text-base font-semibold text-gray-900 mb-4">Contact Information</h2>
             <div className="grid grid-cols-2 gap-5">
               <div>
@@ -244,7 +244,7 @@ const ProfilePage: React.FC = () => {
 
         {/* Activity Section */}
         {activeTab === 'activity' && (
-          <div className="bg-white rounded-xl shadow-sm p-6 mt-5">
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mt-5">
             <h2 className="text-base font-semibold text-gray-900 mb-4">Activity</h2>
             <p className="text-xs text-gray-400 text-center py-6">There are no posts.</p>
           </div>
@@ -253,7 +253,7 @@ const ProfilePage: React.FC = () => {
 
       {/* Right Sidebar */}
       <div className="lg:col-span-1">
-        <div className="bg-white rounded-xl shadow-sm p-4 space-y-3 sticky top-8">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3 sticky top-8">
           <button
             onClick={() => navigate('/edit-profile')}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white text-[#673AB7] border border-[#673AB7] rounded-lg text-xs font-semibold hover:bg-[#F3E5F5] transition-colors"

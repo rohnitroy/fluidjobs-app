@@ -174,7 +174,7 @@ const Profile: React.FC = () => {
         <h1 className="text-2xl font-bold text-gray-900 mb-8">My Profile</h1>
         
         {/* Profile Header */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
           <div className="flex items-center">
             <div className="relative">
               <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center overflow-hidden">
@@ -202,7 +202,7 @@ const Profile: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-white rounded-lg border border-gray-200">
           <div className="border-b border-gray-200">
             <nav className="flex space-x-8 px-6">
               {[

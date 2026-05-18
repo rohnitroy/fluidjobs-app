@@ -123,7 +123,7 @@ const DesktopCandidateDashboard: React.FC = () => {
   return (
     <div className="h-screen overflow-hidden" style={{ backgroundColor: bgColor, fontFamily: 'Poppins, sans-serif' }}>
       {/* Header */}
-      <header className="flex shadow-sm h-[116px] px-8 lg:px-12 items-center justify-between z-10 gap-4" style={{ backgroundColor: themeState === 'light' ? '#FFFFFF' : '#1F2937', borderBottom: themeState === 'dark' ? '1px solid #374151' : 'none' }}>
+      <header className="flex h-[116px] px-8 lg:px-12 items-center justify-between z-10 gap-4" style={{ backgroundColor: themeState === 'light' ? '#FFFFFF' : '#1F2937', borderBottom: themeState === 'dark' ? '1px solid #374151' : '1px solid #E5E7EB' }}>
         <div className="flex items-center flex-shrink-0">
           <img
             src='/images/FLuid Live Icon light theme.png'

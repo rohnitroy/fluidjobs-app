@@ -625,7 +625,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
           {sortedJobs.map((job) => (
             <div
               key={job.jobId}
-              className="bg-white rounded-[12px] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100 relative group"
+              className="bg-white rounded-[12px] overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer border border-gray-100 relative group"
               onClick={() => handleViewDetails(job)}
               onMouseEnter={() => setHoveredJobId(job.jobId)}
               onMouseLeave={() => setHoveredJobId(null)}

@@ -23,7 +23,7 @@ const AdminIntegrations: React.FC = () => {
                     </div>
 
                     {/* Main Integration Card */}
-                    <div className="bg-white rounded-[20px] border border-gray-200 shadow-sm overflow-hidden">
+                    <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden">
                         {/* Section Header */}
                         <div className="px-6 py-4 border-b border-gray-100">
                             <h2 className="text-lg font-semibold text-gray-900">Connected Integrations</h2>
@@ -51,7 +51,7 @@ const AdminIntegrations: React.FC = () => {
                                 </div>
                             </div>
                             {/* 3D Animation Container with Background and Shadow */}
-                            <div className="flex items-center justify-center w-36 h-28 flex-shrink-0 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 shadow-sm">
+                            <div className="flex items-center justify-center w-36 h-28 flex-shrink-0 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4">
                                 <BoxesLoader />
                             </div>
                         </div>

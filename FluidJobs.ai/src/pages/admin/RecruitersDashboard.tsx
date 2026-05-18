@@ -75,7 +75,7 @@ interface StatCardProps {
     icon: React.ReactNode; iconBg: string; delay?: number; mounted: boolean;
 }
 const StatCard: React.FC<StatCardProps> = ({ label, value, suffix, icon, iconBg, delay = 0, mounted }) => (
-    <div className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow duration-200"
+    <div className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 hover:shadow-md transition-shadow duration-200"
         style={{ animation: `fadeInUp 0.4s ease-out ${delay}ms both` }}>
         <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>{icon}</div>
         <div className="min-w-0">
@@ -100,7 +100,7 @@ const JobAssignmentsPanel: React.FC<{ assignments: JobAssignment[] }> = ({ assig
                 {assignments.map((a) => {
                     const tags = parseResponsibilities(a.responsibilities);
                     return (
-                        <div key={a.job_id} className="bg-white border border-gray-100 rounded-lg p-3 shadow-sm">
+                        <div key={a.job_id} className="bg-white border border-gray-100 rounded-lg p-3">
                             <p className="text-sm font-medium text-gray-800 mb-2 truncate" title={a.job_title}>
                                 {a.job_title || `Job #${a.job_id}`}
                             </p>
@@ -249,7 +249,7 @@ const RecruitersDashboard: React.FC = () => {
                     <StatCard label="Avg Candidate Aging" value={summary.avgCandidateAgingDays} suffix=" days" icon={<Clock className="w-5 h-5 text-purple-600" />} iconBg="bg-purple-50" delay={180} mounted={mounted} />
                 </div>
 
-                <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden" style={{ animation: 'fadeInUp 0.4s ease-out 240ms both' }}>
+                <div className="bg-white border border-gray-100 rounded-xl overflow-hidden" style={{ animation: 'fadeInUp 0.4s ease-out 240ms both' }}>
                     <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-4 flex-wrap">
                         <div>
                             <h2 className="text-sm font-semibold text-gray-900">Recruiters Performance</h2>

@@ -250,7 +250,7 @@ const CandidateRegistrationForm: React.FC<CandidateRegistrationFormProps> = ({
                   transition={{ duration: 0.3 }}
                   className="space-y-6"
                 >
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+                  <div className="bg-white rounded-2xl border border-gray-200 p-8">
                     <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
                       <div className="w-1 h-6 bg-blue-600 rounded-full mr-3"></div>
                       Account Details
@@ -366,7 +366,7 @@ const CandidateRegistrationForm: React.FC<CandidateRegistrationFormProps> = ({
                   transition={{ duration: 0.3 }}
                   className="space-y-6"
                 >
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+                  <div className="bg-white rounded-2xl border border-gray-200 p-8">
                     <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
                       <div className="w-1 h-6 bg-blue-600 rounded-full mr-3"></div>
                       Personal Information
@@ -520,7 +520,7 @@ const CandidateRegistrationForm: React.FC<CandidateRegistrationFormProps> = ({
                   transition={{ duration: 0.3 }}
                   className="space-y-6"
                 >
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+                  <div className="bg-white rounded-2xl border border-gray-200 p-8">
                     <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
                       <div className="w-1 h-6 bg-blue-600 rounded-full mr-3"></div>
                       Work Experience
@@ -629,7 +629,7 @@ const CandidateRegistrationForm: React.FC<CandidateRegistrationFormProps> = ({
                   transition={{ duration: 0.3 }}
                   className="space-y-6"
                 >
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+                  <div className="bg-white rounded-2xl border border-gray-200 p-8">
                     <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
                       <div className="w-1 h-6 bg-blue-600 rounded-full mr-3"></div>
                       Complete Registration

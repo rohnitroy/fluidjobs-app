@@ -118,7 +118,7 @@ const AdminSendInvite: React.FC<AdminSendInviteProps> = ({ jobsProp }) => {
 
             {/* LEFT — Invite Form (2 cols) */}
             <div className="lg:col-span-2">
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50">
                   <h2 className="text-sm font-semibold text-blue-900">New Invitation</h2>
                   <p className="text-xs text-blue-600 mt-0.5">Fill in the details below</p>
@@ -200,7 +200,7 @@ const AdminSendInvite: React.FC<AdminSendInviteProps> = ({ jobsProp }) => {
                   <button
                     onClick={handleSend}
                     disabled={sending || !email || !name || !jobId}
-                    className="w-full flex items-center justify-center gap-2 py-3 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                    className="w-full flex items-center justify-center gap-2 py-3 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {sending
                       ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /><span>Sending...</span></>
@@ -217,7 +217,7 @@ const AdminSendInvite: React.FC<AdminSendInviteProps> = ({ jobsProp }) => {
                   { label: 'Delivered', val: logs.filter(l => l.delivery_status === 'sent' || l.delivery_status === 'delivered').length, color: 'text-emerald-600' },
                   { label: 'Pending', val: logs.filter(l => l.delivery_status === 'pending').length, color: 'text-amber-600' },
                 ].map(s => (
-                  <div key={s.label} className="bg-white rounded-xl border border-gray-200 p-3 text-center shadow-sm">
+                  <div key={s.label} className="bg-white rounded-xl border border-gray-200 p-3 text-center">
                     <div className={`text-2xl font-bold ${s.color}`}>{s.val}</div>
                     <div className="text-xs text-gray-500 mt-0.5">{s.label}</div>
                   </div>
@@ -227,7 +227,7 @@ const AdminSendInvite: React.FC<AdminSendInviteProps> = ({ jobsProp }) => {
 
             {/* RIGHT — Invitation History (3 cols) */}
             <div className="lg:col-span-3">
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden h-full flex flex-col">
+              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden h-full flex flex-col">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
                   <div>
                     <h2 className="text-sm font-semibold text-gray-900">Invitation History</h2>

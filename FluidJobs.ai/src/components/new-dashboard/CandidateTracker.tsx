@@ -488,9 +488,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       // Legacy Filters Logic
       const matchesExperience = !activeFilters.experience || (() => {
         const exp = c.experienceYears || 0;
+        if (activeFilters.experience === '10+') return exp >= 10;
         const [min, max] = activeFilters.experience.split('-').map(Number);
-        if (activeFilters.experience === '8+') return exp >= 8;
-        return exp >= min && exp <= (max || 100);
+        return exp >= min && exp < max;
       })();
 
       const matchesLocation = !activeFilters.location || (() => {
@@ -513,7 +513,16 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
 
       return matchesQuery && matchesSource && matchesJob && matchesDate && matchesExperience && matchesLocation;
     }).filter(c => {
-      // AI score filter
+      // AI Score range filter (from dropdown)
+      if (activeFilters.scoreRange) {
+        const score = (c as any).resumeScore || 0;
+        if (activeFilters.scoreRange === 'unscored') return score === 0;
+        const [min, max] = activeFilters.scoreRange.split('-').map(Number);
+        return score >= min && score <= max;
+      }
+      return true;
+    }).filter(c => {
+      // AI score filter (legacy top/review toggle)
       const score = (c as any).resumeScore || 0;
       if (aiFilter === 'top') return score >= 75;
       if (aiFilter === 'review') return score >= 50 && score < 75;
@@ -696,7 +705,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       {/* ============================================================================ */}
       {/* FILTER BAR (Phase 3 - SaaS Redesign) */}
       {/* ============================================================================ */}
-      <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center gap-2">
+      <div className="bg-white p-2.5 rounded-lg border border-gray-200 flex flex-col lg:flex-row items-start lg:items-center gap-2">
         {/* Search - Flex Grow */}
         <div className="relative flex-1 min-w-[240px] w-full lg:w-auto">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5" />
@@ -734,9 +743,11 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             options={[
               { value: '', label: 'Experience' },
               { value: '0-2', label: '0-2 Years' },
-              { value: '3-5', label: '3-5 Years' },
-              { value: '5-8', label: '5-8 Years' },
-              { value: '8+', label: '8+ Years' },
+              { value: '2-4', label: '2-4 Years' },
+              { value: '4-6', label: '4-6 Years' },
+              { value: '6-8', label: '6-8 Years' },
+              { value: '8-10', label: '8-10 Years' },
+              { value: '10+', label: '10+ Years' },
             ]}
             placeholder="Experience"
             icon={<Clock className="w-3.5 h-3.5" />}
@@ -761,6 +772,24 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             placeholder="Source"
             icon={<User className="w-3.5 h-3.5" />}
             width="w-32"
+          />
+
+          {/* AI Score Filter */}
+          <CustomDropdown
+            value={activeFilters.scoreRange || ''}
+            onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, scoreRange: v }))}
+            options={[
+              { value: '', label: 'AI Score' },
+              { value: '90-100', label: '90-100 (Excellent)' },
+              { value: '75-89', label: '75-89 (Strong)' },
+              { value: '50-74', label: '50-74 (Average)' },
+              { value: '25-49', label: '25-49 (Below Avg)' },
+              { value: '0-24', label: '0-24 (Low)' },
+              { value: 'unscored', label: 'Not Scored' },
+            ]}
+            placeholder="AI Score"
+            icon={<Sparkles className="w-3.5 h-3.5" />}
+            width="w-40"
           />
 
           {/* Location Filter - Input style */}
@@ -794,7 +823,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           />
 
           {/* Clear Button */}
-          {(activeFilters.query || (!jobId && activeFilters.jobId) || activeFilters.experience || activeFilters.source || activeFilters.location) && (
+          {(activeFilters.query || (!jobId && activeFilters.jobId) || activeFilters.experience || activeFilters.source || activeFilters.location || activeFilters.scoreRange) && (
             <button
               onClick={() => setActiveFilters({})}
               className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"

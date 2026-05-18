@@ -831,7 +831,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   return (
     <div className="min-h-screen bg-gray-50 relative"> {/* Added relative for absolute positioning context */}
       {/* PHASE 1: STICKY HEADER - Decision-First Interface (Compact) - Positioned to cover breadcrumbs area */}
-      <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+      <div className="sticky top-0 z-50 bg-white border-b border-gray-200">
         <div className="max-w-[1400px] mx-auto px-5 py-2.5">
           <div className="flex items-center justify-between gap-4">
             {/* Left: Back Button + Candidate Info */}
@@ -939,7 +939,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
       <div className={`grid ${isEditing ? 'grid-cols-2' : 'grid-cols-12'} gap-4 items-start`}>
         {/* Left Panel - Candidate Overview */}
         <div className={`${isEditing ? 'col-span-1' : 'col-span-5'} space-y-3`}>
-          <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="relative bg-white rounded-xl border border-gray-200 overflow-hidden">
 
             {/* PHASE 3: COMPACT LEFT PANEL */}
             
@@ -1281,7 +1281,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
             <div style={{display: 'none'}}>
             <div className="h-24 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
             <div className="px-6 pb-8 -mt-12 text-center">
-              <div className="w-24 h-24 rounded-2xl border-4 border-white mx-auto mb-4 bg-blue-50 flex items-center justify-center text-3xl font-bold text-blue-700 shadow-sm">
+              <div className="w-24 h-24 rounded-2xl border-4 border-white mx-auto mb-4 bg-blue-50 flex items-center justify-center text-3xl font-bold text-blue-700">
                 {displayCandidate.name ? displayCandidate.name.charAt(0).toUpperCase() : '?'}
               </div>
               <h2 className="text-xl font-bold text-slate-900">{displayCandidate.name}</h2>
@@ -1975,7 +1975,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
         {/* Right Panel - Timeline & Journey */}
         <div className={`${isEditing ? 'col-span-1' : 'col-span-7'} space-y-3`}>
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[15px] font-bold text-gray-900">Hiring Journey Timeline</h3>
               <div className="flex gap-2 items-center">
@@ -2441,7 +2441,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           </div>
 
           {/* PHASE 5: TAB-BASED CONTENT SECTION (Compact) */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             {/* Tab Navigation (Compact) */}
             <div className="border-b border-gray-200 px-4">
               <div className="flex gap-4">
@@ -3003,7 +3003,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
           >
             {/* Card-style container matching left sections */}
             <div>
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
               {/* Panel Header - Compact */}
               <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-2.5 z-10">
                 <div className="flex items-center justify-between">

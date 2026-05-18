@@ -1079,7 +1079,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'create-candidate' && (
               <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <h1 className="text-3xl font-semibold text-gray-900">Create Candidate</h1>
                   <p className="text-gray-600">Choose how you want to add candidates to the system</p>
                 </div>
@@ -1141,7 +1141,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'bulk-import' && (
               <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <h1 className="text-3xl font-semibold text-gray-900">Bulk Import Candidates</h1>
                   <p className="text-gray-600">Import multiple candidates at once using CSV or Excel files</p>
                 </div>
@@ -1411,7 +1411,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'users' && (
               <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <h1 className="text-3xl font-semibold text-gray-900">Users</h1>
                   <p className="text-gray-600">Manage user accounts, roles and permissions.</p>
                 </div>
@@ -1426,7 +1426,7 @@ const SuperAdminDefaultView: React.FC = () => {
             activeTab === 'candidates' && (
               <div className="flex flex-col h-full">
                 {/* Header - Hide with CSS when candidateId exists in URL */}
-                <div className={`flex-shrink-0 bg-white border-b border-gray-200 shadow-sm px-8 py-6 transition-all ${candidateId ? 'hidden' : ''}`}>
+                <div className={`flex-shrink-0 bg-white border-b border-gray-200 px-8 py-6 transition-all ${candidateId ? 'hidden' : ''}`}>
                   <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Manage Candidates</h1>
                   <p className="text-[14px] text-[#6B7280]">View and manage all candidates across all accounts.</p>
                 </div>
@@ -1472,7 +1472,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'settings-ai-policies' && (
               <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <h1 className="text-3xl font-semibold text-gray-900">AI Policies</h1>
                   <p className="text-gray-600">Manage AI policy documents and configurations</p>
                 </div>
@@ -1583,7 +1583,7 @@ const SuperAdminDefaultView: React.FC = () => {
                     </div>
 
                     {/* Main Integration Card */}
-                    <div className="bg-white rounded-[20px] border border-gray-200 shadow-sm overflow-hidden">
+                    <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden">
                       {/* Section Header */}
                       <div className="px-6 py-4 border-b border-gray-100">
                         <h2 className="text-lg font-semibold text-gray-900">Connected Integrations</h2>
@@ -1611,7 +1611,7 @@ const SuperAdminDefaultView: React.FC = () => {
                           </div>
                         </div>
                         {/* 3D Animation Container with Background and Shadow */}
-                        <div className="flex items-center justify-center w-36 h-28 flex-shrink-0 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 shadow-sm">
+                        <div className="flex items-center justify-center w-36 h-28 flex-shrink-0 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4">
                           <BoxesLoader />
                         </div>
                       </div>
@@ -1629,7 +1629,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'profile-settings' && (
               <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <h1 className="text-3xl font-semibold text-gray-900">Profile Settings</h1>
                   <p className="text-gray-600">Update your personal information</p>
                 </div>
@@ -1889,7 +1889,7 @@ const SuperAdminDefaultView: React.FC = () => {
           {
             activeTab === 'create-job' && (
               <div className="flex flex-col h-full overflow-hidden">
-                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200 shadow-sm">
+                <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
                   <h1 className="text-3xl font-semibold text-gray-900">Create New Job</h1>
                   <p className="text-gray-600">Create and publish a new job opening</p>
                 </div>

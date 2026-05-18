@@ -43,7 +43,7 @@ export const KPICard: React.FC<KPICardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`bg-white rounded-2xl p-5 shadow-sm border border-gray-100 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
+      className={`bg-white rounded-2xl p-5 border border-gray-100 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
     >
       {/* Header: Icon + Title */}
       <div className="flex items-center gap-2 mb-4">

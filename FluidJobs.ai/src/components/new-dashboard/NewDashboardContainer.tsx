@@ -650,7 +650,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
                   .slice(0, 5);
                 if (topCandidates.length === 0) return null;
                 return (
-                  <div className="mt-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                  <div className="mt-6 bg-white rounded-xl border border-gray-200 overflow-hidden">
                     <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-indigo-500" />
                       <h3 className="text-sm font-bold text-gray-900">Top Candidates for this Job</h3>

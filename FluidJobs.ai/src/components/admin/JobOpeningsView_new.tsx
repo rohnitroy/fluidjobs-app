@@ -536,7 +536,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
   if (hideHeader) {
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex-shrink-0 bg-white border-b border-gray-200 shadow-sm">
+        <div className="flex-shrink-0 bg-white border-b border-gray-200">
           <div className="px-8 py-6">
             <div className="flex justify-between items-center mb-4">
               <div>
@@ -622,7 +622,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
         <div className="flex-1 overflow-auto px-8 py-6">
           {/* Filters Panel */}
           {showFilters && (
-            <div className="bg-white rounded-xl p-6 mb-4 shadow-sm border border-gray-200">
+            <div className="bg-white rounded-xl p-6 mb-4 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900">Filters</h3>
                 <button
@@ -713,7 +713,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
             {displayedJobs.map((job) => (
               <div
                 key={job.jobId}
-                className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5 cursor-pointer"
+                className="bg-white rounded-lg border border-gray-200 overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5 cursor-pointer"
                 onClick={() => {
                   if (isInterviewer) {
                     // Navigate to job dashboard route using relative path
@@ -925,7 +925,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
         {/* Header */}
         {!hideHeader && (
           <>
-            <div className="bg-white rounded-xl p-6 mb-4 text-center shadow-sm border border-gray-200">
+            <div className="bg-white rounded-xl p-6 mb-4 text-center border border-gray-200">
               <h1 className="text-3xl font-semibold text-gray-900 mb-2">View Openings</h1>
               <p className="text-gray-500">View and Manage all the openings created under your organization</p>
             </div>
@@ -961,7 +961,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
 
         {/* Filters Panel */}
         {activeShowFilters && (
-          <div className="bg-white rounded-xl p-6 mb-4 shadow-sm border border-gray-200">
+          <div className="bg-white rounded-xl p-6 mb-4 border border-gray-200">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900">Filters</h3>
               <button
@@ -1052,7 +1052,7 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
           {displayedJobs.map((job) => (
             <div
               key={job.jobId}
-              className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5 cursor-pointer"
+              className="bg-white rounded-lg border border-gray-200 overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5 cursor-pointer"
               onClick={() => {
                 setDashboardLoading(true);
                 setTimeout(() => {

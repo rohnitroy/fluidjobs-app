@@ -250,7 +250,7 @@ const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = ({ onTab
       </div>
 
       {/* User Management Section */}
-      <div className="bg-white rounded-2xl p-6 shadow-[0_2px_8px_rgba(37,99,235,0.08)]">
+      <div className="bg-white rounded-2xl p-6 border border-gray-200">
         {/* Section Header */}
         <div className="flex justify-between items-center mb-4">
           <div>

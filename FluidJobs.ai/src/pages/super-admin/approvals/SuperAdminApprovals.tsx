@@ -564,7 +564,7 @@ const SuperAdminApprovals: React.FC = () => {
 
     return (
         <div className="flex flex-col h-full bg-gray-50 overflow-hidden relative">
-            <div className="flex-shrink-0 bg-white border-b border-gray-200 shadow-sm z-10 pt-6 pb-0">
+            <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 pt-6 pb-0">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-start mb-6">
                         <div>
@@ -653,7 +653,7 @@ const SuperAdminApprovals: React.FC = () => {
                                 {filterApprovals(pendingApprovals).map((item) => (
                                     item.approval_type === 'candidate_restriction' ? (
                                         // Candidate Restriction Card
-                                        <div key={`candidate-${item.id}`} className="group bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`candidate-${item.id}`} className="group bg-white rounded-xl border border-gray-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-orange-500 rounded-l-xl" />
                                             <div className="flex flex-col md:flex-row justify-between gap-6">
                                                 <div className="flex-1">
@@ -723,7 +723,7 @@ const SuperAdminApprovals: React.FC = () => {
                                         </div>
                                     ) : item.approval_type === 'job_edit' ? (
                                         // Job Edit Card
-                                        <div key={`edit-${item.id}`} className="group bg-white rounded-xl border border-purple-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`edit-${item.id}`} className="group bg-white rounded-xl border border-purple-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-purple-500 rounded-l-xl" />
                                             <div className="flex flex-col flex-1 pl-2">
                                                 <div className="flex items-start justify-between mb-2">
@@ -767,7 +767,7 @@ const SuperAdminApprovals: React.FC = () => {
                                         </div>
                                     ) : (
                                         // Job Approval Card
-                                        <div key={`job-${item.id}`} className="group bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`job-${item.id}`} className="group bg-white rounded-xl border border-gray-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-blue-500 rounded-l-xl" />
 
                                             <div className="flex flex-col md:flex-row justify-between gap-6">
@@ -881,7 +881,7 @@ const SuperAdminApprovals: React.FC = () => {
                                 {filterApprovals([...approvedJobs, ...pendingApprovals.filter(item => item.status === 'approved')]).map(item => (
                                     item.approval_type === 'candidate_restriction' ? (
                                         // Approved Candidate Restriction Card
-                                        <div key={`approved-candidate-${item.id}`} className="group bg-white rounded-xl border border-green-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`approved-candidate-${item.id}`} className="group bg-white rounded-xl border border-green-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-green-500 rounded-l-xl" />
                                             <div className="flex flex-col md:flex-row justify-between gap-6">
                                                 <div className="flex-1">
@@ -948,7 +948,7 @@ const SuperAdminApprovals: React.FC = () => {
                                         </div>
                                     ) : item.approval_type === 'job_edit' ? (
                                         // Approved Job Edit Card
-                                        <div key={`approved-edit-${item.id}`} className="group bg-white rounded-xl border border-green-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`approved-edit-${item.id}`} className="group bg-white rounded-xl border border-green-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-green-500 rounded-l-xl" />
                                             <div className="flex flex-col flex-1 pl-2">
                                                 <div className="flex items-start justify-between mb-2">
@@ -980,7 +980,7 @@ const SuperAdminApprovals: React.FC = () => {
                                         </div>
                                     ) : (
                                         // Approved Job Card
-                                        <div key={`approved-job-${item.id}`} className="group bg-white rounded-xl border border-green-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`approved-job-${item.id}`} className="group bg-white rounded-xl border border-green-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-green-500 rounded-l-xl" />
                                             <div className="flex flex-col md:flex-row justify-between gap-6">
                                                 <div className="flex-1">
@@ -1068,7 +1068,7 @@ const SuperAdminApprovals: React.FC = () => {
                                 {filterApprovals([...rejectedJobs, ...pendingApprovals.filter(item => item.status === 'rejected')]).map(item => (
                                     item.approval_type === 'candidate_restriction' ? (
                                         // Declined Candidate Restriction Card
-                                        <div key={`rejected-candidate-${item.id}`} className="group bg-white rounded-xl border border-red-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`rejected-candidate-${item.id}`} className="group bg-white rounded-xl border border-red-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-red-500 rounded-l-xl" />
                                             <div className="flex flex-col md:flex-row justify-between gap-6">
                                                 <div className="flex-1">
@@ -1141,7 +1141,7 @@ const SuperAdminApprovals: React.FC = () => {
                                         </div>
                                     ) : item.approval_type === 'job_edit' ? (
                                         // Declined Job Edit Card
-                                        <div key={`rejected-edit-${item.id}`} className="group bg-white rounded-xl border border-red-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`rejected-edit-${item.id}`} className="group bg-white rounded-xl border border-red-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-red-500 rounded-l-xl" />
                                             <div className="flex flex-col flex-1 pl-2">
                                                 <div className="flex items-start justify-between mb-2">
@@ -1173,7 +1173,7 @@ const SuperAdminApprovals: React.FC = () => {
                                         </div>
                                     ) : (
                                         // Declined Job Card
-                                        <div key={`rejected-job-${item.id}`} className="group bg-white rounded-xl border border-red-200 p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
+                                        <div key={`rejected-job-${item.id}`} className="group bg-white rounded-xl border border-red-200 p-6 hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full bg-red-500 rounded-l-xl" />
                                             <div className="flex flex-col md:flex-row justify-between gap-6">
                                                 <div className="flex-1">

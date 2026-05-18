@@ -4044,7 +4044,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           </div>
 
           {/* Minimal Enterprise Audit Table */}
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>

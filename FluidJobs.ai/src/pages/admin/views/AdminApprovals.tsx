@@ -470,7 +470,7 @@ const AdminApprovals: React.FC = () => {
 
                             return (
                                 <div key={`${item.approval_type || 'job'}-${item.id}-${idx}`}
-                                    className={`bg-white rounded-xl border ${borderColor} shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden`}>
+                                    className={`bg-white rounded-xl border ${borderColor} hover:shadow-md transition-all duration-300 hover:-translate-y-1 relative overflow-hidden`}>
                                     <div className={`absolute top-0 left-0 w-1 h-full ${accentColor} rounded-l-xl`} />
 
                                     <div className="p-6">

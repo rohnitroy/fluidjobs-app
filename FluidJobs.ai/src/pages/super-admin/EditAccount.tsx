@@ -182,7 +182,7 @@ const EditAccount: React.FC = () => {
           {/* Left Column - Form */}
           <div className="space-y-5">
             {/* Basic Information */}
-            <div className="bg-white rounded-[10px] p-5 shadow-sm border border-[#E5E7EB]">
+            <div className="bg-white rounded-[10px] p-5 border border-[#E5E7EB]">
               <h2 className="text-[16px] font-semibold text-[#111827] mb-4">Basic Information</h2>
               
               <div className="grid grid-cols-2 gap-4">
@@ -215,7 +215,7 @@ const EditAccount: React.FC = () => {
             </div>
 
             {/* Status */}
-            <div className="bg-white rounded-[10px] p-5 shadow-sm border border-[#E5E7EB]">
+            <div className="bg-white rounded-[10px] p-5 border border-[#E5E7EB]">
               <h2 className="text-[16px] font-semibold text-[#111827] mb-4">
                 Status <span className="text-[#DC2626]">*</span>
               </h2>
@@ -252,7 +252,7 @@ const EditAccount: React.FC = () => {
             </div>
 
             {/* Assign Users */}
-            <div className="bg-white rounded-[10px] p-5 shadow-sm border border-[#E5E7EB]">
+            <div className="bg-white rounded-[10px] p-5 border border-[#E5E7EB]">
               <h2 className="text-[16px] font-semibold text-[#111827] mb-1">Assign Users</h2>
               <p className="text-[13px] text-[#6B7280] mb-4">Select users who should have access to this account.</p>
               
@@ -342,7 +342,7 @@ const EditAccount: React.FC = () => {
 
           {/* Right Column - Summary */}
           <div>
-            <div className="bg-white rounded-[10px] p-5 shadow-sm border border-[#E5E7EB] sticky top-6">
+            <div className="bg-white rounded-[10px] p-5 border border-[#E5E7EB] sticky top-6">
               <h2 className="text-[16px] font-semibold text-[#111827] mb-4">Account Overview</h2>
               
               {/* Account Avatar and Name */}

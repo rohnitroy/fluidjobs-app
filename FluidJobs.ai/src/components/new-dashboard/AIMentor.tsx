@@ -277,7 +277,7 @@ const AIMentor: React.FC = () => {
         <div className="flex-1 overflow-y-auto">
           {currentMessages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-gray-50/50">
-              <div className="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mb-6 shadow-sm">
+              <div className="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mb-6 border border-gray-200">
                 <Bot className="w-8 h-8 text-indigo-600" />
               </div>
               <h2 className="text-2xl font-bold text-gray-900 mb-2">FluidJobs AI Mentor</h2>
@@ -354,7 +354,7 @@ const AIMentor: React.FC = () => {
 
         {/* Input Area */}
         < div className="p-4 bg-white border-t border-gray-200" >
-          <div className="max-w-4xl mx-auto relative flex items-end gap-2 bg-white border border-gray-300 rounded-2xl p-2 shadow-sm focus-within:ring-2 focus-within:ring-indigo-100 focus-within:border-indigo-400 transition-all">
+          <div className="max-w-4xl mx-auto relative flex items-end gap-2 bg-white border border-gray-300 rounded-2xl p-2 focus-within:ring-2 focus-within:ring-indigo-100 focus-within:border-indigo-400 transition-all">
             <textarea
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}

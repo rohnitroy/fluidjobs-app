@@ -188,7 +188,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
           { label: 'Avg Conversion', value: recruiters.length ? Math.round(recruiters.reduce((s, r) => s + (r.conversionRate || 0), 0) / recruiters.length) : 0, icon: <ChevronUp className="w-5 h-5 text-green-600" />, bg: 'bg-green-50', suffix: '%', tooltip: 'Average conversion rate across all recruiters' },
           { label: 'Avg Hiring Time', value: recruiters.length ? Math.round(recruiters.reduce((s, r) => s + r.avgHiringTimeDays, 0) / recruiters.length) : 0, icon: <Clock className="w-5 h-5 text-purple-600" />, bg: 'bg-purple-50', suffix: 'd' },
         ].map((card, i) => (
-          <div key={i} className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4 shadow-sm" title={(card as any).tooltip}>
+          <div key={i} className="bg-white border border-gray-100 rounded-xl p-5 flex items-center gap-4" title={(card as any).tooltip}>
             <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${card.bg}`}>{card.icon}</div>
             <div>
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">{card.label}</p>
@@ -199,7 +199,7 @@ const RecruiterAnalytics: React.FC<RecruiterAnalyticsProps> = ({ jobId }) => {
       </div>
 
       {/* Performance Table */}
-      <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-4 flex-wrap">
           <div>
             <h2 className="text-sm font-semibold text-gray-900">Recruiter Analytics</h2>

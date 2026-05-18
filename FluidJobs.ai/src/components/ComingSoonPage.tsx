@@ -56,7 +56,7 @@ const ComingSoonPage: React.FC<ComingSoonPageProps> = ({
           width: '100%',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+          border: '1px solid #E5E7EB'
         }}>
           {/* Title - top left */}
           <h1 style={{

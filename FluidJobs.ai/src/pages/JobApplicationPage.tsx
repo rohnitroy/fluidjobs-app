@@ -209,7 +209,7 @@ const JobApplicationPage: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-lg shadow-sm border overflow-hidden"
+              className="bg-white rounded-lg border border-gray-200 overflow-hidden"
             >
               <div className="p-6">
                 <div className="flex items-start justify-between mb-6">
@@ -262,7 +262,7 @@ const JobApplicationPage: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="bg-white rounded-lg shadow-sm border p-6"
+              className="bg-white rounded-lg border border-gray-200 p-6"
             >
               <h2 className="text-lg font-bold text-gray-900 mb-4 text-left">Description</h2>
               <div className="text-left">
@@ -289,7 +289,7 @@ const JobApplicationPage: React.FC = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="bg-white rounded-lg shadow-sm border p-6"
+                className="bg-white rounded-lg border border-gray-200 p-6"
               >
                 <h2 className="text-lg font-bold text-gray-900 mb-4 text-left">
                   {attachments.length} Attachment{attachments.length > 1 ? 's' : ''}
@@ -314,7 +314,7 @@ const JobApplicationPage: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="bg-white rounded-lg shadow-sm border p-6"
+              className="bg-white rounded-lg border border-gray-200 p-6"
             >
               <h2 className="text-lg font-bold text-gray-900 mb-4 text-left">Eligible Courses</h2>
               <div className="flex flex-wrap gap-2">
@@ -334,7 +334,7 @@ const JobApplicationPage: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="bg-white rounded-lg shadow-sm border p-6"
+              className="bg-white rounded-lg border border-gray-200 p-6"
             >
               <h2 className="text-lg font-bold text-gray-900 mb-4 text-left">Eligibility Criteria</h2>
               <div className="space-y-2 text-left">
@@ -349,7 +349,7 @@ const JobApplicationPage: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
-              className="bg-white rounded-lg shadow-sm border p-6"
+              className="bg-white rounded-lg border border-gray-200 p-6"
             >
               <h2 className="text-lg font-bold text-gray-900 mb-4 text-left">Selection Process Details</h2>
               <div className="space-y-2 text-left">
@@ -364,7 +364,7 @@ const JobApplicationPage: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.6 }}
-              className="bg-white rounded-lg shadow-sm border p-6 mb-8"
+              className="bg-white rounded-lg border border-gray-200 p-6 mb-8"
             >
               <h2 className="text-lg font-bold text-gray-900 mb-4 text-left">Other Details</h2>
               <div className="text-left">
@@ -379,7 +379,7 @@ const JobApplicationPage: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="bg-white rounded-lg shadow-sm border p-4"
+              className="bg-white rounded-lg border border-gray-200 p-4"
             >
               <button
                 onClick={handleApplyNow}
@@ -394,7 +394,7 @@ const JobApplicationPage: React.FC = () => {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1 }}
-              className="bg-white rounded-lg shadow-sm border p-4"
+              className="bg-white rounded-lg border border-gray-200 p-4"
             >
               <h3 className="font-bold text-gray-900 mb-3 text-sm uppercase tracking-wide text-left">REGISTRATION SCHEDULE</h3>
               <div className="flex items-start">
@@ -411,7 +411,7 @@ const JobApplicationPage: React.FC = () => {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2 }}
-              className="bg-white rounded-lg shadow-sm border p-4"
+              className="bg-white rounded-lg border border-gray-200 p-4"
             >
               <h3 className="font-bold text-gray-900 mb-3 text-sm uppercase tracking-wide text-left">ABOUT THE ORGANISATION</h3>
               <p className="text-xs text-gray-700 leading-relaxed mb-2">

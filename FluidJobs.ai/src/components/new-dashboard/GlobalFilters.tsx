@@ -13,7 +13,7 @@ const GlobalFilters: React.FC<FilterProps> = ({ onFilterChange, activeFilters, a
   };
 
   return (
-    <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-4">
+    <div className="bg-white p-4 rounded-xl border border-gray-200 space-y-4">
       {/* Top Row: Search and Primary Filters */}
       <div className="flex flex-col md:flex-row gap-4">
         {/* Search Field */}

@@ -70,7 +70,7 @@ const MyAccounts: React.FC = () => {
     <div className="p-8" style={{ fontFamily: 'Poppins', backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
       <div className="max-w-7xl mx-auto">
         {/* Header Card */}
-        <div className="bg-white rounded-2xl p-8 mb-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-8 mb-6 border border-gray-200">
           <h1 className="text-3xl font-bold text-center mb-2">My Accounts</h1>
           <p className="text-center text-gray-600">Manage client accounts.</p>
         </div>
@@ -91,7 +91,7 @@ const MyAccounts: React.FC = () => {
         </div>
 
         {/* Table Card */}
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
           {filteredAccounts.length === 0 ? (
             <div className="p-12 text-center text-gray-600">
               {searchQuery ? 'No accounts found matching your search.' : 'No accounts found. Create a job to see accounts here.'}
