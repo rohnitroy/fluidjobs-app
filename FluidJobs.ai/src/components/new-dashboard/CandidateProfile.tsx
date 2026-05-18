@@ -61,6 +61,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
   const [pendingScore, setPendingScore] = React.useState('');
   const [savingScore, setSavingScore] = React.useState(false);
 
+  // Timeline tab state
+  const [selectedTimelineStage, setSelectedTimelineStage] = React.useState<string>(candidate.currentStage || 'Applied');
+
   // Test link modal state
   const [showTestLinkModal, setShowTestLinkModal] = React.useState(false);
   // Comments state
@@ -2000,429 +2003,211 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               </div>
             </div>
 
-            {/* PHASE 4: HORIZONTAL PIPELINE STEPPER (More Compact) */}
-            <div className="mb-4 pb-4 border-b border-gray-200">
-              <div className="flex items-center justify-between overflow-x-auto pb-1.5">
-                {BOARD_STAGES.filter(stage => !TERMINAL_OUTCOMES.includes(stage)).map((stage, index, arr) => {
-                  const stageStatus = getStageStatus(stage);
-                  const isLast = index === arr.length - 1;
-                  
-                  return (
-                    <div key={stage} className="flex items-center flex-shrink-0">
-                      {/* Stage Step (Smaller) */}
-                      <div className="flex flex-col items-center">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
-                          stageStatus === 'completed'
-                            ? 'bg-green-500 text-white'
-                            : stageStatus === 'current'
-                            ? 'bg-blue-600 text-white ring-3 ring-blue-100'
-                            : stageStatus === 'skipped'
-                            ? 'bg-red-100 text-red-600 border-2 border-red-300'
-                            : 'bg-gray-100 text-gray-400 border-2 border-gray-200'
-                        }`}>
-                          {stageStatus === 'completed' ? (
-                            <Check className="w-3.5 h-3.5" />
-                          ) : stageStatus === 'current' ? (
-                            <div className="w-2 h-2 rounded-full bg-white animate-pulse"></div>
-                          ) : stageStatus === 'skipped' ? (
-                            <X className="w-3 h-3" />
-                          ) : (
-                            <span>{index + 1}</span>
-                          )}
-                        </div>
-                        <span className={`mt-1 text-[8px] font-medium text-center max-w-[55px] leading-tight ${
-                          stageStatus === 'current' ? 'text-blue-700' :
-                          stageStatus === 'completed' ? 'text-gray-700' :
-                          stageStatus === 'skipped' ? 'text-red-600' :
-                          'text-gray-400'
-                        }`}>
-                          {stage === 'Assignment' ? 'Assessment' : stage.replace(/_/g, ' ')}
+            {/* Tabbed Timeline - Stages as tabs, details below */}
+            <div>
+              {/* Stage Tabs - Single unified clickable row */}
+              <div className="overflow-x-auto mb-4 pb-3 border-b border-gray-100">
+                <div className="flex gap-0 min-w-max">
+                  {BOARD_STAGES.map((stage) => {
+                    const stageStatus = getStageStatus(stage);
+                    const isSelected = selectedTimelineStage === stage;
+                    const isTerminal = TERMINAL_OUTCOMES.includes(stage);
+                    return (
+                      <button
+                        key={stage}
+                        onClick={() => setSelectedTimelineStage(stage)}
+                        className={`relative px-3 py-2 text-[11px] font-medium transition-all border-b-2 whitespace-nowrap ${
+                          isSelected
+                            ? 'text-blue-700 border-blue-600 bg-blue-50/50'
+                            : stageStatus === 'completed'
+                              ? 'text-green-700 border-transparent hover:border-green-300 hover:bg-green-50/50'
+                              : stageStatus === 'current'
+                                ? 'text-blue-600 border-transparent hover:border-blue-300 hover:bg-blue-50/50'
+                                : stageStatus === 'skipped'
+                                  ? 'text-red-500 border-transparent hover:border-red-300 hover:bg-red-50/50'
+                                  : isTerminal && stage === candidate.currentStage
+                                    ? 'text-red-600 border-transparent hover:border-red-300 hover:bg-red-50/50'
+                                    : 'text-gray-400 border-transparent hover:border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                            isSelected ? 'bg-blue-600' :
+                            stageStatus === 'completed' ? 'bg-green-500' :
+                            stageStatus === 'current' ? 'bg-blue-500 animate-pulse' :
+                            stageStatus === 'skipped' ? 'bg-red-400' :
+                            isTerminal && stage === candidate.currentStage ? 'bg-red-500' :
+                            'bg-gray-300'
+                          }`} />
+                          {stage === 'Assignment' ? 'Assessment' : stage}
                         </span>
-                      </div>
-                      
-                      {/* Connector Line (Thinner) */}
-                      {!isLast && (
-                        <div className={`h-0.5 w-6 mx-0.5 ${
-                          stageStatus === 'completed' ? 'bg-green-300' :
-                          stageStatus === 'current' ? 'bg-blue-200' :
-                          'bg-gray-200'
-                        }`}></div>
-                      )}
-                    </div>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Enhanced Timeline - All 18 Stages (More Compact) */}
-            <div className="space-y-0.5">
-              {/* Active Stages Section */}
-              <div className="mb-3">
-                <h4 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-2">Detailed Timeline</h4>
-
-                {BOARD_STAGES.filter(stage => !TERMINAL_OUTCOMES.includes(stage)).map((stage, index) => {
+              {/* Selected Stage Details */}
+              <div className="min-h-[120px]">
+                {(() => {
+                  const stage = selectedTimelineStage;
                   const stageStatus = getStageStatus(stage);
                   const stageHistory = buildRealStageHistory();
                   const stageData = stageHistory.find(h => h.stage === stage);
-                  const isLast = index === BOARD_STAGES.filter(s => !TERMINAL_OUTCOMES.includes(s)).length - 1;
+                  const isTerminal = TERMINAL_OUTCOMES.includes(stage);
 
                   return (
-                    <div key={stage} className="relative">
-                      {/* Timeline Line (Thinner) */}
-                      {!isLast && (
-                        <div className={`absolute left-[13px] top-7 bottom-0 w-0.5 ${stageStatus === 'completed' ? 'bg-green-300' :
-                          stageStatus === 'current' ? 'bg-blue-300' :
-                            stageStatus === 'skipped' ? 'bg-red-200' :
-                            stageStatus === 'not-visited' ? 'bg-amber-200' :
-                              'bg-gray-200'
-                          }`}></div>
-                      )}
-
-                      {/* Stage Item (More Compact) */}
-                      <div className={`relative flex gap-2.5 pb-3 ${stageStatus === 'current' ? 'bg-blue-50/50 -mx-2.5 px-2.5 py-1.5 rounded-lg' : ''
-                        }`}>
-                        {/* Stage Icon (Smaller) */}
-                        <div className={`relative z-10 flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all ${stageStatus === 'completed'
-                          ? 'bg-green-100 border-green-400 text-green-700' :
-                          stageStatus === 'current'
-                            ? 'bg-blue-100 border-blue-400 text-blue-700 ring-2 ring-blue-100' :
-                            stageStatus === 'skipped'
-                              ? 'bg-red-50 border-red-300 text-red-600' :
-                            stageStatus === 'not-visited'
-                              ? 'bg-amber-50 border-amber-300 text-amber-600' :
-                              'bg-gray-50 border-gray-300 text-gray-400'
+                    <div className="space-y-3">
+                      {/* Stage Header */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-7 h-7 rounded-full flex items-center justify-center border-2 ${
+                            stageStatus === 'completed' ? 'bg-green-100 border-green-400 text-green-700' :
+                            stageStatus === 'current' ? 'bg-blue-100 border-blue-400 text-blue-700' :
+                            stageStatus === 'skipped' ? 'bg-red-50 border-red-300 text-red-600' :
+                            stageStatus === 'not-visited' ? 'bg-amber-50 border-amber-300 text-amber-600' :
+                            isTerminal && stage === candidate.currentStage ? 'bg-red-100 border-red-400 text-red-700' :
+                            'bg-gray-50 border-gray-300 text-gray-400'
                           }`}>
-                          {stageStatus === 'completed' && <Check className="w-3 h-3" />}
-                          {stageStatus === 'current' && <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></div>}
-                          {stageStatus === 'skipped' && <X className="w-3 h-3" />}
-                          {stageStatus === 'not-visited' && <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>}
-                          {stageStatus === 'pending' && <div className="w-1.5 h-1.5 rounded-full bg-gray-300"></div>}
+                            {stageStatus === 'completed' && <Check className="w-3.5 h-3.5" />}
+                            {stageStatus === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />}
+                            {stageStatus === 'skipped' && <X className="w-3.5 h-3.5" />}
+                            {stageStatus === 'not-visited' && <div className="w-2 h-2 rounded-full bg-amber-400" />}
+                            {stageStatus === 'pending' && <div className="w-2 h-2 rounded-full bg-gray-300" />}
+                            {isTerminal && stage === candidate.currentStage && <XCircle className="w-3.5 h-3.5" />}
+                          </div>
+                          <div>
+                            <h4 className="text-[13px] font-semibold text-gray-900">{stage === 'Assignment' ? 'Assessment' : stage}</h4>
+                            <span className={`text-[10px] font-medium ${
+                              stageStatus === 'completed' ? 'text-green-600' :
+                              stageStatus === 'current' ? 'text-blue-600' :
+                              stageStatus === 'skipped' ? 'text-red-600' :
+                              stageStatus === 'not-visited' ? 'text-amber-600' :
+                              isTerminal && stage === candidate.currentStage ? 'text-red-600' :
+                              'text-gray-400'
+                            }`}>
+                              {stageStatus === 'completed' ? 'Completed' :
+                               stageStatus === 'current' ? 'Current Stage' :
+                               stageStatus === 'skipped' ? 'Skipped' :
+                               stageStatus === 'not-visited' ? 'Not Visited Yet' :
+                               isTerminal && stage === candidate.currentStage ? 'Current Status' :
+                               'Pending'}
+                            </span>
+                          </div>
                         </div>
+                        {stageData && stageStatus !== 'pending' && (
+                          <span className="text-[11px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{stageData.duration}d in stage</span>
+                        )}
+                      </div>
 
-                        {/* Stage Content */}
-                        <div className="flex-1 min-w-0">
-
-                          {/* Stage Name & Status */}
-                          <div className="flex items-start justify-between gap-2 mb-0.5">
-                            <div>
-                              <h4 className={`text-[12px] font-semibold ${stageStatus === 'current' ? 'text-blue-900' :
-                                stageStatus === 'completed' ? 'text-gray-900' :
-                                  stageStatus === 'skipped' ? 'text-red-700' :
-                                  stageStatus === 'not-visited' ? 'text-amber-700' :
-                                    'text-gray-500'
-                                }`}>
-                                {stage === 'Assignment' ? 'Assessment' : stage}
-                              </h4>
-                              {stageStatus === 'current' && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-100 text-blue-700 text-[9px] font-medium rounded border border-blue-200 mt-0.5">
-                                  Current Stage
-                                </span>
-                              )}
-                              {stageStatus === 'not-visited' && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[9px] font-medium rounded border border-amber-200 mt-0.5">
-                                  Not Visited Yet
-                                </span>
-                              )}
-                              {stageStatus === 'skipped' && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-red-100 text-red-700 text-[9px] font-medium rounded border border-red-200 mt-0.5">
-                                  Skipped
-                                </span>
-                              )}
+                      {/* Stage Details */}
+                      {stageData && (stageStatus === 'completed' || stageStatus === 'current') && (
+                        <div className="space-y-3 pl-9">
+                          {/* Timestamp & User */}
+                          <div className="flex items-center gap-4 text-xs text-gray-600">
+                            <div className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              <span>{new Date(stageData.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
-
-                            <div className="flex flex-col items-end gap-0.5">
-                              {stageData && stageStatus !== 'pending' && (
-                                <span className="text-[10px] text-gray-500 whitespace-nowrap">
-                                  {stageData.duration}d
-                                </span>
-                              )}
-                              {(stage === 'Screening' || stage === 'CV Shortlist' || stage === 'HM Review') && (() => {
-                                const visitedStages = new Set((candidate.stageHistory || []).map((h: any) => h.toStage || h.stage));
-                                const stageVisited = visitedStages.has(stage);
-                                const hasHistory = editHistory.length > 0;
-                                if (!stageVisited || !hasHistory) return null;
-                                return (
-                                  <button
-                                    onClick={(e) => { e.stopPropagation(); handleExportHistory(stage); }}
-                                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded transition-colors border border-blue-200"
-                                    title="Download candidate edit history PDF"
-                                  >
-                                    <FileText className="w-3 h-3" />
-                                    Old Data
-                                  </button>
-                                );
-                              })()}
+                            <div className="flex items-center gap-1">
+                              <User className="w-3 h-3" />
+                              <span>{stageData.movedBy}</span>
                             </div>
                           </div>
 
-                          {/* Stage Details - Only for completed and current */}
-                          {stageData && (stageStatus === 'completed' || stageStatus === 'current') && (
-                            <div className="space-y-2 mt-2">
-                              {/* Timestamp & User */}
-                              <div className="flex items-center gap-3 text-xs text-gray-600">
-                                <div className="flex items-center gap-1">
-                                  <Calendar className="w-3 h-3" />
-                                  <span>{new Date(stageData.timestamp).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit'
-                                  })}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <User className="w-3 h-3" />
-                                  <span>{stageData.movedBy}</span>
-                                </div>
+                          {/* Score — Assignment stage */}
+                          {stage === 'Assignment' && (
+                            stageData?.score ? (
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs text-gray-500">Score:</span>
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
+                                  stageData.score >= 80 ? 'bg-green-100 text-green-700 border border-green-200' :
+                                  stageData.score >= 60 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
+                                  'bg-red-100 text-red-700 border border-red-200'
+                                }`}>{stageData.score}%</span>
+                                <button onClick={() => { setPendingScore(String(stageData.score)); setShowScorePopup(true); }} className="text-[10px] text-blue-600 hover:underline">Edit</button>
                               </div>
+                            ) : (
+                              <button onClick={() => setShowScorePopup(true)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors">
+                                <FileText className="w-3 h-3" />Pending Score — Click to add
+                              </button>
+                            )
+                          )}
 
-                              {/* Score — only shown on Assignment stage */}
-                              {stage === 'Assignment' && (stageStatus === 'completed' || stageStatus === 'current') && (
-                                stageData?.score ? (
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs text-gray-500">Score:</span>
-                                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${stageData.score >= 80 ? 'bg-green-100 text-green-700 border border-green-200' :
-                                      stageData.score >= 60 ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
-                                        'bg-red-100 text-red-700 border border-red-200'
-                                      }`}>
-                                      {stageData.score}%
-                                    </span>
-                                    <button
-                                      onClick={() => { setPendingScore(String(stageData.score)); setShowScorePopup(true); }}
-                                      className="text-[10px] text-blue-600 hover:underline"
-                                    >
-                                      Edit
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button
-                                    onClick={() => setShowScorePopup(true)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
-                                  >
-                                    <FileText className="w-3 h-3" />
-                                    Pending Score — Click to add
-                                  </button>
-                                )
-                              )}
+                          {/* Schedule Interview button */}
+                          {INTERVIEW_STAGES.includes(stage) && stageStatus === 'current' && (
+                            <button onClick={() => { setSchedulerStage(stage); setShowInterviewScheduler(true); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                              <Calendar className="w-3 h-3" />Schedule Interview
+                            </button>
+                          )}
 
-                              {/* Schedule Interview button — only on interview stages */}
-                              {INTERVIEW_STAGES.includes(stage) && stageStatus === 'current' && (
-                                <button
-                                  onClick={() => { setSchedulerStage(stage); setShowInterviewScheduler(true); }}
-                                  className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                                >
-                                  <Calendar className="w-3 h-3" />
-                                  Schedule Interview
-                                </button>
-                              )}
+                          {/* Send Test Link button */}
+                          {stage === 'Assignment' && stageStatus === 'current' && (
+                            <button onClick={() => setShowTestLinkModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 transition-colors">
+                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                              Send Test Link
+                            </button>
+                          )}
 
-                              {/* Send Test Link button — only on Assignment stage */}
-                              {stage === 'Assignment' && stageStatus === 'current' && (
-                                <button
-                                  onClick={() => setShowTestLinkModal(true)}
-                                  className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 transition-colors"
-                                >
-                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                                  </svg>
-                                  Send Test Link
-                                </button>
-                              )}
-
-                              {/* Assessment sent info — shown on Assignment stage */}
-                              {stage === 'Assignment' && (() => {
-                                const rawHistory = (candidate as any).stageHistory || [];
-                                const assessments = rawHistory.filter((e: any) => e.type === 'assessment_sent');
-                                if (assessments.length === 0) return null;
-                                const latest = assessments[assessments.length - 1];
-                                return (
-                                  <div className="mt-2 p-2.5 bg-purple-50 border border-purple-100 rounded-lg">
-                                    <div className="flex items-center gap-1.5 mb-1">
-                                      <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                      <span className="text-xs font-semibold text-purple-700">Assessment Sent</span>
-                                    </div>
-                                    <p className="text-xs text-purple-800 font-medium">{latest.testName}</p>
-                                    {latest.testLink && (
-                                      <a href={latest.testLink} target="_blank" rel="noopener noreferrer" className="text-[10px] text-purple-600 hover:underline truncate block max-w-[200px]">
-                                        {latest.testLink.replace(/^https?:\/\//, '')}
-                                      </a>
-                                    )}
-                                  </div>
-                                );
-                              })()}
-
-                              {/* Interview scheduled confirmation — shown on interview stages */}
-                              {INTERVIEW_STAGES.includes(stage) && (() => {
-                                const rawHistory = (candidate as any).stageHistory || [];
-                                const scheduled = rawHistory.filter((e: any) => e.type === 'interview_scheduled' && e.interviewStage === stage);
-                                if (scheduled.length === 0) return null;
-                                const latest = scheduled[scheduled.length - 1];
-                                return (
-                                  <div className="mt-2 p-2.5 bg-blue-50 border border-blue-100 rounded-lg">
-                                    <div className="flex items-center gap-1.5 mb-1">
-                                      <svg className="w-3 h-3 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/></svg>
-                                      <span className="text-xs font-semibold text-blue-700">Interview Scheduled</span>
-                                    </div>
-                                    <p className="text-[10px] text-blue-600">
-                                      {new Date(latest.scheduledAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                    </p>
-                                    {latest.meetLink && (
-                                      <a href={latest.meetLink} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">
-                                        Join Meet
-                                      </a>
-                                    )}
-                                  </div>
-                                );
-                              })()}
-
-                              {/* Recruiter Information */}
-                              {stageData.recruiterName && (
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-xs text-gray-500">Recruiter:</span>
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700 border border-green-200">
-                                      <User className="w-3 h-3" />
-                                      {stageData.recruiterName}
-                                    </span>
-                                    {stageData.assignmentMethod && (
-                                      <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${
-                                        stageData.assignmentMethod === 'self' 
-                                          ? 'bg-blue-100 text-blue-700' 
-                                          : 'bg-purple-100 text-purple-700'
-                                      }`}>
-                                        {stageData.assignmentMethod === 'self' ? 'Self-assigned' : 'Assigned by Admin'}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Recruiter Change Indicator */}
-                              {stageData.recruiterChanged && stageData.newRecruiterName && (
-                                <div className="p-2 bg-purple-50 rounded-lg border border-purple-200">
-                                  <div className="flex items-center gap-1.5 text-xs text-purple-700">
-                                    <AlertCircle className="w-3 h-3" />
-                                    <span className="font-medium">Recruiter Changed:</span>
-                                    <span>{stageData.newRecruiterName}</span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Stage Assigned Users */}
-                              {stageData.assignees && stageData.assignees.length > 0 && (
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-xs text-gray-500">Assigned to:</span>
-                                  <div className="flex flex-wrap gap-1">
-                                    {stageData.assignees.map((assignee, idx) => (
-                                      <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                        <User className="w-3 h-3" />
-                                        {assignee}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Feedback */}
-                              {stageData.hasFeedback ? (
-                                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                                  <div className="flex items-center gap-1 mb-1">
-                                    <MessageSquare className="w-3 h-3 text-gray-500" />
-                                    <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Feedback</span>
-                                  </div>
-                                  <p className="text-xs text-gray-700 leading-relaxed">
-                                    {stageData.feedback}
-                                  </p>
-                                </div>
-                              ) : (
-                                <div className="flex items-center gap-1 text-xs text-amber-600">
-                                  <AlertCircle className="w-3 h-3" />
-                                  <span>No feedback provided</span>
-                                </div>
-                              )}
+                          {/* Recruiter */}
+                          {stageData.recruiterName && (
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-gray-500">Recruiter:</span>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700 border border-green-200">
+                                <User className="w-3 h-3" />{stageData.recruiterName}
+                              </span>
                             </div>
                           )}
 
-                          {/* Pending State Message */}
-                          {stageStatus === 'pending' && (
-                            <p className="text-xs text-gray-400 mt-1">Pending</p>
-                          )}
-
-                          {/* Not Visited State Message */}
-                          {stageStatus === 'not-visited' && (
-                            <p className="text-xs text-amber-600 mt-1">Not visited yet — can be visited later</p>
-                          )}
-
-                          {/* Skipped State Message */}
-                          {stageStatus === 'skipped' && (
-                            <p className="text-xs text-red-600 mt-1">This stage was skipped in the process</p>
-                          )}
-
-                          {/* Fallback: Assignment score + test link when stageData is null but stage is current */}
-                          {!stageData && stageStatus === 'current' && stage === 'Assignment' && (
-                            <div className="space-y-2 mt-2">
-                              <button
-                                onClick={() => setShowScorePopup(true)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
-                              >
-                                <FileText className="w-3 h-3" />
-                                Pending Score — Click to add
-                              </button>
-                              <button
-                                onClick={() => setShowTestLinkModal(true)}
-                                className="mt-1 flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 transition-colors"
-                              >
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                                </svg>
-                                Send Test Link
-                              </button>
+                          {/* Feedback */}
+                          {stageData.hasFeedback ? (
+                            <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                              <div className="flex items-center gap-1 mb-1">
+                                <MessageSquare className="w-3 h-3 text-gray-500" />
+                                <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Feedback</span>
+                              </div>
+                              <p className="text-xs text-gray-700 leading-relaxed">{stageData.feedback}</p>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1 text-xs text-amber-600">
+                              <AlertCircle className="w-3 h-3" /><span>No feedback provided</span>
                             </div>
                           )}
                         </div>
-                      </div>
+                      )}
+
+                      {/* Pending / Not visited / Skipped states */}
+                      {stageStatus === 'pending' && !isTerminal && (
+                        <p className="text-xs text-gray-400 pl-9">This stage hasn't been reached yet.</p>
+                      )}
+                      {stageStatus === 'not-visited' && (
+                        <p className="text-xs text-amber-600 pl-9">Not visited yet — can be visited later via stage jump.</p>
+                      )}
+                      {stageStatus === 'skipped' && (
+                        <p className="text-xs text-red-600 pl-9">This stage was skipped in the hiring process.</p>
+                      )}
+                      {isTerminal && stage === candidate.currentStage && (
+                        <p className="text-xs text-red-600 pl-9 font-medium">Candidate is currently in this terminal state.</p>
+                      )}
+                      {isTerminal && stage !== candidate.currentStage && (
+                        <p className="text-xs text-gray-400 pl-9">Not applicable.</p>
+                      )}
+
+                      {/* Fallback for Assignment current with no data */}
+                      {!stageData && stageStatus === 'current' && stage === 'Assignment' && (
+                        <div className="space-y-2 pl-9">
+                          <button onClick={() => setShowScorePopup(true)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors">
+                            <FileText className="w-3 h-3" />Pending Score — Click to add
+                          </button>
+                          <button onClick={() => setShowTestLinkModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 transition-colors">
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                            Send Test Link
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
-                })}
-              </div>
-
-              {/* Terminal Outcomes Section */}
-              <div className="pt-4 border-t-2 border-gray-300">
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Terminal Outcomes</h4>
-
-                {TERMINAL_OUTCOMES.map((stage, index) => {
-                  const stageStatus = getStageStatus(stage);
-                  const isActive = stage === candidate.currentStage;
-
-                  return (
-                    <div key={stage} className={`relative flex gap-4 pb-4 ${isActive ? 'bg-red-50/50 -mx-4 px-4 py-3 rounded-lg' : ''
-                      }`}>
-                      {/* Stage Icon */}
-                      <div className={`relative z-10 flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center border-2 ${isActive
-                        ? 'bg-red-100 border-red-400 text-red-700 ring-4 ring-red-100' :
-                        'bg-gray-50 border-gray-300 text-gray-400'
-                        }`}>
-                        {isActive ? <XCircle className="w-4 h-4" /> : <div className="w-2 h-2 rounded-full bg-gray-300"></div>}
-                      </div>
-
-                      {/* Stage Content */}
-                      <div className="flex-1">
-                        <h4 className={`text-sm font-semibold ${isActive ? 'text-red-900' : 'text-gray-500'
-                          }`}>
-                          {stage}
-                        </h4>
-                        {isActive && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-medium rounded border border-red-200 mt-1">
-                            Current Status
-                          </span>
-                        )}
-                        {!isActive && (
-                          <p className="text-xs text-gray-400 mt-1">Not applicable</p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                })()}
               </div>
 
               {/* On Hold Status */}
@@ -2438,6 +2223,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 </div>
               )}
             </div>
+
           </div>
 
           {/* PHASE 5: TAB-BASED CONTENT SECTION (Compact) */}

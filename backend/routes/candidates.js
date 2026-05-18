@@ -175,7 +175,8 @@ router.get('/', async (req, res) => {
         c.resume_link,
         c.resume_link as resume_url,
         c.created_at,
-        0 as resume_score
+        COALESCE((SELECT MAX(ja.resume_score) FROM job_applications ja WHERE ja.candidate_id = c.candidate_id), 0) as resume_score,
+        (SELECT ja.applied_at FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as applied_at
       FROM public.candidates c
     `;
 
@@ -316,11 +317,16 @@ router.get('/:id', async (req, res) => {
       `SELECT c.*,
         COALESCE(c.resume_link, ja.resume_path) as resume_link,
         COALESCE(c.resume_link, ja.resume_path) as resume_url,
-        COALESCE(c.location, c.city) as location
+        COALESCE(c.location, c.city) as location,
+        COALESCE(ja.resume_score, 0) as resume_score,
+        ja.extracted_skills,
+        ja.matched_skills,
+        ja.missing_skills,
+        ja.ai_summary
        FROM public.candidates c
        LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
        WHERE c.candidate_id = $1
-       ORDER BY ja.applied_at DESC
+       ORDER BY ja.resume_score DESC NULLS LAST, ja.applied_at DESC
        LIMIT 1`,
       [id]
     );

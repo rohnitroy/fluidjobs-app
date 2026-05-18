@@ -39,31 +39,13 @@ async function uploadToCloudinary(buffer, folder, originalName, resourceType = '
         unique_filename: true,
         overwrite: false,
         type: 'upload', // CRITICAL: Use 'upload' type (not 'authenticated')
-        // For PDFs — ensure proper format
-        ...(resourceType === 'raw' && { 
-          format: fileExtension
-        })
       },
       (error, result) => {
         if (error) {
           console.error('[Cloudinary] Upload error:', error.message);
           reject(error);
         } else {
-          // For raw files (PDFs), use authenticated URL with proper format
           let finalUrl = result.secure_url;
-          
-          // Cloudinary raw files: ensure URL is properly formatted
-          if (resourceType === 'raw' && fileExtension === 'pdf') {
-            // Use the public_id to construct a reliable URL
-            // Format: https://res.cloudinary.com/{cloud}/raw/upload/v{version}/{public_id}.pdf
-            const cloudName = process.env.CLOUDINARY_CLOUD_NAME || 'dgtbb6msw';
-            const publicId = result.public_id;
-            const version = result.version;
-            
-            // Construct URL that will work with pdf-proxy
-            finalUrl = `https://res.cloudinary.com/${cloudName}/raw/upload/v${version}/${publicId}.${fileExtension}`;
-          }
-          
           console.log('[Cloudinary] Uploaded:', finalUrl);
           resolve(finalUrl);
         }

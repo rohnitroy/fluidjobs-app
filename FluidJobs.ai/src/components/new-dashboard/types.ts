@@ -195,6 +195,9 @@ export interface Candidate {
   jobProfile?: string; // For general applications
   resumeScore?: number;
   skills?: string[];
+  matchedSkills?: string[];
+  missingSkills?: string[];
+  aiSummary?: string;
   linkedinUrl?: string | null;
   modeOfJob?: string; // Work mode in previous company
   candidateJobStatuses?: { job_id: number, job_title: string, status: string }[];

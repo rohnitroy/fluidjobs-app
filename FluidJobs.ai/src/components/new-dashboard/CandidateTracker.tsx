@@ -23,6 +23,7 @@ const CustomDropdown: React.FC<{
 }> = ({ value, onChange, options, placeholder, icon, width = 'w-40' }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 0 });
   const selected = options.find(o => o.value === value);
 
   useEffect(() => {
@@ -33,8 +34,15 @@ const CustomDropdown: React.FC<{
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  useEffect(() => {
+    if (open && ref.current) {
+      const rect = ref.current.getBoundingClientRect();
+      setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+    }
+  }, [open]);
+
   return (
-    <div ref={ref} className={`relative ${width}`}>
+    <div ref={ref} className={`relative ${width} flex-shrink-0`}>
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -47,21 +55,27 @@ const CustomDropdown: React.FC<{
         </span>
         <ChevronDown className={`w-3.5 h-3.5 text-gray-400 flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && (
-        <div className="absolute z-50 top-full left-0 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"
-          style={{ animation: 'dropdownOpen 0.15s ease-out' }}>
-          {options.map(opt => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`w-full text-left px-3 py-2 text-sm transition-colors duration-100
-                ${opt.value === value ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+      {open && ReactDOM.createPortal(
+        <>
+          <div className="fixed inset-0 z-[9998]" onClick={() => setOpen(false)} />
+          <div
+            className="fixed z-[9999] bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto"
+            style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
+          >
+            {options.map(opt => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => { onChange(opt.value); setOpen(false); }}
+                className={`w-full text-left px-3 py-2 text-sm transition-colors duration-100
+                  ${opt.value === value ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </>,
+        document.body
       )}
     </div>
   );
@@ -705,13 +719,13 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       {/* ============================================================================ */}
       {/* FILTER BAR (Phase 3 - SaaS Redesign) */}
       {/* ============================================================================ */}
-      <div className="bg-white p-2.5 rounded-lg border border-gray-200 flex flex-col lg:flex-row items-start lg:items-center gap-2">
+      <div className="bg-white p-2.5 rounded-lg border border-gray-200 flex items-center gap-2 flex-nowrap overflow-visible">
         {/* Search - Flex Grow */}
-        <div className="relative flex-1 min-w-[240px] w-full lg:w-auto">
+        <div className="relative flex-shrink-0 min-w-[200px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5" />
           <input
             type="text"
-            placeholder="Search candidates by name, email, or skills..."
+            placeholder="Search candidates..."
             className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
             onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, query: e.target.value }))}
             value={activeFilters.query || ''}
@@ -806,7 +820,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             />
           </div>
 
-          <div className="h-6 w-px bg-gray-200 mx-1 hidden lg:block" />
+          <div className="h-6 w-px bg-gray-200 mx-1 flex-shrink-0" />
 
           {/* Sort Filter */}
           <CustomDropdown
@@ -971,7 +985,8 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           )}
           <div className="flex-1 min-w-[200px]">Candidate</div>
           <div className="w-[140px]">Experience</div>
-          <div className="w-[140px]">CTC</div>
+          <div className="w-[100px]">Current CTC</div>
+          <div className="w-[100px]">Expected CTC</div>
           <div className="w-[80px]">Notice</div>
           <div className="w-[110px]">Stage</div>
           <div className="w-[70px] text-center">Score</div>
@@ -997,7 +1012,8 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             }
 
             // Calculate aging in days
-            const agingDays = Math.floor((new Date().getTime() - new Date(c.applicationDate || c.appliedDate).getTime()) / (1000 * 60 * 60 * 24));
+            const agingDate = c.applicationDate || c.appliedDate || (c as any).created_at;
+            const agingDays = agingDate ? Math.floor((new Date().getTime() - new Date(agingDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
 
             // Assignment info
             const assignment = getAssignment(c.id);
@@ -1124,13 +1140,17 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                     </div>
                   </div>
 
-                  {/* CTC */}
-                  <div className="w-[140px] flex flex-col gap-0.5">
+                  {/* CURRENT CTC */}
+                  <div className="w-[100px]">
                     <div className="text-[11px] text-gray-900">
-                      ₹{c.currentSalary || (c.ctc?.current ? `${(c.ctc.current / 100000).toFixed(1)}L` : '0')}
+                      ₹{c.currentSalary || (c.ctc?.current ? `${(c.ctc.current / 100000).toFixed(1)}L` : '—')}
                     </div>
-                    <div className="text-[10px] text-gray-500">
-                      → ₹{c.expectedSalary || (c.ctc?.expected ? `${(c.ctc.expected / 100000).toFixed(1)}L` : '0')}
+                  </div>
+
+                  {/* EXPECTED CTC */}
+                  <div className="w-[100px]">
+                    <div className="text-[11px] text-gray-900">
+                      ₹{c.expectedSalary || (c.ctc?.expected ? `${(c.ctc.expected / 100000).toFixed(1)}L` : '—')}
                     </div>
                   </div>
 
@@ -1365,6 +1385,22 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                 View Profile
               </button>
+              {/* View Resume */}
+              {(candidate.resumeUrl || (candidate as any).resume_path) && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenMenuId(null);
+                    setMenuPosition(null);
+                    const url = candidate.resumeUrl || (candidate as any).resume_path;
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  View Resume
+                </button>
+              )}
               {/* Divider */}
               {!isSalesRole && <div className="my-1 border-t border-gray-100" />}
               {!candidate.isRestricted && !isSalesRole && (

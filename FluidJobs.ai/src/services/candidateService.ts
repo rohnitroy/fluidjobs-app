@@ -131,7 +131,10 @@ export class CandidateService {
       joiningDate: dbCandidate.joining_date,
       maritalStatus: dbCandidate.marital_status,
       resumeScore: dbCandidate.resume_score || 0,
-      skills: [], // Would be populated from a separate skills table in production
+      skills: dbCandidate.extracted_skills || [], // Populated from job_applications AI analysis
+      matchedSkills: dbCandidate.matched_skills || [],
+      missingSkills: dbCandidate.missing_skills || [],
+      aiSummary: dbCandidate.ai_summary || '',
       linkedinUrl: dbCandidate.linkedin_url || null,
 
       // Permissions (will be added by the caller if user context is available)
@@ -183,7 +186,8 @@ export class CandidateService {
               accountName: 'Unassigned',
               source: cand.source || 'Bulk Import',
               currentStage: InterviewStage.APPLIED,
-              appliedDate: new Date(cand.created_at || Date.now()).toISOString(),
+              appliedDate: new Date(cand.applied_at || cand.created_at || Date.now()).toISOString(),
+              applicationDate: cand.applied_at ? new Date(cand.applied_at).toISOString() : undefined,
               lastUpdateDate: new Date(cand.updated_at || Date.now()).toISOString(),
               resumeUrl: cand.resume_link || null,
               permissions: { canCreate: true, canBulkEdit: true },
