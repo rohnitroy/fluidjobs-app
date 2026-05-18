@@ -118,8 +118,8 @@ const AdminSendInvite: React.FC<AdminSendInviteProps> = ({ jobsProp }) => {
 
             {/* LEFT — Invite Form (2 cols) */}
             <div className="lg:col-span-2">
-              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50">
+              <div className="bg-white rounded-2xl border border-gray-200">
+                <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-2xl">
                   <h2 className="text-sm font-semibold text-blue-900">New Invitation</h2>
                   <p className="text-xs text-blue-600 mt-0.5">Fill in the details below</p>
                 </div>
