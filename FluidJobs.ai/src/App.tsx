@@ -1,5 +1,6 @@
 // FluidJobs.ai Frontend
 import React, { useState } from 'react';
+import { Analytics } from "@vercel/analytics/react";
 import { PermissionsProvider } from './contexts/PermissionsContext';
 import ToastProvider from './components/Toast';
 import { createBrowserRouter, createRoutesFromElements, Route, Navigate, RouterProvider, useNavigate } from 'react-router-dom';
@@ -382,6 +383,7 @@ function App() {
       <NotificationProvider>
         <ToastProvider>
           <RouterProvider router={router} />
+          <Analytics />
         </ToastProvider>
       </NotificationProvider>
     </PermissionsProvider>
