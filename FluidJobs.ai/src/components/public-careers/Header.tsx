@@ -9,13 +9,13 @@ const Header: React.FC = () => {
     <>
       <header className="header">
         <div className="header-content">
-          <div className="logo">
+          <a href="https://fluid.live" className="logo">
             <img
               src="/images/Rectange-Logo-1500px-Colored-Transparent.png"
               alt="fluid.live"
               className="logo-image"
             />
-          </div>
+          </a>
           <nav className="nav">
             <a href="https://fluid.live/contact" className="nav-link">Contact Us</a>
             <button className="apply-unlisted-btn" onClick={() => setIsModalOpen(true)}>

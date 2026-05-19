@@ -15,9 +15,9 @@ const HeaderMobile: React.FC = () => {
     <>
       <header className="header-mobile">
         <div className="header-mobile-content">
-          <div className="logo-mobile">
+          <a href="https://fluid.live" className="logo-mobile">
             <img src="/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="fluid.live" className="logo-image-mobile" />
-          </div>
+          </a>
           <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)}>
             <span></span>
             <span></span>
