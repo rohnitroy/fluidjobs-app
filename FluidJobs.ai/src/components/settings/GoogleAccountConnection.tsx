@@ -19,6 +19,20 @@ const GoogleAccountConnection: React.FC = () => {
 
   // Check connection status on mount
   useEffect(() => {
+    // Restore session from localStorage backup if sessionStorage was lost during OAuth redirect
+    const backupToken = localStorage.getItem('fluidjobs_oauth_backup_token');
+    const backupUser = localStorage.getItem('fluidjobs_oauth_backup_user');
+    if (backupToken && backupUser) {
+      // Only restore if sessionStorage is empty (i.e., session was lost)
+      if (!sessionStorage.getItem('fluidjobs_token')) {
+        sessionStorage.setItem('fluidjobs_token', backupToken);
+        sessionStorage.setItem('fluidjobs_user', backupUser);
+      }
+      // Clean up the backup
+      localStorage.removeItem('fluidjobs_oauth_backup_token');
+      localStorage.removeItem('fluidjobs_oauth_backup_user');
+    }
+
     checkConnectionStatus();
     
     // Check for OAuth callback success/error in URL
@@ -84,6 +98,15 @@ const GoogleAccountConnection: React.FC = () => {
       setError('Authentication token not found. Please login again.');
       setConnecting(false);
       return;
+    }
+    
+    // Persist session to localStorage before navigating away.
+    // sessionStorage is lost when the browser navigates to an external origin
+    // (Google OAuth consent screen), so we temporarily back it up.
+    const userStr = sessionStorage.getItem('fluidjobs_user');
+    if (userStr) {
+      localStorage.setItem('fluidjobs_oauth_backup_token', token);
+      localStorage.setItem('fluidjobs_oauth_backup_user', userStr);
     }
     
     // Redirect to OAuth flow with token as query parameter

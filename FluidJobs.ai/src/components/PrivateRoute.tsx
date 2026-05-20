@@ -8,8 +8,25 @@ import { Navigate, Outlet } from 'react-router-dom';
  */
 export const getSessionUser = () => {
   // Regular user — sessionStorage only
-  const token = sessionStorage.getItem('fluidjobs_token');
-  const userStr = sessionStorage.getItem('fluidjobs_user');
+  let token = sessionStorage.getItem('fluidjobs_token');
+  let userStr = sessionStorage.getItem('fluidjobs_user');
+
+  // If sessionStorage is empty, check for OAuth backup in localStorage.
+  // This handles the case where the user returns from Google OAuth and
+  // sessionStorage was lost during the cross-origin navigation.
+  if (!token || !userStr) {
+    const backupToken = localStorage.getItem('fluidjobs_oauth_backup_token');
+    const backupUser = localStorage.getItem('fluidjobs_oauth_backup_user');
+    if (backupToken && backupUser) {
+      sessionStorage.setItem('fluidjobs_token', backupToken);
+      sessionStorage.setItem('fluidjobs_user', backupUser);
+      localStorage.removeItem('fluidjobs_oauth_backup_token');
+      localStorage.removeItem('fluidjobs_oauth_backup_user');
+      token = backupToken;
+      userStr = backupUser;
+    }
+  }
+
   if (token && userStr) {
     try {
       const user = JSON.parse(userStr);
