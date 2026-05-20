@@ -11,6 +11,9 @@ const AuthCallback: React.FC = () => {
 
     if (token) {
       try {
+        // Clear stale superadmin session
+        localStorage.removeItem('superadmin_token');
+        localStorage.removeItem('superadmin');
         sessionStorage.setItem('fluidjobs_token', token);
 
         let user: { id: string; email: string; name: string; role: string; profile_picture?: string | null } = {

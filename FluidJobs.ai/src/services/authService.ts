@@ -134,6 +134,9 @@ class AuthService {
     // Clear any existing cached data first
     sessionStorage.removeItem('fluidjobs_profile');
     localStorage.removeItem('fluidjobs_profile');
+    // Clear stale superadmin session to prevent permission leakage
+    localStorage.removeItem('superadmin_token');
+    localStorage.removeItem('superadmin');
     
     // Use sessionStorage instead of localStorage for better security
     sessionStorage.setItem(this.TOKEN_KEY, token);

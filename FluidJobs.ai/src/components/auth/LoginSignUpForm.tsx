@@ -116,6 +116,9 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
 
                 if (adminResponse.ok) {
                     const data = await adminResponse.json();
+                    // Clear any stale superadmin session from localStorage
+                    localStorage.removeItem('superadmin_token');
+                    localStorage.removeItem('superadmin');
                     localStorage.setItem('token', data.token);
                     sessionStorage.setItem('fluidjobs_token', data.token);
                     sessionStorage.setItem('fluidjobs_user', JSON.stringify(data.user));
