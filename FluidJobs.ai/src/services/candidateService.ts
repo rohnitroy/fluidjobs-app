@@ -136,6 +136,8 @@ export class CandidateService {
       missingSkills: dbCandidate.missing_skills || [],
       aiSummary: dbCandidate.ai_summary || '',
       linkedinUrl: dbCandidate.linkedin_url || null,
+      ipLocation: dbCandidate.ip_location || null,
+      ipAddress: dbCandidate.ip_address || null,
 
       // Permissions (will be added by the caller if user context is available)
       permissions: {
@@ -193,6 +195,8 @@ export class CandidateService {
               permissions: { canCreate: true, canBulkEdit: true },
               resumeScore: cand.resume_score || 0,
               linkedinUrl: cand.linkedin_url || null,
+              ipLocation: cand.ip_location || null,
+              ipAddress: cand.ip_address || null,
               assignedRecruiters: [],
             };
           });
@@ -287,6 +291,8 @@ export class CandidateService {
             missingSkills: (() => { try { return JSON.parse(app.missing_skills || '[]'); } catch { return []; } })(),
             aiSummary: app.ai_summary || null,
             linkedinUrl: app.linkedin_url || null,
+            ipLocation: app.ip_location || null,
+            ipAddress: app.ip_address || null,
             // Recruiter assignment from admin/list query
             assignedRecruiters: app.assigned_recruiter_id
               ? [{ recruiterId: app.assigned_recruiter_id, recruiterName: app.assigned_recruiter_name || 'Recruiter' }]
@@ -378,6 +384,8 @@ export class CandidateService {
             resumeScore: s.application_resume_score || s.resume_score || 0,
             resumeUrl: s.resume_link || s.resume_path || null,
             linkedinUrl: s.linkedin_url || null,
+            ipLocation: s.ip_location || null,
+            ipAddress: s.ip_address || null,
             skills: (() => {
               try { return JSON.parse(s.extracted_skills || '[]'); } catch { return []; }
             })(),

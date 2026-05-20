@@ -107,4 +107,35 @@ router.get('/check-041', async (req, res) => {
   }
 });
 
+// Run migration 044 - Add IP location tracking
+router.post('/run-044', async (req, res) => {
+  try {
+    console.log('🔄 Running migration 044: Add IP location tracking...');
+
+    await pool.query(`ALTER TABLE candidates ADD COLUMN IF NOT EXISTS ip_location VARCHAR(255)`);
+    console.log('✅ Added ip_location column');
+
+    await pool.query(`ALTER TABLE candidates ADD COLUMN IF NOT EXISTS ip_address VARCHAR(45)`);
+    console.log('✅ Added ip_address column');
+
+    // Record migration
+    await pool.query(`
+      INSERT INTO schema_migrations (migration_name, executed_at) 
+      VALUES ('044_add_ip_location_tracking.sql', NOW()) 
+      ON CONFLICT (migration_name) DO NOTHING
+    `);
+    console.log('✅ Recorded migration in schema_migrations');
+
+    res.json({
+      success: true,
+      message: 'Migration 044 completed successfully',
+      columns_added: ['ip_location', 'ip_address']
+    });
+
+  } catch (error) {
+    console.error('❌ Migration 044 failed:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;

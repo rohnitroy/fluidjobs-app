@@ -168,6 +168,8 @@ router.get('/', async (req, res) => {
         c.notice_period,
         c.current_ctc,
         COALESCE(c.location, c.city) as location,
+        c.ip_location,
+        c.ip_address,
         c.currently_employed,
         c.previous_company,
         c.expected_ctc,

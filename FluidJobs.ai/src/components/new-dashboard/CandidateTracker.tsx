@@ -4,8 +4,9 @@ import { Candidate, InterviewStage } from './types';
 import { STATUS_COLORS } from './constants';
 import { useDashboardHeader } from './NewDashboardContainer';
 import { CandidateService } from '../../services/candidateService';
-import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle, PlusCircle } from 'lucide-react';
+import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle, PlusCircle, Download } from 'lucide-react';
 import axios from 'axios';
+import * as XLSX from 'xlsx';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const getToken = () => sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
@@ -598,6 +599,45 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     setCurrentPage(1); // Reset to first page
   };
 
+  const exportToExcel = () => {
+    const exportData = filteredCandidates.map(c => ({
+      'Full Name': c.name || '',
+      'Email': c.email || '',
+      'Phone': c.phone || '',
+      'Gender': c.gender || '',
+      'Marital Status': c.maritalStatus || '',
+      'Job Title': c.jobTitle || '',
+      'Current Stage': c.currentStage || '',
+      'Experience (Years)': c.experienceYears || c.experience || '',
+      'Currently Employed': c.currentlyEmployed || c.currentlyWorking || '',
+      'Current Company': c.currentCompany || '',
+      'Notice Period': c.noticePeriod || '',
+      'Current CTC': c.ctc?.current || c.currentSalary || '',
+      'Expected CTC': c.ctc?.expected || c.expectedSalary || '',
+      'Declared Location': c.location || '',
+      'Detected Location (IP)': c.ipLocation || '',
+      'Work Mode': c.workMode || '',
+      'Source': c.source || '',
+      'Resume Score': c.resumeScore || '',
+      'LinkedIn': c.linkedinUrl || '',
+      'Resume Link': c.resumeUrl || '',
+      'Applied Date': c.applicationDate || c.appliedDate || '',
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Candidates');
+
+    // Auto-size columns
+    const colWidths = Object.keys(exportData[0] || {}).map(key => ({
+      wch: Math.max(key.length, ...exportData.map(row => String((row as any)[key] || '').length).slice(0, 100)) + 2
+    }));
+    ws['!cols'] = colWidths;
+
+    const fileName = `Candidate_Tracker_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -774,6 +814,17 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
               </button>
             ))}
           </div>
+
+          {/* Export to Excel Button */}
+          <button
+            onClick={exportToExcel}
+            disabled={filteredCandidates.length === 0}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ml-auto"
+            title="Export to Excel"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export
+          </button>
         </div>
       </div>
       {/* ============================================================================ */}

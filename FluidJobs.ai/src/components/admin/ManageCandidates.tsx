@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Search, Filter, Users, FileText, Eye, MoreVertical, Download, Mail, Phone, MapPin, Calendar, Building, DollarSign, Linkedin, User, Clock, Briefcase, Plus, Trash2, Ban, Check } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { indianCities } from '../../data/indianCities';
 import SuccessModal from '../../components/SuccessModal';
 import Loader from '../../components/Loader';
@@ -904,6 +905,42 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
     return colors[index];
   };
 
+  const exportToExcel = () => {
+    const exportData = filteredCandidates.map(c => ({
+      'Full Name': c.name || '',
+      'Email': c.email || '',
+      'Phone': c.phone || '',
+      'Gender': c.gender || '',
+      'Marital Status': c.maritalStatus || '',
+      'Position': c.position || '',
+      'Experience (Years)': c.experience || '',
+      'Currently Employed': c.currentlyEmployed || '',
+      'Current Company': c.currentCompany || '',
+      'Notice Period': c.noticePeriod || '',
+      'Current Salary': c.currentSalary || '',
+      'Expected Salary': c.expectedSalary || '',
+      'Declared Location': c.location || '',
+      'Detected Location (IP)': (c as any).ipLocation || '',
+      'Source': c.source || '',
+      'Resume Score': c.resumeScore || '',
+      'Resume Link': c.resumeUrl || '',
+      'Applied Date': c.applicationDate || '',
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Candidates');
+
+    // Auto-size columns
+    const colWidths = Object.keys(exportData[0] || {}).map(key => ({
+      wch: Math.max(key.length, ...exportData.map(row => String((row as any)[key] || '').length).slice(0, 100)) + 2
+    }));
+    ws['!cols'] = colWidths;
+
+    const fileName = `Candidates_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+  };
+
   return (
     <div className="flex bg-gray-50 font-sans border-2 border-gray-200 rounded-lg" style={{ height: 'calc(100% - 16px)', margin: '8px' }}>
       {/* New Filters Section - Leftmost */}
@@ -992,7 +1029,7 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
           </h2>
 
           {/* Search Bar */}
-          <div className="flex items-center mb-4">
+          <div className="flex items-center mb-4 gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
@@ -1003,6 +1040,15 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
               />
             </div>
+            <button
+              onClick={exportToExcel}
+              disabled={filteredCandidates.length === 0}
+              className="flex items-center gap-1.5 px-3 py-2 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Export to Excel"
+            >
+              <Download className="w-4 h-4" />
+              Export
+            </button>
           </div>
         </div>
 

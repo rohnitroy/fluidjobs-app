@@ -9,6 +9,34 @@ const router = express.Router();
 const { sendApplicationConfirmation, sendStageUpdate } = require('../utils/emailTemplates');
 const { parseAndAnalyzeResume } = require('../services/sarvamVisionService');
 
+// Helper: Get IP address from request
+function getClientIp(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.connection?.remoteAddress || req.socket?.remoteAddress || req.ip || '';
+}
+
+// Helper: Resolve IP to location using free ip-api.com (non-blocking, best-effort)
+async function getLocationFromIp(ip) {
+  try {
+    // Skip private/localhost IPs
+    if (!ip || ip === '127.0.0.1' || ip === '::1' || ip.startsWith('192.168.') || ip.startsWith('10.') || ip.startsWith('172.')) {
+      return null;
+    }
+    const response = await axios.get(`http://ip-api.com/json/${ip}?fields=status,city,regionName,country`, { timeout: 3000 });
+    if (response.data && response.data.status === 'success') {
+      const { city, regionName, country } = response.data;
+      return [city, regionName, country].filter(Boolean).join(', ');
+    }
+    return null;
+  } catch (err) {
+    console.warn('[IP Geolocation] Failed to resolve IP:', err.message);
+    return null;
+  }
+}
+
 async function analyzeResumeInBackground(applicationId, fileBuffer, jobId) {
   const startTime = Date.now();
   let logId = null;
@@ -297,6 +325,10 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name, email and phone are required.' });
     }
 
+    // Capture IP address and resolve to location (non-blocking)
+    const clientIp = getClientIp(req);
+    const ipLocationPromise = getLocationFromIp(clientIp);
+
     // General application (no specific job) — store candidate only, no job_applications record
     if (!jobId) {
       let candidateId;
@@ -327,6 +359,15 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       }
       const resumePath = req.file ? await safeUploadCvToCloudinary(req.file) : null;
       console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
+
+      // Store IP location (non-blocking)
+      ipLocationPromise.then(ipLocation => {
+        pool.query(
+          `UPDATE candidates SET ip_location = COALESCE($1, ip_location), ip_address = COALESCE($2, ip_address) WHERE candidate_id = $3`,
+          [ipLocation, clientIp, candidateId]
+        ).catch(e => console.warn('[public-apply] IP location update failed:', e.message));
+      });
+
       return res.json({ success: true, message: 'Application submitted successfully! We will review your profile and get in touch.', candidateId });
     }
 
@@ -562,6 +603,14 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
        ON CONFLICT (job_id, candidate_id) DO NOTHING`,
       [parseInt(jobId), candidateId, initHistory]
     ).catch(err => console.warn('[public-apply] Pipeline stage insert skipped:', err.message));
+
+    // 7. Store IP-based location (non-blocking)
+    ipLocationPromise.then(ipLocation => {
+      pool.query(
+        `UPDATE candidates SET ip_location = COALESCE($1, ip_location), ip_address = COALESCE($2, ip_address) WHERE candidate_id = $3`,
+        [ipLocation, clientIp, candidateId]
+      ).catch(e => console.warn('[public-apply] IP location update failed:', e.message));
+    });
 
     // Background: analyze resume and score it against the JD (non-blocking)
     if (req.file && req.file.buffer) {
@@ -912,6 +961,8 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           c.expected_salary,
           c.linkedin_url,
           c.city as location,
+          c.ip_location,
+          c.ip_address,
           c.gender,
           c.marital_status,
           c.created_at,

@@ -1012,6 +1012,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     <span className="text-gray-900">{displayCandidate.location}</span>
                   </div>
                 )}
+                {displayCandidate.ipLocation && (
+                  <div className="flex items-center gap-2 text-[12px]">
+                    <MapPin className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
+                    <span className="text-gray-600" title="Detected from IP address at time of application">
+                      IP: {displayCandidate.ipLocation}
+                    </span>
+                  </div>
+                )}
                 {displayCandidate.linkedinUrl && (
                   <div className="flex items-center gap-2 text-[12px]">
                     <Linkedin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
@@ -1388,6 +1396,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <span className="text-slate-900 font-bold">{displayCandidate.location}</span>
                       )}
                     </div>
+                    {displayCandidate.ipLocation && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-slate-400 font-medium">Detected Location (IP)</span>
+                        <span className="text-orange-600 font-medium" title={`IP: ${displayCandidate.ipAddress || 'N/A'}`}>
+                          {displayCandidate.ipLocation}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 

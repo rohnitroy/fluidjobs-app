@@ -200,6 +200,8 @@ export interface Candidate {
   aiSummary?: string;
   linkedinUrl?: string | null;
   modeOfJob?: string; // Work mode in previous company
+  ipLocation?: string | null; // Detected location from IP at time of application
+  ipAddress?: string | null; // IP address at time of application
   candidateJobStatuses?: { job_id: number, job_title: string, status: string }[];
 
   // Permissions (computed at runtime)
