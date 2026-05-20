@@ -579,11 +579,16 @@ router.post('/users/:id/transfer-accounts', checkPermission('delete_users'), asy
       return res.json({ message: 'No accounts to transfer' });
     }
 
-    // Transfer accounts
-    await pool.query(
-      'UPDATE account_users SET user_id = $1 WHERE user_id = $2',
-      [finalTargetUserId, id]
-    );
+    // Transfer accounts — handle case where target already has some accounts
+    for (const acc of accountsResult.rows) {
+      // Try to assign to target, skip if already exists
+      await pool.query(
+        'INSERT INTO account_users (account_id, user_id) VALUES ($1, $2) ON CONFLICT (account_id, user_id) DO NOTHING',
+        [acc.account_id, finalTargetUserId]
+      );
+    }
+    // Remove all from source user
+    await pool.query('DELETE FROM account_users WHERE user_id = $1', [id]);
 
     const accountNames = accountsResult.rows.map(r => r.account_name).join(', ');
     await logAudit(
@@ -629,17 +634,8 @@ router.delete('/users/:id', checkPermission('delete_users'), async (req, res) =>
       return res.status(403).json({ error: 'You do not have permission to delete this user' });
     }
 
-    // Check for assigned accounts
-    const accountsResult = await pool.query(
-      'SELECT COUNT(*) as count FROM account_users WHERE user_id = $1',
-      [id]
-    );
-
-    if (parseInt(accountsResult.rows[0].count) > 0) {
-      return res.status(400).json({
-        error: 'Cannot delete user with assigned accounts. Please transfer accounts first.'
-      });
-    }
+    // Remove account assignments (soft delete — user can be reactivated later)
+    await pool.query('DELETE FROM account_users WHERE user_id = $1', [id]);
 
     // Soft delete — set is_active = false to preserve FK references
     await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
