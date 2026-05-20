@@ -946,7 +946,7 @@ router.put('/accounts/:id', async (req, res) => {
     if (assignedUsers && assignedUsers.length > 0) {
       for (const userId of assignedUsers) {
         await client.query(
-          'INSERT INTO account_users (account_id, user_id) VALUES ($1, $2)',
+          'INSERT INTO account_users (account_id, user_id) VALUES ($1, $2) ON CONFLICT (account_id, user_id) DO NOTHING',
           [id, userId]
         );
       }
@@ -1276,7 +1276,7 @@ router.post('/accounts', async (req, res) => {
         }
         
         await client.query(
-          'INSERT INTO account_users (account_id, user_id) VALUES ($1, $2)',
+          'INSERT INTO account_users (account_id, user_id) VALUES ($1, $2) ON CONFLICT (account_id, user_id) DO NOTHING',
           [accountId, userId]
         );
       }
