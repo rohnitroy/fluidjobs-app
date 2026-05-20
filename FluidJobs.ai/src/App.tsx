@@ -360,6 +360,9 @@ const router = createBrowserRouter(
       <Route path="/superadmin/*" element={<Navigate to="/superadmin" replace />} />
       <Route path="/company-dashboard" element={<Navigate to="/admin-dashboard" replace />} />
 
+      {/* Catch-all: redirect unknown routes to login */}
+      <Route path="*" element={<Navigate to="/login" replace />} />
+
     </>
   )
 );
