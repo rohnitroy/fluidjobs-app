@@ -352,6 +352,131 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// Get candidate analytics (scores, skills, mismatches)
+router.get('/:id/analytics', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Get candidate basic info + job application scores
+    const candidateResult = await pool.query(
+      `SELECT c.candidate_id, c.full_name, c.experience_years,
+        COALESCE(ja.resume_score, 0) as resume_score,
+        ja.extracted_skills,
+        ja.matched_skills,
+        ja.missing_skills,
+        ja.ai_summary
+       FROM public.candidates c
+       LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+       WHERE c.candidate_id = $1
+       ORDER BY ja.resume_score DESC NULLS LAST
+       LIMIT 1`,
+      [id]
+    );
+
+    if (candidateResult.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Candidate not found' });
+    }
+
+    const candidate = candidateResult.rows[0];
+    const overallScore = candidate.resume_score || 0;
+    const extractedSkills = Array.isArray(candidate.extracted_skills) ? candidate.extracted_skills : [];
+    const matchedSkills = Array.isArray(candidate.matched_skills) ? candidate.matched_skills : [];
+    const missingSkills = Array.isArray(candidate.missing_skills) ? candidate.missing_skills : [];
+
+    // Calculate skill-based score (matched / total extracted)
+    const skillScore = extractedSkills.length > 0
+      ? Math.round((matchedSkills.length / extractedSkills.length) * 100)
+      : 0;
+
+    // JD-based score (matched / (matched + missing))
+    const totalJdSkills = matchedSkills.length + missingSkills.length;
+    const jdScore = totalJdSkills > 0
+      ? Math.round((matchedSkills.length / totalJdSkills) * 100)
+      : 0;
+
+    // Build skill categories for radar chart
+    const skillCategories = {};
+    const categoryMap = {
+      'Frontend': ['react', 'angular', 'vue', 'html', 'css', 'javascript', 'typescript', 'next.js', 'tailwind', 'sass', 'redux', 'webpack'],
+      'Backend': ['node', 'express', 'python', 'java', 'spring', 'django', 'flask', 'ruby', 'rails', 'php', 'laravel', 'go', 'rust', '.net', 'c#'],
+      'Database': ['sql', 'postgresql', 'mysql', 'mongodb', 'redis', 'dynamodb', 'firebase', 'elasticsearch', 'cassandra'],
+      'DevOps': ['docker', 'kubernetes', 'aws', 'azure', 'gcp', 'ci/cd', 'jenkins', 'terraform', 'ansible', 'linux', 'nginx'],
+      'Data Science': ['machine learning', 'deep learning', 'tensorflow', 'pytorch', 'pandas', 'numpy', 'data analysis', 'nlp', 'ai'],
+      'Soft Skills': ['communication', 'leadership', 'teamwork', 'problem solving', 'agile', 'scrum', 'project management']
+    };
+
+    for (const [category, keywords] of Object.entries(categoryMap)) {
+      const matched = matchedSkills.filter(s => keywords.some(k => s.toLowerCase().includes(k)));
+      const total = extractedSkills.filter(s => keywords.some(k => s.toLowerCase().includes(k)));
+      if (total.length > 0) {
+        skillCategories[category] = Math.round((matched.length / total.length) * 100);
+      }
+    }
+
+    // If no categories matched, create generic ones from available skills
+    if (Object.keys(skillCategories).length === 0 && extractedSkills.length > 0) {
+      const chunkSize = Math.ceil(extractedSkills.length / 4);
+      const chunks = [];
+      for (let i = 0; i < extractedSkills.length; i += chunkSize) {
+        chunks.push(extractedSkills.slice(i, i + chunkSize));
+      }
+      const labels = ['Technical', 'Tools', 'Domain', 'Other'];
+      chunks.forEach((chunk, idx) => {
+        const matchCount = chunk.filter(s => matchedSkills.includes(s)).length;
+        skillCategories[labels[idx] || `Skills ${idx + 1}`] = chunk.length > 0 ? Math.round((matchCount / chunk.length) * 100) : 0;
+      });
+    }
+
+    // Potential mismatches analysis
+    const mismatches = [];
+
+    // Experience check
+    const expYears = parseFloat(candidate.experience_years) || 0;
+    if (expYears < 1) {
+      mismatches.push({ label: 'Experience', detail: 'Less than 1 year of experience detected.' });
+    } else if (expYears > 15) {
+      mismatches.push({ label: 'Experience', detail: `${expYears} years of experience — may be overqualified for mid-level roles.` });
+    }
+
+    // Missing skills
+    if (missingSkills.length > 0) {
+      mismatches.push({
+        label: 'Missing Skills',
+        detail: `Key requirements not found: ${missingSkills.slice(0, 5).join(', ')}${missingSkills.length > 5 ? ` (+${missingSkills.length - 5} more)` : ''}`
+      });
+    }
+
+    // Low score warning
+    if (overallScore > 0 && overallScore < 40) {
+      mismatches.push({ label: 'Low Match Score', detail: `Overall score is ${overallScore}/100 — weak alignment with job requirements.` });
+    }
+
+    // No mismatches found
+    if (mismatches.length === 0) {
+      mismatches.push({ label: 'No Issues', detail: 'No significant mismatches detected based on available data.' });
+    }
+
+    res.json({
+      success: true,
+      analytics: {
+        overallScore,
+        skillScore,
+        jdScore,
+        extractedSkills,
+        matchedSkills,
+        missingSkills,
+        skillCategories,
+        mismatches,
+        summary: candidate.ai_summary || null
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching candidate analytics:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch analytics' });
+  }
+});
+
 // Whitelist of fields to track in edit history (field -> human label)
 const TRACKED_FIELDS = {
   full_name:        'Full Name',

@@ -907,6 +907,7 @@ const SuperAdminDefaultView: React.FC = () => {
       setSelectedPermissions({});
       setSelectedAccountIdsForUser([]);
       fetchUsers();
+      setShowCreateUserModal(false);
       setSuccessMessage({
         title: 'User Created & Invited!',
         message: `User created successfully! An email invitation has been sent to ${newUser.email}.`
@@ -1281,7 +1282,16 @@ const SuperAdminDefaultView: React.FC = () => {
 
                       {/* Table Rows */}
                       <div>
-                        {accounts.map((account, index) => (
+                        {accounts.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center py-16 px-6">
+                            <div className="w-16 h-16 rounded-full bg-[#F3F4F6] flex items-center justify-center mb-4">
+                              <Building2 size={28} className="text-[#9CA3AF]" />
+                            </div>
+                            <h3 className="text-[16px] font-semibold text-gray-900 mb-1">No client companies yet</h3>
+                            <p className="text-[14px] text-[#6B7280] text-center max-w-sm">Create your first client company to start managing accounts and assigning hiring managers.</p>
+                          </div>
+                        ) : (
+                        accounts.map((account, index) => (
                           <div
                             key={account.id}
                             className={`grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-[#F9FAFB] transition-colors ${
@@ -1379,7 +1389,8 @@ const SuperAdminDefaultView: React.FC = () => {
                               </button>
                             </div>
                           </div>
-                        ))}
+                        ))
+                        )}
                       </div>
 
                       {/* Pagination - Inside Table */}

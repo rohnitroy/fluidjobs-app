@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Plus, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import ReactDOM from 'react-dom';
+import { Search, Plus, X, MoreVertical, Edit2, Shield, Trash2 } from 'lucide-react';
 import SuccessModal from '../SuccessModal';
 import ErrorModal from '../ErrorModal';
 import PermissionsSelector, { PermissionItem } from './PermissionsSelector';
@@ -80,6 +81,10 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
   // Drawer state
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedUserForDrawer, setSelectedUserForDrawer] = useState<User | null>(null);
+
+  // Action dropdown state
+  const [openActionDropdown, setOpenActionDropdown] = useState<number | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
   useEffect(() => {
     fetchUsers();
@@ -624,7 +629,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       </div>
 
       {/* Users Table */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-lg border border-gray-200">
         <div className="overflow-auto">
           <table className="w-full">
             <thead className="bg-gray-50 sticky top-0 z-10">
@@ -657,35 +662,21 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
                     }
                   </td>
                   <td className="py-4 px-4 text-right">
-                    <div className="flex items-center justify-end space-x-3">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openEditModal(user);
-                        }}
-                        className="text-blue-600 hover:text-blue-700 text-sm font-medium"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleManagePermissions(user);
-                        }}
-                        className="text-purple-600 hover:text-purple-700 text-sm font-medium"
-                      >
-                        Permissions
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteUser(user);
-                        }}
-                        className="text-red-600 hover:text-red-700 text-sm font-medium"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (openActionDropdown === user.id) {
+                          setOpenActionDropdown(null);
+                        } else {
+                          const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                          setDropdownPos({ top: rect.bottom + 4, left: rect.right - 176 });
+                          setOpenActionDropdown(user.id);
+                        }
+                      }}
+                      className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                    >
+                      <MoreVertical size={16} className="text-gray-500" />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -693,6 +684,53 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
           </table>
         </div>
       </div>
+
+      {/* Action Dropdown Portal */}
+      {openActionDropdown !== null && ReactDOM.createPortal(
+        <>
+          <div className="fixed inset-0" style={{ zIndex: 9998 }} onClick={() => setOpenActionDropdown(null)} />
+          <div
+            className="fixed w-44 bg-white border border-gray-200 rounded-lg shadow-xl py-1"
+            style={{ zIndex: 9999, top: dropdownPos.top, left: dropdownPos.left }}
+          >
+            <button
+              onClick={() => {
+                const user = filteredUsers.find(u => u.id === openActionDropdown);
+                setOpenActionDropdown(null);
+                if (user) openEditModal(user);
+              }}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <Edit2 size={14} className="text-blue-600" />
+              Edit
+            </button>
+            <button
+              onClick={() => {
+                const user = filteredUsers.find(u => u.id === openActionDropdown);
+                setOpenActionDropdown(null);
+                if (user) handleManagePermissions(user);
+              }}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <Shield size={14} className="text-purple-600" />
+              Permissions
+            </button>
+            <div className="border-t border-gray-100 my-1"></div>
+            <button
+              onClick={() => {
+                const user = filteredUsers.find(u => u.id === openActionDropdown);
+                setOpenActionDropdown(null);
+                if (user) handleDeleteUser(user);
+              }}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+            >
+              <Trash2 size={14} className="text-red-600" />
+              Delete
+            </button>
+          </div>
+        </>,
+        document.body
+      )}
 
       {/* Success/Error Messages - Old style (keeping for backward compatibility) */}
       {showSuccessMessage && (
@@ -1012,7 +1050,7 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-hidden px-6 py-4">
+            <div className="flex-1 overflow-y-auto px-6 py-4">
               <PermissionsSelector
                 permissions={userPermissions}
                 onChange={handlePermissionChange}

@@ -1183,6 +1183,8 @@ router.delete('/users/:id', async (req, res) => {
     } else {
       // Active user — soft delete
       await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
+      // Invalidate any pending invites
+      await pool.query('UPDATE user_invites SET used = true WHERE LOWER(email) = LOWER($1) AND used = false', [user.email]);
     }
     
     await logAudit(req.user?.id || null, req.user?.name || 'SuperAdmin', 'USER_DELETED', `Deleted user: ${user.name} (${user.email})`, 'user', id, req);

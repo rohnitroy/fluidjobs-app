@@ -644,6 +644,9 @@ router.delete('/users/:id', checkPermission('delete_users'), async (req, res) =>
     // Soft delete — set is_active = false to preserve FK references
     await pool.query('UPDATE users SET is_active = false WHERE id = $1', [id]);
 
+    // Also invalidate any pending invites for this user
+    await pool.query('UPDATE user_invites SET used = true WHERE LOWER(email) = LOWER($1) AND used = false', [user.email]);
+
     await logAudit(
       deletedBy,
       req.user?.name,

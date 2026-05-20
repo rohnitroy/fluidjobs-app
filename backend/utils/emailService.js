@@ -115,7 +115,8 @@ const sendEmail = async (typeOrOptions, optionsArg) => {
       return result;
     } catch (error) {
       console.error('❌ Resend API error:', error.message);
-      return { success: false, error: error.message };
+      // Fall through to Dreamhost SMTP if Resend fails (e.g. unverified domain)
+      console.log('⚠️  Falling back to Dreamhost SMTP...');
     }
   }
 

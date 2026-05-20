@@ -70,6 +70,20 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState({ title: '', message: '' });
 
+  // Analytics state
+  const [candidateAnalytics, setCandidateAnalytics] = useState<{
+    overallScore: number;
+    skillScore: number;
+    jdScore: number;
+    extractedSkills: string[];
+    matchedSkills: string[];
+    missingSkills: string[];
+    skillCategories: Record<string, number>;
+    mismatches: { label: string; detail: string }[];
+    summary: string | null;
+  } | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+
   // Custom dropdown states
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [selectedPosition, setSelectedPosition] = useState('All Jobs');
@@ -96,6 +110,36 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
       }
     } catch (error) {
       console.error('Error fetching jobs:', error);
+    }
+  };
+
+  // Fetch candidate analytics (scores, skills, mismatches)
+  const fetchCandidateAnalytics = async (candidateId: string) => {
+    try {
+      setAnalyticsLoading(true);
+      const token = sessionStorage.getItem('fluidjobs_token') ||
+        localStorage.getItem('superadmin_token') ||
+        localStorage.getItem('admin_token') ||
+        localStorage.getItem('recruiter_token') ||
+        localStorage.getItem('token') || '';
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidates/${candidateId}/analytics`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          setCandidateAnalytics(data.analytics);
+        } else {
+          setCandidateAnalytics(null);
+        }
+      } else {
+        setCandidateAnalytics(null);
+      }
+    } catch (error) {
+      console.error('Error fetching candidate analytics:', error);
+      setCandidateAnalytics(null);
+    } finally {
+      setAnalyticsLoading(false);
     }
   };
 
@@ -495,6 +539,7 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
     if (selectedCandidate) {
       fetchCandidateJobStatuses(selectedCandidate.id);
       fetchRestrictionStatus(selectedCandidate.id);
+      fetchCandidateAnalytics(selectedCandidate.id);
     }
   }, [selectedCandidate]);
 
@@ -1227,68 +1272,62 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
                       {/* Full-time Experience Section */}
                       <div className="bg-white rounded-lg border border-gray-200 p-6">
                         <div className="flex items-center justify-between mb-4">
-                          <h3 className="text-lg font-semibold text-gray-900">Full-time Experience</h3>
-                          <span className="text-sm text-gray-500">62/100</span>
+                          <h3 className="text-lg font-semibold text-gray-900">Skills Assessment</h3>
+                          <span className="text-sm text-gray-500">
+                            {analyticsLoading ? '...' : `${candidateAnalytics?.overallScore || selectedCandidate?.resumeScore || 0}/100`}
+                          </span>
                         </div>
 
-                        <div className="flex space-x-2 mb-6">
-                          <button className="px-4 py-2 bg-black text-white rounded-full text-sm">Section 1</button>
-                          <button className="px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm">Section 2</button>
-                        </div>
-
-                        <div className="overflow-x-auto">
-                          <table className="w-full">
-                            <thead>
-                              <tr className="border-b border-gray-200">
-                                <th className="text-left py-3 px-4 font-medium text-gray-600 text-sm">SUB-BUCKET</th>
-                                <th className="text-left py-3 px-4 font-medium text-gray-600 text-sm">CRITERIA</th>
-                                <th className="text-left py-3 px-4 font-medium text-gray-600 text-sm">RATING</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <tr className="border-b border-gray-100">
-                                <td className="py-3 px-4 text-sm text-gray-700">UI UX</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">Design Libraries</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">0/100</td>
-                              </tr>
-                              <tr className="border-b border-gray-100">
-                                <td className="py-3 px-4 text-sm text-gray-700"></td>
-                                <td className="py-3 px-4 text-sm text-gray-700">CSS Mastery</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">0/100</td>
-                              </tr>
-                              <tr className="border-b border-gray-100">
-                                <td className="py-3 px-4 text-sm text-gray-700"></td>
-                                <td className="py-3 px-4 text-sm text-gray-700">Cross-Browser Compatibility</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">0/100</td>
-                              </tr>
-                              <tr className="border-b border-gray-100">
-                                <td className="py-3 px-4 text-sm text-gray-700">Web Standards</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">Accessibility</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">0/100</td>
-                              </tr>
-                              <tr className="border-b border-gray-100">
-                                <td className="py-3 px-4 text-sm text-gray-700"></td>
-                                <td className="py-3 px-4 text-sm text-gray-700">Testing and Unit tests</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">0/100</td>
-                              </tr>
-                              <tr className="border-b border-gray-100">
-                                <td className="py-3 px-4 text-sm text-gray-700">Past Company Calibres</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">Past company calibre, culture and pace of work</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">96/100</td>
-                              </tr>
-                              <tr className="border-b border-gray-100">
-                                <td className="py-3 px-4 text-sm text-gray-700">Generic Competency</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">Programming & CS Fundamentals</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">97/100</td>
-                              </tr>
-                              <tr>
-                                <td className="py-3 px-4 text-sm text-gray-700"></td>
-                                <td className="py-3 px-4 text-sm text-gray-700">Software Engineering Practices</td>
-                                <td className="py-3 px-4 text-sm text-gray-700">55/100</td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
+                        {analyticsLoading ? (
+                          <div className="flex items-center justify-center py-8">
+                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-400"></div>
+                            <span className="ml-2 text-sm text-gray-500">Loading...</span>
+                          </div>
+                        ) : candidateAnalytics && candidateAnalytics.extractedSkills.length > 0 ? (
+                          <div className="overflow-x-auto">
+                            <table className="w-full">
+                              <thead>
+                                <tr className="border-b border-gray-200">
+                                  <th className="text-left py-3 px-4 font-medium text-gray-600 text-sm">SKILL</th>
+                                  <th className="text-left py-3 px-4 font-medium text-gray-600 text-sm">STATUS</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {candidateAnalytics.matchedSkills.map((skill, idx) => (
+                                  <tr key={`matched-${idx}`} className="border-b border-gray-100">
+                                    <td className="py-3 px-4 text-sm text-gray-700">{skill}</td>
+                                    <td className="py-3 px-4">
+                                      <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">Matched</span>
+                                    </td>
+                                  </tr>
+                                ))}
+                                {candidateAnalytics.missingSkills.map((skill, idx) => (
+                                  <tr key={`missing-${idx}`} className="border-b border-gray-100">
+                                    <td className="py-3 px-4 text-sm text-gray-700">{skill}</td>
+                                    <td className="py-3 px-4">
+                                      <span className="px-2 py-0.5 bg-red-50 text-red-600 text-xs rounded-full">Missing</span>
+                                    </td>
+                                  </tr>
+                                ))}
+                                {candidateAnalytics.extractedSkills
+                                  .filter(s => !candidateAnalytics.matchedSkills.includes(s) && !candidateAnalytics.missingSkills.includes(s))
+                                  .map((skill, idx) => (
+                                  <tr key={`extra-${idx}`} className="border-b border-gray-100">
+                                    <td className="py-3 px-4 text-sm text-gray-700">{skill}</td>
+                                    <td className="py-3 px-4">
+                                      <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">Extracted</span>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 text-gray-400">
+                            <p className="text-sm">No skill data available yet.</p>
+                            <p className="text-xs mt-1">Run AI Review to analyze this candidate's resume.</p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1305,53 +1344,121 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
                             <h3 className="text-lg font-semibold text-purple-600">Profile Match</h3>
                           </div>
                           <div className="text-right">
-                            <div className="text-4xl font-bold text-gray-900">46<span className="text-2xl text-gray-500">/100</span></div>
+                            <div className="text-4xl font-bold text-gray-900">
+                              {analyticsLoading ? '...' : (candidateAnalytics?.overallScore || selectedCandidate?.resumeScore || 0)}
+                              <span className="text-2xl text-gray-500">/100</span>
+                            </div>
                           </div>
                         </div>
 
                         {/* Score Summary */}
                         <div className="mb-6">
                           <h4 className="text-lg font-semibold text-gray-900 mb-4">Score Summary</h4>
-                          <div className="grid grid-cols-2 gap-4 text-sm mb-6">
-                            <div className="font-medium text-gray-600">OVERALL</div>
-                            <div></div>
-                            <div className="font-medium text-gray-600">SKILL BASED</div>
-                            <div></div>
-                            <div className="font-medium text-gray-600">JD BASED</div>
-                            <div></div>
-                          </div>
-
-                          {/* Radar Chart Placeholder */}
-                          <div className="flex justify-center">
-                            <div className="w-48 h-48 bg-gray-50 rounded-lg flex items-center justify-center border">
-                              <div className="text-center text-gray-500">
-                                <div className="w-24 h-24 mx-auto mb-2 bg-pink-100 rounded-full flex items-center justify-center">
-                                  <div className="w-12 h-12 bg-pink-200 rounded-full"></div>
-                                </div>
-                                <p className="text-sm">Radar Chart</p>
+                          {analyticsLoading ? (
+                            <div className="flex items-center justify-center py-4">
+                              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600"></div>
+                              <span className="ml-2 text-sm text-gray-500">Loading analytics...</span>
+                            </div>
+                          ) : (
+                            <div className="space-y-3 mb-6">
+                              <div className="flex items-center justify-between bg-purple-50 rounded-lg p-3">
+                                <span className="text-sm font-medium text-gray-700">OVERALL</span>
+                                <span className="text-lg font-bold text-purple-600">{candidateAnalytics?.overallScore || 0}<span className="text-sm text-gray-400">/100</span></span>
+                              </div>
+                              <div className="flex items-center justify-between bg-blue-50 rounded-lg p-3">
+                                <span className="text-sm font-medium text-gray-700">SKILL BASED</span>
+                                <span className="text-lg font-bold text-blue-600">{candidateAnalytics?.skillScore || 0}<span className="text-sm text-gray-400">/100</span></span>
+                              </div>
+                              <div className="flex items-center justify-between bg-green-50 rounded-lg p-3">
+                                <span className="text-sm font-medium text-gray-700">JD BASED</span>
+                                <span className="text-lg font-bold text-green-600">{candidateAnalytics?.jdScore || 0}<span className="text-sm text-gray-400">/100</span></span>
                               </div>
                             </div>
-                          </div>
+                          )}
+
+                          {/* Radar Chart */}
+                          {!analyticsLoading && candidateAnalytics?.skillCategories && Object.keys(candidateAnalytics.skillCategories).length > 0 ? (
+                            <div className="grid grid-cols-2 gap-3">
+                              {Object.entries(candidateAnalytics.skillCategories).map(([name, value]) => (
+                                <div key={name} className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+                                  <div className="text-xs text-gray-500 mb-1">{name}</div>
+                                  <div className="text-lg font-bold text-gray-900">{value}<span className="text-sm text-gray-400">/100</span></div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : !analyticsLoading ? (
+                            <div className="bg-gray-50 rounded-lg p-4 border border-gray-100 text-center">
+                              <p className="text-xs text-gray-400">No skill data available</p>
+                              <p className="text-xs text-gray-400 mt-1">Run AI Review to generate</p>
+                            </div>
+                          ) : null}
                         </div>
+
+                        {/* Matched Skills Tags */}
+                        {!analyticsLoading && candidateAnalytics && candidateAnalytics.matchedSkills.length > 0 && (
+                          <div className="mb-4">
+                            <h5 className="text-sm font-medium text-gray-600 mb-2">Matched Skills</h5>
+                            <div className="flex flex-wrap gap-1.5">
+                              {candidateAnalytics.matchedSkills.slice(0, 10).map((skill, idx) => (
+                                <span key={idx} className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">{skill}</span>
+                              ))}
+                              {candidateAnalytics.matchedSkills.length > 10 && (
+                                <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-full">+{candidateAnalytics.matchedSkills.length - 10} more</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* Potential Mismatches */}
                       <div className="bg-white rounded-lg border border-gray-200 p-6">
                         <h4 className="text-lg font-semibold text-gray-900 mb-4">Potential Mismatches</h4>
-                        <div className="space-y-4">
-                          <div>
-                            <div className="flex justify-between items-start">
-                              <span className="text-sm font-medium text-gray-700">Resume Pages</span>
-                              <span className="text-sm text-gray-600 text-right max-w-xs">The number of pages is 1, so no issue detected.</span>
+                        {analyticsLoading ? (
+                          <div className="flex items-center py-2">
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-400"></div>
+                            <span className="ml-2 text-sm text-gray-500">Analyzing...</span>
+                          </div>
+                        ) : candidateAnalytics?.mismatches && candidateAnalytics.mismatches.length > 0 ? (
+                          <div className="space-y-4">
+                            {candidateAnalytics.mismatches.map((mismatch, idx) => (
+                              <div key={idx}>
+                                <div className="flex justify-between items-start">
+                                  <span className="text-sm font-medium text-gray-700 flex items-center">
+                                    {mismatch.label === 'No Issues' ? (
+                                      <Check className="w-4 h-4 text-green-500 mr-1.5" />
+                                    ) : (
+                                      <svg className="w-4 h-4 text-amber-500 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                                      </svg>
+                                    )}
+                                    {mismatch.label}
+                                  </span>
+                                  <span className="text-sm text-gray-600 text-right max-w-xs ml-4">{mismatch.detail}</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-sm text-gray-500 flex items-center">
+                            <Check className="w-4 h-4 text-green-500 mr-1.5" />
+                            No data available. Run AI Review to analyze.
+                          </div>
+                        )}
+
+                        {/* Missing Skills */}
+                        {!analyticsLoading && candidateAnalytics && candidateAnalytics.missingSkills.length > 0 && (
+                          <div className="mt-4 pt-4 border-t border-gray-100">
+                            <h5 className="text-sm font-medium text-gray-600 mb-2">Missing Skills</h5>
+                            <div className="flex flex-wrap gap-1.5">
+                              {candidateAnalytics.missingSkills.slice(0, 8).map((skill, idx) => (
+                                <span key={idx} className="px-2 py-0.5 bg-red-50 text-red-600 text-xs rounded-full">{skill}</span>
+                              ))}
+                              {candidateAnalytics.missingSkills.length > 8 && (
+                                <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-full">+{candidateAnalytics.missingSkills.length - 8} more</span>
+                              )}
                             </div>
                           </div>
-                          <div>
-                            <div className="flex justify-between items-start">
-                              <span className="text-sm font-medium text-gray-700">Switches</span>
-                              <span className="text-sm text-gray-600 text-right max-w-xs">No frequent switch of roles detected.</span>
-                            </div>
-                          </div>
-                        </div>
+                        )}
                       </div>
                     </div>
                   </div>

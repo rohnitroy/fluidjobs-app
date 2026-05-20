@@ -6,7 +6,6 @@ import { useDashboardHeader } from './NewDashboardContainer';
 import { CandidateService } from '../../services/candidateService';
 import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle, PlusCircle } from 'lucide-react';
 import axios from 'axios';
-import { KPIGrid, KPIData } from './KPICards';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const getToken = () => sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
@@ -560,75 +559,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     });
   }, [candidates, activeFilters, aiFilter, jobId]);
 
-  // ============================================================================
-  // KPI METRICS CALCULATION (Phase 2 - SaaS Redesign)
-  // ============================================================================
-  const kpiMetrics = useMemo(() => {
-    const total = filteredCandidates.length;
-    
-    // Count by stage/status
-    const shortlisted = filteredCandidates.filter(c => 
-      (c.currentStage?.toLowerCase() || '').includes('shortlist') ||
-      (c.status?.toLowerCase() || '').includes('shortlist')
-    ).length;
-    
-    const inInterview = filteredCandidates.filter(c => 
-      (c.currentStage?.toLowerCase() || '').includes('interview') ||
-      (c.status?.toLowerCase() || '').includes('interview')
-    ).length;
-    
-    const offered = filteredCandidates.filter(c => 
-      (c.currentStage?.toLowerCase() || '').includes('offer') ||
-      (c.status?.toLowerCase() || '').includes('offer') ||
-      (c.currentStage?.toLowerCase() || '').includes('selected')
-    ).length;
-    
-    const rejected = filteredCandidates.filter(c => 
-      (c.currentStage?.toLowerCase() || '').includes('reject') ||
-      (c.status?.toLowerCase() || '').includes('reject')
-    ).length;
-
-    // Calculate percentages
-    const shortlistedPercentage = total > 0 ? Math.round((shortlisted / total) * 100) : 0;
-    const inInterviewPercentage = total > 0 ? Math.round((inInterview / total) * 100) : 0;
-    const offeredPercentage = total > 0 ? Math.round((offered / total) * 100) : 0;
-    const rejectedPercentage = total > 0 ? Math.round((rejected / total) * 100) : 0;
-
-    // Generate dynamic bar values for visualizations
-    const generateBarsForTotal = () => {
-      const bars = [shortlisted, inInterview, offered, rejected, total];
-      return bars.map(v => Math.max(v, 1));
-    };
-
-    const generateBarsForShortlisted = () => {
-      const base = shortlisted;
-      return [
-        Math.max(Math.floor(base * 0.6), 1),
-        Math.max(Math.floor(base * 0.75), 1),
-        Math.max(Math.floor(base * 0.85), 1),
-        Math.max(Math.floor(base * 0.95), 1),
-        Math.max(base, 1)
-      ];
-    };
-
-    return {
-      total,
-      shortlisted,
-      inInterview,
-      offered,
-      rejected,
-      shortlistedPercentage,
-      inInterviewPercentage,
-      offeredPercentage,
-      rejectedPercentage,
-      generateBarsForTotal,
-      generateBarsForShortlisted
-    };
-  }, [filteredCandidates]);
-  // ============================================================================
-  // END KPI METRICS CALCULATION
-  // ============================================================================
-
   // Pagination calculations
   const paginationInfo = useMemo((): PaginationInfo => {
     const totalItems = filteredCandidates.length;
@@ -695,26 +625,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           to { opacity: 1; transform: translateY(0) scaleY(1); }
         }
       `}</style>
-
-      {/* ============================================================================ */}
-      {/* KPI CARDS SECTION (Enterprise SaaS Redesign) */}
-      {/* ============================================================================ */}
-      <KPIGrid data={{
-        totalCandidates: kpiMetrics.total,
-        shortlisted: kpiMetrics.shortlisted,
-        inInterview: kpiMetrics.inInterview,
-        offered: kpiMetrics.offered,
-        rejected: kpiMetrics.rejected,
-        weeklyTrend: kpiMetrics.generateBarsForTotal(),
-        delta: 12, // TODO: Calculate from historical data
-        shortlistedDelta: 0, // TODO: Calculate from historical data
-        shortlistedPrev: kpiMetrics.shortlisted, // TODO: Get from previous period
-        offerRate: kpiMetrics.total > 0 ? Math.round((kpiMetrics.offered / kpiMetrics.total) * 100) : 0,
-        rejectedDelta: 0, // TODO: Calculate from historical data
-      }} />
-      {/* ============================================================================ */}
-      {/* END KPI CARDS SECTION */}
-      {/* ============================================================================ */}
 
       {/* ============================================================================ */}
       {/* FILTER BAR (Phase 3 - SaaS Redesign) */}
