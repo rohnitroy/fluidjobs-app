@@ -56,22 +56,20 @@ const AuthCallback: React.FC = () => {
           } catch (_) { /* non-fatal */ }
         })();
 
-        // Candidate Dashboard is DISABLED — only internal roles get access
+        // Redirect user to appropriate dashboard based on role
         const internalRoles = ['SuperAdmin', 'Admin', 'HR', 'Sales', 'Recruiter', 'Interviewer'];
+        let dashboardPath = '/candidate-dashboard';
+
         if (internalRoles.includes(user.role)) {
-          let dashboardPath = '/admin-dashboard';
           if (user.role === 'SuperAdmin') dashboardPath = '/superadmin';
           else if (user.role === 'Recruiter') dashboardPath = '/recruiter-dashboard';
           else if (user.role === 'Interviewer') dashboardPath = '/interviewer-dashboard';
           else if (user.role === 'HR') dashboardPath = '/hr-dashboard';
           else if (user.role === 'Sales') dashboardPath = '/sales-dashboard';
-
-          window.location.href = dashboardPath;
-        } else {
-          sessionStorage.removeItem('fluidjobs_token');
-          sessionStorage.removeItem('fluidjobs_user');
-          window.location.href = '/access-restricted';
+          else dashboardPath = '/admin-dashboard';
         }
+
+        window.location.href = dashboardPath;
       } catch (error) {
         console.error('Auth callback error:', error);
         sessionStorage.removeItem('fluidjobs_token');
