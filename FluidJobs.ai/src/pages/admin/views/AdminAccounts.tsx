@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useOutletContext } from 'react-router-dom';
-import { Users, Building2 } from 'lucide-react';
+import { useOutletContext, useNavigate } from 'react-router-dom';
+import { Users, Building2, Plus, Edit2 } from 'lucide-react';
+import { usePermissions } from '../../../contexts/PermissionsContext';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -12,6 +13,8 @@ const AdminAccounts: React.FC = () => {
     const { accounts: contextAccounts } = useOutletContext<AdminDashboardContextType>();
     const [accounts, setAccounts] = useState<any[]>(contextAccounts || []);
     const [loading, setLoading] = useState(contextAccounts?.length === 0);
+    const navigate = useNavigate();
+    const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
     const user = JSON.parse(
         sessionStorage.getItem('fluidjobs_user') ||
@@ -20,6 +23,8 @@ const AdminAccounts: React.FC = () => {
     );
     const role = (user.role || '').toLowerCase();
     const isSuperAdmin = role === 'superadmin';
+    const canCreateAccounts = permissionsLoaded && hasPermission('create_accounts');
+    const canEditAccounts = permissionsLoaded && hasPermission('edit_accounts');
 
     useEffect(() => {
         // If context already has accounts, use them
@@ -61,7 +66,7 @@ const AdminAccounts: React.FC = () => {
         return (
             <div className="flex flex-col flex-1 overflow-hidden">
                 <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
-                    <h1 className="text-3xl font-semibold text-gray-900">Accounts</h1>
+                    <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Accounts</h1>
                 </div>
                 <div className="flex-1 flex items-center justify-center">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
@@ -73,10 +78,23 @@ const AdminAccounts: React.FC = () => {
     return (
         <div className="flex flex-col flex-1 overflow-hidden">
             <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
-                <h1 className="text-3xl font-semibold text-gray-900">Accounts</h1>
-                <p className="text-gray-600">
-                    {isSuperAdmin ? 'All client company accounts.' : 'Accounts assigned to you for job management.'}
-                </p>
+                <div className="flex justify-between items-center">
+                    <div>
+                        <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Accounts</h1>
+                        <p className="text-[14px] text-[#6B7280]">
+                            {isSuperAdmin ? 'All client company accounts.' : 'Accounts assigned to you for job management.'}
+                        </p>
+                    </div>
+                    {canCreateAccounts && (
+                        <button
+                            onClick={() => navigate('new')}
+                            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                        >
+                            <Plus size={16} />
+                            Create Account
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="flex-1 overflow-auto px-8 py-6">
@@ -90,13 +108,24 @@ const AdminAccounts: React.FC = () => {
                                             <Building2 size={18} className="text-blue-500" />
                                             <h3 className="font-semibold text-gray-900">{account.account_name || account.name}</h3>
                                         </div>
-                                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                            (account.status || 'Active') === 'Active'
-                                                ? 'bg-green-100 text-green-700'
-                                                : 'bg-red-100 text-red-700'
-                                        }`}>
-                                            {account.status || 'Active'}
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                (account.status || 'Active') === 'Active'
+                                                    ? 'bg-green-100 text-green-700'
+                                                    : 'bg-red-100 text-red-700'
+                                            }`}>
+                                                {account.status || 'Active'}
+                                            </span>
+                                            {canEditAccounts && (
+                                                <button
+                                                    onClick={() => navigate(`edit/${account.account_id ?? account.id}`)}
+                                                    className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                                    title="Edit Account"
+                                                >
+                                                    <Edit2 size={14} />
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                     <div className="grid grid-cols-3 gap-4 text-sm text-gray-600 mt-3">
                                         <div>

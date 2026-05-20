@@ -24,6 +24,7 @@ import AdminCreateCandidate from './pages/admin/views/AdminCreateCandidate';
 import AdminSendInvite from './pages/admin/views/AdminSendInvite';
 import AdminBulkImport from './pages/admin/views/AdminBulkImport';
 import AdminAccounts from './pages/admin/views/AdminAccounts';
+import AdminCreateAccount from './pages/admin/views/AdminCreateAccount';
 import AdminSettings from './pages/admin/views/AdminSettings';
 import AdminIntegrations from './pages/admin/views/AdminIntegrations';
 import AdminProfileSettings from './pages/admin/views/AdminProfileSettings';
@@ -222,14 +223,25 @@ const router = createBrowserRouter(
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
 
+        {/* Candidate new-style URL aliases (matching superadmin pattern) */}
+        <Route path="candidates/new" element={<AdminCreateCandidate />} />
+        <Route path="candidates/new/invite" element={<AdminSendInvite />} />
+        <Route path="candidates/new/import" element={<AdminBulkImport />} />
+
         <Route path="accounts" element={<AdminAccounts />} />
+        <Route path="accounts/new" element={<AdminCreateAccount />} />
+        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
         <Route path="recruiters" element={<RecruitersDashboard />} />
         
         {/* Approvals Routes */}
-        <Route path="approvals" element={<AdminApprovals />} />
+        <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         
         {/* Job Dashboard Routes for Admin/Recruiter */}
+        <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
+        {/* Legacy job dashboard URL pattern */}
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
@@ -240,6 +252,10 @@ const router = createBrowserRouter(
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
         <Route path="ai-mentor" element={<AIMentor />} />
+
+        {/* Legacy redirects */}
+        <Route path="send-invitation" element={<Navigate to="/admin-dashboard/create-candidate/send-invitation" replace />} />
+        <Route path="bulk-import" element={<Navigate to="/admin-dashboard/create-candidate/bulk-import" replace />} />
       </Route>
       </Route>{/* end RoleRoute Admin */}
 
@@ -253,11 +269,18 @@ const router = createBrowserRouter(
         <Route path="candidates" element={<AdminCandidates />} />
         <Route path="candidates/:candidateId" element={<AdminCandidates />} />
         <Route path="accounts" element={<AdminAccounts />} />
+        <Route path="accounts/new" element={<AdminCreateAccount />} />
+        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
+        {/* Legacy job dashboard URL pattern */}
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
+        <Route path="settings/integrations" element={<AdminIntegrations />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="ai-mentor" element={<AIMentor />} />
       </Route>
@@ -278,9 +301,18 @@ const router = createBrowserRouter(
           <Route path="send-invitation" element={<AdminSendInvite />} />
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
+        <Route path="candidates/new" element={<AdminCreateCandidate />} />
+        <Route path="candidates/new/invite" element={<AdminSendInvite />} />
+        <Route path="candidates/new/import" element={<AdminBulkImport />} />
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="approvals" element={<AdminApprovals />} />
+        <Route path="accounts/new" element={<AdminCreateAccount />} />
+        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
+        <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
+        {/* Legacy job dashboard URL pattern */}
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
@@ -308,14 +340,24 @@ const router = createBrowserRouter(
           <Route path="send-invitation" element={<AdminSendInvite />} />
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
+        <Route path="candidates/new" element={<AdminCreateCandidate />} />
+        <Route path="candidates/new/invite" element={<AdminSendInvite />} />
+        <Route path="candidates/new/import" element={<AdminBulkImport />} />
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="approvals" element={<AdminApprovals />} />
+        <Route path="accounts/new" element={<AdminCreateAccount />} />
+        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
+        <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
+        {/* Legacy job dashboard URL pattern */}
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
+        <Route path="settings/integrations" element={<AdminIntegrations />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
         <Route path="ai-mentor" element={<AIMentor />} />
@@ -337,14 +379,24 @@ const router = createBrowserRouter(
           <Route path="send-invitation" element={<AdminSendInvite />} />
           <Route path="bulk-import" element={<AdminBulkImport />} />
         </Route>
+        <Route path="candidates/new" element={<AdminCreateCandidate />} />
+        <Route path="candidates/new/invite" element={<AdminSendInvite />} />
+        <Route path="candidates/new/import" element={<AdminBulkImport />} />
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="approvals" element={<AdminApprovals />} />
+        <Route path="accounts/new" element={<AdminCreateAccount />} />
+        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
+        <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/:view" element={<AdminJobDashboard />} />
+        <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
+        {/* Legacy job dashboard URL pattern */}
         <Route path="jobs/job-dashboard/:jobSlug" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/:view" element={<AdminJobDashboard />} />
         <Route path="jobs/job-dashboard/:jobSlug/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="settings/*" element={<AdminSettings />} />
+        <Route path="settings/integrations" element={<AdminIntegrations />} />
         <Route path="profile-settings" element={<AdminProfileSettings />} />
         <Route path="create-user" element={<AdminCreateUser />} />
         <Route path="ai-mentor" element={<AIMentor />} />

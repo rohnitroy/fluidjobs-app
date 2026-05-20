@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Building2, MapPin, Users as UsersIcon, X, Search, Check } from 'lucide-react';
+import axios from 'axios';
+
+const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
 interface User {
   id: number;
@@ -39,7 +42,34 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
 }) => {
   const [locationSearch, setLocationSearch] = useState('');
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+  const [fetchedLocationOptions, setFetchedLocationOptions] = useState<string[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
+
+  // Debounced location search using the suggestions API
+  useEffect(() => {
+    if (!locationSearch || locationSearch.length < 2) {
+      setFetchedLocationOptions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setLoadingLocations(true);
+      try {
+        const res = await axios.get<string[]>(`${API_BASE}/api/suggestions/locations`, {
+          params: { q: locationSearch }
+        });
+        setFetchedLocationOptions(res.data || []);
+      } catch {
+        // Fallback to prop-based filtering if API fails
+        setFetchedLocationOptions(
+          locationOptions.filter(loc => loc.toLowerCase().includes(locationSearch.toLowerCase()))
+        );
+      } finally {
+        setLoadingLocations(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [locationSearch, locationOptions]);
 
   const selectedUsers = users.filter(u => newAccount.assignedUsers.includes(u.id));
   const filteredUsers = users.filter(u => 
@@ -150,10 +180,10 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
                         onChange={(e) => {
                           setLocationSearch(e.target.value);
                           setNewAccount({ ...newAccount, locations: [] });
-                          setShowLocationDropdown(e.target.value.length > 0);
+                          setShowLocationDropdown(e.target.value.length >= 2);
                         }}
                         onFocus={() => {
-                          if (newAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length > 0);
+                          if (newAccount.locations.length === 0 && locationSearch.length >= 2) setShowLocationDropdown(true);
                         }}
                         onBlur={() => setTimeout(() => setShowLocationDropdown(false), 300)}
                         className="w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border border-[#CBD5E1] bg-white text-[14px] text-[#0F172A] placeholder-[#94A3B8] transition-all duration-200 focus:outline-none focus:border-[#2563EB] focus:shadow-[0_0_0_3px_rgba(37,99,235,0.1)]"
@@ -161,9 +191,12 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
                       />
                       {showLocationDropdown && locationSearch && (
                         <div className="absolute z-50 w-full mt-1.5 bg-white border border-[#E2E8F0] rounded-[12px] shadow-[0_6px_20px_rgba(15,23,42,0.1)] max-h-56 overflow-y-auto">
-                          {locationOptions
-                            .filter(loc => loc.toLowerCase().includes(locationSearch.toLowerCase()))
-                            .map((location) => (
+                          {loadingLocations ? (
+                            <div className="px-3.5 py-3 text-[13px] text-[#94A3B8] text-center">Searching...</div>
+                          ) : fetchedLocationOptions.length === 0 && locationSearch.length >= 2 ? (
+                            <div className="px-3.5 py-3 text-[13px] text-[#94A3B8] text-center">No locations found</div>
+                          ) : (
+                            fetchedLocationOptions.map((location) => (
                               <div
                                 key={location}
                                 onMouseDown={(e) => e.preventDefault()}
@@ -176,7 +209,8 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
                               >
                                 {location}
                               </div>
-                            ))}
+                            ))
+                          )}
                         </div>
                       )}
                     </div>

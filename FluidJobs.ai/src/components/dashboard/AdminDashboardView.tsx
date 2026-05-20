@@ -85,7 +85,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
   
-  const canCreateJobs = hasPermission('create_job');
+  const canCreateJobs = hasPermission('create_jobs') || hasPermission('create_job');
   const canManageCandidates = hasPermission('view_candidates');
   const hideCandidatesCard = !canManageCandidates;
 
@@ -185,7 +185,7 @@ const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabChange, on
 
   return (
     <div className="w-full bg-[#F8FAFC]">
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-6 py-4">
         {/* Header Section with Welcome Message */}
         <div className="flex justify-between items-center mb-6">
           <div>

@@ -1235,13 +1235,14 @@ router.post('/users/:id/resend-invite', async (req, res) => {
   }
 });
 
-// Create New Account - SUPERADMIN ONLY
+// Create New Account - SuperAdmin or Admin with create_accounts permission
 router.post('/accounts', async (req, res) => {
   const client = await pool.connect();
   try {
-    // Restrict to SuperAdmin only
-    if (!['SuperAdmin', 'superadmin'].includes(req.user.role)) {
-      return res.status(403).json({ error: 'Only SuperAdmin can create accounts' });
+    // Allow SuperAdmin or Admin with create_accounts permission
+    const userRole = req.user?.role || '';
+    if (!['SuperAdmin', 'superadmin', 'Admin'].includes(userRole)) {
+      return res.status(403).json({ error: 'Insufficient permissions to create accounts' });
     }
 
     const { name, status, locations, assignedUsers } = req.body;

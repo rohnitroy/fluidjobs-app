@@ -200,6 +200,8 @@ const SuperAdminDefaultView: React.FC = () => {
   const [creatingAccount, setCreatingAccount] = useState(false);
   const [locationSearch, setLocationSearch] = useState('');
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+  const [fetchedLocationOptions, setFetchedLocationOptions] = useState<string[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
   const [isNewDropdownOpen, setIsNewDropdownOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -452,6 +454,31 @@ const SuperAdminDefaultView: React.FC = () => {
     'Bharatpur, Rajasthan', 'Begusarai, Bihar', 'New Delhi, Delhi', 'Gandhidham, Gujarat', 'Baranagar, West Bengal', 'Tiruvottiyur, Tamil Nadu', 'Puducherry, Puducherry', 'Sikar, Rajasthan', 'Thoothukudi, Tamil Nadu',
     'Nagercoil, Tamil Nadu', 'Thanjavur, Tamil Nadu', 'Murwara, Madhya Pradesh', 'Naihati, West Bengal', 'Sambhal, Uttar Pradesh', 'Nadiad, Gujarat', 'Yamunanagar, Haryana', 'English Bazar, West Bengal', 'Unnao, Uttar Pradesh', 'Raiganj, West Bengal'
   ];
+
+  // Debounced location search using the suggestions API
+  useEffect(() => {
+    if (!locationSearch || locationSearch.length < 2) {
+      setFetchedLocationOptions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setLoadingLocations(true);
+      try {
+        const res = await axios.get(`${API_BASE}/api/suggestions/locations`, {
+          params: { q: locationSearch }
+        });
+        setFetchedLocationOptions(Array.isArray(res.data) ? res.data : []);
+      } catch {
+        // Fallback to hardcoded list filtering
+        setFetchedLocationOptions(
+          locationOptions.filter(loc => loc.toLowerCase().includes(locationSearch.toLowerCase()))
+        );
+      } finally {
+        setLoadingLocations(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [locationSearch]);
 
 
   useEffect(() => {
@@ -2103,10 +2130,10 @@ const SuperAdminDefaultView: React.FC = () => {
                           onChange={(e) => {
                             setLocationSearch(e.target.value);
                             setSelectedAccount({ ...selectedAccount, locations: [] });
-                            setShowLocationDropdown(e.target.value.length > 0);
+                            setShowLocationDropdown(e.target.value.length >= 2);
                           }}
                           onFocus={() => {
-                            if (!selectedAccount.locations || selectedAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length > 0);
+                            if (!selectedAccount.locations || selectedAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length >= 2);
                           }}
                           onBlur={() => setTimeout(() => setShowLocationDropdown(false), 300)}
                           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -2114,9 +2141,12 @@ const SuperAdminDefaultView: React.FC = () => {
                         />
                         {showLocationDropdown && locationSearch && (
                           <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                            {locationOptions
-                              .filter(loc => loc.toLowerCase().includes(locationSearch.toLowerCase()))
-                              .map((location) => (
+                            {fetchedLocationOptions.length === 0 && !loadingLocations && locationSearch.length >= 2 ? (
+                              <div className="px-4 py-2 text-sm text-gray-400 text-center">No locations found</div>
+                            ) : loadingLocations ? (
+                              <div className="px-4 py-2 text-sm text-gray-400 text-center">Searching...</div>
+                            ) : (
+                              fetchedLocationOptions.map((location) => (
                                 <div
                                   key={location}
                                   onMouseDown={(e) => e.preventDefault()}
@@ -2129,7 +2159,8 @@ const SuperAdminDefaultView: React.FC = () => {
                                 >
                                   {location}
                                 </div>
-                              ))}
+                              ))
+                            )}
                           </div>
                         )}
                       </div>
@@ -2439,10 +2470,10 @@ const SuperAdminDefaultView: React.FC = () => {
                           onChange={(e) => {
                             setLocationSearch(e.target.value);
                             setNewAccount({ ...newAccount, locations: [] });
-                            setShowLocationDropdown(e.target.value.length > 0);
+                            setShowLocationDropdown(e.target.value.length >= 2);
                           }}
                           onFocus={() => {
-                            if (newAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length > 0);
+                            if (newAccount.locations.length === 0) setShowLocationDropdown(locationSearch.length >= 2);
                           }}
                           onBlur={() => setTimeout(() => setShowLocationDropdown(false), 300)}
                           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -2450,9 +2481,12 @@ const SuperAdminDefaultView: React.FC = () => {
                         />
                         {showLocationDropdown && locationSearch && (
                           <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                            {locationOptions
-                              .filter(loc => loc.toLowerCase().includes(locationSearch.toLowerCase()))
-                              .map((location) => (
+                            {fetchedLocationOptions.length === 0 && !loadingLocations && locationSearch.length >= 2 ? (
+                              <div className="px-4 py-2 text-sm text-gray-400 text-center">No locations found</div>
+                            ) : loadingLocations ? (
+                              <div className="px-4 py-2 text-sm text-gray-400 text-center">Searching...</div>
+                            ) : (
+                              fetchedLocationOptions.map((location) => (
                                 <div
                                   key={location}
                                   onMouseDown={(e) => e.preventDefault()}
@@ -2465,7 +2499,8 @@ const SuperAdminDefaultView: React.FC = () => {
                                 >
                                   {location}
                                 </div>
-                              ))}
+                              ))
+                            )}
                           </div>
                         )}
                       </div>

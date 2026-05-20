@@ -29,6 +29,10 @@ const EditAccount: React.FC = () => {
   const [account, setAccount] = useState<Account | null>(null);
   const [accountName, setAccountName] = useState('');
   const [location, setLocation] = useState('');
+  const [locationSearch, setLocationSearch] = useState('');
+  const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+  const [locationOptions, setLocationOptions] = useState<string[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
   const [status, setStatus] = useState('Active');
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [availableUsers, setAvailableUsers] = useState<User[]>([]);
@@ -42,9 +46,36 @@ const EditAccount: React.FC = () => {
     fetchUsers();
   }, [accountId]);
 
+  // Debounced location search using the suggestions API
+  useEffect(() => {
+    if (!locationSearch || locationSearch.length < 2) {
+      setLocationOptions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setLoadingLocations(true);
+      try {
+        const res = await axios.get<string[]>(`${API_BASE}/api/suggestions/locations`, {
+          params: { q: locationSearch }
+        });
+        setLocationOptions(res.data || []);
+      } catch {
+        setLocationOptions([]);
+      } finally {
+        setLoadingLocations(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [locationSearch]);
+
+  const getToken = () => 
+    sessionStorage.getItem('fluidjobs_token') || 
+    localStorage.getItem('superadmin_token') || 
+    localStorage.getItem('token') || '';
+
   const fetchAccountData = async () => {
     try {
-      const token = localStorage.getItem('superadmin_token');
+      const token = getToken();
       const response = await axios.get<Account[]>(`${API_BASE}/api/superadmin/accounts`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -67,7 +98,7 @@ const EditAccount: React.FC = () => {
 
   const fetchUsers = async () => {
     try {
-      const token = localStorage.getItem('superadmin_token');
+      const token = getToken();
       const response = await axios.get<User[]>(`${API_BASE}/api/superadmin/users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -80,7 +111,7 @@ const EditAccount: React.FC = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const token = localStorage.getItem('superadmin_token');
+      const token = getToken();
       await axios.put(
         `${API_BASE}/api/superadmin/accounts/${accountId}`,
         {
@@ -91,7 +122,12 @@ const EditAccount: React.FC = () => {
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      navigate('/superadmin/accounts');
+      // Navigate back based on context
+      if (window.location.pathname.includes('/admin-dashboard')) {
+        navigate(-1);
+      } else {
+        navigate('/superadmin/accounts');
+      }
     } catch (error) {
       console.error('Error updating account:', error);
       alert('Failed to update account');
@@ -203,13 +239,56 @@ const EditAccount: React.FC = () => {
                   <label className="block text-[13px] font-medium text-[#374151] mb-1.5">
                     Location <span className="text-[#DC2626]">*</span>
                   </label>
-                  <input
-                    type="text"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    className="w-full px-3 py-2 border border-[#D1D5DB] rounded-[6px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-[13px] text-[#111827] placeholder-[#9CA3AF]"
-                    placeholder="Enter location"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={location || locationSearch}
+                      onChange={(e) => {
+                        setLocationSearch(e.target.value);
+                        setLocation('');
+                        setShowLocationDropdown(e.target.value.length >= 2);
+                      }}
+                      onFocus={() => {
+                        if (!location && locationSearch.length >= 2) setShowLocationDropdown(true);
+                      }}
+                      onBlur={() => setTimeout(() => setShowLocationDropdown(false), 200)}
+                      className="w-full px-3 py-2 border border-[#D1D5DB] rounded-[6px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent text-[13px] text-[#111827] placeholder-[#9CA3AF]"
+                      placeholder="Search location..."
+                    />
+                    {location && (
+                      <button
+                        type="button"
+                        onClick={() => { setLocation(''); setLocationSearch(''); }}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
+                      >
+                        ×
+                      </button>
+                    )}
+                    {showLocationDropdown && !location && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                        {loadingLocations ? (
+                          <div className="px-3 py-2.5 text-[13px] text-gray-400 text-center">Searching...</div>
+                        ) : locationOptions.length === 0 && locationSearch.length >= 2 ? (
+                          <div className="px-3 py-2.5 text-[13px] text-gray-400 text-center">No locations found</div>
+                        ) : (
+                          locationOptions.map((loc) => (
+                            <div
+                              key={loc}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                setLocation(loc);
+                                setLocationSearch('');
+                                setShowLocationDropdown(false);
+                              }}
+                              className="px-3 py-2 hover:bg-blue-50 cursor-pointer text-[13px] text-gray-700 transition-colors"
+                            >
+                              {loc}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

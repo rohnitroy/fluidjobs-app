@@ -18,8 +18,8 @@ const AdminIntegrations: React.FC = () => {
                 <div className="w-full max-w-[1440px] mx-auto px-6 py-4 space-y-4">
                     {/* Header Section */}
                     <div className="mb-1">
-                        <h1 className="text-2xl font-semibold text-gray-900">Integrations</h1>
-                        <p className="text-sm text-gray-600 mt-0.5">Connect external services and manage integrations</p>
+                        <h1 className="text-[24px] font-semibold text-gray-900">Integrations</h1>
+                        <p className="text-[14px] text-[#6B7280] mt-0.5">Connect external services and manage integrations</p>
                     </div>
 
                     {/* Main Integration Card */}

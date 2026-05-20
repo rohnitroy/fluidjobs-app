@@ -1,6 +1,7 @@
 ﻿import React from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { Mail, Upload } from 'lucide-react';
+import { usePermissions } from '../../../contexts/PermissionsContext';
 
 interface AdminDashboardContextType {
     admin: any;
@@ -9,17 +10,16 @@ interface AdminDashboardContextType {
 const AdminCreateCandidate: React.FC = () => {
     const navigate = useNavigate();
     const { admin } = useOutletContext<AdminDashboardContextType>();
+    const { hasPermission } = usePermissions();
 
-    const userRole = admin.role || 'User';
-    const canSendInvites = ['Admin', 'HR', 'Recruiter', 'SuperAdmin'].includes(userRole);
-    const canBulkImport = admin.permissions?.bulk_import_candidates === true
-        || ['Admin', 'HR', 'Recruiter', 'SuperAdmin'].includes(userRole);
+    const canSendInvites = hasPermission('send_invites');
+    const canBulkImport = hasPermission('bulk_import');
 
     return (
         <div className="flex flex-col flex-1 overflow-hidden">
             <div className="flex-shrink-0 bg-white px-8 py-6 border-b border-gray-200">
-                <h1 className="text-3xl font-semibold text-gray-900">Create Candidate</h1>
-                <p className="text-gray-600">Choose how you want to add candidates to the system</p>
+                <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Create Candidate</h1>
+                <p className="text-[14px] text-[#6B7280]">Choose how you want to add candidates to the system</p>
             </div>
             <div className="flex-1 overflow-auto px-8 py-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">

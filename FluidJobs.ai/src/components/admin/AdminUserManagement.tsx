@@ -233,9 +233,9 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
         if (isCompanyDashboard) {
           const basicPermissions = [
             { name: 'view_jobs', description: 'View Jobs', category: 'jobs', has_permission: true, source: 'role' },
-            { name: 'create_job', description: 'Create Jobs', category: 'jobs', has_permission: role === 'Admin' || role === 'Recruiter', source: 'role' },
+            { name: 'create_jobs', description: 'Create Jobs', category: 'jobs', has_permission: role === 'Admin' || role === 'Recruiter', source: 'role' },
             { name: 'view_candidates', description: 'View Candidates', category: 'candidates', has_permission: true, source: 'role' },
-            { name: 'manage_candidate_stages', description: 'Manage Candidates', category: 'candidates', has_permission: role === 'Admin' || role === 'HR', source: 'role' }
+            { name: 'manage_candidates', description: 'Manage Candidates', category: 'candidates', has_permission: role === 'Admin' || role === 'HR', source: 'role' }
           ];
           setRolePermissions(basicPermissions);
           setNewUser(prev => ({ ...prev, customPermissions: basicPermissions }));
@@ -247,9 +247,9 @@ const AdminUserManagement: React.FC<AdminUserManagementProps> = ({ isCompanyDash
       if (isCompanyDashboard) {
         const basicPermissions = [
           { name: 'view_jobs', description: 'View Jobs', category: 'jobs', has_permission: true, source: 'role' },
-          { name: 'create_job', description: 'Create Jobs', category: 'jobs', has_permission: role === 'Admin' || role === 'Recruiter', source: 'role' },
+          { name: 'create_jobs', description: 'Create Jobs', category: 'jobs', has_permission: role === 'Admin' || role === 'Recruiter', source: 'role' },
           { name: 'view_candidates', description: 'View Candidates', category: 'candidates', has_permission: true, source: 'role' },
-          { name: 'manage_candidate_stages', description: 'Manage Candidates', category: 'candidates', has_permission: role === 'Admin' || role === 'HR', source: 'role' }
+          { name: 'manage_candidates', description: 'Manage Candidates', category: 'candidates', has_permission: role === 'Admin' || role === 'HR', source: 'role' }
         ];
         setRolePermissions(basicPermissions);
         setNewUser(prev => ({ ...prev, customPermissions: basicPermissions }));

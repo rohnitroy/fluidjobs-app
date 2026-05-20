@@ -8,9 +8,9 @@ const AdminCandidates: React.FC = () => {
     return (
         <div className="flex flex-col flex-1 overflow-hidden h-full">
             {/* Header - Hide with CSS when candidateId exists in URL */}
-            <div className={`flex-shrink-0 bg-white border-b border-gray-200 px-6 py-4 transition-all ${candidateId ? 'hidden' : ''}`}>
-                <h1 className="text-xl font-bold text-gray-900">Manage Candidates</h1>
-                <p className="text-xs text-gray-500 mt-0.5">View and manage all candidate applications</p>
+            <div className={`flex-shrink-0 bg-white border-b border-gray-200 px-8 py-6 transition-all ${candidateId ? 'hidden' : ''}`}>
+                <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Manage Candidates</h1>
+                <p className="text-[14px] text-[#6B7280]">View and manage all candidate applications</p>
             </div>
             
             <div className="flex-1 overflow-hidden">

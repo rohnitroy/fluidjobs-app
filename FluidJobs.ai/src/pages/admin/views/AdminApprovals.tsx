@@ -3,20 +3,22 @@ import axios from 'axios';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { DateFilterDropdown } from '../../../components/DateFilterDropdown';
 import { Check, X, Eye, MapPin, Briefcase, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown } from 'lucide-react';
+import { usePermissions } from '../../../contexts/PermissionsContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
 const AdminApprovals: React.FC = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
+    const { hasPermission } = usePermissions();
     const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
     const userId = admin.id;
     const userRole = (admin.role || '').toLowerCase();
 
-    // Roles that can approve/reject
-    const canApprove = ['admin', 'superadmin'].includes(userRole);
-    // Roles that only see their own submissions
-    const isSubmitter = ['recruiter', 'sales', 'hr', 'interviewer'].includes(userRole);
+    // Permission-based: can this user approve/reject requests?
+    const canApprove = hasPermission('approve_requests') || hasPermission('approve_jobs');
+    // If user cannot approve, they are a submitter (only see their own)
+    const isSubmitter = !canApprove;
 
     // Per-role allowed approval types for submitters
     // Recruiter: all 3 types | Sales: job_posting + job_edit only | HR: job_edit + candidate_restriction only
@@ -376,8 +378,8 @@ const AdminApprovals: React.FC = () => {
                 <div className="max-w-5xl mx-auto px-6">
                     <div className="flex justify-between items-start mb-5">
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900">Approvals</h1>
-                            <p className="text-gray-500 text-sm mt-0.5">
+                            <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Approvals</h1>
+                            <p className="text-[14px] text-[#6B7280]">
                                 {isSubmitter ? 'Track the status of your submissions' : 'Review and manage approval requests'}
                             </p>
                         </div>

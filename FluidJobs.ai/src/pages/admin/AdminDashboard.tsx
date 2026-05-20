@@ -1,12 +1,13 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Users, FileText, Settings, LogOut, Check, Plus, Briefcase, Mail, User, Building2, BarChart3, CheckCircle, Bot } from 'lucide-react';
+import { Users, FileText, Settings, LogOut, Check, Plus, Briefcase, Mail, User, Building2, BarChart3, CheckCircle } from 'lucide-react';
 import AdminBreadcrumbs from '../../components/admin/AdminBreadcrumbs';
 import { DateFilterDropdown } from '../../components/DateFilterDropdown';
 import SuccessModal from '../../components/SuccessModal';
 import ErrorModal from '../../components/ErrorModal';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
+import AIMentorChatbot from '../../components/super-admin/AIMentorChatbot';
 
 const AdminDashboard: React.FC = () => {
   const { user: adminLive, profilePicture } = useCurrentUser();
@@ -69,15 +70,18 @@ const AdminDashboard: React.FC = () => {
   
   // Permission-based access control (checks actual user permissions from database)
   // Admin role gets full access by default â€” permissions are additive for lower roles
-  const isAdminRole = normalizedRole === 'Admin';
-  const canCreateJobs = isAdminRole || userPermissions.includes('create_job') || ['Recruiter', 'Sales'].includes(normalizedRole);
-  const canManageUsers = isAdminRole || userPermissions.includes('create_users');
-  const canViewPermissions = isAdminRole || userPermissions.includes('manage_permissions') || userPermissions.includes('view_users');
-  const canViewAccounts = isAdminRole || userPermissions.includes('view_accounts');
-  const canManageCandidates = isAdminRole || userPermissions.includes('create_candidates') || userPermissions.includes('edit_candidates') || userPermissions.includes('view_candidates') || userPermissions.includes('manage_candidates') || ['Recruiter', 'HR'].includes(normalizedRole);
-  const canViewJobs = isAdminRole || userPermissions.includes('view_jobs') || ['Recruiter', 'Sales', 'HR', 'Interviewer'].includes(normalizedRole);
-  const canSendInvites = isAdminRole || userPermissions.includes('send_invites') || ['Recruiter', 'HR'].includes(normalizedRole);
-  const canBulkImport = isAdminRole || userPermissions.includes('bulk_import') || ['Recruiter', 'HR'].includes(normalizedRole);
+  const canCreateJobs = userPermissions.includes('create_jobs') || userPermissions.includes('create_job');
+  const canManageUsers = userPermissions.includes('create_users');
+  const canViewPermissions = userPermissions.includes('manage_permissions') || userPermissions.includes('view_users');
+  const canViewAccounts = userPermissions.includes('view_accounts');
+  const canCreateAccounts = userPermissions.includes('create_accounts');
+  const canManageCandidates = userPermissions.includes('create_candidates') || userPermissions.includes('edit_candidates') || userPermissions.includes('view_candidates') || userPermissions.includes('manage_candidates');
+  const canViewJobs = userPermissions.includes('view_jobs');
+  const canSendInvites = userPermissions.includes('send_invites');
+  const canBulkImport = userPermissions.includes('bulk_import');
+  const canViewApprovals = userPermissions.includes('view_approvals') || userPermissions.includes('approve_requests') || userPermissions.includes('track_own_approvals');
+  const canViewRecruiters = userPermissions.includes('view_recruiter_analytics') || userPermissions.includes('view_analytics');
+  const canViewSettings = userPermissions.includes('system_settings') || userPermissions.includes('manage_integrations') || canManageUsers;
 
   const handleStatsUpdate = (updatedStats: any) => {
     setStats(updatedStats);
@@ -178,6 +182,48 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
+  // Sync user profile from server (handles role changes made by other admins)
+  const syncUserProfile = async () => {
+    try {
+      const token = sessionStorage.getItem('fluidjobs_token');
+      if (!token) return;
+
+      const response = await axios.get<{ id: number; name: string; email: string; role: string; profile_picture: string | null }>(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/auth/me`,
+        { headers: { 'Authorization': `Bearer ${token}` } }
+      );
+
+      const serverUser = response.data;
+      const sessionUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
+
+      // If role or name changed on server, update session
+      if (serverUser.role !== sessionUser.role || serverUser.name !== sessionUser.name || serverUser.email !== sessionUser.email) {
+        const updatedUser = { ...sessionUser, ...serverUser };
+        sessionStorage.setItem('fluidjobs_user', JSON.stringify(updatedUser));
+        window.dispatchEvent(new Event('profile-updated'));
+
+        // If role changed, redirect to the correct dashboard
+        if (serverUser.role !== sessionUser.role) {
+          const roleDashboardMap: Record<string, string> = {
+            'Admin': '/admin-dashboard',
+            'Recruiter': '/recruiter-dashboard',
+            'HR': '/hr-dashboard',
+            'Sales': '/sales-dashboard',
+            'Interviewer': '/interviewer-dashboard',
+            'SuperAdmin': '/superadmin',
+          };
+          const correctPath = roleDashboardMap[serverUser.role];
+          if (correctPath && !location.pathname.startsWith(correctPath)) {
+            navigate(correctPath, { replace: true });
+            return;
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error syncing user profile:', error);
+    }
+  };
+
   useEffect(() => {
     if (location.pathname === '/admin-dashboard/overview') {
       fetchStats();
@@ -187,7 +233,8 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     const initializeDashboard = async () => {
       setIsInitialLoading(true);
-      await fetchUserPermissions(); // Fetch permissions first
+      await syncUserProfile(); // Sync role/profile from server first
+      await fetchUserPermissions(); // Then fetch permissions
       fetchStats();
       fetchAccounts();
       fetchJobs();
@@ -249,15 +296,37 @@ const AdminDashboard: React.FC = () => {
         }
       `;
     }
-    return `w-full flex items-center space-x-3 px-4 py-3 rounded-xl mb-1.5 text-left transition-all duration-200 ease-in-out ${
-      isActive(path) ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20' : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
-    }`;
+    return `
+      group relative w-full flex items-center justify-start 
+      px-3 py-2.5 rounded-xl mb-1.5
+      transition-all duration-200 ease-in-out
+      ${isActive(path) 
+        ? 'bg-[#2563EB] text-white shadow-lg shadow-blue-500/20' 
+        : 'text-gray-700 hover:bg-[#2563EB] hover:text-white hover:shadow-md hover:shadow-blue-500/10'
+      }
+    `;
   };
 
-  const badgeClass = (count: number) => `
+  const iconContainerClass = (path: string) => {
+    if (!isSidebarExpanded) {
+      return 'flex-shrink-0';
+    }
+    return `
+      relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
+      ${isActive(path) 
+        ? 'bg-white/20 text-white' 
+        : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+      }
+    `;
+  };
+
+  const badgeClass = (path: string, count: number) => `
     absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center
     text-[10px] font-bold rounded-full transition-all duration-200
-    ${count > 0 ? 'bg-blue-600 text-white' : 'hidden'}
+    ${isActive(path) 
+      ? 'bg-white text-blue-600' 
+      : count > 0 ? 'bg-blue-600 text-white' : 'hidden'
+    }
   `;
 
   return (
@@ -266,7 +335,7 @@ const AdminDashboard: React.FC = () => {
       <div
         className="fixed left-0 top-0 bottom-0 bg-white border-r-0 flex flex-col transition-all duration-300 z-40"
         style={{
-          width: isSidebarExpanded ? '256px' : '80px',
+          width: isSidebarExpanded ? '280px' : '80px',
           boxShadow: '1px 0 3px 0 rgba(0, 0, 0, 0.1), 1px 0 2px -1px rgba(0, 0, 0, 0.1)'
         }}
         onMouseLeave={() => {
@@ -297,7 +366,7 @@ const AdminDashboard: React.FC = () => {
             onMouseEnter={() => setIsSidebarExpanded(true)}
           >
             {/* New Button with Dropdown - Only show if user has any create permissions */}
-            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers || canManageCandidates) && (
+            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers || canManageCandidates || canCreateAccounts) && (
               <div className="relative mb-3 new-dropdown-container">
                 <button
                   onClick={() => setIsNewDropdownOpen(!isNewDropdownOpen)}
@@ -324,7 +393,7 @@ const AdminDashboard: React.FC = () => {
                           <span className="text-sm font-medium">Create Job</span>
                         </button>
                       )}
-                      {(canSendInvites || canBulkImport || canManageCandidates) && !['Sales', 'Interviewer'].includes(normalizedRole) && (
+                      {(canSendInvites || canBulkImport || canManageCandidates) && (
                         <button
                           onClick={() => {
                             navigate('create-candidate');
@@ -334,6 +403,18 @@ const AdminDashboard: React.FC = () => {
                         >
                           <User size={18} />
                           <span className="text-sm font-medium">Create Candidate</span>
+                        </button>
+                      )}
+                      {canCreateAccounts && (
+                        <button
+                          onClick={() => {
+                            navigate('accounts/new');
+                            setIsNewDropdownOpen(false);
+                          }}
+                          className="w-full flex items-center space-x-3 p-3 rounded-lg text-gray-700 hover:bg-blue-50 transition text-left"
+                        >
+                          <Building2 size={18} />
+                          <span className="text-sm font-medium">Create Account</span>
                         </button>
                       )}
                       {canManageUsers && (
@@ -356,7 +437,7 @@ const AdminDashboard: React.FC = () => {
             )}
 
             {/* Separator line - Only show if Create button is visible */}
-            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers || canManageCandidates) && (
+            {(canCreateJobs || canSendInvites || canBulkImport || canManageUsers || canManageCandidates || canCreateAccounts) && (
               <div className="-mx-4 mb-3" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}></div>
             )}
 
@@ -373,8 +454,10 @@ const AdminDashboard: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <FileText size={20} className="flex-shrink-0" />
-                  <span className="text-sm font-medium whitespace-nowrap">Dashboard</span>
+                  <div className={iconContainerClass('/overview')}>
+                    <FileText size={20} className="flex-shrink-0" />
+                  </div>
+                  <span className="ml-3 text-sm font-medium whitespace-nowrap">Dashboard</span>
                 </>
               )}
             </button>
@@ -391,7 +474,7 @@ const AdminDashboard: React.FC = () => {
                     <div className="relative">
                       <Building2 size={20} className="flex-shrink-0" />
                       {accounts.length > 0 && (
-                        <span className={badgeClass(accounts.length)}>
+                        <span className={badgeClass('/accounts', accounts.length)}>
                           {accounts.length}
                         </span>
                       )}
@@ -400,9 +483,15 @@ const AdminDashboard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <Building2 size={20} className="flex-shrink-0" />
-                    <span className="text-sm font-medium whitespace-nowrap">Accounts</span>
-                    <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{accounts.length}</span>
+                    <div className={iconContainerClass('/accounts')}>
+                      <Building2 size={20} className="flex-shrink-0" />
+                      {accounts.length > 0 && (
+                        <span className={badgeClass('/accounts', accounts.length)}>
+                          {accounts.length}
+                        </span>
+                      )}
+                    </div>
+                    <span className="ml-3 text-sm font-medium whitespace-nowrap">Accounts</span>
                   </>
                 )}
               </button>
@@ -420,7 +509,7 @@ const AdminDashboard: React.FC = () => {
                     <div className="relative">
                       <Briefcase size={20} className="flex-shrink-0" />
                       {activeJobs.length > 0 && (
-                        <span className={badgeClass(activeJobs.length)}>
+                        <span className={badgeClass('/jobs', activeJobs.length)}>
                           {activeJobs.length}
                         </span>
                       )}
@@ -429,9 +518,15 @@ const AdminDashboard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <Briefcase size={20} className="flex-shrink-0" />
-                    <span className="text-sm font-medium whitespace-nowrap">Jobs</span>
-                    <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{activeJobs.length}</span>
+                    <div className={iconContainerClass('/jobs')}>
+                      <Briefcase size={20} className="flex-shrink-0" />
+                      {activeJobs.length > 0 && (
+                        <span className={badgeClass('/jobs', activeJobs.length)}>
+                          {activeJobs.length}
+                        </span>
+                      )}
+                    </div>
+                    <span className="ml-3 text-sm font-medium whitespace-nowrap">Jobs</span>
                   </>
                 )}
               </button>
@@ -451,36 +546,21 @@ const AdminDashboard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <Users size={20} className="flex-shrink-0" />
-                    <span className="text-sm font-medium whitespace-nowrap">Candidates</span>
+                    <div className={iconContainerClass('/candidates')}>
+                      <Users size={20} className="flex-shrink-0" />
+                    </div>
+                    <span className="ml-3 text-sm font-medium whitespace-nowrap">Candidates</span>
                   </>
                 )}
               </button>
             )}
 
-            <button
-              onClick={() => navigate('ai-mentor')}
-              className={navItemClass('ai-mentor')}
-              onMouseEnter={() => setHoveredItem('ai-mentor')}
-              onMouseLeave={() => setHoveredItem(null)}
-            >
-              {!isSidebarExpanded ? (
-                <>
-                  <Bot size={20} className="flex-shrink-0" />
-                  <Tooltip text="AI Mentor" show={hoveredItem === 'ai-mentor'} />
-                </>
-              ) : (
-                <>
-                  <Bot size={20} className="flex-shrink-0" />
-                  <span className="text-sm font-medium whitespace-nowrap">AI Mentor</span>
-                </>
-              )}
-            </button>
 
-            {/* Approvals - not shown to Interviewer */}
-            {(['Recruiter', 'Admin', 'HR', 'Sales'].includes(normalizedRole)) && (
+
+            {/* Approvals */}
+            {canViewApprovals && (
               <button
-                onClick={() => navigate('approvals')}
+                onClick={() => navigate('approvals/pending')}
                 className={navItemClass('/approvals')}
                 onMouseEnter={() => setHoveredItem('approvals')}
                 onMouseLeave={() => setHoveredItem(null)}
@@ -490,7 +570,7 @@ const AdminDashboard: React.FC = () => {
                     <div className="relative">
                       <CheckCircle size={20} className="flex-shrink-0" />
                       {pendingApprovalsCount > 0 && (
-                        <span className={badgeClass(pendingApprovalsCount)}>
+                        <span className={badgeClass('/approvals', pendingApprovalsCount)}>
                           {pendingApprovalsCount}
                         </span>
                       )}
@@ -499,18 +579,22 @@ const AdminDashboard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <CheckCircle size={20} className="flex-shrink-0" />
-                    <span className="text-sm font-medium whitespace-nowrap">Approvals</span>
-                    {pendingApprovalsCount > 0 && (
-                      <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-full">{pendingApprovalsCount}</span>
-                    )}
+                    <div className={iconContainerClass('/approvals')}>
+                      <CheckCircle size={20} className="flex-shrink-0" />
+                      {pendingApprovalsCount > 0 && (
+                        <span className={badgeClass('/approvals', pendingApprovalsCount)}>
+                          {pendingApprovalsCount}
+                        </span>
+                      )}
+                    </div>
+                    <span className="ml-3 text-sm font-medium whitespace-nowrap">Approvals</span>
                   </>
                 )}
               </button>
             )}
 
             {/* Recruiters Analytics */}
-            {(['Admin', 'SuperAdmin', 'Superadmin'].includes(normalizedRole) || userRole.toLowerCase() === 'superadmin') && (
+            {canViewRecruiters && (
               <button
                 onClick={() => navigate('recruiters')}
                 className={navItemClass('/recruiters')}
@@ -524,15 +608,18 @@ const AdminDashboard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <BarChart3 size={20} className="flex-shrink-0" />
-                    <span className="text-sm font-medium whitespace-nowrap">Recruiters Performance</span>
+                    <div className={iconContainerClass('/recruiters')}>
+                      <BarChart3 size={20} className="flex-shrink-0" />
+                    </div>
+                    <span className="ml-3 text-sm font-medium whitespace-nowrap">Recruiters Performance</span>
                   </>
                 )}
               </button>
             )}
           </nav>
 
-          {/* Settings Direct Navigation - Available for all roles (Integrations for everyone, User Management for admins) */}
+          {/* Settings Direct Navigation - Only show if user has settings-related permissions */}
+          {canViewSettings && (
           <div 
             className="px-4 mb-4 settings-container" 
             style={{ borderTop: '1px solid rgba(229, 231, 235, 0.8)', paddingTop: '16px', boxShadow: '0 -1px 3px 0 rgba(0, 0, 0, 0.05)' }}
@@ -564,7 +651,15 @@ const AdminDashboard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <Settings size={20} className="flex-shrink-0" />
+                    <div className={`
+                      relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200
+                      ${location.pathname.includes('/settings') 
+                        ? 'bg-white/20 text-white' 
+                        : 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white'
+                      }
+                    `}>
+                      <Settings size={20} className="flex-shrink-0" />
+                    </div>
                     <span className="ml-3 text-sm font-medium whitespace-nowrap">Settings</span>
                   </>
                 )}
@@ -603,6 +698,7 @@ const AdminDashboard: React.FC = () => {
               )}
             </div>
           </div>
+          )}
 
           <div 
             className="p-4 overflow-visible relative profile-container" 
@@ -613,18 +709,19 @@ const AdminDashboard: React.FC = () => {
                 !isSidebarExpanded
                   ? `relative flex items-center justify-center
                      w-12 h-12 rounded-[14px] mx-auto
-                     bg-[#2563EB] cursor-pointer
-                     shadow-[0_6px_14px_rgba(37,99,235,0.25)]
+                     bg-[#EFF6FF] cursor-pointer
+                     shadow-sm border border-[#BFDBFE]
                      transition-all duration-200 ease-in-out
                      hover:scale-105`
                   : `flex items-center justify-between 
                      cursor-pointer transition-all duration-200
-                     bg-[#2563EB] rounded-xl p-3 shadow-lg shadow-blue-500/20
-                     hover:bg-[#1D4ED8]`
+                     bg-[#EFF6FF] rounded-xl p-3 border border-[#BFDBFE]
+                     hover:bg-[#DBEAFE]`
               }
               onClick={() => setIsProfileOpen(!isProfileOpen)}
               onMouseEnter={() => setHoveredItem('profile')}
               onMouseLeave={() => setHoveredItem(null)}
+              title={!isSidebarExpanded ? 'Profile & Logout' : ''}
             >
               {isSidebarExpanded ? (
                 <>
@@ -644,14 +741,14 @@ const AdminDashboard: React.FC = () => {
                       />
                     ) : null}
                     <div 
-                      className="w-8 h-8 bg-white/20 rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
+                      className="w-8 h-8 bg-[#2563EB] rounded-[10px] flex items-center justify-center text-white font-semibold text-sm"
                       style={{ display: profilePicture ? 'none' : 'flex' }}
                     >
                       {admin.name?.charAt(0) || 'A'}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-white whitespace-nowrap">{admin.name || 'User'}</p>
-                      <p className="text-xs text-blue-200">{admin.role || 'User'}</p>
+                      <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">{admin.name || 'User'}</p>
+                      <p className="text-xs text-[#2563EB]">{admin.role || 'User'}</p>
                     </div>
                   </div>
                   <button
@@ -659,7 +756,7 @@ const AdminDashboard: React.FC = () => {
                       e.stopPropagation();
                       handleLogout();
                     }}
-                    className="text-white hover:text-blue-100 transition-colors"
+                    className="text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
                   >
                     <LogOut size={20} />
                   </button>
@@ -681,7 +778,7 @@ const AdminDashboard: React.FC = () => {
                     />
                   ) : null}
                   <div 
-                    className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                    className="w-8 h-8 bg-[#2563EB] rounded-full flex items-center justify-center text-white font-semibold text-sm"
                     style={{ display: profilePicture ? 'none' : 'flex' }}
                   >
                     {admin.name?.charAt(0) || 'A'}
@@ -722,11 +819,11 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Main Content */}
-        <div className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-20'
-          } flex flex-col h-screen`}>
+        <div className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-[280px]' : 'ml-20'
+          } flex flex-col h-screen overflow-hidden`}>
 
           {/* Breadcrumbs - Fixed */}
-          <div className="flex-shrink-0 px-8 pt-6 pb-4 bg-gray-50">
+          <div className="flex-shrink-0 px-6 pt-6 pb-2 bg-gray-50">
             <AdminBreadcrumbs />
           </div>
 
@@ -753,6 +850,9 @@ const AdminDashboard: React.FC = () => {
           </div>
 
         </div>
+
+        {/* Floating AI Mentor Chatbot */}
+        <AIMentorChatbot />
     </div>
   );
 };

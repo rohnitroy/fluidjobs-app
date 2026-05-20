@@ -5,18 +5,24 @@ const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 // All permission names used in the app
 export type Permission =
   | 'view_dashboard' | 'view_analytics'
-  | 'view_jobs' | 'create_job' | 'edit_job' | 'delete_job' | 'publish_job' | 'approve_job'
-  | 'view_candidates' | 'create_candidates' | 'edit_candidates' | 'export_candidates'
+  | 'view_jobs' | 'create_jobs' | 'edit_jobs' | 'delete_jobs' | 'publish_jobs' | 'approve_jobs'
+  | 'view_job_analytics' | 'edit_job_settings'
+  | 'view_candidates' | 'create_candidates' | 'edit_candidates' | 'delete_candidates'
+  | 'export_candidates' | 'manage_candidates' | 'restrict_candidates'
   | 'manage_candidate_stages' | 'restrict_candidate' | 'unrestrict_candidate'
   | 'view_pipeline' | 'edit_pipeline'
   | 'manage_interviews' | 'add_interview_feedback'
   | 'send_invites' | 'bulk_import'
   | 'view_accounts' | 'create_accounts' | 'edit_accounts' | 'delete_accounts'
+  | 'manage_account_users' | 'assign_accounts'
   | 'view_users' | 'create_users' | 'edit_users' | 'delete_users' | 'manage_permissions'
-  | 'view_reports' | 'export_reports' | 'view_job_analytics'
-  | 'edit_job_settings' | 'track_own_approvals'
+  | 'view_reports' | 'export_reports'
+  | 'view_approvals' | 'approve_requests' | 'track_own_approvals'
   | 'approve_restrictions' | 'reject_restrictions' | 'override_approvals'
-  | 'view_audit_logs' | 'system_settings' | 'manage_ai_policies';
+  | 'view_audit_logs' | 'system_settings' | 'manage_ai_policies' | 'manage_policies'
+  | 'view_recruiter_analytics' | 'manage_integrations'
+  // Legacy singular names (kept for backward compatibility)
+  | 'create_job' | 'edit_job' | 'delete_job' | 'publish_job' | 'approve_job';
 
 interface PermissionsContextType {
   permissions: Set<Permission>;
