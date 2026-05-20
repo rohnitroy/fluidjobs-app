@@ -47,34 +47,61 @@ export const PermissionsProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [isLoaded, setIsLoaded] = useState(false);
 
   const loadPermissions = useCallback(async () => {
-    const token =
-      sessionStorage.getItem('fluidjobs_token') ||
-      localStorage.getItem('superadmin_token') ||
-      localStorage.getItem('token');
+    // Determine which user is active — sessionStorage (regular user) takes priority
+    const sessionUser = sessionStorage.getItem('fluidjobs_user');
+    const sessionToken = sessionStorage.getItem('fluidjobs_token');
 
-    // SuperAdmin gets all permissions without fetching
-    const userStr = sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}';
-    try {
-      const user = JSON.parse(userStr);
-      if ((user.role || '').toLowerCase() === 'superadmin') {
-        // SuperAdmin has everything — set a sentinel
-        setPermissions(new Set(['__superadmin__' as Permission]));
-        setIsLoaded(true);
-        return;
-      }
-    } catch (_) {}
+    // If a regular user session exists, use that
+    if (sessionUser && sessionToken) {
+      try {
+        const user = JSON.parse(sessionUser);
+        if ((user.role || '').toLowerCase() === 'superadmin') {
+          setPermissions(new Set(['__superadmin__' as Permission]));
+          setIsLoaded(true);
+          return;
+        }
+      } catch (_) {}
 
-    if (!token) { setIsLoaded(true); return; }
+      // Fetch permissions with the session token
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/my-permissions`, {
+          headers: { Authorization: `Bearer ${sessionToken}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setPermissions(new Set(data.permissions as Permission[]));
+        }
+      } catch (_) {}
+      setIsLoaded(true);
+      return;
+    }
 
-    try {
-      const res = await fetch(`${API_BASE}/api/auth/my-permissions`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setPermissions(new Set(data.permissions as Permission[]));
-      }
-    } catch (_) {}
+    // Otherwise check for SuperAdmin in localStorage
+    const saToken = localStorage.getItem('superadmin_token');
+    const saUser = localStorage.getItem('superadmin');
+    if (saToken && saUser) {
+      try {
+        const user = JSON.parse(saUser);
+        if ((user.role || '').toLowerCase() === 'superadmin') {
+          setPermissions(new Set(['__superadmin__' as Permission]));
+          setIsLoaded(true);
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/my-permissions`, {
+          headers: { Authorization: `Bearer ${saToken}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setPermissions(new Set(data.permissions as Permission[]));
+        }
+      } catch (_) {}
+      setIsLoaded(true);
+      return;
+    }
+
     setIsLoaded(true);
   }, []);
 
