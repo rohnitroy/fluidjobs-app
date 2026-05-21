@@ -916,7 +916,7 @@ router.get('/accounts', async (req, res) => {
       status: row.status || 'Active',
       locations: row.locations || null,
       activeJobs: parseInt(row.active_jobs) || 0,
-      dateCreated: new Date(row.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-'),
+      dateCreated: row.created_at ? new Date(row.created_at).toISOString() : null,
       assignedUsers: row.assigned_users
     }));
 
