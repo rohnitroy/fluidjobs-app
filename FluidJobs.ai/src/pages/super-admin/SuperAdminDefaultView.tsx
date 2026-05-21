@@ -1392,7 +1392,7 @@ const SuperAdminDefaultView: React.FC = () => {
                               <div className="flex items-center gap-1.5">
                                 <Calendar size={14} className="text-[#6B7280] flex-shrink-0" />
                                 <div>
-                                  <div className="text-[14px] text-gray-900">{new Date(account.dateCreated).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}</div>
+                                  <div className="text-[14px] text-gray-900">{new Date(account.dateCreated).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
                                   <div className="text-[12px] text-[#6B7280]">Created</div>
                                 </div>
                               </div>
