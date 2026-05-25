@@ -204,6 +204,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const [filterDepartment, setFilterDepartment] = useState<string>('all');
   const [filterLocation, setFilterLocation] = useState<string>('all');
   const [filterWorkplace, setFilterWorkplace] = useState<string>('all');
+  const [filterAccount, setFilterAccount] = useState<string>('all');
   const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
   
   // Pagination state
@@ -308,6 +309,9 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
     // Workplace filter
     if (filterWorkplace !== 'all' && job.workplace !== filterWorkplace) return false;
 
+    // Account filter
+    if (filterAccount !== 'all' && job.account_name !== filterAccount) return false;
+
     return true;
   });
 
@@ -331,11 +335,13 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   const departments = Array.from(new Set(jobs.map(j => j.job_domain).filter(Boolean))) as string[];
   const locations = Array.from(new Set(jobs.flatMap(j => j.location.split(',').map(l => l.trim()))));
   const workplaces = Array.from(new Set(jobs.map(j => j.workplace).filter(Boolean))) as string[];
+  const accounts = Array.from(new Set(jobs.map(j => j.account_name).filter(Boolean))) as string[];
 
   const clearFilters = () => {
     setFilterDepartment('all');
     setFilterLocation('all');
     setFilterWorkplace('all');
+    setFilterAccount('all');
     setSearchQuery('');
   };
 
@@ -453,9 +459,9 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                   >
                     <SlidersHorizontal size={16} />
                     Filters
-                    {(filterDepartment !== 'all' || filterLocation !== 'all' || filterWorkplace !== 'all') && (
+                    {(filterDepartment !== 'all' || filterLocation !== 'all' || filterWorkplace !== 'all' || filterAccount !== 'all') && (
                       <span className="ml-1 px-1.5 py-0.5 bg-blue-600 text-white rounded-full text-[10px] font-bold">
-                        {[filterDepartment, filterLocation, filterWorkplace].filter(f => f !== 'all').length}
+                        {[filterDepartment, filterLocation, filterWorkplace, filterAccount].filter(f => f !== 'all').length}
                       </span>
                     )}
                   </button>
@@ -480,8 +486,22 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
             {/* Filter Panel */}
             {showFilters && (
               <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2 flex-1">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[12px] font-medium text-gray-700">Account:</span>
+                    <CustomDropdown
+                      value={filterAccount}
+                      onChange={setFilterAccount}
+                      options={[
+                        { value: 'all', label: 'All Accounts' },
+                        ...accounts.map(a => ({ value: a, label: a }))
+                      ]}
+                      placeholder="Select Account"
+                      width="w-[180px]"
+                    />
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
                     <span className="text-[12px] font-medium text-gray-700">Department:</span>
                     <CustomDropdown
                       value={filterDepartment}
@@ -495,7 +515,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                     />
                   </div>
                   
-                  <div className="flex items-center gap-2 flex-1">
+                  <div className="flex items-center gap-2">
                     <span className="text-[12px] font-medium text-gray-700">Location:</span>
                     <CustomDropdown
                       value={filterLocation}
@@ -509,7 +529,7 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
                     />
                   </div>
                   
-                  <div className="flex items-center gap-2 flex-1">
+                  <div className="flex items-center gap-2">
                     <span className="text-[12px] font-medium text-gray-700">Workplace:</span>
                     <CustomDropdown
                       value={filterWorkplace}
