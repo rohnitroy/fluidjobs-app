@@ -1,7 +1,6 @@
 /**
  * Global API Client with Error Handling
- * Logs out users on 403 errors (access denied)
- * Shows toast for other errors
+ * Shows toast notifications for all errors
  */
 
 import { useToast } from '../contexts/ToastContext';
@@ -18,24 +17,8 @@ interface FetchOptions extends RequestInit {
 }
 
 /**
- * Logout user and redirect to login
- */
-const handleLogout = () => {
-  // Clear all auth tokens and user data
-  localStorage.removeItem('token');
-  localStorage.removeItem('superadmin_token');
-  localStorage.removeItem('superadmin');
-  sessionStorage.removeItem('fluidjobs_token');
-  sessionStorage.removeItem('fluidjobs_user');
-  sessionStorage.clear();
-  
-  // Redirect to login
-  window.location.href = '/login';
-};
-
-/**
  * Enhanced fetch wrapper with global error handling
- * Logs out on 403 (access denied), shows toast for other errors
+ * Shows toast notifications for all errors
  */
 export const apiFetch = async (url: string, options: FetchOptions = {}) => {
   const { skipErrorToast = false, ...fetchOptions } = options;
@@ -50,25 +33,20 @@ export const apiFetch = async (url: string, options: FetchOptions = {}) => {
       // Get error message from response or use default
       const errorMessage = errorData.error || errorData.message || 'An error occurred';
 
-      // 403 Forbidden - User doesn't have permission to access this feature
-      // Log them out immediately
-      if (response.status === 403) {
-        handleLogout();
-        return {
-          ok: false,
-          status: response.status,
-          data: errorData,
-          json: async () => errorData,
-        };
-      }
-
-      // Show toast for other errors (unless skipErrorToast is true)
+      // Show toast for errors (unless skipErrorToast is true)
       if (!skipErrorToast && toastInstance) {
         if (response.status === 401) {
           toastInstance.showToast(
             'error',
             'Session Expired',
             'Your session has expired. Please refresh the page or log in again.',
+            7000
+          );
+        } else if (response.status === 403) {
+          toastInstance.showToast(
+            'error',
+            'Access Denied',
+            errorMessage || 'You don\'t have access to this feature. Please contact your administrator to authorize it.',
             7000
           );
         } else if (response.status >= 500) {

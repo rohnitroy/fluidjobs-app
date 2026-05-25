@@ -4,6 +4,7 @@ import {
     ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight, AlertCircle
 } from 'lucide-react';
 import { apiFetch } from '../../utils/apiClient';
+import { useToast } from '../../contexts/ToastContext';
 
 const API = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -125,6 +126,7 @@ const JobAssignmentsPanel: React.FC<{ assignments: JobAssignment[] }> = ({ assig
 };
 
 const RecruitersDashboard: React.FC = () => {
+    const { showToast } = useToast();
     const [summary, setSummary] = useState<Summary>({ totalRecruiters: 0, totalAssignedCandidates: 0, totalUnassignedCandidates: 0, avgCandidateAgingDays: 0 });
     const [recruiters, setRecruiters] = useState<RecruiterRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -156,8 +158,7 @@ const RecruitersDashboard: React.FC = () => {
                 setRecruiters(response.data.recruiters || []);
                 setError(null);
             } else {
-                // If not ok, it's already been handled by apiClient (403 logs out)
-                // For other errors, show a generic message
+                // If not ok, error toast is already shown by apiClient
                 setError('Failed to load recruiter analytics. Please try again.');
                 console.error('Failed to fetch recruiter analytics:', response.data);
             }
@@ -168,7 +169,7 @@ const RecruitersDashboard: React.FC = () => {
             setLoading(false);
             setTimeout(() => setMounted(true), 50);
         }
-    }, [period, token]);
+    }, [period, token, showToast]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
