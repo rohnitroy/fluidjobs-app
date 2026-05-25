@@ -3,6 +3,8 @@ import {
     Users, UserCheck, UserX, Clock, ChevronUp, ChevronDown,
     ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight
 } from 'lucide-react';
+import { apiFetch } from '../../utils/apiClient';
+import { useToast } from '../../contexts/ToastContext';
 
 const API = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -124,6 +126,7 @@ const JobAssignmentsPanel: React.FC<{ assignments: JobAssignment[] }> = ({ assig
 };
 
 const RecruitersDashboard: React.FC = () => {
+    const { showToast } = useToast();
     const [summary, setSummary] = useState<Summary>({ totalRecruiters: 0, totalAssignedCandidates: 0, totalUnassignedCandidates: 0, avgCandidateAgingDays: 0 });
     const [recruiters, setRecruiters] = useState<RecruiterRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -144,21 +147,25 @@ const RecruitersDashboard: React.FC = () => {
         setMounted(false);
         try {
             const params = period !== 'all' ? `?period=${period}` : '';
-            const res = await fetch(`${API}/api/recruiters-analytics${params}`, {
+            const response = await apiFetch(`${API}/api/recruiters-analytics${params}`, {
                 headers: { Authorization: `Bearer ${token()}` }
             });
-            const data = await res.json();
-            if (data.success) {
-                setSummary(data.summary);
-                setRecruiters(data.recruiters || []);
+
+            if (response.ok && response.data.success) {
+                setSummary(response.data.summary);
+                setRecruiters(response.data.recruiters || []);
+            } else if (!response.ok) {
+                // Error already shown by apiFetch toast
+                console.error('Failed to fetch recruiter analytics:', response.data);
             }
         } catch (err) {
             console.error('Failed to fetch recruiter analytics:', err);
+            showToast('error', 'Error', 'Failed to load recruiter analytics. Please try again.');
         } finally {
             setLoading(false);
             setTimeout(() => setMounted(true), 50);
         }
-    }, [period, token]);
+    }, [period, token, showToast]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 

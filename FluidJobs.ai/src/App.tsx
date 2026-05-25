@@ -1,8 +1,9 @@
 // FluidJobs.ai Frontend
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Analytics } from "@vercel/analytics/react";
 import { PermissionsProvider } from './contexts/PermissionsContext';
-import ToastProvider from './components/Toast';
+import { ToastProvider, useToast } from './contexts/ToastContext';
+import { setToastInstance } from './utils/apiClient';
 import { createBrowserRouter, createRoutesFromElements, Route, Navigate, RouterProvider, useNavigate } from 'react-router-dom';
 import LoginPage from './pages/auth/LoginPage';
 import CandidateRegistrationPage from './pages/auth/CandidateRegistrationPage';
@@ -437,13 +438,24 @@ function App() {
     <PermissionsProvider>
       <NotificationProvider>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <AppWithToast />
           <Analytics />
         </ToastProvider>
       </NotificationProvider>
     </PermissionsProvider>
   );
 }
+
+// Wrapper component to initialize toast instance
+const AppWithToast: React.FC = () => {
+  const toast = useToast();
+  
+  useEffect(() => {
+    setToastInstance(toast);
+  }, [toast]);
+
+  return <RouterProvider router={router} />;
+};
 
 export default App;
 
