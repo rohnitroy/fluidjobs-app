@@ -73,7 +73,27 @@ async function extractResumeText(pdfBuffer) {
       }
     }
 
-    return htmlContent || null;
+    // Convert HTML to plain text by removing tags
+    if (htmlContent) {
+      // Remove HTML tags and decode entities
+      const plainText = htmlContent
+        .replace(/<[^>]*>/g, ' ')  // Remove HTML tags
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')  // Collapse multiple spaces
+        .trim();
+      
+      // Return plain text only if it has meaningful content
+      if (plainText && plainText.length > 100) {
+        console.log('[SarvamVision] Extracted plain text from HTML, length:', plainText.length);
+        return plainText;
+      }
+    }
+
+    console.warn('[SarvamVision] HTML content was empty or too short');
+    return null;
   } catch (err) {
     console.warn('[SarvamVision] Document Intelligence failed:', err.message);
     return null;

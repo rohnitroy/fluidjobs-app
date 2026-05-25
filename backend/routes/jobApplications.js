@@ -1025,6 +1025,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       updatedAt: row.updated_at,
       experience: row.experience_years ? `${row.experience_years} Years` : '0 Years',
       experience_years: row.experience_years,
+      experienceYears: row.experience_years,
       location: row.location || '',
       city: row.location,
       currentCompany: row.current_company || '',
