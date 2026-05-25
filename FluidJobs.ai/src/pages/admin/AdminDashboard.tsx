@@ -145,7 +145,12 @@ const AdminDashboard: React.FC = () => {
       });
 
       setUserPermissions(response.data.permissions);
-    } catch (error) {
+    } catch (error: any) {
+      // Silently handle 403/404 errors - user just doesn't have these permissions
+      if (error.response?.status === 403 || error.response?.status === 404) {
+        setUserPermissions([]);
+        return;
+      }
       console.error('Error fetching permissions:', error);
       setUserPermissions([]);
     }
@@ -161,7 +166,12 @@ const AdminDashboard: React.FC = () => {
       });
 
       setAccounts(response.data);
-    } catch (error) {
+    } catch (error: any) {
+      // Silently handle 403/404 errors - user just doesn't have access
+      if (error.response?.status === 403 || error.response?.status === 404) {
+        setAccounts([]);
+        return;
+      }
       console.error('Error fetching accounts:', error);
       setAccounts([]);
     }
@@ -177,7 +187,12 @@ const AdminDashboard: React.FC = () => {
       });
       const items = Array.isArray(response.data) ? response.data : [];
       setPendingApprovalsCount(items.length);
-    } catch {
+    } catch (error: any) {
+      // Silently handle 403/404 errors - user just doesn't have access to this feature
+      if (error.response?.status === 403 || error.response?.status === 404) {
+        setPendingApprovalsCount(0);
+        return;
+      }
       setPendingApprovalsCount(0);
     }
   };
@@ -219,7 +234,11 @@ const AdminDashboard: React.FC = () => {
           }
         }
       }
-    } catch (error) {
+    } catch (error: any) {
+      // Silently handle 403/404 errors - endpoint may not exist or user doesn't have access
+      if (error.response?.status === 403 || error.response?.status === 404) {
+        return;
+      }
       console.error('Error syncing user profile:', error);
     }
   };
