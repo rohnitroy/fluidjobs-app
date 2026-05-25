@@ -4,7 +4,6 @@ import {
     ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight, AlertCircle
 } from 'lucide-react';
 import { apiFetch } from '../../utils/apiClient';
-import { useToast } from '../../contexts/ToastContext';
 
 const API = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -126,7 +125,6 @@ const JobAssignmentsPanel: React.FC<{ assignments: JobAssignment[] }> = ({ assig
 };
 
 const RecruitersDashboard: React.FC = () => {
-    const { showToast } = useToast();
     const [summary, setSummary] = useState<Summary>({ totalRecruiters: 0, totalAssignedCandidates: 0, totalUnassignedCandidates: 0, avgCandidateAgingDays: 0 });
     const [recruiters, setRecruiters] = useState<RecruiterRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -150,37 +148,27 @@ const RecruitersDashboard: React.FC = () => {
         try {
             const params = period !== 'all' ? `?period=${period}` : '';
             const response = await apiFetch(`${API}/api/recruiters-analytics${params}`, {
-                headers: { Authorization: `Bearer ${token()}` },
-                skipErrorToast: true // We'll handle errors ourselves
+                headers: { Authorization: `Bearer ${token()}` }
             });
 
             if (response.ok && response.data.success) {
                 setSummary(response.data.summary);
                 setRecruiters(response.data.recruiters || []);
                 setError(null);
-            } else if (!response.ok) {
-                // Handle error
-                if (response.status === 403) {
-                    setError('You don\'t have permission to view recruiter analytics. Only Admin and SuperAdmin can access this feature.');
-                    showToast('error', 'Access Denied', 'You don\'t have permission to view this page.', 7000);
-                } else if (response.status === 401) {
-                    setError('Your session has expired. Please refresh the page or log in again.');
-                    showToast('error', 'Session Expired', 'Your session has expired. Please refresh the page.', 7000);
-                } else {
-                    setError('Failed to load recruiter analytics. Please try again.');
-                    showToast('error', 'Error', response.data.error || 'Failed to load data', 5000);
-                }
+            } else {
+                // If not ok, it's already been handled by apiClient (403 logs out)
+                // For other errors, show a generic message
+                setError('Failed to load recruiter analytics. Please try again.');
                 console.error('Failed to fetch recruiter analytics:', response.data);
             }
         } catch (err) {
             console.error('Failed to fetch recruiter analytics:', err);
             setError('An unexpected error occurred. Please try again.');
-            showToast('error', 'Error', 'An unexpected error occurred.', 5000);
         } finally {
             setLoading(false);
             setTimeout(() => setMounted(true), 50);
         }
-    }, [period, token, showToast]);
+    }, [period, token]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
