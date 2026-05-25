@@ -80,7 +80,7 @@ const AdminDashboard: React.FC = () => {
   const canSendInvites = userPermissions.includes('send_invites');
   const canBulkImport = userPermissions.includes('bulk_import');
   const canViewApprovals = userPermissions.includes('view_approvals') || userPermissions.includes('approve_requests') || userPermissions.includes('track_own_approvals');
-  const canViewRecruiters = userPermissions.includes('view_recruiter_analytics') || userPermissions.includes('view_analytics');
+  const canViewRecruiters = (userRole === 'Admin' || userRole === 'SuperAdmin') && (userPermissions.includes('view_recruiter_analytics') || userPermissions.includes('view_analytics'));
   const canViewSettings = userPermissions.includes('system_settings') || userPermissions.includes('manage_integrations') || canManageUsers;
 
   const handleStatsUpdate = (updatedStats: any) => {
