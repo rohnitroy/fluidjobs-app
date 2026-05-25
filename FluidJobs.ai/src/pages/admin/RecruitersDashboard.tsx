@@ -130,6 +130,7 @@ const RecruitersDashboard: React.FC = () => {
     const [summary, setSummary] = useState<Summary>({ totalRecruiters: 0, totalAssignedCandidates: 0, totalUnassignedCandidates: 0, avgCandidateAgingDays: 0 });
     const [recruiters, setRecruiters] = useState<RecruiterRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [period, setPeriod] = useState<'all' | 'week' | 'month'>('all');
     const [search, setSearch] = useState('');
     const [sortKey, setSortKey] = useState<SortKey>('placed');
@@ -145,22 +146,36 @@ const RecruitersDashboard: React.FC = () => {
     const fetchData = useCallback(async () => {
         setLoading(true);
         setMounted(false);
+        setError(null);
         try {
             const params = period !== 'all' ? `?period=${period}` : '';
             const response = await apiFetch(`${API}/api/recruiters-analytics${params}`, {
-                headers: { Authorization: `Bearer ${token()}` }
+                headers: { Authorization: `Bearer ${token()}` },
+                skipErrorToast: true // We'll handle errors ourselves
             });
 
             if (response.ok && response.data.success) {
                 setSummary(response.data.summary);
                 setRecruiters(response.data.recruiters || []);
+                setError(null);
             } else if (!response.ok) {
-                // Error already shown by apiFetch toast
+                // Handle error
+                if (response.status === 403) {
+                    setError('You don\'t have permission to view recruiter analytics. Only Admin and SuperAdmin can access this feature.');
+                    showToast('error', 'Access Denied', 'You don\'t have permission to view this page.', 7000);
+                } else if (response.status === 401) {
+                    setError('Your session has expired. Please refresh the page or log in again.');
+                    showToast('error', 'Session Expired', 'Your session has expired. Please refresh the page.', 7000);
+                } else {
+                    setError('Failed to load recruiter analytics. Please try again.');
+                    showToast('error', 'Error', response.data.error || 'Failed to load data', 5000);
+                }
                 console.error('Failed to fetch recruiter analytics:', response.data);
             }
         } catch (err) {
             console.error('Failed to fetch recruiter analytics:', err);
-            showToast('error', 'Error', 'Failed to load recruiter analytics. Please try again.');
+            setError('An unexpected error occurred. Please try again.');
+            showToast('error', 'Error', 'An unexpected error occurred.', 5000);
         } finally {
             setLoading(false);
             setTimeout(() => setMounted(true), 50);
@@ -225,7 +240,31 @@ const RecruitersDashboard: React.FC = () => {
                 .rd-expand-btn.open svg { transform:rotate(90deg); }
             `}</style>
 
-            <div className="bg-white border-b border-gray-100 sticky top-0 z-10">
+            {/* Error State */}
+            {error && (
+                <div className="bg-red-50 border-b border-red-200 p-6">
+                    <div className="max-w-7xl mx-auto flex items-start gap-4">
+                        <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
+                        <div>
+                            <h3 className="font-semibold text-red-900">Access Denied</h3>
+                            <p className="text-red-700 text-sm mt-1">{error}</p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Loading State */}
+            {loading && (
+                <div className="flex items-center justify-center h-96">
+                    <div className="text-center">
+                        <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
+                        <p className="text-gray-600 font-medium">Loading recruiter analytics...</p>
+                    </div>
+                </div>
+            )}
+
+            {/* Success State */}
+            {!loading && !error && (
                 <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
                     <div>
                         <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Recruiters Performance</h1>
@@ -350,6 +389,7 @@ const RecruitersDashboard: React.FC = () => {
                         </div>
                     )}
                 </div>
+            )}
             </div>
         </div>
     );
