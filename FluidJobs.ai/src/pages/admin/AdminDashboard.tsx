@@ -252,13 +252,24 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     const initializeDashboard = async () => {
       setIsInitialLoading(true);
-      await syncUserProfile(); // Sync role/profile from server first
-      await fetchUserPermissions(); // Then fetch permissions
+      
+      // Only sync profile for Admin/SuperAdmin roles
+      const userRole = admin.role || 'User';
+      if (userRole === 'Admin' || userRole === 'SuperAdmin') {
+        await syncUserProfile();
+      }
+      
+      await fetchUserPermissions();
       fetchStats();
       fetchAccounts();
       fetchJobs();
       fetchActiveJobs();
-      fetchPendingApprovals();
+      
+      // Only fetch pending approvals for Admin/SuperAdmin
+      if (userRole === 'Admin' || userRole === 'SuperAdmin') {
+        fetchPendingApprovals();
+      }
+      
       setIsInitialLoading(false);
     };
 
