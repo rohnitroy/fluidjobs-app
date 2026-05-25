@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
     Users, UserCheck, UserX, Clock, ChevronUp, ChevronDown,
-    ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight
+    ArrowUpDown, Search, Loader2, RefreshCw, ChevronRight, AlertCircle
 } from 'lucide-react';
 import { apiFetch } from '../../utils/apiClient';
 import { useToast } from '../../contexts/ToastContext';
@@ -265,29 +265,31 @@ const RecruitersDashboard: React.FC = () => {
 
             {/* Success State */}
             {!loading && !error && (
-                <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
-                    <div>
-                        <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Recruiters Performance</h1>
-                        <p className="text-[14px] text-[#6B7280]">Global performance overview of all assigned users across jobs</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center bg-gray-100 rounded-lg p-0.5 gap-0.5">
-                            {(['all', 'week', 'month'] as const).map(p => (
-                                <button key={p} onClick={() => setPeriod(p)}
-                                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                                    {p === 'all' ? 'All Time' : p === 'week' ? 'This Week' : 'This Month'}
-                                </button>
-                            ))}
+                <>
+                <div className="bg-white border-b border-gray-100 sticky top-0 z-10">
+                    <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
+                        <div>
+                            <h1 className="text-[24px] font-semibold text-gray-900 mb-1">Recruiters Performance</h1>
+                            <p className="text-[14px] text-[#6B7280]">Global performance overview of all assigned users across jobs</p>
                         </div>
-                        <button onClick={fetchData} disabled={loading}
-                            className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50" title="Refresh">
-                            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <div className="flex items-center bg-gray-100 rounded-lg p-0.5 gap-0.5">
+                                {(['all', 'week', 'month'] as const).map(p => (
+                                    <button key={p} onClick={() => setPeriod(p)}
+                                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+                                        {p === 'all' ? 'All Time' : p === 'week' ? 'This Week' : 'This Month'}
+                                    </button>
+                                ))}
+                            </div>
+                            <button onClick={fetchData} disabled={loading}
+                                className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50" title="Refresh">
+                                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div className="w-full px-6 py-6 space-y-6">
+                <div className="w-full px-6 py-6 space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-full">
                     <StatCard label="Total Assigned Users" value={summary.totalRecruiters} icon={<Users className="w-5 h-5 text-blue-600" />} iconBg="bg-blue-50" delay={0} mounted={mounted} />
                     <StatCard label="Assigned Candidates" value={summary.totalAssignedCandidates} icon={<UserCheck className="w-5 h-5 text-emerald-600" />} iconBg="bg-emerald-50" delay={60} mounted={mounted} />
@@ -389,8 +391,9 @@ const RecruitersDashboard: React.FC = () => {
                         </div>
                     )}
                 </div>
+                </div>
+                </>
             )}
-            </div>
         </div>
     );
 };
