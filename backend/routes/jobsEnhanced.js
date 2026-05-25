@@ -420,6 +420,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
         no_of_openings = COALESCE($15, no_of_openings),
         requirements = COALESCE($16, requirements),
         education = COALESCE($17, education),
+        education_qualifications = COALESCE($19, education_qualifications),
         updated_at = CURRENT_TIMESTAMP
       WHERE id = $18
       RETURNING id
@@ -441,7 +442,8 @@ router.put('/:id', authenticateToken, async (req, res) => {
       changes.numberOfOpenings || changes.no_of_openings || null,
       requirementsArray.length > 0 ? requirementsArray : null,
       changes.education || null,
-      id
+      id,
+      Array.isArray(changes.education_qualifications) ? changes.education_qualifications : (changes.education ? [changes.education] : null)
     ]);
 
     if (result.rowCount === 0) {
@@ -1732,6 +1734,8 @@ router.put('/update/:id', async (req, res) => {
         registration_opening_date = $13,
         registration_closing_date = $14,
         no_of_openings = $15,
+        education = $17,
+        education_qualifications = $18,
         updated_at = CURRENT_TIMESTAMP
       WHERE id = $16
       RETURNING *;
@@ -1751,7 +1755,9 @@ router.put('/update/:id', async (req, res) => {
       jobData.registration_opening_date,
       jobData.registration_closing_date,
       jobData.no_of_openings,
-      id
+      id,
+      jobData.education || null,
+      Array.isArray(jobData.education_qualifications) ? jobData.education_qualifications : (jobData.education ? [jobData.education] : [])
     ]);
 
     if (result.rows.length === 0) {
@@ -1820,8 +1826,8 @@ router.post('/create', async (req, res) => {
         job_domain, mode_of_job, min_experience, max_experience,
         min_salary, max_salary, show_salary_to_candidate, skills, locations,
         selected_image, cover_image_id, jd_attachment_name, registration_opening_date, registration_closing_date,
-        education, interview_stages, hiring_process, team_assignments
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
+        education, education_qualifications, interview_stages, hiring_process, team_assignments
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
       RETURNING id;
     `, [
       jobData.job_title ? jobData.job_title.trim() : jobData.job_title,
@@ -1850,6 +1856,7 @@ router.post('/create', async (req, res) => {
       jobData.registration_opening_date,
       jobData.registration_closing_date,
       jobData.education || null,
+      Array.isArray(jobData.education_qualifications) ? jobData.education_qualifications : (jobData.education ? [jobData.education] : []),
       interviewStagesArray,
       JSON.stringify(rawStagesInput),
       jobData.team_assignments ? JSON.stringify(jobData.team_assignments) : '{}'

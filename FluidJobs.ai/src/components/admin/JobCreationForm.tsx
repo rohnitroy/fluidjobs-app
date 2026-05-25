@@ -206,6 +206,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
 
   const [showEducationSuggestions, setShowEducationSuggestions] = useState(false);
   const [educationInput, setEducationInput] = useState('');
+  const [educationQualifications, setEducationQualifications] = useState<string[]>([]);
 
   const filteredEducation = educationSuggestions.filter(e =>
     e.toLowerCase().includes(educationInput.toLowerCase())
@@ -234,7 +235,8 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         if (draft.selectedRecruiters) setSelectedRecruiters(draft.selectedRecruiters);
         if (draft.teamAssignments) setTeamAssignments(draft.teamAssignments);
         if (draft.selectedImage) setSelectedImage(draft.selectedImage);
-        if (draft.educationInput) setEducationInput(draft.educationInput);
+        if (draft.educationQualifications) setEducationQualifications(draft.educationQualifications);
+        else if (draft.educationInput) setEducationQualifications([draft.educationInput]);
         // Restore rich-text editor content after the DOM has rendered
         if (draft.formData?.job_description) {
           setTimeout(() => {
@@ -269,11 +271,11 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
         selectedRecruiters,
         teamAssignments,
         selectedImage,
-        educationInput,
+        educationQualifications,
       };
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     } catch (_) {}
-  }, [formData, selectedAccount, selectedSkills, selectedLocation, locationInput, activeSection, completedSections, hiringStages, selectedHiringManager, selectedRecruiters, teamAssignments, selectedImage, educationInput]);
+  }, [formData, selectedAccount, selectedSkills, selectedLocation, locationInput, activeSection, completedSections, hiringStages, selectedHiringManager, selectedRecruiters, teamAssignments, selectedImage, educationQualifications]);
 
   const sections = [
     { id: 'account', label: 'Account Selection' },
@@ -1600,17 +1602,40 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                       {/* Education */}
                       <div className="relative">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Education Qualification
+                          Education Qualifications
                         </label>
+                        
+                        {/* Selected qualifications */}
+                        {educationQualifications.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mb-3">
+                            {educationQualifications.map((qual, idx) => (
+                              <div key={idx} className="inline-flex items-center px-3 py-1 bg-indigo-100 text-indigo-800 text-sm rounded-full">
+                                {qual}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = educationQualifications.filter((_, i) => i !== idx);
+                                    setEducationQualifications(updated);
+                                    setFormData(prev => ({ ...prev, education: updated.join(', ') }));
+                                  }}
+                                  className="ml-2 text-indigo-600 hover:text-indigo-800"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {/* Input field */}
                         <input
                           type="text"
-                          name="education"
-                          value={formData.education}
+                          value={educationInput}
                           onChange={(e) => {
                             setEducationInput(e.target.value);
-                            handleInputChange(e);
+                            setShowEducationSuggestions(e.target.value.length > 0);
                           }}
-                          onFocus={() => setShowEducationSuggestions(true)}
+                          onFocus={() => setShowEducationSuggestions(educationInput.length > 0)}
                           onBlur={() => setTimeout(() => setShowEducationSuggestions(false), 300)}
                           placeholder="e.g. B.Tech, MBA, Any Graduate..."
                           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -1623,8 +1648,12 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                 key={idx}
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
-                                  setFormData(prev => ({ ...prev, education: edu }));
-                                  setEducationInput(edu);
+                                  if (!educationQualifications.includes(edu)) {
+                                    const updated = [...educationQualifications, edu];
+                                    setEducationQualifications(updated);
+                                    setFormData(prev => ({ ...prev, education: updated.join(', ') }));
+                                  }
+                                  setEducationInput('');
                                   setShowEducationSuggestions(false);
                                 }}
                                 className="px-3 py-2 hover:bg-indigo-50 cursor-pointer text-sm text-gray-800"
@@ -2388,46 +2417,17 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
           </div>
         </div>
 
-        {
-          showSuccessModal && (
-            <div className="modal-overlay">
-              <div className="modal-content bg-white rounded-lg p-8 max-w-sm w-full mx-4 text-center relative">
-                <button
-                  onClick={() => {
-                    setShowSuccessModal(false);
-                    onBack();
-                  }}
-                  className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-
-                <div className="mb-4">
-                  <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-                    <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                </div>
-
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Success!</h2>
-                <p className="text-gray-600 mb-6">Job created successfully</p>
-
-                <button
-                  onClick={() => {
-                    setShowSuccessModal(false);
-                    onBack();
-                  }}
-                  className="bg-indigo-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
-                >
-                  Continue
-                </button>
-              </div>
-            </div>
-          )
-        }
+        <SuccessModal
+          isOpen={showSuccessModal}
+          onClose={() => {
+            setShowSuccessModal(false);
+            onBack();
+          }}
+          title="Success!"
+          message="Job created successfully"
+          autoClose={true}
+          autoCloseDelay={3000}
+        />
 
         <SuccessModal
           isOpen={showPdfSuccessModal}

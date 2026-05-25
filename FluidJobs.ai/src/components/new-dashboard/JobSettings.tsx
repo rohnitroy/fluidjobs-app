@@ -140,6 +140,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const [apiDomainSuggestions, setApiDomainSuggestions] = useState<string[]>([]);
   const [showEducationSuggestions, setShowEducationSuggestions] = useState(false);
   const [educationInput, setEducationInput] = useState('');
+  const [educationQualifications, setEducationQualifications] = useState<string[]>([]);
   const [minSalaryDisplay, setMinSalaryDisplay] = useState('');
   const [maxSalaryDisplay, setMaxSalaryDisplay] = useState('');
 
@@ -373,7 +374,11 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         if (rawMin) setMinSalaryDisplay(fmtIndian(rawMin));
         if (rawMax) setMaxSalaryDisplay(fmtIndian(rawMax));
         // Also init education input
-        if (data.education) setEducationInput(data.education);
+        if (data.education_qualifications && Array.isArray(data.education_qualifications)) {
+          setEducationQualifications(data.education_qualifications);
+        } else if (data.education) {
+          setEducationQualifications([data.education]);
+        }
 
         // Refresh snapshot with FULL data — mark as loaded so isDirty() becomes active
         setTimeout(() => {
@@ -2058,13 +2063,36 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
                 {/* Education */}
                 <div className="relative">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Education Qualification</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Education Qualifications</label>
+                  
+                  {/* Selected qualifications */}
+                  {educationQualifications.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {educationQualifications.map((qual, idx) => (
+                        <div key={idx} className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">
+                          {qual}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = educationQualifications.filter((_, i) => i !== idx);
+                              setEducationQualifications(updated);
+                              handleInputChange('education_qualifications', updated);
+                            }}
+                            className="ml-2 text-blue-600 hover:text-blue-800"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  
+                  {/* Input field */}
                   <input
                     type="text"
                     value={educationInput}
                     onChange={(e) => {
                       setEducationInput(e.target.value);
-                      handleInputChange('education', e.target.value);
                       setShowEducationSuggestions(e.target.value.length > 0);
                     }}
                     onFocus={() => setShowEducationSuggestions(educationInput.length > 0)}
@@ -2079,8 +2107,12 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                           key={i}
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
-                            setEducationInput(edu);
-                            handleInputChange('education', edu);
+                            if (!educationQualifications.includes(edu)) {
+                              const updated = [...educationQualifications, edu];
+                              setEducationQualifications(updated);
+                              handleInputChange('education_qualifications', updated);
+                            }
+                            setEducationInput('');
                             setShowEducationSuggestions(false);
                           }}
                           className="px-3 py-2 hover:bg-blue-50 cursor-pointer text-sm text-gray-700"
