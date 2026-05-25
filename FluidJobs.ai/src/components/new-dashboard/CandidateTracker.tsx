@@ -1095,9 +1095,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
 
                   {/* EXPERIENCE */}
                   <div className="w-[140px] flex flex-col gap-0.5">
-                    <div className="text-[12px] font-medium text-gray-900">{c.experienceYears} yrs</div>
+                    <div className="text-[12px] font-medium text-gray-900">{c.experienceYears ? `${c.experienceYears} yrs` : 'N/A'}</div>
                     <div className="text-[10px] text-gray-500 truncate" title={displayCompany}>
-                      {displayCompany}
+                      {displayCompany || 'N/A'}
                     </div>
                   </div>
 
