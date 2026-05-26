@@ -1,0 +1,120 @@
+/* Rich Text Editor Custom Styles for JobSettings */
+
+[contenteditable] {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: text;
+}
+
+[contenteditable]:empty:before {
+  content: attr(data-placeholder);
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+[contenteditable]:focus {
+  outline: none;
+}
+
+/* Formatting styles */
+[contenteditable] h1 {
+  font-size: 2em;
+  font-weight: bold;
+  margin: 0.67em 0;
+}
+
+[contenteditable] h2 {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin: 0.75em 0;
+}
+
+[contenteditable] h3 {
+  font-size: 1.17em;
+  font-weight: bold;
+  margin: 0.83em 0;
+}
+
+[contenteditable] p {
+  margin: 0.5em 0;
+}
+
+[contenteditable] ul,
+[contenteditable] ol {
+  margin: 1em 0;
+  padding-left: 2em;
+}
+
+[contenteditable] li {
+  margin: 0.5em 0;
+  list-style-position: inside;
+}
+
+[contenteditable] ul li {
+  list-style-type: disc;
+}
+
+[contenteditable] ol li {
+  list-style-type: decimal;
+}
+
+[contenteditable] a {
+  color: #4f46e5;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+[contenteditable] strong,
+[contenteditable] b {
+  font-weight: bold;
+}
+
+[contenteditable] em,
+[contenteditable] i {
+  font-style: italic;
+}
+
+[contenteditable] u {
+  text-decoration: underline;
+}
+
+[contenteditable] s,
+[contenteditable] strike {
+  text-decoration: line-through;
+}
+
+/* Rich text editor improvements */
+.rich-text-editor {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.rich-text-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background-color: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 0.5rem 0.5rem 0 0;
+  flex-wrap: wrap;
+}
+
+.rich-text-toolbar button,
+.rich-text-toolbar select {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.rich-text-toolbar button:hover {
+  background-color: #e5e7eb;
+}
+
+.rich-text-toolbar select:focus,
+.rich-text-toolbar button:focus {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}

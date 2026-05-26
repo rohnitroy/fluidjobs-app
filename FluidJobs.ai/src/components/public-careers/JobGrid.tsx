@@ -48,12 +48,8 @@ const JobGrid: React.FC = () => {
             const maxSalary = (job.maxSalary || job.max_salary) ? ((job.maxSalary || job.max_salary) / 100000).toFixed(1) : null
             const ctc = minSalary ? (maxSalary ? `INR ${minSalary}LPA - INR ${maxSalary}LPA` : `INR ${minSalary}LPA+`) : null
 
-            const rawLocations = job.locations || job.location
-            const location = Array.isArray(rawLocations)
-              ? rawLocations.join(', ')
-              : typeof rawLocations === 'string'
-                ? rawLocations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).filter(Boolean).join(', ')
-                : ''
+            // Backend returns location as a formatted string
+            const location = job.location || 'Not Specified'
 
             const rawDate = job.postedDate || job.created_at || '';
             const parsedDate = rawDate ? new Date(rawDate) : null;
@@ -64,10 +60,10 @@ const JobGrid: React.FC = () => {
             return {
               id: job.id || job.job_id,
               postedDate: formattedDate,
-              title: job.job_title || job.title,
-              jobType: job.workplace || job.job_type || 'Full-Time',
+              title: job.title || job.job_title,
+              jobType: job.jobType || job.job_type || 'Full-Time',
               jobMode: job.modeOfJob || job.mode_of_job || 'On-site',
-              location: location || 'Not Specified',
+              location: location,
               ctc: ctc || '',
               showCtc: job.showSalaryToCandidate === true || job.show_salary_to_candidate === true,
               image: job.selectedImage || job.selected_image || DEFAULT_JOB_IMAGE

@@ -6,6 +6,8 @@ import { Info, FileText, CheckSquare, DollarSign, Users, ClipboardList, Trash2, 
 import SuccessModal from '../SuccessModal';
 import ImagePickerModal from '../common/ImagePickerModal';
 import { formatJobTitle, getDuplicateTitleError } from '../../utils/jobTitleUtils';
+import { locationService } from '../../services/locationService';
+import './JobSettings.css';
 
 const educationSuggestions = [
   // Engineering & Technology
@@ -118,8 +120,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   });
 
   const [activeSection, setActiveSection] = useState('basic');
-  const [selectedLocations, setSelectedLocations] = useState(['Mumbai', 'Bangalore']);
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [locationInput, setLocationInput] = useState('');
+  const [locationSuggestions, setLocationSuggestions] = useState<string[]>([]);
+  const [loadingLocationSuggestions, setLoadingLocationSuggestions] = useState(false);
   const [showLocationSuggestions, setShowLocationSuggestions] = useState(false);
   const [skillInput, setSkillInput] = useState('');
   const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
@@ -231,6 +235,30 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       selectedImage !== originalCoverImage.current ||
       JSON.stringify(teamAssignments) !== originalTeamAssignments.current;
   };
+
+  // Load location suggestions when user types
+  useEffect(() => {
+    if (!locationInput || locationInput.length < 1) {
+      setLocationSuggestions([]);
+      return;
+    }
+
+    const loadLocations = async () => {
+      setLoadingLocationSuggestions(true);
+      try {
+        const suggestions = await locationService.searchLocations(locationInput);
+        setLocationSuggestions(suggestions.slice(0, 10));
+      } catch (error) {
+        console.error('Error loading location suggestions:', error);
+        setLocationSuggestions([]);
+      } finally {
+        setLoadingLocationSuggestions(false);
+      }
+    };
+
+    const timer = setTimeout(loadLocations, 300);
+    return () => clearTimeout(timer);
+  }, [locationInput]);
 
   // Load real hiring stages AND selected image from DB for this job on mount
   useEffect(() => {
@@ -362,9 +390,13 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           recruiters: [],
           interviewStages: []
         });
+        // Load selected locations from API response
+        console.log('[JobSettings] Loading locations from API:', data.locations);
+        setSelectedLocations(data.locations || []);
+        console.log('[JobSettings] setSelectedLocations called with:', data.locations || []);
         // Initialize salary display states
-        const rawMin = data.minSalary || data.min_salary || 0;
-        const rawMax = data.maxSalary || data.max_salary || 0;
+        const rawMin = parseInt(data.minSalary || data.min_salary || 0) || 0;
+        const rawMax = parseInt(data.maxSalary || data.max_salary || 0) || 0;
         const fmtIndian = (n: number) => {
           const s = String(n);
           const last3 = s.slice(-3);
@@ -387,6 +419,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
             jobLoadedRef.current = true; // now safe to detect real changes
             return latest;
           });
+          // Also update originalLocations snapshot
+          originalLocations.current = JSON.stringify(data.locations || []);
         }, 150);
 
         // Load the saved cover image
@@ -669,7 +703,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         job_id: jobId || 1, // Fallback to 1 if no valid slug
         changes_json: {
           ...jobDetails,
-          locations: selectedLocations
+          locations: selectedLocations,
+          education_qualifications: educationQualifications
         }
       };
 
@@ -723,20 +758,31 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
         const jobUpdatePayload = {
           title: jobDetails.title,
+          job_title: jobDetails.title,
           domain: jobDetails.domain,
+          job_domain: jobDetails.domain,
           type: jobDetails.type,
+          job_type: jobDetails.type,
           locations: selectedLocations,
           minExperience: jobDetails.minExperience,
+          min_experience: jobDetails.minExperience,
           maxExperience: jobDetails.maxExperience,
+          max_experience: jobDetails.maxExperience,
           numberOfOpenings: jobDetails.numberOfOpenings,
+          no_of_openings: jobDetails.numberOfOpenings,
           modeOfJob: jobDetails.modeOfJob,
+          mode_of_job: jobDetails.modeOfJob,
           description: jobDetails.description,
+          job_description: jobDetails.description,
           skills: jobDetails.skills,
           requirements: jobDetails.requirements,
           education: jobDetails.education,
+          education_qualifications: educationQualifications,
           salary: jobDetails.salary,
           registrationOpeningDate: jobDetails.registrationOpeningDate,
+          registration_opening_date: jobDetails.registrationOpeningDate,
           registrationClosingDate: closingDate,
+          registration_closing_date: closingDate,
         };
 
         const jobRes = await fetch(
@@ -841,14 +887,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
   const experienceOptions = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
   const openingsOptions = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '10+'];
   const modeOptions = ['Remote', 'Hybrid', 'On-site'];
-
-  const indianCities = [
-    'Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Chennai', 'Kolkata', 'Pune', 'Ahmedabad',
-    'Jaipur', 'Surat', 'Lucknow', 'Kanpur', 'Nagpur', 'Indore', 'Thane', 'Bhopal',
-    'Visakhapatnam', 'Pimpri-Chinchwad', 'Patna', 'Vadodara', 'Ghaziabad', 'Ludhiana',
-    'Agra', 'Nashik', 'Faridabad', 'Meerut', 'Rajkot', 'Kalyan-Dombivali', 'Vasai-Virar',
-    'Varanasi', 'Srinagar', 'Aurangabad', 'Dhanbad', 'Amritsar', 'Navi Mumbai', 'Allahabad'
-  ];
 
   const handleInputChange = (field: string, value: any) => {
     if (field === 'title' && typeof value === 'string') {
@@ -982,8 +1020,10 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
   // Format number to Indian comma style: 5,00,000
   const formatIndianCurrency = (val: string): string => {
+    // Remove all non-numeric characters
     const num = val.replace(/[^0-9]/g, '');
     if (!num) return '';
+    
     const lastThree = num.slice(-3);
     const rest = num.slice(0, -3);
     const formatted = rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree : lastThree;
@@ -1861,11 +1901,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                     />
                     {showLocationSuggestions && locationInput && (
                       <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                        {indianCities
-                          .filter(city =>
-                            city.toLowerCase().includes(locationInput.toLowerCase()) &&
-                            !selectedLocations.includes(city)
-                          )
+                        {locationSuggestions
+                          .filter(city => !selectedLocations.includes(city))
                           .slice(0, 10)
                           .map(city => (
                             <div
@@ -2045,7 +2082,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                       ref={editorRef}
                       contentEditable
                       onInput={handleEditorChange}
-                      className="min-h-[250px] max-h-[500px] overflow-y-auto p-4 focus:outline-none bg-white rounded-b-lg text-sm text-gray-800"
+                      className="min-h-[250px] max-h-[500px] overflow-y-auto p-4 focus:outline-none bg-white rounded-b-lg text-sm text-gray-800 cursor-text"
                       style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}
                       data-placeholder="Enter job description here..."
                     />
@@ -2260,6 +2297,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
                       value={minSalaryDisplay}
                       onChange={(e) => {
                         const formatted = formatIndianCurrency(e.target.value);
@@ -2282,6 +2320,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
                       value={maxSalaryDisplay}
                       onChange={(e) => {
                         const formatted = formatIndianCurrency(e.target.value);

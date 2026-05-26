@@ -58,7 +58,6 @@ const JobCardMobile: React.FC<JobCardMobileProps> = ({ job }) => {
         {job.image && <img src={job.image} alt={job.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
       </div>
       <div className="job-content-mobile">
-        <div className="job-posted-mobile">Posted on: {job.postedDate}</div>
         <h3 className="job-title-mobile">{job.title}</h3>
         <div className="job-details-mobile">
           <div className="job-detail-item-mobile">

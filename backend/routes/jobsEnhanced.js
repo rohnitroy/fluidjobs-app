@@ -1442,7 +1442,21 @@ router.get('/:id', async (req, res) => {
       // Add all job fields for JobSettings
       job_domain: job.job_domain,
       job_type: job.job_type,
-      locations: job.locations,
+      // Ensure locations is always an array for frontend
+      locations: (() => {
+        if (Array.isArray(job.locations)) {
+          return job.locations;
+        }
+        if (typeof job.locations === 'string') {
+          // Handle PostgreSQL array format: {Mumbai,Delhi}
+          return job.locations
+            .replace(/[{}]/g, '')
+            .split(',')
+            .map(l => l.trim())
+            .filter(Boolean);
+        }
+        return [];
+      })(),
       mode_of_job: job.mode_of_job,
       min_experience: job.min_experience,
       max_experience: job.max_experience,
@@ -1458,6 +1472,8 @@ router.get('/:id', async (req, res) => {
       cover_image_id: job.cover_image_id || null,
       account_id: job.account_id || null,
       primary_recruiter_id: job.primary_recruiter_id || null,
+      education: job.education || null,
+      education_qualifications: Array.isArray(job.education_qualifications) ? job.education_qualifications : [],
       // Resolve interview_stages: prefer TEXT[] column, fall back to hiring_process JSONB
       interview_stages: (() => {
         if (Array.isArray(job.interview_stages) && job.interview_stages.length > 0) {
@@ -1740,21 +1756,21 @@ router.put('/update/:id', async (req, res) => {
       WHERE id = $16
       RETURNING *;
     `, [
-      jobData.job_title,
-      jobData.job_type,
-      jobData.job_domain,
+      jobData.job_title || jobData.title,
+      jobData.job_type || jobData.type,
+      jobData.job_domain || jobData.domain,
       locationsArray,
       jobData.min_salary,
       jobData.max_salary,
       skillsArray,
-      jobData.job_description,
-      jobData.mode_of_job,
-      jobData.min_experience,
-      jobData.max_experience,
+      jobData.job_description || jobData.description,
+      jobData.mode_of_job || jobData.modeOfJob,
+      jobData.min_experience || jobData.minExperience,
+      jobData.max_experience || jobData.maxExperience,
       jobData.show_salary_to_candidate,
-      jobData.registration_opening_date,
-      jobData.registration_closing_date,
-      jobData.no_of_openings,
+      jobData.registration_opening_date || jobData.registrationOpeningDate,
+      jobData.registration_closing_date || jobData.registrationClosingDate,
+      jobData.no_of_openings || jobData.numberOfOpenings,
       id,
       jobData.education || null,
       Array.isArray(jobData.education_qualifications) ? jobData.education_qualifications : (jobData.education ? [jobData.education] : [])

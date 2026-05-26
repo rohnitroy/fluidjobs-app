@@ -60,11 +60,8 @@ const JobDetails: React.FC = () => {
         if (data.success && data.jobs) {
           const found = data.jobs.find((j: any) => String(j.id || j.job_id) === String(id))
           if (found) {
-            const locations = Array.isArray(found.locations)
-              ? found.locations.join(', ')
-              : typeof found.locations === 'string'
-                ? found.locations.replace(/[{}"]/g, '').split(',').map((l: string) => l.trim()).join(', ')
-                : 'Remote'
+            // Backend already returns location as a formatted string
+            const locations = found.location || 'Remote'
 
             const minSalary = (found.minSalary || found.min_salary) ? ((found.minSalary || found.min_salary) / 100000).toFixed(1) : null
             const maxSalary = (found.maxSalary || found.max_salary) ? ((found.maxSalary || found.max_salary) / 100000).toFixed(1) : null
@@ -81,16 +78,16 @@ const JobDetails: React.FC = () => {
 
             setJob({
               id: String(found.id || found.job_id),
-              title: found.job_title || found.title || 'Job Opening',
+              title: found.title || found.job_title || 'Job Opening',
               postedDate: found.postedDate || (found.created_at
                 ? new Date(found.created_at).toLocaleDateString('en-GB')
                 : ''),
-              jobType: found.workplace || found.job_type || 'Full-Time',
-              jobMode: found.mode_of_job || found.jobMode || 'On-site',
+              jobType: found.jobType || found.job_type || 'Full-Time',
+              jobMode: found.modeOfJob || found.mode_of_job || 'On-site',
               location: locations,
               ctc,
               showCtc: found.showSalaryToCandidate === true || found.show_salary_to_candidate === true,
-              industry: found.job_domain || 'Technology',
+              industry: found.industry || found.job_domain || 'Technology',
               description: desc,
               skills: skills.length > 0 ? skills : responsibilities,
               image: found.selectedImage || found.selected_image || DEFAULT_JOB_IMAGE
@@ -190,7 +187,6 @@ const JobDetails: React.FC = () => {
           } : {}}
         >
           <div className="job-hero-content">
-            <div className="job-posted-date" style={job.image ? { color: '#e5e7eb' } : {}}>Posted on: {job.postedDate}</div>
             <h1 className="job-details-title" style={job.image ? { color: 'white' } : {}}>{job.title}</h1>
           </div>
         </div>

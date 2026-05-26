@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import axios from 'axios';
+import { locationService } from '../../services/locationService';
 
 interface ContactDetailsPageProps {
   isOpen: boolean;
@@ -247,52 +248,15 @@ const ContactDetailsPage: React.FC<ContactDetailsPageProps> = ({ isOpen, onClose
   const countries = ['Select', 'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Argentina', 'Armenia', 'Australia', 'Austria', 'Azerbaijan', 'Bahrain', 'Bangladesh', 'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan', 'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Cape Verde', 'Central African Republic', 'Chad', 'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica', 'Croatia', 'Cuba', 'Cyprus', 'Czech Republic', 'Denmark', 'Djibouti', 'Dominica', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea', 'Eritrea', 'Estonia', 'Ethiopia', 'Fiji', 'Finland', 'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece', 'Greenland', 'Guatemala', 'Guinea', 'Guyana', 'Haiti', 'Honduras', 'Hong Kong', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel', 'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya', 'Liechtenstein', 'Lithuania', 'Luxembourg', 'Macau', 'Macedonia', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Mexico', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro', 'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nepal', 'Netherlands', 'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'Norway', 'Oman', 'Pakistan', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Qatar', 'Romania', 'Russia', 'Rwanda', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Singapore', 'Slovakia', 'Slovenia', 'South Africa', 'South Korea', 'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Swaziland', 'Sweden', 'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Togo', 'Tonga', 'Tunisia', 'Turkey', 'Turkmenistan', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'];
   const webLinkTypes = ['Select', 'Skype', 'Hangouts', 'LINE', 'Lync', 'WhatsApp', 'Behance', 'Other'];
 
-  const indianStates = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
-  
-  const indianCities = ['Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Ahmedabad', 'Chennai', 'Kolkata', 'Pune', 'Pune City', 'Jaipur', 'Surat', 'Lucknow', 'Kanpur', 'Nagpur', 'Indore', 'Thane', 'Bhopal', 'Visakhapatnam', 'Pimpri-Chinchwad', 'Patna', 'Vadodara', 'Ghaziabad', 'Ludhiana', 'Agra', 'Nashik', 'Faridabad', 'Meerut', 'Rajkot', 'Kalyan-Dombivali', 'Vasai-Virar', 'Varanasi', 'Srinagar', 'Aurangabad', 'Dhanbad', 'Amritsar', 'Navi Mumbai', 'Allahabad', 'Ranchi', 'Howrah', 'Coimbatore', 'Jabalpur', 'Gwalior', 'Vijayawada', 'Jodhpur', 'Madurai', 'Raipur', 'Kota'];
-
   if (!isOpen) return null;
 
-  const handleInputChange = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    setHasChanges(true);
+  const toggleDropdown = (field: string) => {
+    setOpenDropdown(openDropdown === field ? null : field);
   };
 
-  const handleSave = async () => {
-    setLoading(true);
-    try {
-      const token = localStorage.getItem('token');
-      await axios.put(
-        `${API_URL}/api/resume-form/contact-details`,
-        {
-          primaryPhoneCode: formData.primaryPhoneCode,
-          primaryPhone: formData.primaryPhone,
-          primaryEmail: formData.primaryEmail,
-          otherPhones: otherPhones,
-          otherEmails: otherEmails,
-          webLinks: webLinks,
-          currentAddress: formData.currentAddress,
-          addressLine2: formData.addressLine2,
-          country: formData.country,
-          state: formData.state,
-          city: formData.city,
-          postalCode: formData.postalCode,
-          sameAsCurrent: formData.sameAsCurrent
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
-      
-      setHasChanges(false);
-      alert('Contact details saved successfully!');
-      onClose();
-    } catch (error) {
-      console.error('Error saving contact details:', error);
-      alert('Failed to save contact details. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+  const selectOption = (field: string, option: string) => {
+    handleInputChange(field, option);
+    setOpenDropdown(null);
   };
 
   const handleBackClick = () => {
@@ -303,68 +267,54 @@ const ContactDetailsPage: React.FC<ContactDetailsPageProps> = ({ isOpen, onClose
     }
   };
 
-  const confirmLeave = () => {
-    setShowLeaveConfirm(false);
-    setHasChanges(false);
-    onClose();
-  };
-
-  const toggleDropdown = (field: string) => {
-    setOpenDropdown(openDropdown === field ? null : field);
-  };
-
-  const selectOption = (field: string, value: string) => {
-    handleInputChange(field, value);
-    setOpenDropdown(null);
-  };
-
   const addOtherPhone = () => {
-    if (otherPhones.length > 0) {
-      const lastPhone = otherPhones[otherPhones.length - 1];
-      if (!lastPhone.code || lastPhone.code === 'Select' || !lastPhone.number.trim()) {
-        setPhoneError(true);
-        return;
-      }
-    }
-    setPhoneError(false);
-    setOtherPhones([...otherPhones, {code: 'Select', number: ''}]);
+    setOtherPhones([...otherPhones, { code: '+91', number: '' }]);
     setHasChanges(true);
   };
 
   const addOtherEmail = () => {
-    if (otherEmails.length > 0) {
-      const lastEmail = otherEmails[otherEmails.length - 1];
-      if (!lastEmail.trim()) {
-        setEmailError(true);
-        return;
-      }
-    }
-    setEmailError(false);
     setOtherEmails([...otherEmails, '']);
     setHasChanges(true);
   };
 
   const addWebLink = () => {
-    if (webLinks.length > 0) {
-      const lastLink = webLinks[webLinks.length - 1];
-      if (!lastLink.type || lastLink.type === 'Select' || !lastLink.url.trim()) {
-        setWebLinkError(true);
-        return;
-      }
+    setWebLinks([...webLinks, { type: 'LinkedIn', url: '' }]);
+    setHasChanges(true);
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      await axios.put(`${API_URL}/api/profile/contact-details`, formData, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setHasChanges(false);
+      onClose();
+    } catch (error) {
+      console.error('Error saving contact details:', error);
+    } finally {
+      setLoading(false);
     }
-    setWebLinkError(false);
-    setWebLinks([...webLinks, {type: 'Select', url: ''}]);
+  };
+
+  const confirmLeave = () => {
+    setShowLeaveConfirm(false);
+    onClose();
+  };
+
+  const handleInputChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
     setHasChanges(true);
   };
 
   const handleStateChange = (value: string) => {
     handleInputChange('state', value);
     if (value.length > 0) {
-      const filtered = indianStates.filter(state => 
-        state.toLowerCase().includes(value.toLowerCase())
-      );
-      setStateSuggestions(filtered);
-      setShowStateSuggestions(true);
+      locationService.searchLocations(value).then(filtered => {
+        setStateSuggestions(filtered);
+        setShowStateSuggestions(true);
+      });
     } else {
       setShowStateSuggestions(false);
     }
@@ -373,11 +323,10 @@ const ContactDetailsPage: React.FC<ContactDetailsPageProps> = ({ isOpen, onClose
   const handleCityChange = (value: string) => {
     handleInputChange('city', value);
     if (value.length > 0) {
-      const filtered = indianCities.filter(city => 
-        city.toLowerCase().includes(value.toLowerCase())
-      );
-      setCitySuggestions(filtered);
-      setShowCitySuggestions(true);
+      locationService.searchLocations(value).then(filtered => {
+        setCitySuggestions(filtered);
+        setShowCitySuggestions(true);
+      });
     } else {
       setShowCitySuggestions(false);
     }

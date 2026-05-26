@@ -31,7 +31,6 @@ const JobCard: React.FC<JobCardProps> = ({ job }) => {
         />
       </div>
       <div className="job-content">
-        <div className="job-posted">Posted on: {job.postedDate}</div>
         <h3 className="job-title">{job.title}</h3>
         <div className="job-details">
           <div className="job-detail-row">

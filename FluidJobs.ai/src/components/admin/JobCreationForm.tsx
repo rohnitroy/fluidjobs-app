@@ -9,7 +9,7 @@ import {
   Check,
   X
 } from 'lucide-react';
-import { indianCities } from '../../data/indianCities';
+import { locationService } from '../../services/locationService';
 import './JobCreationForm.css';
 import SuccessModal from '../../components/SuccessModal';
 import ImagePickerModal from '../common/ImagePickerModal';
@@ -61,6 +61,8 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
   const [showMaxExpSuggestions, setShowMaxExpSuggestions] = useState(false);
   const [showJobTypeSuggestions, setShowJobTypeSuggestions] = useState(false);
   const [showLocationSuggestions, setShowLocationSuggestions] = useState(false);
+  const [locationSuggestions, setLocationSuggestions] = useState<string[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
   const [showModeSuggestions, setShowModeSuggestions] = useState(false);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
   const [selectedImage, setSelectedImage] = useState('');
@@ -366,6 +368,30 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
     }, 800);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.job_title, selectedAccount]);
+
+  // Load location suggestions when user types
+  useEffect(() => {
+    if (!locationInput || locationInput.length < 1) {
+      setLocationSuggestions([]);
+      return;
+    }
+
+    const loadLocations = async () => {
+      setLoadingLocations(true);
+      try {
+        const suggestions = await locationService.searchLocations(locationInput);
+        setLocationSuggestions(suggestions.slice(0, 10));
+      } catch (error) {
+        console.error('Error loading location suggestions:', error);
+        setLocationSuggestions([]);
+      } finally {
+        setLoadingLocations(false);
+      }
+    };
+
+    const timer = setTimeout(loadLocations, 300);
+    return () => clearTimeout(timer);
+  }, [locationInput]);
 
   useEffect(() => {
     const fetchAccounts = async () => {
@@ -695,8 +721,10 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
 
   // Format number to Indian comma style: 5,00,000
   const formatIndianCurrency = (val: string): string => {
+    // Remove all non-numeric characters
     const num = val.replace(/[^0-9]/g, '');
     if (!num) return '';
+    
     const lastThree = num.slice(-3);
     const rest = num.slice(0, -3);
     const formatted = rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree : lastThree;
@@ -767,6 +795,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
           show_salary_to_candidate: formData.show_salary_to_candidate,
           job_description: formData.job_description,
           education: formData.education,
+          education_qualifications: educationQualifications,
           selected_image: selectedImage,
           cover_image_id: selectedImageId,
           jd_attachment_name: uploadedPdfUrl,
@@ -1337,10 +1366,12 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                             {errors.locations && <p className="text-red-500 text-sm mt-1">{errors.locations}</p>}
                             {showLocationSuggestions && locationInput && !selectedLocation && (
                               <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                                {indianCities
-                                  .filter(city => city.toLowerCase().includes(locationInput.toLowerCase()))
-                                  .slice(0, 10)
-                                  .map(city => (
+                                {loadingLocations ? (
+                                  <div className="px-3 py-2 text-gray-400 text-sm text-center">Loading locations...</div>
+                                ) : locationSuggestions.length === 0 ? (
+                                  <div className="px-3 py-2 text-gray-400 text-sm text-center">No locations found</div>
+                                ) : (
+                                  locationSuggestions.map(city => (
                                     <div
                                       key={city}
                                       onClick={() => {
@@ -1354,7 +1385,8 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                                     >
                                       {city}
                                     </div>
-                                  ))}
+                                  ))
+                                )}
                               </div>
                             )}
                           </div>
@@ -1568,7 +1600,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                               ref={editorRef}
                               contentEditable
                               onInput={handleEditorChange}
-                              className="min-h-[200px] max-h-[400px] overflow-y-auto p-3 focus:outline-none"
+                              className="min-h-[200px] max-h-[400px] overflow-y-auto p-3 focus:outline-none cursor-text bg-white rounded-b-lg text-sm text-gray-800"
                               style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}
                               data-placeholder="Enter job description here..."
                             />
@@ -1750,6 +1782,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                           </label>
                           <input
                             type="text"
+                            inputMode="numeric"
                             name="min_salary"
                             value={formData.min_salary}
                             onChange={(e) => {
@@ -1774,6 +1807,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                           </label>
                           <input
                             type="text"
+                            inputMode="numeric"
                             name="max_salary"
                             value={formData.max_salary}
                             onChange={(e) => {

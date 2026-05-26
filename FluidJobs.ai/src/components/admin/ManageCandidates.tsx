@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Search, Filter, Users, FileText, Eye, MoreVertical, Download, Mail, Phone, MapPin, Calendar, Building, DollarSign, Linkedin, User, Clock, Briefcase, Plus, Trash2, Ban, Check } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { indianCities } from '../../data/indianCities';
+import { locationService } from '../../services/locationService';
 import SuccessModal from '../../components/SuccessModal';
 import Loader from '../../components/Loader';
 
@@ -357,9 +357,17 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
     return salaries[Math.floor(Math.random() * salaries.length)];
   };
 
-  const getRandomLocation = () => {
-    const locations = ['Delhi, India', 'Mumbai, India', 'Bangalore, India', 'Pune, India', 'Hyderabad, India', 'Chennai, India'];
-    return locations[Math.floor(Math.random() * locations.length)];
+  const getRandomLocation = async () => {
+    try {
+      const allLocations = await locationService.getAllLocations();
+      if (allLocations.length > 0) {
+        return allLocations[Math.floor(Math.random() * allLocations.length)];
+      }
+    } catch (error) {
+      console.error('Error fetching locations:', error);
+    }
+    // Fallback to a default location if service fails
+    return 'Not specified';
   };
 
   // Sample data fallback
@@ -965,7 +973,7 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
             <MultiSelectDropdown
               label="Location"
               selectedItems={selectedLocations}
-              options={indianCities}
+              options={[]} // Will be populated dynamically from locationService
               onChange={setSelectedLocations}
               dropdownKey="location"
               searchValue={locationSearch}

@@ -194,6 +194,7 @@
 .description-content-mobile li {
   margin-bottom: 8px;
   color: #475569;
+  list-style: disc inside;
 }
 
 .description-content-mobile strong {

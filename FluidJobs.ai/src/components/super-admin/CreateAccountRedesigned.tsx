@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, MapPin, Users as UsersIcon, X, Search, Check } from 'lucide-react';
 import axios from 'axios';
+import { locationService } from '../../services/locationService';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -25,7 +26,6 @@ interface CreateAccountRedesignedProps {
     assignedUsers: number[];
   }>>;
   users: User[];
-  locationOptions: string[];
   onCancel: () => void;
   onSubmit: () => Promise<void>;
   creatingAccount: boolean;
@@ -35,7 +35,6 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
   newAccount,
   setNewAccount,
   users,
-  locationOptions,
   onCancel,
   onSubmit,
   creatingAccount
@@ -46,7 +45,7 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
   const [loadingLocations, setLoadingLocations] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
 
-  // Debounced location search using the suggestions API
+  // Debounced location search using locationService
   useEffect(() => {
     if (!locationSearch || locationSearch.length < 2) {
       setFetchedLocationOptions([]);
@@ -55,21 +54,17 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
     const timer = setTimeout(async () => {
       setLoadingLocations(true);
       try {
-        const res = await axios.get<string[]>(`${API_BASE}/api/suggestions/locations`, {
-          params: { q: locationSearch }
-        });
-        setFetchedLocationOptions(res.data || []);
-      } catch {
-        // Fallback to prop-based filtering if API fails
-        setFetchedLocationOptions(
-          locationOptions.filter(loc => loc.toLowerCase().includes(locationSearch.toLowerCase()))
-        );
+        const results = await locationService.searchLocations(locationSearch);
+        setFetchedLocationOptions(results);
+      } catch (error) {
+        console.error('Error searching locations:', error);
+        setFetchedLocationOptions([]);
       } finally {
         setLoadingLocations(false);
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [locationSearch, locationOptions]);
+  }, [locationSearch]);
 
   const selectedUsers = users.filter(u => newAccount.assignedUsers.includes(u.id));
   const filteredUsers = users.filter(u => 
@@ -396,7 +391,7 @@ const CreateAccountRedesigned: React.FC<CreateAccountRedesignedProps> = ({
                   <MapPin size={15} className="text-[#64748B] flex-shrink-0" />
                   <span className="text-[#64748B] font-medium">Location</span>
                   <span className="ml-auto text-[#0F172A] font-semibold truncate">
-                    {newAccount.locations.length > 0 ? newAccount.locations[0] : 'Mumbai, Maharashtra'}
+                    {newAccount.locations.length > 0 ? newAccount.locations[0] : 'Not specified'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-[13px]">

@@ -38,13 +38,13 @@ const SAMPLE_ROWS = [
   [
     'John Doe', 'john.doe@email.com', '+91 9876543210', 'Male', 'Single',
     'Tech Corp', 'Old Corp', 'Yes', '30 Days', '800000', '1200000',
-    'Mumbai', '3.5', 'Software Engineer', '', '2024-03-01',
+    'Location 1', '3.5', 'Software Engineer', '', '2024-03-01',
     'Hybrid', 'React,Node.js,TypeScript', 'https://linkedin.com/in/johndoe', '',
   ],
   [
     'Jane Smith', 'jane.smith@email.com', '+91 9876543211', 'Female', 'Married',
     '', 'EPAM Systems', 'No', '', '1200000', '1500000',
-    'Delhi', '5.2', 'Senior Developer', '2024-02-28', '2024-04-01',
+    'Location 2', '5.2', 'Senior Developer', '2024-02-28', '2024-04-01',
     'Remote', 'Python,Django,AWS', '', '',
   ],
 ];

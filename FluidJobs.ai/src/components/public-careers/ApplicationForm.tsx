@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import CustomSelect from './CustomSelect'
 import CountryCodePicker from './CountryCodePicker'
 import { jobService } from '../../services/jobService'
-import { indianCities } from '../../data/indianCities'
+import { locationService } from '../../services/locationService'
 import SuccessToast from '../SuccessToast'
 import './ApplicationForm.css'
 
@@ -59,6 +59,8 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; phone?: string }>({})
   const [cityInput, setCityInput] = useState('')
   const [showCitySuggestions, setShowCitySuggestions] = useState(false)
+  const [citySuggestions, setCitySuggestions] = useState<string[]>([])
+  const [loadingCities, setLoadingCities] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
   const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('right')
   const [showSuccessToast, setShowSuccessToast] = useState(false)
@@ -72,6 +74,30 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
+
+  // Load city suggestions when user types
+  useEffect(() => {
+    if (!cityInput || cityInput.length < 1) {
+      setCitySuggestions([])
+      return
+    }
+
+    const loadCities = async () => {
+      setLoadingCities(true)
+      try {
+        const suggestions = await locationService.searchLocations(cityInput)
+        setCitySuggestions(suggestions.slice(0, 10))
+      } catch (error) {
+        console.error('Error loading city suggestions:', error)
+        setCitySuggestions([])
+      } finally {
+        setLoadingCities(false)
+      }
+    }
+
+    const timer = setTimeout(loadCities, 300)
+    return () => clearTimeout(timer)
+  }, [cityInput])
 
   const goToStep = (step: number) => {
     if (step < currentStep) {
@@ -631,10 +657,16 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                     border: '1px solid #d1d5db', borderRadius: '6px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
                     maxHeight: '200px', overflowY: 'auto', marginTop: '2px'
                   }}>
-                    {indianCities
-                      .filter(c => c.toLowerCase().includes(cityInput.toLowerCase()))
-                      .slice(0, 10)
-                      .map(city => (
+                    {loadingCities ? (
+                      <div style={{ padding: '8px 12px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
+                        Loading cities...
+                      </div>
+                    ) : citySuggestions.length === 0 ? (
+                      <div style={{ padding: '8px 12px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
+                        No cities found
+                      </div>
+                    ) : (
+                      citySuggestions.map(city => (
                         <div
                           key={city}
                           onMouseDown={() => {
@@ -648,7 +680,8 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
                         >
                           {city}
                         </div>
-                      ))}
+                      ))
+                    )}
                   </div>
                 )}
               </div>
