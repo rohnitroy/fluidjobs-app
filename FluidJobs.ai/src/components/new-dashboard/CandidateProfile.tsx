@@ -7,6 +7,7 @@ import { StageJumpModal } from './StageJumpModals';
 import InterviewScheduler from '../interview/InterviewScheduler';
 import TestLinkScheduler from '../interview/TestLinkScheduler';
 import SkillsRadarChart from './SkillsRadarChart';
+import PDFViewer from './PDFViewer';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import SuccessModal from '../SuccessModal';
@@ -24,6 +25,7 @@ interface CandidateProfileProps {
 type EditSection = 'contact' | 'experience' | 'compensation' | 'personal' | 'employment' | 'skills' | null;
 
 interface CandidateComment {
+
   id: number;
   candidate_id: string;
   job_id: number | null;
@@ -76,6 +78,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
 
   // Phase 5: Tab state
   const [activeTab, setActiveTab] = React.useState<'notes' | 'ai-insights' | 'resume' | 'activity'>('notes');
+
+  // PDF Viewer Modal state
+  const [showPDFModal, setShowPDFModal] = React.useState(false);
 
   // Edit lock: disabled once candidate has passed through all 3 of Screening, CV Shortlist, HM Review.
   // If any of those stages was jumped/skipped, editing stays open.
@@ -1261,22 +1266,41 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 const resumeUrl = candidate.resumeUrl || (candidate as any).resume;
                 if (!resumeUrl) return null;
 
+                const handleViewCV = async () => {
+                  setShowPDFModal(true);
+                };
+
+                const handleDownloadCV = async () => {
+                  try {
+                    const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
+                    const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    const data = await res.json();
+                    const link = document.createElement('a');
+                    link.href = data.url || resumeUrl;
+                    link.download = `${candidate.name}_Resume.pdf`;
+                    link.click();
+                  } catch (err) {
+                    console.error('[CandidateProfile] Error downloading resume:', err);
+                    const link = document.createElement('a');
+                    link.href = resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`;
+                    link.download = `${candidate.name}_Resume.pdf`;
+                    link.click();
+                  }
+                };
+
                 return (
                   <div className="pt-3 border-t border-gray-100 space-y-2">
                     <button
-                      onClick={() => window.open(resumeUrl, '_blank')}
+                      onClick={handleViewCV}
                       className="w-full px-4 py-2.5 text-[12px] font-semibold text-white bg-gray-900 hover:bg-gray-800 rounded-lg transition-all flex items-center justify-center gap-2"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       View CV
                     </button>
                     <button
-                      onClick={() => {
-                        const link = document.createElement('a');
-                        link.href = resumeUrl;
-                        link.download = `${candidate.name}_Resume.pdf`;
-                        link.click();
-                      }}
+                      onClick={handleDownloadCV}
                       className="w-full px-4 py-2.5 text-[12px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-all flex items-center justify-center gap-2"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -1774,123 +1798,40 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                 
                 console.log('%c[CandidateProfile] Resume URL found - showing buttons', 'color: green');
                 
+                const handleViewCV = async () => {
+                  setShowPDFModal(true);
+                };
+
+                const handleDownloadCV = async () => {
+                  try {
+                    const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
+                    const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    const data = await res.json();
+                    const link = document.createElement('a');
+                    link.href = data.url || resumeUrl;
+                    link.download = `${candidate.name}_Resume.pdf`;
+                    link.click();
+                  } catch (err) {
+                    console.error('[CandidateProfile] Error downloading resume:', err);
+                    const link = document.createElement('a');
+                    link.href = resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`;
+                    link.download = `${candidate.name}_Resume.pdf`;
+                    link.click();
+                  }
+                };
+                
                 return (
                 <div className="space-y-2 mt-6">
                   <button
-                    onClick={async () => {
-                      try {
-                        // If it's a relative path (old data), route through backend
-                        if (!resumeUrl.startsWith('http')) {
-                          window.open(`${BACKEND_URL}${resumeUrl}`, '_blank');
-                          return;
-                        }
-                        
-                        // For Cloudinary URLs, fix the path and open directly
-                        if (resumeUrl.includes('cloudinary.com')) {
-                          let fixedUrl = resumeUrl;
-                          
-                          // Remove duplicate .pdf.pdf extension if present
-                          if (fixedUrl.endsWith('.pdf.pdf')) {
-                            fixedUrl = fixedUrl.replace(/\.pdf\.pdf$/, '.pdf');
-                          }
-                          
-                          // Ensure it uses https
-                          fixedUrl = fixedUrl.replace('http://', 'https://');
-                          
-                          // For PDFs, ensure we're using /raw/upload/ (not /image/upload/)
-                          // PDFs are uploaded as resource_type: 'raw' in Cloudinary
-                          if (fixedUrl.includes('.pdf') && fixedUrl.includes('/image/upload/')) {
-                            fixedUrl = fixedUrl.replace('/image/upload/fl_attachment/', '/raw/upload/');
-                            fixedUrl = fixedUrl.replace('/image/upload/', '/raw/upload/');
-                          }
-                          
-                          console.log('[CandidateProfile] Opening Cloudinary PDF:', fixedUrl);
-                          window.open(fixedUrl, '_blank');
-                          return;
-                        }
-                        
-                        // For other URLs, try presigned-url endpoint
-                        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
-                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
-                          headers: { Authorization: `Bearer ${token}` }
-                        });
-                        const data = await res.json();
-                        window.open(data.url || resumeUrl, '_blank');
-                      } catch (err) {
-                        console.error('[CandidateProfile] Error opening resume:', err);
-                        window.open(resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`, '_blank');
-                      }
-                    }}
+                    onClick={handleViewCV}
                     className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
                   >
                     <FileText className="w-4 h-4" /> View CV
                   </button>
                   <button
-                    onClick={async () => {
-                      try {
-                        // If it's a relative path (old data), route through backend
-                        if (!resumeUrl.startsWith('http')) {
-                          const link = document.createElement('a');
-                          link.href = `${BACKEND_URL}${resumeUrl}`;
-                          link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
-                          link.target = '_blank';
-                          link.click();
-                          return;
-                        }
-                        
-                        // For Cloudinary URLs, fix the path and download
-                        if (resumeUrl.includes('cloudinary.com')) {
-                          let fixedUrl = resumeUrl;
-                          
-                          // Remove duplicate .pdf.pdf extension if present
-                          if (fixedUrl.endsWith('.pdf.pdf')) {
-                            fixedUrl = fixedUrl.replace(/\.pdf\.pdf$/, '.pdf');
-                          }
-                          
-                          // Ensure it uses https
-                          fixedUrl = fixedUrl.replace('http://', 'https://');
-                          
-                          // For PDFs, ensure we're using /raw/upload/ (not /image/upload/)
-                          // PDFs are uploaded as resource_type: 'raw' in Cloudinary
-                          if (fixedUrl.includes('.pdf') && fixedUrl.includes('/image/upload/')) {
-                            fixedUrl = fixedUrl.replace('/image/upload/fl_attachment/', '/raw/upload/');
-                            fixedUrl = fixedUrl.replace('/image/upload/', '/raw/upload/');
-                          }
-                          
-                          // For download, add fl_attachment flag to force download
-                          if (fixedUrl.includes('/raw/upload/') && !fixedUrl.includes('fl_attachment')) {
-                            fixedUrl = fixedUrl.replace('/raw/upload/', '/raw/upload/fl_attachment/');
-                          }
-                          
-                          console.log('[CandidateProfile] Downloading Cloudinary PDF:', fixedUrl);
-                          const link = document.createElement('a');
-                          link.href = fixedUrl;
-                          link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
-                          link.target = '_blank';
-                          link.click();
-                          return;
-                        }
-                        
-                        // For other URLs, try presigned-url endpoint
-                        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
-                        const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
-                          headers: { Authorization: `Bearer ${token}` }
-                        });
-                        const data = await res.json();
-                        const link = document.createElement('a');
-                        link.href = data.url || resumeUrl;
-                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
-                        link.target = '_blank';
-                        link.click();
-                      } catch (err) {
-                        console.error('[CandidateProfile] Error downloading resume:', err);
-                        const link = document.createElement('a');
-                        link.href = resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`;
-                        link.download = candidate.name ? `${candidate.name.replace(/\s+/g, '_')}_CV.pdf` : 'CV.pdf';
-                        link.target = '_blank';
-                        link.click();
-                      }
-                    }}
+                    onClick={handleDownloadCV}
                     className="w-full py-3 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
                   >
                     <Download className="w-4 h-4" /> Download CV
@@ -2512,48 +2453,67 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   <h3 className="text-[15px] font-bold text-gray-900">Resume Viewer</h3>
                   
                   {(() => {
-                    const resumeUrl = candidate.resumeUrl || (candidate as any).resume;
+                    let resumeUrl = candidate.resumeUrl || (candidate as any).resume;
                     
                     if (!resumeUrl) {
                       return (
-                        <div className="text-center py-12">
+                        <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
                           <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-sm text-gray-400 mb-4">No resume available</p>
+                          <p className="text-sm font-medium text-gray-700 mb-1">No Resume Available</p>
+                          <p className="text-xs text-gray-500">This candidate hasn't uploaded a resume yet.</p>
                         </div>
                       );
                     }
 
-                    return (
-                      <div className="space-y-4">
-                        {/* Resume Actions */}
-                        <div className="flex gap-3">
-                          <button
-                            onClick={() => window.open(resumeUrl, '_blank')}
-                            className="flex-1 px-4 py-3 text-[13px] font-semibold text-white bg-gray-900 hover:bg-gray-800 rounded-lg transition-all flex items-center justify-center gap-2"
-                          >
-                            <FileText className="w-4 h-4" />
-                            View Full Resume
-                          </button>
-                          <button
-                            onClick={() => {
-                              const link = document.createElement('a');
-                              link.href = resumeUrl;
-                              link.download = `${candidate.name}_Resume.pdf`;
-                              link.click();
-                            }}
-                            className="flex-1 px-4 py-3 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-all flex items-center justify-center gap-2"
-                          >
-                            <Download className="w-4 h-4" />
-                            Download
-                          </button>
-                        </div>
+                    // Fix Cloudinary URL for PDF viewing
+                    const fixCloudinaryUrl = (url: string) => {
+                      let fixed = url;
+                      
+                      // Remove duplicate .pdf.pdf extension if present
+                      if (fixed.endsWith('.pdf.pdf')) {
+                        fixed = fixed.replace(/\.pdf\.pdf$/, '.pdf');
+                      }
+                      
+                      // Ensure it uses https
+                      fixed = fixed.replace('http://', 'https://');
+                      
+                      // For PDFs, ensure we're using /raw/upload/ (not /image/upload/)
+                      if (fixed.includes('.pdf') && fixed.includes('/image/upload/')) {
+                        fixed = fixed.replace('/image/upload/fl_attachment/', '/raw/upload/');
+                        fixed = fixed.replace('/image/upload/', '/raw/upload/');
+                      }
+                      
+                      return fixed;
+                    };
 
-                        {/* Resume Preview (iframe) */}
-                        <div className="bg-gray-50 rounded-lg border border-gray-200 overflow-hidden" style={{ height: '600px' }}>
-                          <iframe
-                            src={`${resumeUrl}#toolbar=0`}
-                            className="w-full h-full"
-                            title="Resume Preview"
+                    const displayUrl = resumeUrl.includes('cloudinary.com') ? fixCloudinaryUrl(resumeUrl) : resumeUrl;
+
+                    return (
+                      <div className="space-y-4 h-[700px] flex flex-col">
+                        {/* PDF Viewer */}
+                        <div className="flex-1 min-h-0">
+                          <PDFViewer
+                            url={resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`}
+                            fileName={`${candidate.name}_Resume.pdf`}
+                            onDownload={async () => {
+                              try {
+                                const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
+                                const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
+                                  headers: { Authorization: `Bearer ${token}` }
+                                });
+                                const data = await res.json();
+                                const link = document.createElement('a');
+                                link.href = data.url || resumeUrl;
+                                link.download = `${candidate.name}_Resume.pdf`;
+                                link.click();
+                              } catch (err) {
+                                console.error('[CandidateProfile] Error downloading resume:', err);
+                                const link = document.createElement('a');
+                                link.href = resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`;
+                                link.download = `${candidate.name}_Resume.pdf`;
+                                link.click();
+                              }
+                            }}
                           />
                         </div>
                       </div>
@@ -3263,6 +3223,67 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
       </div>
     </div>
     </div>
+
+    {/* PDF Viewer Modal */}
+    {showPDFModal && (
+      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col">
+          {/* Modal Header */}
+          <div className="flex items-center justify-between p-4 border-b border-gray-200">
+            <h2 className="text-lg font-bold text-gray-900">Resume Viewer</h2>
+            <button
+              onClick={() => setShowPDFModal(false)}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5 text-gray-600" />
+            </button>
+          </div>
+
+          {/* Modal Content */}
+          <div className="flex-1 min-h-0 overflow-hidden">
+            {(() => {
+              const resumeUrl = candidate.resumeUrl || (candidate as any).resume;
+              if (!resumeUrl) {
+                return (
+                  <div className="flex items-center justify-center h-full">
+                    <div className="text-center">
+                      <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                      <p className="text-sm text-gray-600">No resume available</p>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <PDFViewer
+                  url={resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`}
+                  fileName={`${candidate.name}_Resume.pdf`}
+                  onDownload={async () => {
+                    try {
+                      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
+                      const res = await fetch(`${BACKEND_URL}/api/upload/presigned-url?url=${encodeURIComponent(resumeUrl)}`, {
+                        headers: { Authorization: `Bearer ${token}` }
+                      });
+                      const data = await res.json();
+                      const link = document.createElement('a');
+                      link.href = data.url || resumeUrl;
+                      link.download = `${candidate.name}_Resume.pdf`;
+                      link.click();
+                    } catch (err) {
+                      console.error('[CandidateProfile] Error downloading resume:', err);
+                      const link = document.createElement('a');
+                      link.href = resumeUrl.startsWith('http') ? resumeUrl : `${BACKEND_URL}${resumeUrl}`;
+                      link.download = `${candidate.name}_Resume.pdf`;
+                      link.click();
+                    }
+                  }}
+                />
+              );
+            })()}
+          </div>
+        </div>
+      </div>
+    )}
     </div>
   );
 };
