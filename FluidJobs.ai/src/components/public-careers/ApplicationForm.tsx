@@ -11,19 +11,29 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'
 
 // Validation helpers
 const validateEmail = (email: string): string => {
-  if (!email) return '';
+  if (!email) return 'Email is required';
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   if (!re.test(email)) return 'Please enter a valid email address (e.g. name@example.com)';
   return '';
 };
 
 const validatePhone = (phone: string): string => {
-  if (!phone) return '';
+  if (!phone) return 'Phone number is required';
   const digits = phone.replace(/\D/g, '');
   if (digits.length !== 10) return 'Phone number must be exactly 10 digits';
   // Reject obviously fake numbers: all same digit, sequential
   if (/^(\d)\1{9}$/.test(digits)) return 'Please enter a valid phone number';
   if (digits === '1234567890' || digits === '0987654321') return 'Please enter a valid phone number';
+  return '';
+};
+
+const validateCTC = (ctc: string): string => {
+  if (!ctc) return '';
+  const digits = ctc.replace(/[^0-9]/g, '');
+  if (!digits) return 'CTC must be a valid number';
+  const num = parseInt(digits, 10);
+  if (num <= 0) return 'CTC must be greater than 0';
+  if (num > 999999999) return 'CTC value seems too high';
   return '';
 };
 
@@ -248,7 +258,23 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setFormData(prev => ({ ...prev, cv: e.target.files![0] }))
+      const file = e.target.files[0];
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      
+      if (file.size > maxSize) {
+        alert('File size must be less than 10MB. Your file is ' + (file.size / (1024 * 1024)).toFixed(2) + 'MB');
+        e.target.value = '';
+        return;
+      }
+      
+      const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+      if (!validTypes.includes(file.type)) {
+        alert('Only PDF, DOC, and DOCX files are allowed');
+        e.target.value = '';
+        return;
+      }
+      
+      setFormData(prev => ({ ...prev, cv: file }))
     }
   }
 
@@ -267,8 +293,9 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
       } else {
         setRejectionWarning(null);
       }
-    } catch {
-      // Fail silently
+    } catch (err) {
+      console.warn('[checkRejectionStatus] Error:', err);
+      // Fail silently but don't block submission
     }
   }, [routeJobId, isGeneralApplication]);
 
@@ -304,8 +331,38 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
     // Run all validations before submit
     const emailErr = validateEmail(formData.email);
     const phoneErr = validatePhone(formData.phone);
+    const currentCTCErr = formData.currentlyWorking === 'yes' ? validateCTC(formData.currentCTC) : '';
+    const lastCTCErr = formData.currentlyWorking === 'no' ? validateCTC(formData.lastCTC) : '';
+    const expectedCTCErr = validateCTC(formData.expectedCTC);
+    
     setFieldErrors({ email: emailErr, phone: phoneErr });
-    if (emailErr || phoneErr) return;
+    
+    if (emailErr) {
+      alert(emailErr);
+      return;
+    }
+    if (phoneErr) {
+      alert(phoneErr);
+      return;
+    }
+    if (currentCTCErr) {
+      alert('Current CTC: ' + currentCTCErr);
+      return;
+    }
+    if (lastCTCErr) {
+      alert('Last CTC: ' + lastCTCErr);
+      return;
+    }
+    if (expectedCTCErr) {
+      alert('Expected CTC: ' + expectedCTCErr);
+      return;
+    }
+
+    // Check rejection status one more time before submission
+    if (routeJobId && !isGeneralApplication) {
+      const fullPhone = `${countryCode}${formData.phone.replace(/\s/g, '')}`;
+      await checkRejectionStatus(formData.email, fullPhone);
+    }
 
     if (rejectionWarning) {
       alert(`Cannot submit: ${rejectionWarning.message}`)

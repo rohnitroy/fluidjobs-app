@@ -321,8 +321,32 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       expectedCTC, currentCity, workMode, jobProfile
     } = req.body;
 
-    if (!fullName || !email || !phone) {
-      return res.status(400).json({ success: false, message: 'Name, email and phone are required.' });
+    // Validate required fields
+    if (!fullName || !fullName.trim()) {
+      return res.status(400).json({ success: false, message: 'Full name is required.' });
+    }
+    if (!email || !email.trim()) {
+      return res.status(400).json({ success: false, message: 'Email is required.' });
+    }
+    if (!phone || !phone.trim()) {
+      return res.status(400).json({ success: false, message: 'Phone number is required.' });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ success: false, message: 'Invalid email format.' });
+    }
+
+    // Validate phone format (10 digits)
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length !== 10) {
+      return res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits.' });
+    }
+
+    // Reject obviously fake phone numbers
+    if (/^(\d)\1{9}$/.test(phoneDigits) || phoneDigits === '1234567890' || phoneDigits === '0987654321') {
+      return res.status(400).json({ success: false, message: 'Please enter a valid phone number.' });
     }
 
     // Capture IP address and resolve to location (non-blocking)
@@ -394,7 +418,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     if (existing.rows.length > 0) {
       candidateId = existing.rows[0].candidate_id;
-      // Update existing candidate - try new columns, fall back to old structure if they don't exist
+      // Update existing candidate - try with all columns including job_profile
       try {
         const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
         const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
@@ -417,8 +441,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             experience_years = COALESCE($15, experience_years),
             expected_ctc = COALESCE($16, expected_ctc),
             joining_date = COALESCE($17, joining_date),
+            job_profile = COALESCE($18, job_profile),
             updated_at = CURRENT_TIMESTAMP
-           WHERE candidate_id = $18`,
+           WHERE candidate_id = $19`,
           [
             fullName,
             phone,
@@ -437,20 +462,70 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             experience ? parseFloat(experience) : null,
             expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null,
             joiningDate,
+            jobProfile || null,
             candidateId
           ]
         );
       } catch (updateErr) {
-        // If new columns don't exist, fall back to basic update
-        console.warn('[public-apply] New columns not available, using basic update:', updateErr.message);
-        await pool.query(
-          `UPDATE candidates SET
-            full_name = COALESCE($1, full_name),
-            phone_number = COALESCE($2, phone_number),
-            updated_at = CURRENT_TIMESTAMP
-           WHERE candidate_id = $3`,
-          [fullName, phone, candidateId]
-        );
+        // If job_profile column doesn't exist, fall back without it
+        console.warn('[public-apply] job_profile column not available, using fallback update:', updateErr.message);
+        try {
+          const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
+          const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
+          
+          await pool.query(
+            `UPDATE candidates SET
+              full_name = COALESCE($1, full_name),
+              phone_number = COALESCE($2, phone_number),
+              gender = COALESCE($3, gender),
+              marital_status = COALESCE($4, marital_status),
+              linkedin_url = COALESCE($5, linkedin_url),
+              current_company = CASE WHEN $6 = true THEN $7 ELSE current_company END,
+              notice_period = CASE WHEN $6 = true THEN $8 ELSE notice_period END,
+              current_ctc = COALESCE($9, current_ctc),
+              last_company = CASE WHEN $6 = false THEN $10 ELSE last_company END,
+              last_ctc = COALESCE($11, last_ctc),
+              currently_employed = COALESCE($12, currently_employed),
+              city = COALESCE($13, city),
+              work_mode = COALESCE($14, work_mode),
+              experience_years = COALESCE($15, experience_years),
+              expected_ctc = COALESCE($16, expected_ctc),
+              joining_date = COALESCE($17, joining_date),
+              updated_at = CURRENT_TIMESTAMP
+             WHERE candidate_id = $18`,
+            [
+              fullName,
+              phone,
+              gender,
+              maritalStatus,
+              linkedinUrl,
+              currentlyEmployedBool,
+              currentlyWorking === 'yes' ? currentCompany : null,
+              currentlyWorking === 'yes' ? noticePeriod : null,
+              currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null,
+              currentlyWorking === 'no' ? lastCompany : null,
+              lastCTCNum,
+              currentlyEmployedBool,
+              currentCity,
+              workMode,
+              experience ? parseFloat(experience) : null,
+              expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null,
+              joiningDate,
+              candidateId
+            ]
+          );
+        } catch (fallbackErr) {
+          // Final fallback: basic update
+          console.warn('[public-apply] Using basic update fallback:', fallbackErr.message);
+          await pool.query(
+            `UPDATE candidates SET
+              full_name = COALESCE($1, full_name),
+              phone_number = COALESCE($2, phone_number),
+              updated_at = CURRENT_TIMESTAMP
+             WHERE candidate_id = $3`,
+            [fullName, phone, candidateId]
+          );
+        }
       }
     } else {
       // Create new candidate record from form data
@@ -461,7 +536,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
       const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
 
-      // Try INSERT with new columns, fall back to old structure if they don't exist
+      // Try INSERT with all columns including job_profile
       try {
         await pool.query(
           `INSERT INTO candidates (
@@ -471,7 +546,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             current_ctc, last_ctc, last_company, currently_employed,
             city, work_mode, work_status,
             experience_years, expected_ctc, joining_date,
-            source, created_at, updated_at
+            job_profile, source, created_at, updated_at
           ) VALUES (
             $1, $2, $3, $4,
             $5, $6, $7,
@@ -479,7 +554,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             $10, $11, $12, $13,
             $14, $15, 'Active',
             $16, $17, $18,
-            'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            $19, 'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
           )`,
           [
             newId,
@@ -499,44 +574,89 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             workMode || null,
             experience ? parseFloat(experience) : null,
             expectedCTCNum,
-            joiningDate || null
+            joiningDate || null,
+            jobProfile || null
           ]
         );
       } catch (insertErr) {
-        // If new columns don't exist, fall back to basic INSERT
-        console.warn('[public-apply] New columns not available, using basic insert:', insertErr.message);
-        await pool.query(
-          `INSERT INTO candidates (
-            candidate_id, full_name, email, phone_number,
-            gender, marital_status,
-            current_company, notice_period,
-            city, work_mode, work_status,
-            experience_years, expected_ctc, joining_date,
-            source, created_at, updated_at
-          ) VALUES (
-            $1, $2, $3, $4,
-            $5, $6,
-            $7, $8,
-            $9, $10, 'Active',
-            $11, $12, $13,
-            'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-          )`,
-          [
-            newId,
-            fullName,
-            email.toLowerCase(),
-            phone,
-            gender || null,
-            maritalStatus || null,
-            currentCompany || lastCompany || null,
-            noticePeriod || null,
-            currentCity || null,
-            workMode || null,
-            experience ? parseFloat(experience) : null,
-            expectedCTCNum,
-            joiningDate || null
-          ]
-        );
+        // If job_profile column doesn't exist, fall back without it
+        console.warn('[public-apply] job_profile column not available, using fallback insert:', insertErr.message);
+        try {
+          await pool.query(
+            `INSERT INTO candidates (
+              candidate_id, full_name, email, phone_number,
+              gender, marital_status, linkedin_url,
+              current_company, notice_period,
+              current_ctc, last_ctc, last_company, currently_employed,
+              city, work_mode, work_status,
+              experience_years, expected_ctc, joining_date,
+              source, created_at, updated_at
+            ) VALUES (
+              $1, $2, $3, $4,
+              $5, $6, $7,
+              $8, $9,
+              $10, $11, $12, $13,
+              $14, $15, 'Active',
+              $16, $17, $18,
+              'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            )`,
+            [
+              newId,
+              fullName,
+              email.toLowerCase(),
+              phone,
+              gender || null,
+              maritalStatus || null,
+              linkedinUrl || null,
+              currentlyWorking === 'yes' ? (currentCompany || null) : null,
+              currentlyWorking === 'yes' ? (noticePeriod || null) : null,
+              currentCTCNum,
+              lastCTCNum,
+              currentlyWorking === 'no' ? (lastCompany || null) : null,
+              currentlyEmployedBool,
+              currentCity || null,
+              workMode || null,
+              experience ? parseFloat(experience) : null,
+              expectedCTCNum,
+              joiningDate || null
+            ]
+          );
+        } catch (fallbackErr) {
+          // Final fallback: basic insert
+          console.warn('[public-apply] Using basic insert fallback:', fallbackErr.message);
+          await pool.query(
+            `INSERT INTO candidates (
+              candidate_id, full_name, email, phone_number,
+              gender, marital_status,
+              current_company, notice_period,
+              city, work_mode, work_status,
+              experience_years, expected_ctc, joining_date,
+              source, created_at, updated_at
+            ) VALUES (
+              $1, $2, $3, $4,
+              $5, $6,
+              $7, $8,
+              $9, $10, 'Active',
+              $11, $12, $13,
+              'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            )`,
+            [
+              newId,
+              fullName,
+              email.toLowerCase(),
+              phone,
+              gender || null,
+              maritalStatus || null,
+              currentCompany || lastCompany || null,
+              noticePeriod || null,
+              currentCity || null,
+              workMode || null,
+              experience ? parseFloat(experience) : null,
+              expectedCTCNum,
+              joiningDate || null
+            ]
+          );
+        }
       }
       candidateId = newId;
     }
@@ -971,11 +1091,11 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           ja.application_id,
           ja.applied_at,
           COALESCE(ja.resume_path, c.resume_link) as resume_path,
-          ja.resume_score,
-          ja.extracted_skills,
-          ja.matched_skills,
-          ja.missing_skills,
-          ja.ai_summary,
+          COALESCE(ad.resume_score, ja.resume_score, 0) as resume_score,
+          COALESCE(ad.matched_skills, '{}'::text[]) as extracted_skills,
+          COALESCE(ad.matched_skills, '{}'::text[]) as matched_skills,
+          COALESCE(ad.missing_skills, '{}'::text[]) as missing_skills,
+          COALESCE(ad.analysis_summary, ja.ai_summary) as ai_summary,
           COALESCE(cps.current_stage, 'Applied') as current_stage,
           COALESCE(cps.stage_history, '[]'::jsonb) as stage_history,
           'active' as pipeline_status,
@@ -986,6 +1106,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           crh.assignment_method as recruiter_assignment_method
        FROM job_applications ja
        JOIN candidates c ON c.candidate_id = ja.candidate_id
+       LEFT JOIN ai_data ad ON ad.candidate_id = ja.candidate_id AND ad.job_id = ja.job_id
        LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = ja.candidate_id
        LEFT JOIN job_candidate_assignments jca ON jca.job_id = ja.job_id AND jca.candidate_id = ja.candidate_id
        LEFT JOIN users u ON u.id = jca.assigned_recruiter_id
@@ -1035,6 +1156,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       maritalStatus: row.marital_status || '',
       resumeUrl: row.resume_path || null,
       resume_path: row.resume_path,
+      resume_link: row.resume_path,
       resumeScore: row.resume_score || 0,
       skills: Array.isArray(row.extracted_skills) ? row.extracted_skills : (row.extracted_skills ? row.extracted_skills : []),
       matchedSkills: Array.isArray(row.matched_skills) ? row.matched_skills : (row.matched_skills ? row.matched_skills : []),
