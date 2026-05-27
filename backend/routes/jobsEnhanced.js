@@ -838,6 +838,8 @@ router.get('/published', async (req, res) => {
       maxSalary: job.max_salary
     })));
 
+    // Cache at Vercel/CDN edge for 60s, serve stale for 5min while revalidating
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     res.json({ success: true, jobs });
   } catch (error) {
     console.error('Error fetching published jobs:', error);

@@ -140,8 +140,50 @@ function buildCandidateJobInviteHtml(p) {
 
 var sendApplicationConfirmation = async function(email, candidateName, jobTitle, companyName) {
   companyName = companyName || 'Fluid.live';
-  var body = '<div style="padding:28px;"><p style="margin:0 0 6px;font-size:17px;font-weight:700;color:#111827;">Hi ' + candidateName + ',</p><p style="margin:0 0 20px;font-size:14px;color:#374151;line-height:1.6;">Thank you for applying for <strong>' + jobTitle + '</strong> at <strong>' + companyName + '</strong>. We have received your application and will review it shortly.</p><p style="font-size:13px;color:#6b7280;margin:20px 0 0;">Questions? Contact <a href="mailto:hrteam@fluid.live" style="color:#2563EB;">hrteam@fluid.live</a></p></div>';
-  return sendEmail({ to: email, subject: 'Application Received - ' + jobTitle, html: wrap(whiteHeader({ subtitle: 'Recruitment Platform' }) + body + stdFooter()) });
+  var careersUrl = 'https://fluid.live/careers';
+  var initials = (candidateName || 'A').split(' ').map(function(w) { return w[0]; }).join('').toUpperCase().slice(0, 2) || 'A';
+
+  var avatarBlock = '<div style="display:flex;align-items:center;padding:0 28px 20px;">'
+    + '<div style="width:48px;height:48px;background:linear-gradient(135deg,#2563EB,#4F8CFF);border-radius:50%;text-align:center;line-height:48px;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;">' + initials + '</div>'
+    + '<div style="margin-left:14px;">'
+    + '<div style="font-size:17px;font-weight:700;color:#111827;">' + candidateName + '</div>'
+    + '<div style="font-size:13px;color:#6b7280;margin-top:1px;">Application submitted successfully</div>'
+    + '</div></div>';
+
+  var tickIcon = '<div style="width:52px;height:52px;background:#ecfdf5;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">'
+    + '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    + '<path d="M5 13L9 17L19 7" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '</svg></div>';
+
+  var detailsCard = infoCard('Application Details',
+    detailRow('Position', '<strong>' + jobTitle + '</strong>') +
+    detailRow('Company', companyName) +
+    detailRow('Status', '<span style="background:#dbeafe;color:#1d4ed8;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;">Under Review</span>') +
+    detailRow('Submitted', new Date().toLocaleDateString('en-IN', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }))
+  );
+
+  var nextSteps = '<div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:20px 22px;margin:20px 0;">'
+    + '<div style="font-size:11px;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">What Happens Next?</div>'
+    + '<div style="font-size:13px;color:#374151;line-height:1.9;">'
+    + '<div>&#8594; Our team will review your profile within <strong>3–5 business days</strong>.</div>'
+    + '<div>&#8594; If shortlisted, you\'ll receive an email with next steps.</div>'
+    + '<div>&#8594; You may also explore other openings at <a href="' + careersUrl + '" style="color:#2563EB;">' + careersUrl + '</a></div>'
+    + '</div></div>';
+
+  var body = '<div style="padding:28px 28px 8px;">'
+    + '<div style="text-align:center;margin-bottom:8px;">' + tickIcon + '</div>'
+    + '<p style="margin:0 0 4px;font-size:17px;font-weight:700;color:#111827;text-align:center;">Application Received!</p>'
+    + '<p style="margin:0 0 20px;font-size:14px;color:#374151;line-height:1.6;text-align:center;">Hi ' + candidateName + ', thank you for applying to <strong>' + jobTitle + '</strong> at <strong>' + companyName + '</strong>. We\'ve received your application and our team will be in touch.</p>'
+    + '</div>';
+
+  var bodyFull = '<div style="padding:0 28px 8px;">' + detailsCard + nextSteps
+    + ctaButton('Explore More Openings &rarr;', careersUrl)
+    + '<p style="font-size:13px;color:#6b7280;margin:16px 0 8px;text-align:center;">Questions? Reach us at <a href="mailto:hrteam@fluid.live" style="color:#2563EB;">hrteam@fluid.live</a></p>'
+    + '</div>';
+
+  var html = wrap(whiteHeader({ subtitle: 'Application Confirmation', badgeText: jobTitle }) + avatarBlock + body + bodyFull + stdFooter({ left: '&copy; 2026 Fluid.live', links: '' }));
+
+  return sendEmail({ to: email, subject: 'Application Received — ' + jobTitle + ' | Fluid.live', html });
 };
 
 var sendStageUpdate = async function(p) {

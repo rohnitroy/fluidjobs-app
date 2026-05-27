@@ -38,9 +38,16 @@ app.use(cors({
     if (!origin) return callback(null, true);
     
     // Production domains
-    if (origin === 'https://fluidjobs.ai' || origin === 'https://www.fluidjobs.ai') {
+    if (
+      origin === 'https://fluidjobs.ai' || origin === 'https://www.fluidjobs.ai' ||
+      origin === 'https://fluid.live' || origin === 'https://www.fluid.live' ||
+      origin === 'https://fluidlivewebsite.vercel.app'
+    ) {
       return callback(null, true);
     }
+
+    // Allow all Vercel preview deployments for fluidlivewebsite
+    if (/^https:\/\/fluidlivewebsite[a-z0-9-]*\.vercel\.app$/.test(origin)) return callback(null, true);
     
     // Allow exact matches from FRONTEND_URL env
     if (allowedOrigins.includes(origin)) return callback(null, true);
