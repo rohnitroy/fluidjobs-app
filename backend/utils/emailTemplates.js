@@ -8,7 +8,7 @@ function whiteHeader(opts) {
   opts = opts || {};
   var subtitle = opts.subtitle || 'Recruitment Platform';
   var badgeText = opts.badgeText || '';
-  var badge = badgeText ? '<span style="background:#f1f5f9;color:#1e293b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;border:1px solid #e2e8f0;">' + badgeText + '</span>' : '';
+  var badge = badgeText ? '<span style="background:#f1f5f9;color:#1e293b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;border:1px solid #e2e8f0;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle;">' + badgeText + '</span>' : '';
   return '<div style="background:#ffffff;padding:20px 28px;border-bottom:1px solid #e5e7eb;"><table width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;" />&nbsp;<span style="color:#64748b;font-size:12px;">' + subtitle + '</span></td><td style="text-align:right;">' + badge + '</td></tr></table></div>';
 }
 
@@ -150,10 +150,7 @@ var sendApplicationConfirmation = async function(email, candidateName, jobTitle,
     + '<div style="font-size:13px;color:#6b7280;margin-top:1px;">Application submitted successfully</div>'
     + '</div></div>';
 
-  var tickIcon = '<div style="width:52px;height:52px;background:#ecfdf5;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">'
-    + '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-    + '<path d="M5 13L9 17L19 7" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
-    + '</svg></div>';
+  var tickIcon = '<div style="width:52px;height:52px;background:#ecfdf5;border-radius:50%;text-align:center;line-height:52px;font-size:24px;color:#16a34a;margin:0 auto 20px;">&#10004;</div>';
 
   var detailsCard = infoCard('Application Details',
     detailRow('Position', '<strong>' + jobTitle + '</strong>') +

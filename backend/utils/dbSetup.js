@@ -13,6 +13,16 @@ async function setupDatabase() {
     // Execute schema
     await pool.query(schema);
     
+    // Auto-migrate new columns safely
+    try {
+      await pool.query('ALTER TABLE candidates ADD COLUMN IF NOT EXISTS job_profile VARCHAR(255)');
+      await pool.query('ALTER TABLE candidates ADD COLUMN IF NOT EXISTS resume_link TEXT');
+      await pool.query('ALTER TABLE candidates ADD COLUMN IF NOT EXISTS referred_by VARCHAR(255)');
+      console.log('✅ Auto-migrated new columns on candidates table.');
+    } catch (migErr) {
+      console.warn('⚠️ Auto-migration skipped/failed:', migErr.message);
+    }
+    
     console.log('✅ Database schema created successfully!');
     
     // Test with a simple query

@@ -81,7 +81,7 @@ export class CandidateService {
       version: dbCandidate.version || 1,
 
       // Profile fields
-      jobTitle: dbCandidate.job_profile || dbCandidate.job_title || this.getPositionFromExperience(dbCandidate.experience_years),
+      jobTitle: dbCandidate.job_profile || dbCandidate.job_title || 'General Application',
       department: dbCandidate.department || 'Engineering', // Default department
       source: dbCandidate.source || 'Database',
       appliedDate: new Date(dbCandidate.created_at || Date.now()).toISOString(),
