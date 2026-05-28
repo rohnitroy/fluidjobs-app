@@ -176,6 +176,9 @@ router.get('/', async (req, res) => {
         c.experience_years,
         c.resume_link,
         c.resume_link as resume_url,
+        c.job_profile,
+        c.referred_by,
+        c.source,
         c.created_at,
         COALESCE((SELECT MAX(ja.resume_score) FROM job_applications ja WHERE ja.candidate_id = c.candidate_id), 0) as resume_score,
         (SELECT ja.applied_at FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as applied_at

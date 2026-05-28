@@ -873,7 +873,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   </div>
                   <div className="flex items-center gap-1.5 text-[10px] text-gray-500 flex-wrap">
                     <Briefcase className="w-3 h-3 flex-shrink-0" />
-                    <span className="truncate">{displayCandidate.position || displayCandidate.jobTitle}</span>
+                    <span className="truncate">{displayCandidate.jobProfile || displayCandidate.position || displayCandidate.jobTitle}</span>
                     <span>•</span>
                     <Clock className="w-3 h-3 flex-shrink-0" />
                     <span>{displayCandidate.experienceYears || displayCandidate.experience || '0 yrs'}</span>
@@ -896,6 +896,14 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         <span>•</span>
                         <Calendar className="w-3 h-3 flex-shrink-0" />
                         <span>Applied {new Date(displayCandidate.appliedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                      </>
+                    )}
+                    {displayCandidate.referredBy && (
+                      <>
+                        <span>•</span>
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-green-100 text-green-700 border border-green-200">
+                          Referred By: {displayCandidate.referredBy}
+                        </span>
                       </>
                     )}
                   </div>

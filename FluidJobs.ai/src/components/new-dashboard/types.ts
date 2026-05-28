@@ -193,6 +193,7 @@ export interface Candidate {
   maritalStatus?: string;
   workMode?: string; // Work from Office/Work from Home/Hybrid
   jobProfile?: string; // For general applications
+  referredBy?: string; // For referral tracking
   resumeScore?: number;
   skills?: string[];
   matchedSkills?: string[];

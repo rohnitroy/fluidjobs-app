@@ -1080,7 +1080,12 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                           return null;
                         })()}
                       </div>
-                      <span className="text-[11px] text-gray-600 truncate" title={c.jobTitle}>{c.jobTitle}</span>
+                      <span className="text-[11px] text-gray-600 truncate" title={c.jobProfile || c.jobTitle}>{c.jobProfile || c.jobTitle}</span>
+                      {c.referredBy && (
+                        <span className="inline-flex items-center mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-green-100 text-green-700 border border-green-200 w-fit">
+                          Referred By: {c.referredBy}
+                        </span>
+                      )}
                       <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
                         <span className="truncate max-w-[150px]" title={c.email}>{c.email}</span>
                         {c.phone && (

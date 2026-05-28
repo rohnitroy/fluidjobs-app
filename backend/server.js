@@ -246,7 +246,7 @@ async function initDb() {
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT`).catch(() => {});
     await pool.query(`ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS ip_location VARCHAR(255)`).catch(() => {});
     await pool.query(`ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS ip_address VARCHAR(45)`).catch(() => {});
-
+    await pool.query(`ALTER TABLE public.candidates ADD COLUMN IF NOT EXISTS referred_by VARCHAR(100)`).catch(() => {});
     // Log AI configuration status
     console.log(`🤖 Sarvam AI: key=${process.env.SARVAM_API_KEY ? 'SET' : 'MISSING'}, vision=${process.env.SARVAM_VISION_ENABLED || 'false'}`);
     console.log(`☁️ Cloudinary: cloud=${process.env.CLOUDINARY_CLOUD_NAME || 'dgtbb6msw'}, key=${process.env.CLOUDINARY_API_KEY ? 'SET' : 'MISSING'}`);
