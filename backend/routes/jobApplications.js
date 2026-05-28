@@ -468,7 +468,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           for (const staff of notifyResult.rows) {
             await sendEmail({
               to: staff.email,
-              subject: \`New General Application: \${fullName}\`,
+              subject: `New General Application: ${fullName}`,
               html: buildNewApplicationHtml({
                 fullName,
                 email,
@@ -478,7 +478,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
                 location: currentCity,
                 jobTitle: jobProfile || 'General Application',
                 appliedAt: new Date(),
-                resumeUrl: resumePath ? (resumePath.startsWith('http') ? resumePath : \`\${process.env.BACKEND_URL || 'https://api.fluidjobs.ai'}\${resumePath}\`) : null,
+                resumeUrl: resumePath ? (resumePath.startsWith('http') ? resumePath : `${process.env.BACKEND_URL || 'https://api.fluidjobs.ai'}${resumePath}`) : null,
                 dashboardUrl
               })
             }).catch(e => console.warn('Admin notification failed:', e.message));
