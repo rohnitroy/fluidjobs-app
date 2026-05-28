@@ -1890,6 +1890,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   <div className="relative">
                     <input
                       type="text"
+                      autoComplete="off"
+                      name="location_search_settings"
                       value={locationInput}
                       onChange={(e) => {
                         setLocationInput(e.target.value);

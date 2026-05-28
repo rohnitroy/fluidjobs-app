@@ -1331,6 +1331,8 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
                           <div className="relative">
                             <input
                               type="text"
+                              autoComplete="off"
+                              name="location_search"
                               value={selectedLocation || locationInput}
                               onChange={(e) => {
                                 if (!selectedLocation) {
