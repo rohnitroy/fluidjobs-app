@@ -355,6 +355,12 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     // General application (no specific job) — store candidate only, no job_applications record
     if (!jobId) {
+      const resumePath = req.file ? await safeUploadCvToCloudinary(req.file) : null;
+      const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
+      const currentCTCNum = currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null;
+      const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
+      const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
+
       let candidateId;
       const existing = await pool.query(
         `SELECT candidate_id FROM candidates WHERE LOWER(email) = LOWER($1)`,
@@ -364,24 +370,54 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
         candidateId = existing.rows[0].candidate_id;
         // Update with latest info
         await pool.query(
-          `UPDATE candidates SET full_name=$1, phone_number=$2, updated_at=CURRENT_TIMESTAMP WHERE candidate_id=$3`,
-          [fullName, phone, candidateId]
-        );
+          `UPDATE candidates SET
+            full_name = COALESCE($1, full_name),
+            phone_number = COALESCE($2, phone_number),
+            gender = COALESCE($3, gender),
+            marital_status = COALESCE($4, marital_status),
+            linkedin_url = COALESCE($5, linkedin_url),
+            current_company = CASE WHEN $6 = true THEN COALESCE($7, current_company) ELSE current_company END,
+            notice_period = CASE WHEN $6 = true THEN COALESCE($8, notice_period) ELSE notice_period END,
+            current_ctc = COALESCE($9, current_ctc),
+            last_company = CASE WHEN $6 = false THEN COALESCE($10, last_company) ELSE last_company END,
+            last_ctc = COALESCE($11, last_ctc),
+            currently_employed = COALESCE($12, currently_employed),
+            city = COALESCE($13, city),
+            work_mode = COALESCE($14, work_mode),
+            experience_years = COALESCE($15, experience_years),
+            expected_ctc = COALESCE($16, expected_ctc),
+            joining_date = COALESCE($17, joining_date),
+            job_profile = COALESCE($18, job_profile),
+            resume_link = COALESCE($19, resume_link),
+            updated_at = CURRENT_TIMESTAMP
+           WHERE candidate_id = $20`,
+          [
+            fullName, phone, gender || null, maritalStatus || null, linkedinUrl || null,
+            currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum,
+            lastCompany || null, lastCTCNum, currentlyEmployedBool, currentCity || null, workMode || null,
+            experience ? parseFloat(experience) : null, expectedCTCNum, joiningDate || null,
+            jobProfile || null, resumePath, candidateId
+          ]
+        ).catch(e => console.warn('[public-apply] General Apply UPDATE fallback failed:', e.message));
       } else {
         const { generateCandidateId } = require('../utils/candidateIdGenerator');
         const newId = await generateCandidateId('General Application');
-        const expectedCTCNum = expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null;
         await pool.query(
-          `INSERT INTO candidates (candidate_id, full_name, email, phone_number, gender, marital_status,
-            city, work_mode, work_status, experience_years, expected_ctc, joining_date, created_at, updated_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'Active',$9,$10,$11,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-          [newId, fullName, email.toLowerCase(), phone, gender||null, maritalStatus||null,
-           currentCity||null, workMode||null, experience ? parseFloat(experience) : null,
-           expectedCTCNum, joiningDate||null]
-        );
+          `INSERT INTO candidates (
+            candidate_id, full_name, email, phone_number, gender, marital_status, linkedin_url,
+            currently_employed, current_company, notice_period, current_ctc, last_company, last_ctc,
+            city, work_mode, work_status, experience_years, expected_ctc, joining_date, job_profile, resume_link, created_at, updated_at
+           )
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,$20,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+          [
+            newId, fullName, email.toLowerCase(), phone, gender || null, maritalStatus || null, linkedinUrl || null,
+            currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum, lastCompany || null, lastCTCNum,
+            currentCity || null, workMode || null, experience ? parseFloat(experience) : null,
+            expectedCTCNum, joiningDate || null, jobProfile || null, resumePath
+          ]
+        ).catch(e => console.warn('[public-apply] General Apply INSERT fallback failed:', e.message));
         candidateId = newId;
       }
-      const resumePath = req.file ? await safeUploadCvToCloudinary(req.file) : null;
       console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
 
       // Store IP location (non-blocking)
