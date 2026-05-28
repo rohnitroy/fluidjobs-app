@@ -403,20 +403,38 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       } else {
         const { generateCandidateId } = require('../utils/candidateIdGenerator');
         const newId = await generateCandidateId('General Application');
-        await pool.query(
-          `INSERT INTO candidates (
-            candidate_id, full_name, email, phone_number, gender, marital_status, linkedin_url,
-            currently_employed, current_company, notice_period, current_ctc, last_company, last_ctc,
-            city, work_mode, work_status, experience_years, expected_ctc, joining_date, job_profile, resume_link, referred_by, created_at, updated_at
-           )
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,$20,$21,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-          [
-            newId, fullName, email.toLowerCase(), phone, gender || null, maritalStatus || null, linkedinUrl || null,
-            currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum, lastCompany || null, lastCTCNum,
-            currentCity || null, workMode || null, experience ? parseFloat(experience) : null,
-            expectedCTCNum, joiningDate || null, jobProfile || null, resumePath, referredBy || null
-          ]
-        ).catch(e => console.warn('[public-apply] General Apply INSERT fallback failed:', e.message));
+        try {
+          await pool.query(
+            `INSERT INTO candidates (
+              candidate_id, full_name, email, phone_number, gender, marital_status, linkedin_url,
+              currently_employed, current_company, notice_period, current_ctc, last_company, last_ctc,
+              city, work_mode, work_status, experience_years, expected_ctc, joining_date, job_profile, resume_link, referred_by, created_at, updated_at
+             )
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,$20,$21,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+            [
+              newId, fullName, email.toLowerCase(), phone, gender || null, maritalStatus || null, linkedinUrl || null,
+              currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum, lastCompany || null, lastCTCNum,
+              currentCity || null, workMode || null, experience ? parseFloat(experience) : null,
+              expectedCTCNum, joiningDate || null, jobProfile || null, resumePath, referredBy || null
+            ]
+          );
+        } catch (insertErr) {
+          console.warn('[public-apply] General Apply INSERT fallback (no new cols):', insertErr.message);
+          await pool.query(
+            `INSERT INTO candidates (
+              candidate_id, full_name, email, phone_number, gender, marital_status, linkedin_url,
+              currently_employed, current_company, notice_period, current_ctc, last_company, last_ctc,
+              city, work_mode, work_status, experience_years, expected_ctc, joining_date, source, created_at, updated_at
+             )
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,'General Application',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+            [
+              newId, fullName, email.toLowerCase(), phone, gender || null, maritalStatus || null, linkedinUrl || null,
+              currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum, lastCompany || null, lastCTCNum,
+              currentCity || null, workMode || null, experience ? parseFloat(experience) : null,
+              expectedCTCNum, joiningDate || null
+            ]
+          );
+        }
         candidateId = newId;
       }
       console.log(`✅ General application: ${fullName} (${email}) → candidate ${candidateId}`);
@@ -427,6 +445,47 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
           `UPDATE candidates SET ip_location = COALESCE($1, ip_location), ip_address = COALESCE($2, ip_address) WHERE candidate_id = $3`,
           [ipLocation, clientIp, candidateId]
         ).catch(e => console.warn('[public-apply] IP location update failed:', e.message));
+      });
+
+      // ── Email automation for General Application (non-blocking) ──
+      setImmediate(async () => {
+        try {
+          const { sendApplicationConfirmation } = require('../utils/emailTemplates');
+          await sendApplicationConfirmation(email, fullName, jobProfile || 'General Application', 'Fluid.live');
+          console.log(`✅ General application confirmation sent to ${email}`);
+        } catch (e) {
+          console.warn('⚠️ General confirmation email failed:', e.message);
+        }
+
+        try {
+          const notifyResult = await pool.query(`
+            SELECT DISTINCT email, name, role FROM users
+            WHERE role IN ('SuperAdmin', 'Admin') AND email IS NOT NULL AND email != '' AND (is_active = true OR is_active IS NULL) LIMIT 20
+          `);
+          const { sendEmail } = require('../utils/emailService');
+          const { buildNewApplicationHtml } = require('../utils/emailTemplates');
+          const dashboardUrl = process.env.FRONTEND_URL || 'https://fluidjobs.ai';
+          for (const staff of notifyResult.rows) {
+            await sendEmail({
+              to: staff.email,
+              subject: \`New General Application: \${fullName}\`,
+              html: buildNewApplicationHtml({
+                fullName,
+                email,
+                phone,
+                experience,
+                currentCompany: currentCompany || lastCompany,
+                location: currentCity,
+                jobTitle: jobProfile || 'General Application',
+                appliedAt: new Date(),
+                resumeUrl: resumePath ? (resumePath.startsWith('http') ? resumePath : \`\${process.env.BACKEND_URL || 'https://api.fluidjobs.ai'}\${resumePath}\`) : null,
+                dashboardUrl
+              })
+            }).catch(e => console.warn('Admin notification failed:', e.message));
+          }
+        } catch (e) {
+          console.warn('Admin notification query failed:', e.message);
+        }
       });
 
       return res.json({ success: true, message: 'Application submitted successfully! We will review your profile and get in touch.', candidateId });

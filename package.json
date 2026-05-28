@@ -28,7 +28,8 @@
   "license": "MIT",
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.13",
-    "node-appwrite": "^21.1.0"
+    "node-appwrite": "^21.1.0",
+    "pg": "^8.21.0"
   },
   "engines": {
     "node": ">=16.0.0",

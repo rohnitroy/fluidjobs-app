@@ -81,7 +81,7 @@ export class CandidateService {
       version: dbCandidate.version || 1,
 
       // Profile fields
-      jobTitle: dbCandidate.job_title || this.getPositionFromExperience(dbCandidate.experience_years),
+      jobTitle: dbCandidate.job_profile || dbCandidate.job_title || this.getPositionFromExperience(dbCandidate.experience_years),
       department: dbCandidate.department || 'Engineering', // Default department
       source: dbCandidate.source || 'Database',
       appliedDate: new Date(dbCandidate.created_at || Date.now()).toISOString(),
@@ -184,7 +184,7 @@ export class CandidateService {
               email: cand.email,
               phone: cand.phone_number,
               jobId: '', // Bulk imported candidates don't have a job yet
-              jobTitle: cand.job_title || 'General Pool',
+              jobTitle: cand.job_profile || cand.job_title || 'General Pool',
               accountName: 'Unassigned',
               source: cand.source || 'Bulk Import',
               currentStage: InterviewStage.APPLIED,

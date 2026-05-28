@@ -287,7 +287,7 @@ const ManageCandidates: React.FC<ManageCandidatesProps> = ({ isJobSpecific = fal
             phone: candidate.phone_number || '',
             email: candidate.email,
             gender: candidate.gender || 'Male',
-            position: getPositionFromEmail(candidate.email),
+            position: candidate.job_profile || getPositionFromEmail(candidate.email),
             experience: parseFloat(candidate.experience_years) || 0,
             currentlyEmployed: candidate.currently_employed || 'No',
             currentCompany: candidate.current_company || 'Not specified',
