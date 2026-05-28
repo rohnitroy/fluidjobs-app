@@ -1063,19 +1063,29 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                               </span>
                             ));
                           } else if (c.jobId) {
-                            // Fallback: show job from availableJobs list
+                            // Fallback: show job from availableJobs list or candidate's jobTitle
                             const job = availableJobs.find(j => String(j.job_id) === String(c.jobId));
-                            if (job) {
+                            if (job || (c.jobTitle && c.jobTitle !== 'General Application' && c.jobTitle !== 'General Pool')) {
                               return (
                                 <span 
                                   className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 flex-shrink-0"
-                                  title={`Applied to: ${job.job_title}`}
+                                  title={`Applied to: ${job ? job.job_title : c.jobTitle}`}
                                 >
                                   <Briefcase className="w-2.5 h-2.5 mr-1" />
-                                  {job.job_title}
+                                  {job ? job.job_title : c.jobTitle}
                                 </span>
                               );
                             }
+                          } else if (c.jobProfile && c.jobProfile !== 'General Application' && c.jobProfile !== 'General Pool') {
+                            return (
+                              <span 
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 flex-shrink-0"
+                                title={`Specified Role: ${c.jobProfile}`}
+                              >
+                                <User className="w-2.5 h-2.5 mr-1" />
+                                {c.jobProfile}
+                              </span>
+                            );
                           }
                           return null;
                         })()}

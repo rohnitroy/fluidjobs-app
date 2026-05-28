@@ -65,7 +65,7 @@ export class CandidateService {
     return {
       // Required fields
       id: dbCandidate.candidate_id || `candidate_${Date.now()}`,
-      jobId: dbCandidate.job_id || 'default-job-1',
+      jobId: dbCandidate.job_id ? String(dbCandidate.job_id) : '',
       name: dbCandidate.full_name || 'Unknown Candidate',
       email: dbCandidate.email || '',
       phone: dbCandidate.phone_number || '',
@@ -82,6 +82,7 @@ export class CandidateService {
 
       // Profile fields
       jobTitle: dbCandidate.job_profile || dbCandidate.job_title || 'General Application',
+      jobProfile: dbCandidate.job_profile || undefined,
       department: dbCandidate.department || 'Engineering', // Default department
       source: dbCandidate.source || 'Database',
       appliedDate: new Date(dbCandidate.created_at || Date.now()).toISOString(),
@@ -183,8 +184,8 @@ export class CandidateService {
               name: cand.full_name,
               email: cand.email,
               phone: cand.phone_number,
-              jobId: '', // Bulk imported candidates don't have a job yet
               jobTitle: cand.job_profile || cand.job_title || 'General Pool',
+              jobProfile: cand.job_profile || undefined,
               accountName: 'Unassigned',
               source: cand.source || 'Bulk Import',
               currentStage: InterviewStage.APPLIED,

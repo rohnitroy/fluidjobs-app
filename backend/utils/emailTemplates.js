@@ -8,7 +8,7 @@ function whiteHeader(opts) {
   opts = opts || {};
   var subtitle = opts.subtitle || 'Recruitment Platform';
   var badgeText = opts.badgeText || '';
-  var badge = badgeText ? '<span style="background:#f1f5f9;color:#1e293b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;border:1px solid #e2e8f0;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle;">' + badgeText + '</span>' : '';
+  var badge = badgeText ? '<table cellpadding="0" cellspacing="0" style="display:inline-block;vertical-align:middle;"><tr><td style="background:#f1f5f9;color:#1e293b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;border:1px solid #e2e8f0;white-space:nowrap;">' + badgeText + '</td></tr></table>' : '';
   return '<div style="background:#ffffff;padding:20px 28px;border-bottom:1px solid #e5e7eb;"><table width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="https://fluidjobs.ai/images/Rectange-Logo-1500px-Colored-Transparent.png" alt="Fluid.live" style="height:36px;width:auto;" />&nbsp;<span style="color:#64748b;font-size:12px;">' + subtitle + '</span></td><td style="text-align:right;">' + badge + '</td></tr></table></div>';
 }
 
@@ -150,7 +150,7 @@ var sendApplicationConfirmation = async function(email, candidateName, jobTitle,
     + '<div style="font-size:13px;color:#6b7280;margin-top:1px;">Application submitted successfully</div>'
     + '</div></div>';
 
-  var tickIcon = '<div style="width:52px;height:52px;background:#ecfdf5;border-radius:50%;text-align:center;line-height:52px;font-size:24px;color:#16a34a;margin:0 auto 20px;">&#10004;</div>';
+  var tickIcon = '<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" style="width:52px;height:52px;background:#ecfdf5;border-radius:50%;font-size:24px;color:#16a34a;margin-bottom:20px;">&#10004;</td></tr></table></td></tr></table>';
 
   var detailsCard = infoCard('Application Details',
     detailRow('Position', '<strong>' + jobTitle + '</strong>') +
@@ -168,7 +168,7 @@ var sendApplicationConfirmation = async function(email, candidateName, jobTitle,
     + '</div></div>';
 
   var body = '<div style="padding:28px 28px 8px;">'
-    + '<div style="text-align:center;margin-bottom:8px;">' + tickIcon + '</div>'
+    + '<div style="margin-bottom:8px;">' + tickIcon + '</div>'
     + '<p style="margin:0 0 4px;font-size:17px;font-weight:700;color:#111827;text-align:center;">Application Received!</p>'
     + '<p style="margin:0 0 20px;font-size:14px;color:#374151;line-height:1.6;text-align:center;">Hi ' + candidateName + ', thank you for applying to <strong>' + jobTitle + '</strong> at <strong>' + companyName + '</strong>. We\'ve received your application and our team will be in touch.</p>'
     + '</div>';

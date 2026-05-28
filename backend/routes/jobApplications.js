@@ -408,9 +408,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             `INSERT INTO candidates (
               candidate_id, full_name, email, phone_number, gender, marital_status, linkedin_url,
               currently_employed, current_company, notice_period, current_ctc, last_company, last_ctc,
-              city, work_mode, work_status, experience_years, expected_ctc, joining_date, job_profile, resume_link, referred_by, created_at, updated_at
+              city, work_mode, work_status, experience_years, expected_ctc, joining_date, job_profile, resume_link, referred_by, source, created_at, updated_at
              )
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,$20,$21,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,$20,$21,'General Application',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
             [
               newId, fullName, email.toLowerCase(), phone, gender || null, maritalStatus || null, linkedinUrl || null,
               currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum, lastCompany || null, lastCTCNum,

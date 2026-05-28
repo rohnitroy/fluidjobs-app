@@ -872,8 +872,28 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     )}
                   </div>
                   <div className="flex items-center gap-1.5 text-[10px] text-gray-500 flex-wrap">
-                    <Briefcase className="w-3 h-3 flex-shrink-0" />
-                    <span className="truncate">{displayCandidate.jobProfile || displayCandidate.position || displayCandidate.jobTitle}</span>
+                    {displayCandidate.jobId || (displayCandidate.jobTitle && displayCandidate.jobTitle !== 'General Application' && displayCandidate.jobTitle !== 'General Pool' && !displayCandidate.jobProfile) ? (
+                      <span 
+                        className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 flex-shrink-0"
+                        title={`Applied to: ${displayCandidate.jobTitle}`}
+                      >
+                        <Briefcase className="w-3 h-3 mr-1" />
+                        {displayCandidate.jobTitle}
+                      </span>
+                    ) : (displayCandidate.jobProfile && displayCandidate.jobProfile !== 'General Application' && displayCandidate.jobProfile !== 'General Pool' ? (
+                      <span 
+                        className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 flex-shrink-0"
+                        title={`Specified Role: ${displayCandidate.jobProfile}`}
+                      >
+                        <User className="w-3 h-3 mr-1" />
+                        {displayCandidate.jobProfile}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-50 text-gray-700 border border-gray-200 flex-shrink-0">
+                        <Briefcase className="w-3 h-3 mr-1" />
+                        General Pool
+                      </span>
+                    ))}
                     <span>•</span>
                     <Clock className="w-3 h-3 flex-shrink-0" />
                     <span>{displayCandidate.experienceYears || displayCandidate.experience || '0 yrs'}</span>

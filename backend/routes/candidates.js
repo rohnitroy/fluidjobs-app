@@ -181,7 +181,9 @@ router.get('/', async (req, res) => {
         c.source,
         c.created_at,
         COALESCE((SELECT MAX(ja.resume_score) FROM job_applications ja WHERE ja.candidate_id = c.candidate_id), 0) as resume_score,
-        (SELECT ja.applied_at FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as applied_at
+        (SELECT ja.applied_at FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as applied_at,
+        (SELECT j.title FROM job_applications ja LEFT JOIN jobs_enhanced j ON ja.job_id = j.id WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as job_title,
+        (SELECT ja.job_id FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as job_id
       FROM public.candidates c
     `;
 
@@ -194,13 +196,13 @@ router.get('/', async (req, res) => {
         full_name ILIKE $1 OR 
         email ILIKE $1 OR 
         current_company ILIKE $1 OR 
-        location ILIKE $1
+        city ILIKE $1
       `;
       countQuery += ` WHERE 
         full_name ILIKE $1 OR 
         email ILIKE $1 OR 
         current_company ILIKE $1 OR 
-        location ILIKE $1
+        city ILIKE $1
       `;
       queryParams = [`%${search}%`, limit, offset];
       countParams = [`%${search}%`];
@@ -327,9 +329,12 @@ router.get('/:id', async (req, res) => {
         ja.extracted_skills,
         ja.matched_skills,
         ja.missing_skills,
-        ja.ai_summary
+        ja.ai_summary,
+        j.title as job_title,
+        ja.job_id
        FROM public.candidates c
        LEFT JOIN job_applications ja ON ja.candidate_id = c.candidate_id
+       LEFT JOIN jobs_enhanced j ON ja.job_id = j.id
        WHERE c.candidate_id = $1
        ORDER BY ja.resume_score DESC NULLS LAST, ja.applied_at DESC
        LIMIT 1`,
