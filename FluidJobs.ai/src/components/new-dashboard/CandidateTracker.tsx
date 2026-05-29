@@ -27,14 +27,6 @@ const CustomDropdown: React.FC<{
   const selected = options.find(o => o.value === value);
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  useEffect(() => {
     if (open && ref.current) {
       const rect = ref.current.getBoundingClientRect();
       setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
@@ -57,7 +49,7 @@ const CustomDropdown: React.FC<{
       </button>
       {open && ReactDOM.createPortal(
         <>
-          <div className="fixed inset-0 z-[9998]" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-[9998]" onMouseDown={(e) => { e.stopPropagation(); setOpen(false); }} />
           <div
             className="fixed z-[9999] bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto"
             style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
@@ -66,7 +58,12 @@ const CustomDropdown: React.FC<{
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => { onChange(opt.value); setOpen(false); }}
+                onMouseDown={(e) => { 
+                  e.preventDefault(); 
+                  e.stopPropagation();
+                  onChange(opt.value); 
+                  setOpen(false); 
+                }}
                 className={`w-full text-left px-3 py-2 text-sm transition-colors duration-100
                   ${opt.value === value ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}
               >
