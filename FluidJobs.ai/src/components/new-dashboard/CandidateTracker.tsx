@@ -628,7 +628,8 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   };
 
   const exportToExcel = () => {
-    const exportData = filteredCandidates.map(c => ({
+    const exportData = filteredCandidates.map((c, index) => ({
+      'Serial No.': index + 1,
       'Full Name': c.name || '',
       'Email': c.email || '',
       'Phone': c.phone || '',
@@ -639,12 +640,15 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       'Experience (Years)': c.experienceYears || c.experience || '',
       'Currently Employed': c.currentlyEmployed || c.currentlyWorking || '',
       'Current Company': c.currentCompany || '',
+      'Last Company': c.lastCompany || c.previousCompany || '',
+      'Last CTC': c.lastCTC || '',
       'Notice Period': c.noticePeriod || '',
+      'Earliest Join Date': c.joiningDate || '',
       'Current CTC': c.ctc?.current || c.currentSalary || '',
       'Expected CTC': c.ctc?.expected || c.expectedSalary || '',
       'Declared Location': c.location || '',
       'Detected Location (IP)': c.ipLocation || '',
-      'Work Mode': c.workMode || '',
+      'Work Mode': c.workMode || (c as any).modeOfJob || (c as any).work_mode || '',
       'Source': c.source || '',
       'Resume Score': c.resumeScore || '',
       'LinkedIn': c.linkedinUrl || '',

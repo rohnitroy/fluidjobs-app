@@ -174,6 +174,7 @@ router.get('/', async (req, res) => {
         c.previous_company,
         c.expected_ctc,
         c.experience_years,
+        c.work_mode,
         c.resume_link,
         c.resume_link as resume_url,
         c.job_profile,
