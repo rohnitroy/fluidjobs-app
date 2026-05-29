@@ -1845,7 +1845,7 @@ router.post('/create', async (req, res) => {
         min_salary, max_salary, show_salary_to_candidate, skills, locations,
         selected_image, cover_image_id, jd_attachment_name, registration_opening_date, registration_closing_date,
         education, education_qualifications, interview_stages, hiring_process, team_assignments
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', NOW(), NOW(), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
       RETURNING id;
     `, [
       jobData.job_title ? jobData.job_title.trim() : jobData.job_title,
