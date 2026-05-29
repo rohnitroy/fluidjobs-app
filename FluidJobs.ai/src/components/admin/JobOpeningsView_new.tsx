@@ -504,10 +504,24 @@ const JobOpeningsViewNew: React.FC<JobOpeningsViewNewProps> = ({ hideHeader = fa
   };
 
   const formatSalary = (min?: number | string, max?: number | string) => {
-    if (!min || !max) return 'Not Specified';
-    const minNum = typeof min === 'string' ? parseFloat(min) : min;
-    const maxNum = typeof max === 'string' ? parseFloat(max) : max;
-    return `INR ${minNum.toLocaleString('en-IN')} - INR ${maxNum.toLocaleString('en-IN')}`;
+    const minNum = typeof min === 'string' ? parseFloat(min) : (min || 0);
+    const maxNum = typeof max === 'string' ? parseFloat(max) : (max || 0);
+
+    if (!minNum && !maxNum) return 'Not Specified';
+
+    const formatNum = (num: number) => {
+      if (num >= 100000) {
+        const val = (num / 100000).toFixed(1);
+        return `₹${val.replace(/\.0$/, '')}L`;
+      }
+      return `₹${(num / 1000).toFixed(0)}K`;
+    };
+
+    if (minNum > 0 && maxNum === 0) {
+      return formatNum(minNum);
+    }
+
+    return `${formatNum(minNum)} - ${formatNum(maxNum)}`;
   };
 
   if (dashboardLoading) {

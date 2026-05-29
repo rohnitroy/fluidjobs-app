@@ -358,12 +358,24 @@ const JobOpeningsViewRedesigned: React.FC<JobOpeningsViewRedesignedProps> = ({
   };
 
   const formatSalary = (min?: number, max?: number) => {
-    if (!min || !max) return 'Not Specified';
+    const minVal = min || 0;
+    const maxVal = max || 0;
+    
+    if (!minVal && !maxVal) return 'Not Specified';
+    
     const formatNum = (num: number) => {
-      if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
+      if (num >= 100000) {
+        const val = (num / 100000).toFixed(1);
+        return `₹${val.replace(/\.0$/, '')}L`;
+      }
       return `₹${(num / 1000).toFixed(0)}K`;
     };
-    return `${formatNum(min)} - ${formatNum(max)}`;
+
+    if (minVal > 0 && maxVal === 0) {
+      return formatNum(minVal);
+    }
+    
+    return `${formatNum(minVal)} - ${formatNum(maxVal)}`;
   };
 
   const getStatusBadgeClass = (status?: string) => {
