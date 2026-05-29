@@ -643,7 +643,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       'Currently Employed': fallback(c.currentlyEmployed || c.currentlyWorking),
       'Current Company': fallback(c.currentCompany),
       'Last Company': fallback(c.lastCompany || c.previousCompany),
-      'Last CTC': fallback(c.lastCTC || c.lastCtc || (c as any).last_ctc),
+      'Last CTC': fallback(c.lastCTC || (c as any).lastCtc || (c as any).last_ctc),
       'Notice Period': fallback(c.noticePeriod),
       'Earliest Join Date': fallback(c.joiningDate),
       'Current CTC': fallback(c.ctc?.current || c.currentSalary),
