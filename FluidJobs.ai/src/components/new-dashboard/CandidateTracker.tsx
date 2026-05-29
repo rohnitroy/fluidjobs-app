@@ -488,23 +488,42 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   // Helper to format source correctly
   const getDisplaySource = useCallback((c: any) => {
     let src = c.source || 'Direct';
-    if (src.toLowerCase() === 'referral' && c.referredBy) {
-      return `Referral (${c.referredBy})`;
+    const lowerSrc = src.toLowerCase();
+    
+    if (lowerSrc === 'referral') {
+      return c.referredBy ? `Referral - ${c.referredBy}` : 'Referral -';
     }
-    return src;
+    
+    const validSources = ['direct', 'linkedin', 'indeed', 'naukri.com', 'bulk import'];
+    if (validSources.includes(lowerSrc)) {
+      if (lowerSrc === 'linkedin') return 'LinkedIn';
+      if (lowerSrc === 'indeed') return 'Indeed';
+      if (lowerSrc === 'naukri.com') return 'Naukri.com';
+      if (lowerSrc === 'bulk import') return 'Bulk import';
+      return 'Direct';
+    }
+    
+    return 'Other';
   }, []);
 
   // Dynamic Options Extraction
   const uniqueSources = useMemo(() => {
-    const fixedOptions = ['Direct', 'LinkedIn', 'Indeed', 'Naukri.com', 'Other'];
+    const fixedOptions = ['Direct', 'LinkedIn', 'Indeed', 'Naukri.com', 'Bulk import', 'Other'];
     const sources = new Set<string>(fixedOptions);
     candidates.forEach(c => {
       const displaySrc = getDisplaySource(c);
-      if (displaySrc && displaySrc.trim() !== '') {
+      if (displaySrc && displaySrc.startsWith('Referral -')) {
         sources.add(displaySrc.trim());
       }
     });
-    return Array.from(sources).sort().map(s => ({ value: s, label: s }));
+    return Array.from(sources).sort((a, b) => {
+      const aIndex = fixedOptions.indexOf(a);
+      const bIndex = fixedOptions.indexOf(b);
+      if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
+      if (aIndex !== -1) return -1;
+      if (bIndex !== -1) return 1;
+      return a.localeCompare(b);
+    }).map(s => ({ value: s, label: s }));
   }, [candidates, getDisplaySource]);
 
   const uniqueLocations = useMemo(() => {
@@ -775,10 +794,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           <CustomDropdown
             value={activeFilters.source || ''}
             onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, source: v }))}
-            options={[
-              { value: '', label: 'Source' },
-              ...uniqueSources
-            ]}
+            options={uniqueSources}
             placeholder="Source"
             icon={<User className="w-3.5 h-3.5" />}
             width="w-32"

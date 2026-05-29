@@ -318,7 +318,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       experience, currentlyWorking,
       currentCompany, noticePeriod, currentCTC,
       lastCompany, joiningDate, lastCTC,
-      expectedCTC, currentCity, workMode, jobProfile, referredBy
+      expectedCTC, currentCity, workMode, jobProfile, referredBy, source
     } = req.body;
 
     // Validate required fields
@@ -390,14 +390,15 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             job_profile = COALESCE($18, job_profile),
             resume_link = COALESCE($19, resume_link),
             referred_by = COALESCE($20, referred_by),
+            source = COALESCE($21, source),
             updated_at = CURRENT_TIMESTAMP
-           WHERE candidate_id = $21`,
+           WHERE candidate_id = $22`,
           [
             fullName, phone, gender || null, maritalStatus || null, linkedinUrl || null,
             currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum,
             lastCompany || null, lastCTCNum, currentlyEmployedBool, currentCity || null, workMode || null,
             experience ? parseFloat(experience) : null, expectedCTCNum, joiningDate || null,
-            jobProfile || null, resumePath, referredBy || null, candidateId
+            jobProfile || null, resumePath, referredBy || null, source || 'Direct', candidateId
           ]
         ).catch(e => console.warn('[public-apply] General Apply UPDATE fallback failed:', e.message));
       } else {
@@ -410,12 +411,12 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
               currently_employed, current_company, notice_period, current_ctc, last_company, last_ctc,
               city, work_mode, work_status, experience_years, expected_ctc, joining_date, job_profile, resume_link, referred_by, source, created_at, updated_at
              )
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,$20,$21,'General Application',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,$20,$21,$22,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
             [
               newId, fullName, email.toLowerCase(), phone, gender || null, maritalStatus || null, linkedinUrl || null,
               currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum, lastCompany || null, lastCTCNum,
               currentCity || null, workMode || null, experience ? parseFloat(experience) : null,
-              expectedCTCNum, joiningDate || null, jobProfile || null, resumePath, referredBy || null
+              expectedCTCNum, joiningDate || null, jobProfile || null, resumePath, referredBy || null, source || 'Direct'
             ]
           );
         } catch (insertErr) {
@@ -426,12 +427,12 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
               currently_employed, current_company, notice_period, current_ctc, last_company, last_ctc,
               city, work_mode, work_status, experience_years, expected_ctc, joining_date, source, created_at, updated_at
              )
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,'General Application',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Active',$16,$17,$18,$19,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
             [
               newId, fullName, email.toLowerCase(), phone, gender || null, maritalStatus || null, linkedinUrl || null,
               currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum, lastCompany || null, lastCTCNum,
               currentCity || null, workMode || null, experience ? parseFloat(experience) : null,
-              expectedCTCNum, joiningDate || null
+              expectedCTCNum, joiningDate || null, source || 'Direct'
             ]
           );
         }
@@ -539,8 +540,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             joining_date = COALESCE($17, joining_date),
             job_profile = COALESCE($18, job_profile),
             referred_by = COALESCE($19, referred_by),
+            source = COALESCE($20, source),
             updated_at = CURRENT_TIMESTAMP
-           WHERE candidate_id = $20`,
+           WHERE candidate_id = $21`,
           [
             fullName,
             phone,
@@ -561,6 +563,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             joiningDate,
             jobProfile || null,
             referredBy || null,
+            source || 'Direct',
             candidateId
           ]
         );
@@ -652,7 +655,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             $10, $11, $12, $13,
             $14, $15, 'Active',
             $16, $17, $18,
-            $19, $20, 'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            $19, $20, $21, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
           )`,
           [
             newId,
@@ -674,7 +677,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
             expectedCTCNum,
             joiningDate || null,
             jobProfile || null,
-            referredBy || null
+            referredBy || null,
+            source || 'Direct'
           ]
         );
       } catch (insertErr) {
@@ -697,7 +701,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
               $10, $11, $12, $13,
               $14, $15, 'Active',
               $16, $17, $18,
-              'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+              $19, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
             )`,
             [
               newId,
@@ -717,7 +721,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
               workMode || null,
               experience ? parseFloat(experience) : null,
               expectedCTCNum,
-              joiningDate || null
+              joiningDate || null,
+              source || 'Direct'
             ]
           );
         } catch (fallbackErr) {
@@ -737,7 +742,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
               $7, $8,
               $9, $10, 'Active',
               $11, $12, $13,
-              'Applied', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+              $14, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
             )`,
             [
               newId,
@@ -752,7 +757,8 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
               workMode || null,
               experience ? parseFloat(experience) : null,
               expectedCTCNum,
-              joiningDate || null
+              joiningDate || null,
+              source || 'Direct'
             ]
           );
         }
