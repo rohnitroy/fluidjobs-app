@@ -4,7 +4,7 @@ import { Candidate, InterviewStage } from './types';
 import { STATUS_COLORS } from './constants';
 import { useDashboardHeader } from './NewDashboardContainer';
 import { CandidateService } from '../../services/candidateService';
-import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle, PlusCircle, Download } from 'lucide-react';
+import { Search, FileText, Eye, Sparkles, X, Briefcase, User, ChevronLeft, ChevronRight, ChevronDown, Clock, UserCheck, Loader2, CheckSquare, Square, Users, AlertCircle, PlusCircle, Download, MapPin } from 'lucide-react';
 import axios from 'axios';
 import * as XLSX from 'xlsx';
 
@@ -488,6 +488,28 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     }
   };
 
+  // Dynamic Options Extraction
+  const uniqueSources = useMemo(() => {
+    const sources = new Set<string>();
+    candidates.forEach(c => {
+      if (c.source && c.source.trim() !== '') {
+        sources.add(c.source.trim());
+      }
+    });
+    return Array.from(sources).sort().map(s => ({ value: s, label: s }));
+  }, [candidates]);
+
+  const uniqueLocations = useMemo(() => {
+    const locs = new Set<string>();
+    candidates.forEach(c => {
+      const loc = c.location || (c as any).city || (c as any).currentCity;
+      if (loc && loc.trim() !== '') {
+        locs.add(loc.trim());
+      }
+    });
+    return Array.from(locs).sort().map(l => ({ value: l, label: l }));
+  }, [candidates]);
+
   const filteredCandidates = useMemo(() => {
     return candidates.filter(c => {
       const q = activeFilters.query?.toLowerCase() || '';
@@ -501,17 +523,25 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
 
       // Legacy Filters Logic
       const matchesExperience = !activeFilters.experience || (() => {
-        const exp = c.experienceYears || 0;
+        let exp = c.experienceYears;
+        if (typeof exp !== 'number') {
+          if (c.experience && typeof c.experience === 'string') {
+            const match = c.experience.match(/(\d+(\.\d+)?)/);
+            if (match) exp = parseFloat(match[0]);
+            else exp = 0;
+          } else {
+            exp = 0;
+          }
+        }
+
         if (activeFilters.experience === '10+') return exp >= 10;
         const [min, max] = activeFilters.experience.split('-').map(Number);
-        return exp >= min && exp < max;
+        return exp >= min && exp <= max;
       })();
 
       const matchesLocation = !activeFilters.location || (() => {
-        const q = activeFilters.location.toLowerCase();
-        // Check all possible location fields — different endpoints use different field names
-        const loc = (c.location || (c as any).city || (c as any).currentCity || '').toLowerCase();
-        return loc.includes(q);
+        const loc = (c.location || (c as any).city || (c as any).currentCity || '');
+        return loc.toLowerCase() === activeFilters.location.toLowerCase();
       })();
 
       let matchesDate = true;
@@ -529,8 +559,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     }).filter(c => {
       // AI Score range filter (from dropdown)
       if (activeFilters.scoreRange) {
-        const score = (c as any).resumeScore || 0;
+        const score = (c as any).resumeScore || (c as any).resume_score || 0;
         if (activeFilters.scoreRange === 'unscored') return score === 0;
+        if (activeFilters.scoreRange === '<40') return score > 0 && score < 40;
         const [min, max] = activeFilters.scoreRange.split('-').map(Number);
         return score >= min && score <= max;
       }
@@ -664,14 +695,23 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           from { opacity: 0; transform: translateY(-6px) scaleY(0.95); }
           to { opacity: 1; transform: translateY(0) scaleY(1); }
         }
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+          -ms-overflow-style: none;  /* IE and Edge */
+          scrollbar-width: none;  /* Firefox */
+        }
       `}</style>
 
       {/* ============================================================================ */}
       {/* FILTER BAR (Phase 3 - SaaS Redesign) */}
       {/* ============================================================================ */}
-      <div className="bg-white p-2.5 rounded-lg border border-gray-200 flex items-center gap-2 flex-nowrap overflow-visible">
+      <div className="bg-white p-2.5 rounded-lg border border-gray-200 flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap">
         {/* Search - Flex Grow */}
-        <div className="relative flex-shrink-0 min-w-[200px]">
+        <div className="relative flex-shrink-0 w-[200px] lg:w-[250px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5" />
           <input
             type="text"
@@ -682,8 +722,8 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           />
         </div>
 
-        {/* Filters Group - Horizontal Scroll on mobile, Flex wrap on desktop */}
-        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
+        {/* Filters Group */}
+        <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
 
           {/* Job Filter — only shown in global (non-job-scoped) mode */}
           {!jobId && (
@@ -706,11 +746,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, experience: v }))}
             options={[
               { value: '', label: 'Experience' },
-              { value: '0-2', label: '0-2 Years' },
-              { value: '2-4', label: '2-4 Years' },
-              { value: '4-6', label: '4-6 Years' },
-              { value: '6-8', label: '6-8 Years' },
-              { value: '8-10', label: '8-10 Years' },
+              { value: '0-1', label: '0-1 Years' },
+              { value: '1-3', label: '1-3 Years' },
+              { value: '3-5', label: '3-5 Years' },
+              { value: '5-10', label: '5-10 Years' },
               { value: '10+', label: '10+ Years' },
             ]}
             placeholder="Experience"
@@ -724,14 +763,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, source: v }))}
             options={[
               { value: '', label: 'Source' },
-              { value: 'LinkedIn', label: 'LinkedIn' },
-              { value: 'Naukri', label: 'Naukri' },
-              { value: 'Indeed', label: 'Indeed' },
-              { value: 'Agency', label: 'Agency' },
-              { value: 'Referral', label: 'Referral' },
-              { value: 'Career Page', label: 'Career Page' },
-              { value: 'Database', label: 'Database' },
-              { value: 'Bulk Import', label: 'Bulk Import' },
+              ...uniqueSources
             ]}
             placeholder="Source"
             icon={<User className="w-3.5 h-3.5" />}
@@ -744,11 +776,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, scoreRange: v }))}
             options={[
               { value: '', label: 'AI Score' },
-              { value: '90-100', label: '90-100 (Excellent)' },
-              { value: '75-89', label: '75-89 (Strong)' },
-              { value: '50-74', label: '50-74 (Average)' },
-              { value: '25-49', label: '25-49 (Below Avg)' },
-              { value: '0-24', label: '0-24 (Low)' },
+              { value: '80-100', label: 'Excellent (80-100)' },
+              { value: '60-79', label: 'Good (60-79)' },
+              { value: '40-59', label: 'Average (40-59)' },
+              { value: '<40', label: 'Below Avg (<40)' },
               { value: 'unscored', label: 'Not Scored' },
             ]}
             placeholder="AI Score"
@@ -756,19 +787,18 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             width="w-40"
           />
 
-          {/* Location Filter - Input style */}
-          <div className="relative">
-            <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-            </div>
-            <input
-              type="text"
-              placeholder="Location"
-              className="pl-8 pr-3 py-2 w-[140px] bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none hover:border-gray-300 transition-colors"
-              value={activeFilters.location || ''}
-              onChange={(e) => setActiveFilters((prev: any) => ({ ...prev, location: e.target.value }))}
-            />
-          </div>
+          {/* Location Filter */}
+          <CustomDropdown
+            value={activeFilters.location || ''}
+            onChange={(v) => setActiveFilters((prev: any) => ({ ...prev, location: v }))}
+            options={[
+              { value: '', label: 'Location' },
+              ...uniqueLocations
+            ]}
+            placeholder="Location"
+            icon={<MapPin className="w-3.5 h-3.5" />}
+            width="w-36"
+          />
 
           <div className="h-6 w-px bg-gray-200 mx-1 flex-shrink-0" />
 
@@ -790,7 +820,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           {(activeFilters.query || (!jobId && activeFilters.jobId) || activeFilters.experience || activeFilters.source || activeFilters.location || activeFilters.scoreRange) && (
             <button
               onClick={() => setActiveFilters({})}
-              className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+              className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
               title="Clear Filters"
             >
               <X className="w-4 h-4" />
@@ -798,12 +828,12 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           )}
 
           {/* AI Match Filter - Square with rounded corners */}
-          <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg p-0.5">
+          <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg p-0.5 flex-shrink-0">
             {(['all', 'top', 'review'] as const).map(f => (
               <button
                 key={f}
                 onClick={() => setAiFilter(f)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
                   aiFilter === f
                     ? f === 'top' ? 'bg-green-500 text-white shadow-sm' : f === 'review' ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-gray-700 shadow-sm'
                     : 'text-gray-500 hover:text-gray-700'
@@ -819,7 +849,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           <button
             onClick={exportToExcel}
             disabled={filteredCandidates.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ml-auto"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 ml-1"
             title="Export to Excel"
           >
             <Download className="w-3.5 h-3.5" />
