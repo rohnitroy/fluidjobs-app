@@ -485,16 +485,27 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     }
   };
 
+  // Helper to format source correctly
+  const getDisplaySource = useCallback((c: any) => {
+    let src = c.source || 'Direct';
+    if (src.toLowerCase() === 'referral' && c.referredBy) {
+      return `Referral (${c.referredBy})`;
+    }
+    return src;
+  }, []);
+
   // Dynamic Options Extraction
   const uniqueSources = useMemo(() => {
-    const sources = new Set<string>();
+    const fixedOptions = ['Direct', 'LinkedIn', 'Indeed', 'Naukri.com', 'Other'];
+    const sources = new Set<string>(fixedOptions);
     candidates.forEach(c => {
-      if (c.source && c.source.trim() !== '') {
-        sources.add(c.source.trim());
+      const displaySrc = getDisplaySource(c);
+      if (displaySrc && displaySrc.trim() !== '') {
+        sources.add(displaySrc.trim());
       }
     });
     return Array.from(sources).sort().map(s => ({ value: s, label: s }));
-  }, [candidates]);
+  }, [candidates, getDisplaySource]);
 
   const uniqueLocations = useMemo(() => {
     const locs = new Set<string>();
@@ -512,7 +523,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       const q = activeFilters.query?.toLowerCase() || '';
       const matchesQuery = c.name.toLowerCase().includes(q) || c.jobTitle.toLowerCase().includes(q) || c.email.toLowerCase().includes(q);
 
-      const matchesSource = !activeFilters.source || c.source?.toLowerCase() === activeFilters.source.toLowerCase();
+      const matchesSource = !activeFilters.source || getDisplaySource(c).toLowerCase() === activeFilters.source.toLowerCase();
       
       // Only apply job filter when NOT in job-specific mode (jobId prop not provided)
       // When jobId prop is provided, we're already showing only that job's candidates
@@ -651,7 +662,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       'Declared Location': fallback(c.location),
       'Detected Location (IP)': fallback(c.ipLocation),
       'Work Mode': fallback(c.workMode || (c as any).modeOfJob || (c as any).work_mode),
-      'Source': fallback(c.source),
+      'Source': fallback(getDisplaySource(c)),
       'Resume Score': fallback(c.resumeScore),
       'LinkedIn': fallback(c.linkedinUrl || (c as any).linkedin_url),
       'Resume Link': fallback(c.resumeUrl),
