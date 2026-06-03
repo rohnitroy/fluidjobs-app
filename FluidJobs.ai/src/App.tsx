@@ -126,13 +126,7 @@ const router = createBrowserRouter(
       <Route path="/" element={<LoginPageWrapper />} />
       <Route path="/login" element={<LoginPageWrapper />} />
 
-      {/* Public Careers Routes (no auth required) */}
-      <Route path="/careers" element={<CareersPageWrapper />} />
-      <Route path="/careers/job/:id" element={<CareersJobDetailWrapper />} />
 
-      {/* Singular aliases for better UX */}
-      <Route path="/career" element={<CareersPageWrapper />} />
-      <Route path="/career/job/:id" element={<CareersJobDetailWrapper />} />
 
       {/* OAuth Callback Route */}
       <Route path="/auth/callback" element={<AuthCallback />} />
@@ -147,6 +141,12 @@ const router = createBrowserRouter(
 
       {/* All authenticated internal dashboard routes — require login */}
       <Route element={<PrivateRoute />}>
+
+      {/* Internal Careers Preview Routes */}
+      <Route path="/careers" element={<CareersPageWrapper />} />
+      <Route path="/careers/job/:id" element={<CareersJobDetailWrapper />} />
+      <Route path="/career" element={<CareersPageWrapper />} />
+      <Route path="/career/job/:id" element={<CareersJobDetailWrapper />} />
 
       {/* Super Admin Routes — only superadmin role */}
       <Route element={<RoleRoute allowedRoles={['SuperAdmin', 'superadmin']} />}>
@@ -424,14 +424,7 @@ function App() {
   const [isMobile] = React.useState(() => isMobileDevice());
 
   if (isMobile) {
-    // On mobile, redirect to public careers page — but only if not already there
-    const currentPath = window.location.pathname;
-    const isOnCareers = currentPath.startsWith('/careers') || currentPath.startsWith('/career');
-    if (!isOnCareers) {
-      window.location.replace('/careers');
-      return null;
-    }
-    // Already on careers — let the router handle it normally
+    return <MobileBlock />;
   }
 
   return (
