@@ -151,40 +151,15 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
     return (
         <div className="w-full md:w-1/2 flex flex-col bg-white relative px-8 py-10 sm:px-12 lg:px-16">
             {/* Logo */}
-            <div className="flex items-center gap-2 mb-12">
+            <div className="flex items-center justify-center gap-2 mb-8">
                 <img src="/images/FLuid Live Icon light theme.png" alt="FluidJobs.ai Logo" className="h-7 w-7 object-contain" />
-                <span className="text-lg font-semibold tracking-tight text-slate-900">fluidjobs.ai</span>
+                <span className="text-xl font-bold text-brand-blue">fluidjobs.ai</span>
             </div>
 
             <div className="w-full max-w-sm mx-auto flex-1 flex flex-col justify-center">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-semibold tracking-tight text-slate-900 mb-2">Welcome back</h1>
+                <div className="mb-8 text-center">
+                    <h1 className="text-3xl font-semibold tracking-tight text-slate-900 mb-2">Welcome Back</h1>
                     <p className="text-sm text-slate-500">Sign in to access your dashboard</p>
-                </div>
-
-                <div className="space-y-3">
-                    <button
-                        type="button"
-                        onClick={() => handleGoogleSignIn('Candidate')}
-                        className="w-full h-11 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 flex items-center justify-center gap-3 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors"
-                    >
-                        <GoogleIcon />
-                        Continue with Google
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleLinkedInSignIn('Candidate')}
-                        className="w-full h-11 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 flex items-center justify-center gap-3 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors"
-                    >
-                        <LinkedInIcon />
-                        Continue with LinkedIn
-                    </button>
-                </div>
-
-                <div className="flex items-center gap-3 my-6">
-                    <hr className="flex-1 border-slate-200" />
-                    <span className="text-xs uppercase tracking-wide text-slate-400">or</span>
-                    <hr className="flex-1 border-slate-200" />
                 </div>
 
                 {error && (
@@ -195,37 +170,36 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
 
                 <form className="space-y-4" onSubmit={handleSubmit}>
                     <div>
-                        <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1.5">Email or phone</label>
-                        <input
-                            id="login-email"
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
-                            placeholder="you@company.com"
-                            autoComplete="username"
-                            required
-                        />
+                        <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1.5">Username</label>
+                        <div className="relative">
+                            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            <input
+                                id="login-email"
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                className="w-full h-11 pl-10 pr-3.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
+                                placeholder="enter email address or phone no."
+                                autoComplete="username"
+                                required
+                            />
+                        </div>
                     </div>
                     <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">Password</label>
-                            <button
-                                type="button"
-                                onClick={() => setIsForgotPasswordOpen(true)}
-                                className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark hover:underline"
-                            >
-                                Forgot password?
-                            </button>
-                        </div>
+                        <label htmlFor="login-password" className="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
                         <div className="relative">
+                            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
                             <input
                                 id="login-password"
                                 type={showPassword ? 'text' : 'password'}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full h-11 px-3.5 pr-11 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
-                                placeholder="Enter your password"
+                                className="w-full h-11 pl-10 pr-11 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
+                                placeholder="enter password"
                                 autoComplete="current-password"
                                 required
                             />
@@ -236,6 +210,11 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                                 className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
                             >
                                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                            </button>
+                        </div>
+                        <div className="flex justify-end mt-2">
+                            <button type="button" onClick={() => setIsForgotPasswordOpen(true)} className="text-sm text-brand-blue hover:underline">
+                                Forgot Your Password?
                             </button>
                         </div>
                     </div>
@@ -249,28 +228,36 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
-                        ) : 'Sign in'}
+                        ) : 'Log In'}
                     </button>
                     {wakingUp && (
                         <p className="text-xs text-center text-slate-500">
-                            Server is waking up, this may take up to 30 seconds...
+                            ⏳ Server is waking up, this may take up to 30 seconds...
                         </p>
                     )}
                 </form>
 
-                <div className="mt-8 text-sm text-slate-500 space-y-1">
-                    <p>
-                        New here?{' '}
-                        <button onClick={() => navigate('/candidate-registration')} className="font-medium text-brand-blue hover:text-brand-blue-dark hover:underline">
-                            Register as a candidate
-                        </button>
-                    </p>
-                    <p>
-                        Hiring?{' '}
-                        <button onClick={onNavigateToComingSoon} className="font-medium text-brand-blue hover:text-brand-blue-dark hover:underline">
-                            Register as a company
-                        </button>
-                    </p>
+                <div className="flex items-center gap-3 my-6">
+                    <hr className="flex-1 border-slate-200" />
+                    <span className="text-sm text-slate-500">Or Login With</span>
+                    <hr className="flex-1 border-slate-200" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 mb-6">
+                    <button type="button" onClick={() => handleGoogleSignIn('Candidate')} aria-label="Log in with Google" className="h-11 rounded-lg border border-slate-300 bg-white flex items-center justify-center hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors">
+                        <GoogleIcon />
+                    </button>
+                    <button type="button" onClick={() => handleLinkedInSignIn('Candidate')} aria-label="Log in with LinkedIn" className="h-11 rounded-lg border border-slate-300 bg-white flex items-center justify-center hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors">
+                        <LinkedInIcon />
+                    </button>
+                </div>
+
+                <div className="text-center text-sm text-slate-500">
+                    <span>Don't Have An Account? </span>
+                    <button onClick={() => navigate('/candidate-registration')} className="font-medium text-brand-blue hover:underline">Register as a Candidate</button>
+                    <br />
+                    <span>Or, </span>
+                    <button onClick={onNavigateToComingSoon} className="font-medium text-brand-blue hover:underline">Register as a Company.</button>
                 </div>
             </div>
             <ForgotPasswordModal isOpen={isForgotPasswordOpen} onClose={() => setIsForgotPasswordOpen(false)} />
