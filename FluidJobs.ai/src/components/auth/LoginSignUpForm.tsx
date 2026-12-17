@@ -17,7 +17,7 @@ const GoogleIcon: React.FC = () => (
 );
 
 const LinkedInIcon: React.FC = () => (
-    <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="rgba(66, 133, 244, 1)">
+    <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#0A66C2">
         <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"></path>
     </svg>
 );
@@ -149,117 +149,128 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
     };
 
     return (
-        <div className="w-full md:w-1/2 flex items-center justify-center relative p-12" style={{ background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, rgba(199, 220, 255, 0.6) 100%)' }}>
-            {/* Logo Header - Top Center */}
-            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2">
-                <img src="/images/FLuid Live Icon light theme.png" alt="FluidJobs.ai Logo" className="h-8 w-8 object-contain" />
-                <span className="text-xl font-bold tracking-wide" style={{ color: 'rgba(66, 133, 244, 1)', fontFamily: "'Inter', 'Segoe UI', sans-serif", letterSpacing: '0.01em' }}>fluidjobs.ai</span>
+        <div className="w-full md:w-1/2 flex flex-col bg-white relative px-8 py-10 sm:px-12 lg:px-16">
+            {/* Logo */}
+            <div className="flex items-center gap-2 mb-12">
+                <img src="/images/FLuid Live Icon light theme.png" alt="FluidJobs.ai Logo" className="h-7 w-7 object-contain" />
+                <span className="text-lg font-semibold tracking-tight text-slate-900">fluidjobs.ai</span>
             </div>
 
-            <div className="w-full max-w-xl flex flex-col">
-                <div className="text-center mb-8 flex-grow flex flex-col justify-center">
-                    <h1 className="text-4xl font-bold mb-2" style={{ color: 'rgba(0, 0, 0, 1)' }}>Welcome Back</h1>
-                    <p className="text-sm" style={{ color: 'rgba(96, 96, 96, 1)' }}>Sign in to access your dashboard</p>
+            <div className="w-full max-w-sm mx-auto flex-1 flex flex-col justify-center">
+                <div className="mb-8">
+                    <h1 className="text-3xl font-semibold tracking-tight text-slate-900 mb-2">Welcome back</h1>
+                    <p className="text-sm text-slate-500">Sign in to access your dashboard</p>
                 </div>
 
-                {error && <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-2 rounded-lg text-sm mb-4">{error}</div>}
+                <div className="space-y-3">
+                    <button
+                        type="button"
+                        onClick={() => handleGoogleSignIn('Candidate')}
+                        className="w-full h-11 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 flex items-center justify-center gap-3 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors"
+                    >
+                        <GoogleIcon />
+                        Continue with Google
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleLinkedInSignIn('Candidate')}
+                        className="w-full h-11 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 flex items-center justify-center gap-3 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors"
+                    >
+                        <LinkedInIcon />
+                        Continue with LinkedIn
+                    </button>
+                </div>
 
-                <form className="space-y-5" onSubmit={handleSubmit}>
+                <div className="flex items-center gap-3 my-6">
+                    <hr className="flex-1 border-slate-200" />
+                    <span className="text-xs uppercase tracking-wide text-slate-400">or</span>
+                    <hr className="flex-1 border-slate-200" />
+                </div>
+
+                {error && (
+                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+                        {error}
+                    </div>
+                )}
+
+                <form className="space-y-4" onSubmit={handleSubmit}>
                     <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: 'rgba(0, 0, 0, 1)' }}>Username</label>
-                        <div className="relative">
-                            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: 'rgba(96, 96, 96, 0.6)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                className="w-full p-3 pl-10 rounded-lg"
-                                style={{ backgroundColor: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(99, 99, 99, 0.2)', color: 'rgba(0, 0, 0, 1)' }}
-                                placeholder="enter email address or phone no."
-                                required
-                            />
-                        </div>
+                        <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1.5">Email or phone</label>
+                        <input
+                            id="login-email"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
+                            placeholder="you@company.com"
+                            autoComplete="username"
+                            required
+                        />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-2" style={{ color: 'rgba(0, 0, 0, 1)' }}>Password</label>
+                        <div className="flex items-center justify-between mb-1.5">
+                            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">Password</label>
+                            <button
+                                type="button"
+                                onClick={() => setIsForgotPasswordOpen(true)}
+                                className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark hover:underline"
+                            >
+                                Forgot password?
+                            </button>
+                        </div>
                         <div className="relative">
-                            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: 'rgba(96, 96, 96, 0.6)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
                             <input
+                                id="login-password"
                                 type={showPassword ? 'text' : 'password'}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full p-3 pl-10 pr-10 rounded-lg"
-                                style={{ backgroundColor: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(99, 99, 99, 0.2)', color: 'rgba(0, 0, 0, 1)' }}
-                                placeholder="enter password"
+                                className="w-full h-11 px-3.5 pr-11 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
+                                placeholder="Enter your password"
+                                autoComplete="current-password"
                                 required
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
-                                className="absolute inset-y-0 right-0 flex items-center px-3"
-                                style={{ color: 'rgba(96, 96, 96, 0.6)' }}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
                             >
                                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                            </button>
-                        </div>
-                        <div className="flex justify-end mt-2">
-                            <button
-                                type="button"
-                                onClick={() => setIsForgotPasswordOpen(true)}
-                                className="text-sm hover:underline"
-                                style={{ color: 'rgba(66, 133, 244, 1)' }}
-                            >
-                                Forgot Your Password?
                             </button>
                         </div>
                     </div>
                     <button
                         type="submit"
-                        className="w-full py-3 rounded-xl font-semibold text-white transition-all"
-                        style={{ backgroundColor: 'rgba(66, 133, 244, 1)' }}
+                        className="w-full h-11 rounded-lg bg-brand-blue text-white text-sm font-semibold hover:bg-brand-blue-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                         disabled={loading}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(66, 133, 244, 0.9)'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(66, 133, 244, 1)'}
                     >
                         {loading ? (
                             <svg className="animate-spin h-5 w-5 mx-auto text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
-                        ) : 'Log In'}
+                        ) : 'Sign in'}
                     </button>
                     {wakingUp && (
-                        <p className="text-xs text-center" style={{ color: 'rgba(96, 96, 96, 1)' }}>
-                            ⏳ Server is waking up, this may take up to 30 seconds...
+                        <p className="text-xs text-center text-slate-500">
+                            Server is waking up, this may take up to 30 seconds...
                         </p>
                     )}
                 </form>
 
-                <div className="flex items-center space-x-3 my-6">
-                    <hr className="flex-1" style={{ borderColor: 'rgba(99, 99, 99, 0.2)' }} />
-                    <span className="text-sm" style={{ color: 'rgba(96, 96, 96, 1)' }}>Or Login With</span>
-                    <hr className="flex-1" style={{ borderColor: 'rgba(99, 99, 99, 0.2)' }} />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                    <button onClick={() => handleGoogleSignIn('Candidate')} className="py-3 rounded-lg font-medium flex items-center justify-center" style={{ backgroundColor: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(99, 99, 99, 0.2)' }}>
-                        <GoogleIcon />
-                    </button>
-                    <button onClick={() => handleLinkedInSignIn('Candidate')} className="py-3 rounded-lg font-medium flex items-center justify-center" style={{ backgroundColor: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(99, 99, 99, 0.2)' }}>
-                        <LinkedInIcon />
-                    </button>
-                </div>
-
-                <div className="text-center text-sm">
-                    <span style={{ color: 'rgba(96, 96, 96, 1)' }}>Don't Have An Account? </span>
-                    <button onClick={() => navigate('/candidate-registration')} className="hover:underline font-medium" style={{ color: 'rgba(66, 133, 244, 1)' }}>Register as a Candidate</button>
-                    <br />
-                    <span style={{ color: 'rgba(96, 96, 96, 1)' }}>Or, </span>
-                    <button onClick={onNavigateToComingSoon} className="hover:underline font-medium" style={{ color: 'rgba(66, 133, 244, 1)' }}>Register as a Company.</button>
+                <div className="mt-8 text-sm text-slate-500 space-y-1">
+                    <p>
+                        New here?{' '}
+                        <button onClick={() => navigate('/candidate-registration')} className="font-medium text-brand-blue hover:text-brand-blue-dark hover:underline">
+                            Register as a candidate
+                        </button>
+                    </p>
+                    <p>
+                        Hiring?{' '}
+                        <button onClick={onNavigateToComingSoon} className="font-medium text-brand-blue hover:text-brand-blue-dark hover:underline">
+                            Register as a company
+                        </button>
+                    </p>
                 </div>
             </div>
             <ForgotPasswordModal isOpen={isForgotPasswordOpen} onClose={() => setIsForgotPasswordOpen(false)} />

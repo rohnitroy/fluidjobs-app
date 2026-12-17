@@ -12,18 +12,10 @@ interface LoginPageProps {
 
 const LoginPage: React.FC<LoginPageProps> = ({ onNavigateHome, onNavigateToDashboard, onNavigateToAdminDashboard, onNavigateToComingSoon, onNavigateToRegistrationSuccess }) => {
     return (
-        <div className="login-page-body antialiased relative" style={{ background: 'linear-gradient(135deg, rgba(255, 255, 255, 0) 0%, rgba(199, 220, 255, 1) 100%)', minHeight: '100vh' }}>
-            <div id="background-visuals" style={{ background: 'linear-gradient(135deg, rgba(255, 255, 255, 0) 0%, rgba(199, 220, 255, 1) 100%)' }}>
-                <div className="background-grid"></div>
-                <div className="hero-launch-glow"></div>
-                <div className="footer-glow"></div>
-            </div>
-            <div className="flex min-h-screen w-full relative justify-center items-center" style={{ zIndex: 10 }}>
-                <div className="flex w-full max-w-7xl rounded-3xl shadow-2xl overflow-hidden" style={{ height: '700px' }}>
-                    <LoginSignUpForm onNavigateToDashboard={onNavigateToDashboard} onNavigateToComingSoon={onNavigateToComingSoon} onNavigateToRegistrationSuccess={onNavigateToRegistrationSuccess} />
-                    <LoginBrandingPanel onNavigateHome={onNavigateHome} />
-                </div>
-
+        <div className="login-page-body antialiased min-h-screen bg-slate-100 flex items-center justify-center p-4 md:p-8">
+            <div className="flex w-full max-w-6xl min-h-[640px] rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-[0_20px_60px_-20px_rgba(11,27,58,0.25)]">
+                <LoginSignUpForm onNavigateToDashboard={onNavigateToDashboard} onNavigateToComingSoon={onNavigateToComingSoon} onNavigateToRegistrationSuccess={onNavigateToRegistrationSuccess} />
+                <LoginBrandingPanel onNavigateHome={onNavigateHome} />
             </div>
         </div>
     );

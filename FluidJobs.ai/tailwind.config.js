@@ -44,6 +44,12 @@ module.exports = {
         'gradient-card': 'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
       },
       colors: {
+        brand: {
+          blue: '#2F6BFF',
+          'blue-dark': '#1F56E0',
+          navy: '#0B1B3A',
+          'navy-light': '#12306B',
+        },
         primary: {
           DEFAULT: '#6366f1', // indigo-500
           light: '#818cf8',  // indigo-400
