@@ -7,21 +7,6 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
-const GoogleIcon: React.FC = () => (
-    <svg className="w-5 h-5" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-        <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12 c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24 c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z" />
-        <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657 C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z" />
-        <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36 c-5.222,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z" />
-        <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.574 c0,0,0,0,0,0l6.19,5.238c-0.438-0.382,6.355-5.938,6.355-15.812C44,22.659,43.862,21.35,43.611,20.083z" />
-    </svg>
-);
-
-const LinkedInIcon: React.FC = () => (
-    <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#0A66C2">
-        <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"></path>
-    </svg>
-);
-
 const EyeIcon: React.FC = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -34,14 +19,6 @@ const EyeOffIcon: React.FC = () => (
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
     </svg>
 );
-
-const handleGoogleSignIn = (role: string = 'Candidate') => {
-    window.location.href = `${API_BASE}/api/auth/google?role=${role}`;
-};
-
-const handleLinkedInSignIn = (role: string = 'Candidate') => {
-    window.location.href = `${API_BASE}/api/auth/linkedin?role=${role}`;
-};
 
 interface LoginSignUpFormProps {
     onNavigateToDashboard?: () => void;
@@ -237,22 +214,7 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     )}
                 </form>
 
-                <div className="flex items-center gap-3 my-6">
-                    <hr className="flex-1 border-slate-200" />
-                    <span className="text-sm text-slate-500">Or Login With</span>
-                    <hr className="flex-1 border-slate-200" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                    <button type="button" onClick={() => handleGoogleSignIn('Candidate')} aria-label="Log in with Google" className="h-11 rounded-lg border border-slate-300 bg-white flex items-center justify-center hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors">
-                        <GoogleIcon />
-                    </button>
-                    <button type="button" onClick={() => handleLinkedInSignIn('Candidate')} aria-label="Log in with LinkedIn" className="h-11 rounded-lg border border-slate-300 bg-white flex items-center justify-center hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 transition-colors">
-                        <LinkedInIcon />
-                    </button>
-                </div>
-
-                <div className="text-center text-sm text-slate-500">
+                <div className="mt-8 text-center text-sm text-slate-500">
                     <span>Don't Have An Account? </span>
                     <button onClick={() => navigate('/candidate-registration')} className="font-medium text-brand-blue hover:underline">Register as a Candidate</button>
                     <br />
