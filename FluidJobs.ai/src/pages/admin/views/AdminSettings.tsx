@@ -1,5 +1,5 @@
 import React from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Navigate, useOutletContext } from 'react-router-dom';
 import AdminUserManagement from '../../../components/admin/AdminUserManagement';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 
@@ -9,13 +9,14 @@ interface AdminDashboardContextType {
 
 const AdminSettings: React.FC = () => {
     const { admin } = useOutletContext<AdminDashboardContextType>();
-    const { hasPermission } = usePermissions();
+    const { hasPermission, isLoaded } = usePermissions();
 
     // Permission-based access control
     const canManageUsers = hasPermission('create_users') || hasPermission('edit_users') || hasPermission('view_users');
 
     if (!canManageUsers) {
-        return null;
+        // Settings is only user management; roles without it get their own profile settings instead of a blank page.
+        return isLoaded ? <Navigate to="../profile-settings" replace /> : null;
     }
 
     return (
