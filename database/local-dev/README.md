@@ -32,6 +32,12 @@ node scripts/seed-demo-data.js
 
 `seed-demo-data.js` creates the demo data through the API, the same way the screens do. It adds one client account, four jobs, twelve candidates spread across the hiring pipeline, and two items waiting for approval.
 
+The demo candidates have no CV, so they are never scored by AI. To fill in sample match scores, skills and summaries, run this from the project root:
+
+```
+psql -h localhost -U postgres -d fluidjobs -f database/local-dev/demo-scores.sql
+```
+
 Every script refuses to run unless the database or backend is on your own machine.
 
 ## Features that need outside services
