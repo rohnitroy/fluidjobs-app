@@ -6,7 +6,6 @@ import { ValidationService } from '../../services';
 import { StageJumpModal } from './StageJumpModals';
 import InterviewScheduler from '../interview/InterviewScheduler';
 import TestLinkScheduler from '../interview/TestLinkScheduler';
-import SkillsRadarChart from './SkillsRadarChart';
 import PDFViewer from './PDFViewer';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -1241,12 +1240,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                         </span>
                       </div>
 
-                      {/* Skills Radar Chart */}
-                      {(candidate.matchedSkills?.length || 0) + missingSkills.length >= 3 && (
-                        <div className="mb-4 pb-4 border-b border-indigo-100">
-                          <SkillsRadarChart matched={candidate.matchedSkills || []} missing={missingSkills} maxSkills={6} />
-                        </div>
-                      )}
+                      {/* ponytail: radar chart (SkillsRadarChart.tsx) hidden until the AI analysis returns per-skill scores */}
 
                       {/* Matched Skills */}
                       {matchedSkills.length > 0 && (
