@@ -96,7 +96,8 @@ ${compensationHtmlTemplate}
                 model: "sarvam-105b", // Updated from 30b — better reasoning and structured output
                 messages: [{ role: "user", content: prompt }],
                 temperature: 0.7,
-                max_tokens: 4000
+                // sarvam-105b spends thousands of tokens reasoning before it answers; 4000 left no room for the HTML
+                max_tokens: 12000
             },
             {
                 headers: {
@@ -106,7 +107,12 @@ ${compensationHtmlTemplate}
             }
         );
 
-        let htmlContent = response.data?.choices?.[0]?.message?.content || response.data?.choices?.[0]?.message?.reasoning_content || '';
+        // Never fall back to reasoning_content: it is the model's private notes, not a job description.
+        let htmlContent = response.data?.choices?.[0]?.message?.content || '';
+        if (!htmlContent.trim()) {
+            console.error('/generate-jd: empty answer', response.data?.choices?.[0]?.finish_reason, response.data?.usage);
+            return res.status(502).json({ success: false, error: 'The AI did not return a job description. Please try again.' });
+        }
 
         // Clean up potential markdown formatting if the LLM output it by mistake
         htmlContent = htmlContent.replaceAll('```html', '').replaceAll('```', '').trim();
