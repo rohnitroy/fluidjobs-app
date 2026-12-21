@@ -338,9 +338,10 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid email format.' });
     }
 
-    // Validate phone format (10 digits)
+    // Validate phone format: 10 digits, optionally after a +country code (the careers form sends "+91XXXXXXXXXX")
     const phoneDigits = phone.replace(/\D/g, '');
-    if (phoneDigits.length !== 10) {
+    const hasCountryCode = phone.trim().startsWith('+') && phoneDigits.length > 10 && phoneDigits.length <= 13;
+    if (phoneDigits.length !== 10 && !hasCountryCode) {
       return res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits.' });
     }
 
