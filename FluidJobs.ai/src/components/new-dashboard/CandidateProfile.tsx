@@ -1242,9 +1242,9 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                       </div>
 
                       {/* Skills Radar Chart */}
-                      {matchedSkills.length > 0 && (
+                      {(candidate.matchedSkills?.length || 0) + missingSkills.length >= 3 && (
                         <div className="mb-4 pb-4 border-b border-indigo-100">
-                          <SkillsRadarChart skills={matchedSkills} maxSkills={6} />
+                          <SkillsRadarChart matched={candidate.matchedSkills || []} missing={missingSkills} maxSkills={6} />
                         </div>
                       )}
 
