@@ -27,7 +27,7 @@ async function sendToCallingAgent(candidateId, jobId, reason) {
             COALESCE(NULLIF(c.phone_number, ''), c.phone) AS phone,
             COALESCE(c.experience_years::text, c.experience::text) AS experience,
             c.notice_period,
-            COALESCE(NULLIF(c.work_mode, ''), NULLIF(c.mode_of_job, '')) AS work_mode -- careers form writes work_mode, admin edits write mode_of_job,
+            COALESCE(NULLIF(c.work_mode, ''), NULLIF(c.mode_of_job, '')) AS work_mode, -- careers form writes work_mode, admin edits write mode_of_job
             j.id AS job_id, j.title AS job_title
        FROM candidates c
        LEFT JOIN LATERAL (
