@@ -1224,7 +1224,8 @@ router.post('/:id/duplicate', authenticateToken, async (req, res) => {
       originalJob.selected_image, originalJob.registration_opening_date,
       originalJob.registration_closing_date, originalJob.no_of_openings,
       originalJob.requirements, originalJob.education, originalJob.account_id,
-      userId, 'pending', originalJob.interview_stages, originalJob.hiring_process,
+      userId, 'pending', originalJob.interview_stages,
+      originalJob.hiring_process == null ? null : JSON.stringify(originalJob.hiring_process),
       originalJob.team_assignments
     ]);
 
