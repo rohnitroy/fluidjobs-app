@@ -1203,8 +1203,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
               <div className="pt-3 border-t border-gray-100 bg-gradient-to-br from-indigo-50/50 to-white rounded-lg p-4 border border-indigo-100">
                 {(() => {
                   const score = (candidate as any).resumeScore || (candidate as any).resume_score || 0;
-                  const matchedSkills = candidate.skills?.slice(0, 5) || [];
-                  const missingSkills = ['Python', 'AWS'].slice(0, 3); // Placeholder - should come from backend
+                  const matchedSkills = (candidate.matchedSkills?.length ? candidate.matchedSkills : candidate.skills)?.slice(0, 5) || [];
+                  const missingSkills = candidate.missingSkills?.slice(0, 5) || [];
 
                   return (
                     <>
