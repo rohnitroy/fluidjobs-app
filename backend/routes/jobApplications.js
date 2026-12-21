@@ -10,6 +10,7 @@ const pdfParse = require('pdf-parse');
 const router = express.Router();
 const { sendApplicationConfirmation, sendStageUpdate } = require('../utils/emailTemplates');
 const { parseAndAnalyzeResume } = require('../services/sarvamVisionService');
+const { notifyCallingAgent } = require('../utils/callingAgent');
 
 // Helper: Get IP address from request
 function getClientIp(req) {
@@ -691,6 +692,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       setImmediate(() => analyzeResumeInBackground(newApplicationId, req.file.buffer, parseInt(jobId)));
     }
 
+    // AI verification call to confirm the application details (non-blocking)
+    notifyCallingAgent(candidateId, parseInt(jobId), 'applied');
+
     // ── Email automation (non-blocking) ──────────────────────────────────────
     setImmediate(async () => {
       try {
@@ -1250,6 +1254,9 @@ router.post('/', authenticateToken, async (req, res) => {
        ON CONFLICT (job_id, candidate_id) DO NOTHING`,
       [jobId, userId, initHistory]
     );
+
+    // AI verification call to confirm the application details (non-blocking)
+    notifyCallingAgent(userId, jobId, 'applied');
 
     res.json({
       success: true,

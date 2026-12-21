@@ -139,6 +139,7 @@ app.use('/api/resume', require('./routes/resumeParser'));
 app.use('/api/job-attachments', require('./routes/jobAttachments'));
 app.use('/api/saved-jobs', require('./routes/savedJobs'));
 app.use('/api/job-applications', require('./routes/jobApplications'));
+app.use('/api', require('./routes/verificationCalls')); // AI verification calls: agent results + review
 app.use('/api/forgot-password', require('./routes/forgotPassword'));
 app.use('/api/superadmin', require('./routes/superadmin'));
 app.use('/api/admin', require('./routes/admin-users'));

@@ -9,6 +9,7 @@ const { authenticateToken, requireRole } = require('../middleware/auth');
 const { sendEmail } = require('../utils/emailService');
 const { buildCandidateInviteHtml } = require('../utils/emailTemplates');
 const { emit } = require('../services/realtimeService');
+const { notifyCallingAgent, confirmedFieldChanged, isApproverRole } = require('../utils/callingAgent');
 
 // Send invite to a candidate (portal login link) — auth optional, uses soft token check
 router.post('/send-invite', async (req, res) => {
@@ -642,6 +643,11 @@ router.put('/:id', async (req, res) => {
     }
 
     await logAudit(null, 'System', 'CANDIDATE_UPDATED', `Candidate updated: ${dbFields.full_name || id}`, 'candidate', id, req);
+
+    // An Admin/SuperAdmin change to a confirmed field triggers a fresh verification call.
+    if (isApproverRole(req.user?.role) && confirmedFieldChanged(oldRow, dbFields)) {
+      notifyCallingAgent(id, data.jobId, 'data_changed');
+    }
 
     emit('candidate_updated', { accountId: null, candidateId: id });
 
