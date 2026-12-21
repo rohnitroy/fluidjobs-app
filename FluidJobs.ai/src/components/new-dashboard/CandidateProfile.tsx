@@ -11,6 +11,7 @@ import PDFViewer from './PDFViewer';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import SuccessModal from '../SuccessModal';
+import VerificationCallCard from './VerificationCallCard';
 
 interface CandidateProfileProps {
   candidate: Candidate;
@@ -1288,6 +1289,8 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                   );
                 })()}
               </div>
+
+              <VerificationCallCard candidateId={String(candidate.id)} />
 
               {/* CV Actions - Full Width Buttons */}
               {(() => {
