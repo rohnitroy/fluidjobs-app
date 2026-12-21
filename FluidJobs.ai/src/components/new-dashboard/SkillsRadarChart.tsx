@@ -59,9 +59,10 @@ const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ skills, maxSkills =
       {/* Radar Chart */}
       <ChartContainer
         config={chartConfig}
-        className="mx-auto aspect-square max-h-[220px]"
+        className="mx-auto aspect-auto h-[220px] w-full"
       >
-        <RadarChart data={chartData}>
+        {/* ponytail: full-width box + 70% radius keeps side labels inside the SVG */}
+        <RadarChart data={chartData} outerRadius="70%">
           <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
           {/* @ts-ignore - Recharts type compatibility issue */}
           <PolarAngleAxis 
