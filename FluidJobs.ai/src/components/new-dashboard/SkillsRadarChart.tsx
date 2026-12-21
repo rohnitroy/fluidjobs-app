@@ -9,42 +9,33 @@ import {
 } from "../ui/chart";
 
 interface SkillsRadarChartProps {
-  skills: string[];
+  matched: string[];
+  missing: string[];
   maxSkills?: number;
 }
 
 const chartConfig = {
-  proficiency: {
-    label: "Proficiency",
-    color: "#6366f1",
-  },
   match: {
     label: "Job Match",
     color: "#10b981",
   },
 } satisfies ChartConfig;
 
-const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ skills, maxSkills = 6 }) => {
-  // Take top skills and create chart data
-  const topSkills = skills.slice(0, maxSkills);
-  
-  // Generate proficiency scores (in real app, this would come from AI analysis)
-  const chartData = topSkills.map((skill, index) => ({
-    skill: skill.length > 12 ? skill.substring(0, 12) + '...' : skill,
-    fullSkill: skill,
-    proficiency: 70 + Math.random() * 30, // Mock data: 70-100 range
-    match: 65 + Math.random() * 35, // Mock data: 65-100 range
+const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ matched, missing, maxSkills = 6 }) => {
+  // ponytail: the AI analysis only says matched/missing per job skill, so match is 100 or 0.
+  // Swap in per-skill percentages here if the analyser ever returns them.
+  const chartData = [
+    ...matched.map(skill => ({ skill, match: 100 })),
+    ...missing.map(skill => ({ skill, match: 0 })),
+  ].slice(0, maxSkills).map(d => ({
+    ...d,
+    skill: d.skill.length > 12 ? d.skill.substring(0, 12) + '...' : d.skill,
+    fullSkill: d.skill,
   }));
+  const topSkills = chartData.map(d => d.fullSkill);
 
-  // If no skills, show placeholder
-  if (chartData.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[220px] text-gray-400">
-        <Sparkles className="w-8 h-8 mb-2 opacity-50" />
-        <p className="text-xs">No skills data available</p>
-      </div>
-    );
-  }
+  // A radar needs at least 3 axes; the skill chips below the chart cover smaller lists.
+  if (chartData.length < 3) return null;
 
   return (
     <div className="relative">
@@ -77,18 +68,7 @@ const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ skills, maxSkills =
             stroke="#e5e7eb" 
             strokeWidth={1}
           />
-          
-          {/* Proficiency Level */}
-          {/* @ts-ignore - Recharts type compatibility issue */}
-          <Radar
-            name="proficiency"
-            dataKey="proficiency"
-            stroke="var(--color-proficiency)"
-            fill="var(--color-proficiency)"
-            fillOpacity={0.25}
-            strokeWidth={2}
-          />
-          
+
           {/* Match Score */}
           {/* @ts-ignore - Recharts type compatibility issue */}
           <Radar
@@ -110,10 +90,6 @@ const SkillsRadarChart: React.FC<SkillsRadarChartProps> = ({ skills, maxSkills =
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-4 mt-3">
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-indigo-500/30 border-2 border-indigo-500"></div>
-          <span className="text-[10px] font-medium text-gray-600">Proficiency</span>
-        </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-full bg-green-500/30 border-2 border-green-500"></div>
           <span className="text-[10px] font-medium text-gray-600">Job Match</span>
