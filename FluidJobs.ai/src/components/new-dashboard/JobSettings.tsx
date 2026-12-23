@@ -315,8 +315,9 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           ? data.hiring_process
           : (data.interview_stages || data.stages || []);
         console.log('[JobSettings] raw stages from API for job', jobId, rawStages);
+        let loaded: JobStage[] = [];
         if (Array.isArray(rawStages) && rawStages.length > 0) {
-          const loaded: JobStage[] = rawStages
+          loaded = rawStages
             .map((s: any, idx: number) => {
               const name = typeof s === 'string' ? s : (s.name || '');
               return {
@@ -343,15 +344,6 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
             return oa - ob;
           });
           loaded.forEach((s, i) => { s.order = i + 1; });
-
-          setJobDetails(prev => ({ ...prev, interviewStages: loaded }));
-          // Sync snapshot safely — don't crash if ref empty
-          try {
-            const snap = originalJobDetails.current ? JSON.parse(originalJobDetails.current) : {};
-            originalJobDetails.current = JSON.stringify({ ...snap, interviewStages: loaded });
-          } catch (_) {
-            originalJobDetails.current = JSON.stringify({ interviewStages: loaded });
-          }
         }
 
         // Load the main job details - DO NOT use prev state to avoid pollution
@@ -388,7 +380,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           registrationClosingDate: data.registrationClosingDate || data.registration_closing_date ? new Date(data.registrationClosingDate || data.registration_closing_date).toISOString().split('T')[0] : '',
           hiringManager: '',
           recruiters: [],
-          interviewStages: []
+          interviewStages: loaded
         });
         // Load selected locations from API response
         console.log('[JobSettings] Loading locations from API:', data.locations);
@@ -857,7 +849,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       console.error('Error saving job settings:', error);
       setIsSaving(false);
       setShowSaveModal(false);
-      alert('Failed to save job settings. Please try again.');
+      alert(`Failed to save job settings: ${error instanceof Error ? error.message : 'please try again.'}`);
     }
   };
 
