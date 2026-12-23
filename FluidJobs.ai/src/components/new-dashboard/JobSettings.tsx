@@ -9,6 +9,9 @@ import { formatJobTitle, getDuplicateTitleError } from '../../utils/jobTitleUtil
 import { locationService } from '../../services/locationService';
 import './JobSettings.css';
 
+// YYYY-MM-DD in local time. toISOString() would convert to UTC, turning midnight in India into the previous day.
+const toDateInput = (value?: string | null) => value ? new Date(value).toLocaleDateString('en-CA') : '';
+
 const educationSuggestions = [
   // Engineering & Technology
   'B.Tech (Computer Science)', 'B.Tech (Information Technology)', 'B.Tech (Electronics & Communication)',
@@ -376,8 +379,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
             currency: 'INR',
             showToCandidate: data.showSalaryToCandidate !== undefined ? data.showSalaryToCandidate : true
           },
-          registrationOpeningDate: data.registrationOpeningDate || data.registration_opening_date ? new Date(data.registrationOpeningDate || data.registration_opening_date).toISOString().split('T')[0] : '',
-          registrationClosingDate: data.registrationClosingDate || data.registration_closing_date ? new Date(data.registrationClosingDate || data.registration_closing_date).toISOString().split('T')[0] : '',
+          registrationOpeningDate: toDateInput(data.registrationOpeningDate || data.registration_opening_date),
+          registrationClosingDate: toDateInput(data.registrationClosingDate || data.registration_closing_date),
           hiringManager: '',
           recruiters: [],
           interviewStages: loaded
@@ -677,6 +680,11 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     }
     setErrors(prev => { const e = { ...prev }; delete e.teamAssignments; return e; });
     if (isDirty()) {
+      // Check before saving: details and stages are saved separately, so a refusal midway leaves a half-saved job
+      if (jobDetails.interviewStages.length === 0) {
+        alert('Nothing was saved: this job has no hiring stages loaded. Refresh the page, or add a stage under Hiring Process.');
+        return;
+      }
       if (needsApproval) {
         // Recruiter/Sales: Submit for approval
         setShowApprovalModal(true);
