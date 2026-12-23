@@ -7,6 +7,9 @@ import App from './App';
 import { AuthProvider } from './contexts/AuthProvider';
 import { ProfileCompletionProvider } from './contexts/ProfileCompletionContext';
 import { ProfileProvider } from './contexts/ProfileContext';
+import { watchSessionExpiry } from './utils/sessionExpiry';
+
+watchSessionExpiry();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
