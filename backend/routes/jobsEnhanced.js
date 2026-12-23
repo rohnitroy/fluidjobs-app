@@ -1336,6 +1336,9 @@ router.patch('/update-stages/:id', authenticateToken, async (req, res) => {
 
     // Normalize: accept both plain strings and {name, ...} objects
     const stages = rawStages.map(s => (typeof s === 'string' ? s : (s.name || String(s)))).filter(Boolean);
+    if (stages.length === 0) {
+      return res.status(400).json({ error: 'A job must have at least one hiring stage' });
+    }
 
     // interview_stages is a PostgreSQL ARRAY type, not JSONB
     // Convert to PostgreSQL array format
