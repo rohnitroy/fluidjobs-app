@@ -41,7 +41,9 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, on
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const isAdmin = String(user?.role) === 'Admin' || String(user?.role) === 'SuperAdmin' || String(user?.role) === 'HR';
+    // SuperAdmin signs in separately, so useAuth has no user for them, only their own token.
+    const isSuperAdminLogin = !user && !!localStorage.getItem('superadmin_token');
+    const isAdmin = isSuperAdminLogin || String(user?.role) === 'Admin' || String(user?.role) === 'SuperAdmin' || String(user?.role) === 'HR';
 
     const fetchInternalImages = async () => {
         setLoading(true);
@@ -77,9 +79,11 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({ isOpen, onClose, on
         const tagsArray = uploadTags.split(',').map(t => t.trim()).filter(t => t);
         formData.append('tags', JSON.stringify(tagsArray));
 
+        const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
+
         try {
             const res = await axios.post<{ success: boolean; image?: { secure_url: string; id: number }; error?: string }>(`${process.env.REACT_APP_BACKEND_URL}/api/job-images/upload`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
+                headers: { 'Content-Type': 'multipart/form-data', Authorization: `Bearer ${token}` }
             });
 
             if (res.data.success && res.data.image) {

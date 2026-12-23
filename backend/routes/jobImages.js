@@ -219,7 +219,9 @@ router.post('/import-external', authenticateToken, async (req, res) => {
 // POST /api/job-images/upload
 router.post('/upload', authenticateToken, upload.single('image'), async (req, res) => {
   try {
-    if (!['Admin', 'SuperAdmin', 'HR'].includes(req.user && req.user.role)) {
+    // The SuperAdmin login issues role 'superadmin'; other logins use the capitalised names.
+    const isSuperAdminLogin = req.user.role === 'superadmin';
+    if (!isSuperAdminLogin && !['Admin', 'SuperAdmin', 'HR'].includes(req.user.role)) {
       return res.status(403).json({ success: false, error: 'Unauthorized to upload images' });
     }
 
@@ -241,7 +243,8 @@ router.post('/upload', authenticateToken, upload.single('image'), async (req, re
 
     const dbResult = await pool.query(
       'INSERT INTO job_cover_images (image_url, source, category, tags, uploaded_by) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [cloudUrl, 'uploaded', category || 'Custom', parsedTags, req.user && req.user.id]
+      // SuperAdmin ids come from the superadmins table, but uploaded_by references users.
+      [cloudUrl, 'uploaded', category || 'Custom', parsedTags, isSuperAdminLogin ? null : req.user.id]
     );
 
     res.json({
