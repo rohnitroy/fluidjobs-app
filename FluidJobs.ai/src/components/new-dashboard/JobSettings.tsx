@@ -955,6 +955,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
       if (uploadedPdfFile) {
         const formDataGenerate = new FormData();
         formDataGenerate.append('jdFile', uploadedPdfFile);
+        formDataGenerate.append('show_salary_to_candidate', String(jobDetails.salary.showToCandidate));
         const pdfRes = await fetch(
           `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/generate-jd-from-pdf`,
           { method: 'POST', body: formDataGenerate }
@@ -1975,7 +1976,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                             formDataPdf.append('jdFile', file);
                             const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
 
-                            const uploadResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/upload-jd-pdf`, {
+                            const uploadResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/upload-jd`, {
                               method: 'POST',
                               headers: { 'Authorization': `Bearer ${token}` },
                               body: formDataPdf
