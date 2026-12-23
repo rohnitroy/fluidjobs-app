@@ -965,7 +965,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
           handleInputChange('description', pdfData.jobDescription);
           if (errors.description) setErrors(prev => ({ ...prev, description: '' }));
         } else {
-          alert('Failed to extract text from PDF. Please check the file and try again.');
+          alert(pdfData.error || 'Failed to extract text from PDF. Please check the file and try again.');
         }
         return;
       }

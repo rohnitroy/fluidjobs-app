@@ -1667,18 +1667,24 @@ Return ONLY the HTML content, nothing else.`;
         model: 'sarvam-105b',
         messages: [{ role: 'user', content: prompt }],
         temperature: 0.3,
-        max_tokens: 3000
+        // sarvam-105b spends thousands of tokens reasoning before it answers; 3000 cut the HTML off or left none
+        max_tokens: 12000
       },
       {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${SARVAM_API_KEY}`
         },
-        timeout: 30000
+        timeout: 120000
       }
     );
 
-    let generatedDescription = sarvamRes.data?.choices?.[0]?.message?.content || extractedText;
+    const choice = sarvamRes.data?.choices?.[0];
+    let generatedDescription = choice?.message?.content || '';
+    if (!generatedDescription.trim() || choice.finish_reason === 'length') {
+      console.error('/generate-jd-from-pdf: empty or cut-off answer', choice?.finish_reason, sarvamRes.data?.usage);
+      return res.status(502).json({ success: false, error: 'The AI did not return a complete job description. Please try again.' });
+    }
     // Strip any accidental markdown code fences
     generatedDescription = generatedDescription.replace(/```html/gi, '').replace(/```/g, '').trim();
 
