@@ -31,7 +31,9 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
     const [showPassword, setShowPassword] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
+    const [error, setError] = useState(() => new URLSearchParams(window.location.search).has('expired')
+        ? 'Your session has expired. Please log in again.'
+        : '');
     const [loading, setLoading] = useState(false);
     const [wakingUp, setWakingUp] = useState(false);
     const { login } = useAuth();
