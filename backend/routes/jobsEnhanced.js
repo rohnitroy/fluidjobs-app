@@ -1,4 +1,5 @@
 const express = require('express');
+const { stripSalary } = require('../utils/stripSalary');
 const pool = require('../config/database');
 const multer = require('multer');
 const axios = require('axios');
@@ -1635,6 +1636,9 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
       });
     }
 
+    // Salary appears only when "Show CTC to candidates" is on; a missing value counts as hidden
+    const showSalary = String(req.body.show_salary_to_candidate) === 'true';
+
     // Use Sarvam AI to format the extracted text into a proper JD
     const SARVAM_API_KEY = process.env.SARVAM_API_KEY;
     const SARVAM_API_URL = 'https://api.sarvam.ai/v1/chat/completions';
@@ -1642,7 +1646,7 @@ router.post('/generate-jd-from-pdf', upload.single('jdFile'), async (req, res) =
     if (!SARVAM_API_KEY) {
       // No AI key — return raw extracted text as-is
       console.log('⚠️ Sarvam API not configured, returning raw extracted text');
-      return res.json({ success: true, jobDescription: extractedText });
+      return res.json({ success: true, jobDescription: showSalary ? extractedText : stripSalary(extractedText) });
     }
 
     const prompt = `You are an expert HR professional. The following text was extracted from a Job Description PDF. 
@@ -1655,6 +1659,9 @@ RULES:
 - Remove any headers/footers/page numbers from the extracted text
 - Keep the content professional and concise
 - Do NOT add any company "About Us" section
+- ${showSalary
+  ? 'If the text states a salary, CTC or stipend, include it exactly as stated in a <h3>Compensation</h3> section. If it does not, leave that section out'
+  : 'The salary is confidential. Leave out every salary, CTC, stipend or pay figure, and do NOT include a Compensation section. Put any other benefits under <h3>Benefits</h3>'}
 
 Extracted Text:
 ${extractedText.slice(0, 6000)}
@@ -1687,10 +1694,11 @@ Return ONLY the HTML content, nothing else.`;
     }
     // Strip any accidental markdown code fences
     generatedDescription = generatedDescription.replace(/```html/gi, '').replace(/```/g, '').trim();
+    if (!showSalary) generatedDescription = stripSalary(generatedDescription);
 
     console.log('✅ Job description generated via Sarvam AI');
 
-    res.json({ success: true, jobDescription: generatedDescription, extractedText });
+    res.json({ success: true, jobDescription: generatedDescription });
 
   } catch (error) {
     console.error('❌ Error generating JD from PDF:', error?.response?.data || error.message);

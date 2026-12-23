@@ -863,6 +863,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
       if (uploadedPdfFile) {
         const formDataGenerate = new FormData();
         formDataGenerate.append('jdFile', uploadedPdfFile);
+        formDataGenerate.append('show_salary_to_candidate', String(formData.show_salary_to_candidate));
         const pdfRes = await fetch(
           `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/jobs-enhanced/generate-jd-from-pdf`,
           { method: 'POST', body: formDataGenerate }
