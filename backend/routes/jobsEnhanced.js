@@ -501,7 +501,7 @@ router.get('/stats', (req, res, next) => {
               COUNT(DISTINCT ja.candidate_id) as active_candidates,
               COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
               COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
-              COUNT(DISTINCT CASE WHEN ja.applied_at >= $1 AND ja.applied_at <= $2 THEN ja.candidate_id END) as filtered_candidates,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= $1 AND ja.applied_at < $2::date + 1 THEN ja.candidate_id END) as filtered_candidates,
               COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
               COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
             FROM jobs_enhanced j
@@ -532,7 +532,7 @@ router.get('/stats', (req, res, next) => {
               COUNT(DISTINCT ja.candidate_id) as active_candidates,
               COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
               COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
-              COUNT(DISTINCT CASE WHEN ja.applied_at >= $2 AND ja.applied_at <= $3 THEN ja.candidate_id END) as filtered_candidates,
+              COUNT(DISTINCT CASE WHEN ja.applied_at >= $2 AND ja.applied_at < $3::date + 1 THEN ja.candidate_id END) as filtered_candidates,
               COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,
               COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '14 days' AND ja.applied_at < NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_previous_7_days
             FROM account_users au
@@ -568,7 +568,7 @@ router.get('/stats', (req, res, next) => {
         query = `
           SELECT
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') THEN j.id END) as active_jobs,
-            COUNT(DISTINCT CASE WHEN ja.applied_at >= $1 AND ja.applied_at <= $2 THEN ja.candidate_id END) as active_candidates,
+            COUNT(DISTINCT CASE WHEN ja.applied_at >= $1 AND ja.applied_at < $2::date + 1 THEN ja.candidate_id END) as active_candidates,
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '7 days' THEN j.id END) as jobs_last_7_days,
             COUNT(DISTINCT CASE WHEN j.status IN ('Published', 'active') AND j.created_at >= NOW() - INTERVAL '14 days' AND j.created_at < NOW() - INTERVAL '7 days' THEN j.id END) as jobs_previous_7_days,
             COUNT(DISTINCT CASE WHEN ja.applied_at >= NOW() - INTERVAL '7 days' THEN ja.candidate_id END) as candidates_last_7_days,

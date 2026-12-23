@@ -53,8 +53,8 @@ export const DateFilterDropdown: React.FC<DateFilterDropdownProps> = ({ onDateRa
     };
     
     const monthNum = monthMap[monthName];
-    const start = new Date(parseInt(year), monthNum, 1).toISOString().split('T')[0];
-    const end = new Date(parseInt(year), monthNum + 1, 0).toISOString().split('T')[0];
+    const start = new Date(parseInt(year), monthNum, 1).toLocaleDateString('en-CA');
+    const end = new Date(parseInt(year), monthNum + 1, 0).toLocaleDateString('en-CA');
     
     onDateRangeChange(start, end);
   };

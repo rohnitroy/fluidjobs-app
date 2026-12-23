@@ -195,8 +195,8 @@ router.get('/stats', async (req, res) => {
 
     if (startDate && endDate) {
       dateParams = [startDate, endDate];
-      jobDateFilter = 'AND created_at >= $1 AND created_at <= $2';
-      candidateDateFilter = 'AND created_at >= $1 AND created_at <= $2';
+      jobDateFilter = 'AND created_at >= $1 AND created_at < $2::date + 1';
+      candidateDateFilter = 'AND created_at >= $1 AND created_at < $2::date + 1';
     }
 
     const stats = await pool.query(`
@@ -204,7 +204,7 @@ router.get('/stats', async (req, res) => {
         (SELECT COUNT(*) FROM jobs_enhanced WHERE status ILIKE 'pending' ${jobDateFilter}) as pending_approvals,
         (SELECT COUNT(*) FROM accounts WHERE status = 'Active') as active_accounts,
         (SELECT COUNT(*) FROM jobs_enhanced WHERE (status ILIKE 'Published' OR status ILIKE 'active') ${jobDateFilter}) as active_jobs,
-        (SELECT COUNT(DISTINCT candidate_id) FROM job_applications ${candidateDateFilter ? 'WHERE applied_at >= $1 AND applied_at <= $2' : ''}) as active_candidates,
+        (SELECT COUNT(DISTINCT candidate_id) FROM job_applications ${candidateDateFilter ? 'WHERE applied_at >= $1 AND applied_at < $2::date + 1' : ''}) as active_candidates,
         (SELECT COUNT(*) FROM jobs_enhanced WHERE status ILIKE 'Closed' ${jobDateFilter}) as closed_positions,
         (SELECT COUNT(*) FROM jobs_enhanced WHERE (status ILIKE 'Published' OR status ILIKE 'active') AND created_at >= NOW() - INTERVAL '7 days') as jobs_last_7_days,
         (SELECT COUNT(*) FROM jobs_enhanced WHERE (status ILIKE 'Published' OR status ILIKE 'active') AND created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days') as jobs_previous_7_days,
@@ -233,7 +233,7 @@ router.get('/pending-approvals', async (req, res) => {
     let params = ['pending'];
 
     if (startDate && endDate) {
-      dateFilter = 'AND j.created_at >= $2 AND j.created_at <= $3';
+      dateFilter = 'AND j.created_at >= $2 AND j.created_at < $3::date + 1';
       params.push(startDate, endDate);
     }
 
@@ -258,7 +258,7 @@ router.get('/pending-approvals', async (req, res) => {
     // Reset params for candidate restrictions
     params = ['pending'];
     if (startDate && endDate) {
-      dateFilter = 'AND created_at >= $2 AND created_at <= $3';
+      dateFilter = 'AND created_at >= $2 AND created_at < $3::date + 1';
       params.push(startDate, endDate);
     } else {
       dateFilter = '';
@@ -283,7 +283,7 @@ router.get('/pending-approvals', async (req, res) => {
     // Get pending job edit requests
     params = ['pending'];
     if (startDate && endDate) {
-      dateFilter = 'AND jer.created_at >= $2 AND jer.created_at <= $3';
+      dateFilter = 'AND jer.created_at >= $2 AND jer.created_at < $3::date + 1';
       params.push(startDate, endDate);
     } else {
       dateFilter = '';
@@ -325,7 +325,7 @@ router.get('/approved-jobs', async (req, res) => {
     let params = [];
 
     if (startDate && endDate) {
-      dateFilter = 'AND j.created_at >= $1 AND j.created_at <= $2';
+      dateFilter = 'AND j.created_at >= $1 AND j.created_at < $2::date + 1';
       params.push(startDate, endDate);
     }
 
@@ -374,7 +374,7 @@ router.get('/rejected-jobs', async (req, res) => {
     let params = ['rejected'];
 
     if (startDate && endDate) {
-      dateFilter = 'AND j.approved_at >= $2 AND j.approved_at <= $3';
+      dateFilter = 'AND j.approved_at >= $2 AND j.approved_at < $3::date + 1';
       params.push(startDate, endDate);
     }
 
@@ -391,7 +391,7 @@ router.get('/rejected-jobs', async (req, res) => {
     // Reset params for candidate restrictions
     params = ['rejected'];
     if (startDate && endDate) {
-      dateFilter = 'AND approved_at >= $2 AND approved_at <= $3';
+      dateFilter = 'AND approved_at >= $2 AND approved_at < $3::date + 1';
       params.push(startDate, endDate);
     } else {
       dateFilter = '';
@@ -1942,7 +1942,7 @@ router.get('/audit-logs', async (req, res) => {
       paramCount++;
     }
     if (endDate) {
-      conditions += ` AND al.created_at <= $${paramCount}`;
+      conditions += ` AND al.created_at < $${paramCount}::date + 1`;
       params.push(endDate);
       paramCount++;
     }
@@ -1998,7 +1998,7 @@ router.get('/audit-logs/export', async (req, res) => {
     }
 
     if (endDate) {
-      query += ` AND created_at <= $${paramCount}`;
+      query += ` AND created_at < $${paramCount}::date + 1`;
       params.push(endDate);
       paramCount++;
     }
