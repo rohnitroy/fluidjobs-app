@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { DateFilterDropdown } from '../../../components/DateFilterDropdown';
+import { inDateRange } from '../../../utils/approvalDateFilter';
 import { Check, X, Eye, MapPin, Briefcase, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown } from 'lucide-react';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 
@@ -39,9 +40,13 @@ const AdminApprovals: React.FC = () => {
         });
     };
 
-    const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
-    const [approvedJobs, setApprovedJobs] = useState<any[]>([]);
-    const [rejectedJobs, setRejectedJobs] = useState<any[]>([]);
+    const [pendingApprovalsLoaded, setPendingApprovals] = useState<any[]>([]);
+    const [approvedJobsLoaded, setApprovedJobs] = useState<any[]>([]);
+    const [rejectedJobsLoaded, setRejectedJobs] = useState<any[]>([]);
+    const [approvalsDateRange, setApprovalsDateRange] = useState({ start: '', end: '' });
+    const pendingApprovals = inDateRange(pendingApprovalsLoaded, approvalsDateRange);
+    const approvedJobs = inDateRange(approvedJobsLoaded, approvalsDateRange);
+    const rejectedJobs = inDateRange(rejectedJobsLoaded, approvalsDateRange);
 
     const { status } = useParams();
     const approvalTab = status || 'pending';
@@ -58,7 +63,6 @@ const AdminApprovals: React.FC = () => {
         setSearchParams({ filter });
     };
 
-    const [approvalsDateRange, setApprovalsDateRange] = useState({ start: '', end: '' });
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [itemToReject, setItemToReject] = useState<any>(null);
     const [rejectionReason, setRejectionReason] = useState('');
@@ -75,7 +79,7 @@ const AdminApprovals: React.FC = () => {
         fetchPendingApprovals();
         if (approvalTab === 'approved') fetchApprovedJobs();
         if (approvalTab === 'declined') fetchRejectedJobs();
-    }, [approvalTab, approvalsDateRange]);
+    }, [approvalTab]);
 
     const getToken = () =>
         sessionStorage.getItem('fluidjobs_token') ||
@@ -104,9 +108,7 @@ const AdminApprovals: React.FC = () => {
                 return;
             }
 
-            let url = `${BACKEND_URL}/api/superadmin/pending-approvals`;
-            if (approvalsDateRange.start && approvalsDateRange.end)
-                url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
+            const url = `${BACKEND_URL}/api/superadmin/pending-approvals`;
 
             const [jobsRes, editsRes] = await Promise.allSettled([
                 axios.get<any[]>(url, { headers }),
@@ -142,9 +144,7 @@ const AdminApprovals: React.FC = () => {
                 return;
             }
 
-            let url = `${BACKEND_URL}/api/superadmin/approved-jobs`;
-            if (approvalsDateRange.start && approvalsDateRange.end)
-                url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
+            const url = `${BACKEND_URL}/api/superadmin/approved-jobs`;
 
             const [jobsRes, editsRes] = await Promise.allSettled([
                 axios.get<any[]>(url, { headers }),
@@ -156,7 +156,7 @@ const AdminApprovals: React.FC = () => {
                 ? editsRes.value.data.map((e: any) => ({
                     ...e,
                     approval_type: 'job_edit',
-                    approved_at: e.resolved_at,
+                    approved_at: e.reviewed_at,
                     created_by_user_id: e.requested_by
                 }))
                 : [];
@@ -181,9 +181,7 @@ const AdminApprovals: React.FC = () => {
                 return;
             }
 
-            let url = `${BACKEND_URL}/api/superadmin/rejected-jobs`;
-            if (approvalsDateRange.start && approvalsDateRange.end)
-                url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
+            const url = `${BACKEND_URL}/api/superadmin/rejected-jobs`;
 
             const [jobsRes, editsRes] = await Promise.allSettled([
                 axios.get<any[]>(url, { headers }),
@@ -195,7 +193,7 @@ const AdminApprovals: React.FC = () => {
                 ? editsRes.value.data.map((e: any) => ({
                     ...e,
                     approval_type: 'job_edit',
-                    approved_at: e.resolved_at,
+                    approved_at: e.reviewed_at,
                     created_by_user_id: e.requested_by
                 }))
                 : [];

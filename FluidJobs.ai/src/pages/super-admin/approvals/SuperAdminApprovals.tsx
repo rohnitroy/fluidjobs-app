@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { DateFilterDropdown } from '../../../components/DateFilterDropdown';
+import { inDateRange } from '../../../utils/approvalDateFilter';
 import { Check, X, Eye, MapPin, Briefcase, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -10,10 +11,15 @@ const SuperAdminApprovals: React.FC = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
-    const [approvedJobs, setApprovedJobs] = useState<any[]>([]);
-    const [rejectedJobs, setRejectedJobs] = useState<any[]>([]);
-    const [allApprovals, setAllApprovals] = useState<any[]>([]);
+    const [pendingApprovalsLoaded, setPendingApprovals] = useState<any[]>([]);
+    const [approvedJobsLoaded, setApprovedJobs] = useState<any[]>([]);
+    const [rejectedJobsLoaded, setRejectedJobs] = useState<any[]>([]);
+    const [allApprovalsLoaded, setAllApprovals] = useState<any[]>([]);
+    const [approvalsDateRange, setApprovalsDateRange] = useState({ start: '', end: '' });
+    const pendingApprovals = inDateRange(pendingApprovalsLoaded, approvalsDateRange);
+    const approvedJobs = inDateRange(approvedJobsLoaded, approvalsDateRange);
+    const rejectedJobs = inDateRange(rejectedJobsLoaded, approvalsDateRange);
+    const allApprovals = inDateRange(allApprovalsLoaded, approvalsDateRange);
 
     const { status } = useParams();
     const approvalTab = status || 'pending';
@@ -29,7 +35,6 @@ const SuperAdminApprovals: React.FC = () => {
         setSearchParams({ filter });
     };
 
-    const [approvalsDateRange, setApprovalsDateRange] = useState({ start: '', end: '' });
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [jobToReject, setJobToReject] = useState<any>(null);
     const [rejectionReason, setRejectionReason] = useState('');
@@ -69,7 +74,7 @@ const SuperAdminApprovals: React.FC = () => {
                 fetchRejectedJobs();
             }
         }
-    }, [approvalTab, approvalsDateRange]);
+    }, [approvalTab]);
 
     const formatSalary = (salaryRange: string) => {
         if (!salaryRange) return 'N/A';
@@ -84,10 +89,7 @@ const SuperAdminApprovals: React.FC = () => {
 
     const fetchPendingApprovals = async () => {
         try {
-            let url = `${BACKEND_URL}/api/superadmin/pending-approvals`;
-            if (approvalsDateRange.start && approvalsDateRange.end) {
-                url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
-            }
+            const url = `${BACKEND_URL}/api/superadmin/pending-approvals`;
             const response = await axios.get<any[]>(url, { headers: authHeaders() });
 
             // Try to fetch edit requests, but don't fail if it errors
@@ -108,10 +110,7 @@ const SuperAdminApprovals: React.FC = () => {
 
     const fetchApprovedJobs = async () => {
         try {
-            let url = `${BACKEND_URL}/api/superadmin/approved-jobs`;
-            if (approvalsDateRange.start && approvalsDateRange.end) {
-                url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
-            }
+            const url = `${BACKEND_URL}/api/superadmin/approved-jobs`;
             const response = await axios.get<any[]>(url, { headers: authHeaders() });
 
             let mappedEdits: any[] = [];
@@ -120,7 +119,7 @@ const SuperAdminApprovals: React.FC = () => {
                 mappedEdits = editResponse.data.map(e => ({
                     ...e,
                     approval_type: 'job_edit',
-                    approved_at: e.resolved_at,
+                    approved_at: e.reviewed_at,
                     approved_by_name: 'SuperAdmin'
                 }));
             } catch (editError) {
@@ -140,10 +139,7 @@ const SuperAdminApprovals: React.FC = () => {
 
     const fetchRejectedJobs = async () => {
         try {
-            let url = `${BACKEND_URL}/api/superadmin/rejected-jobs`;
-            if (approvalsDateRange.start && approvalsDateRange.end) {
-                url += `?startDate=${approvalsDateRange.start}&endDate=${approvalsDateRange.end}`;
-            }
+            const url = `${BACKEND_URL}/api/superadmin/rejected-jobs`;
             const response = await axios.get<any[]>(url, { headers: authHeaders() });
 
             let mappedEdits: any[] = [];
@@ -152,7 +148,7 @@ const SuperAdminApprovals: React.FC = () => {
                 mappedEdits = editResponse.data.map(e => ({
                     ...e,
                     approval_type: 'job_edit',
-                    approved_at: e.resolved_at
+                    approved_at: e.reviewed_at
                 }));
             } catch (editError) {
                 console.warn('Could not fetch rejected edit requests:', editError);
@@ -183,10 +179,10 @@ const SuperAdminApprovals: React.FC = () => {
             const mappedPendingEdits = pendingEdits.data.map(e => ({ ...e, approval_type: 'job_edit' }));
             const pending = [...pendingRes.data, ...mappedPendingEdits].map(job => ({ ...job, status: 'pending', priority: 1 }));
 
-            const mappedApprovedEdits = approvedEdits.data.map(e => ({ ...e, approval_type: 'job_edit', approved_at: e.resolved_at, approved_by_name: 'SuperAdmin' }));
+            const mappedApprovedEdits = approvedEdits.data.map(e => ({ ...e, approval_type: 'job_edit', approved_at: e.reviewed_at, approved_by_name: 'SuperAdmin' }));
             const approved = [...approvedRes.data, ...mappedApprovedEdits].map(job => ({ ...job, status: 'approved', priority: 2 }));
 
-            const mappedRejectedEdits = rejectedEdits.data.map(e => ({ ...e, approval_type: 'job_edit', approved_at: e.resolved_at }));
+            const mappedRejectedEdits = rejectedEdits.data.map(e => ({ ...e, approval_type: 'job_edit', approved_at: e.reviewed_at }));
             const rejected = [...rejectedRes.data, ...mappedRejectedEdits].map(job => ({ ...job, status: 'rejected', priority: 3 }));
 
             const combined = [...pending, ...approved, ...rejected];
