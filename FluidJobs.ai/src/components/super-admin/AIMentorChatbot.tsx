@@ -178,7 +178,9 @@ const AIMentorChatbot: React.FC = () => {
         const errorMsg: Message = {
           id: generateId(),
           role: 'assistant',
-          content: 'Sorry, I encountered an error processing your request. Please try again.',
+          content: response.status === 401 || response.status === 403
+            ? 'Your login has expired. Please log out and log in again to keep chatting.'
+            : 'Sorry, I encountered an error processing your request. Please try again.',
           timestamp: new Date()
         };
         updateSessionMessages(targetSessionId, [...updatedMessages, errorMsg]);
