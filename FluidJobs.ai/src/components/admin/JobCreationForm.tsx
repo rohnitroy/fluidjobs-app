@@ -874,7 +874,7 @@ const JobCreationForm: React.FC<JobCreationFormProps> = ({ onBack, isSuperAdmin 
           setErrors(prev => ({ ...prev, job_description: '' }));
           setShowPdfSuccessModal(true);
         } else {
-          alert('Failed to extract text from PDF. Please check the file and try again.');
+          alert(pdfData.error || 'Failed to extract text from PDF. Please check the file and try again.');
         }
         return;
       }
