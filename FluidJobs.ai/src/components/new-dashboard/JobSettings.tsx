@@ -704,7 +704,12 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
         changes_json: {
           ...jobDetails,
           locations: selectedLocations,
-          education_qualifications: educationQualifications
+          education_qualifications: educationQualifications,
+          ...(selectedImage && selectedImage !== originalCoverImage.current && { selectedImage, coverImageId: selectedImageId }),
+          ...(JSON.stringify(teamAssignments) !== originalTeamAssignments.current && {
+            teamAssignments,
+            teamNames: Object.fromEntries(users.map(u => [u.id, u.name])) // shown to the reviewer
+          })
         }
       };
 
@@ -730,6 +735,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
 
       originalJobDetails.current = JSON.stringify(jobDetails);
       originalLocations.current = JSON.stringify(selectedLocations);
+      originalCoverImage.current = selectedImage;
       originalTeamAssignments.current = JSON.stringify(teamAssignments);
       // Explicitly notify parent that dirty state is cleared after save
       if (onDirtyChange) onDirtyChange(false);

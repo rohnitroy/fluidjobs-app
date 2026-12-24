@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { DateFilterDropdown } from '../../../components/DateFilterDropdown';
 import { inDateRange } from '../../../utils/approvalDateFilter';
+import { EXTRA_EDIT_KEYS, listExtraEdits } from '../../../utils/jobEditDiff';
 import { Check, X, Eye, MapPin, Briefcase, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -218,6 +219,7 @@ const SuperAdminApprovals: React.FC = () => {
             }
         } catch (error) {
             console.error('Error approving:', error);
+            alert((error as any)?.response?.data?.error || 'Failed to approve. Please try again.');
         }
     };
 
@@ -398,8 +400,8 @@ const SuperAdminApprovals: React.FC = () => {
 
         // Fields to skip — internal/system fields that shouldn't be shown to reviewers
         const SKIP_FIELDS = new Set([
-            'interviewStages', 'requirements', 'uiState', 'hiringManager', 'recruiters',
-            'status', 'isPublished', 'accountId', 'account_id', 'primaryRecruiterId',
+            ...EXTRA_EDIT_KEYS, 'uiState', 'hiringManager', 'recruiters',
+            'status', 'isPublished', 'account_id', 'primaryRecruiterId',
             'registrationOpeningDate', 'registrationClosingDate', 'registration_opening_date',
             'registration_closing_date', 'id', 'created_at', 'updated_at'
         ]);
@@ -480,7 +482,7 @@ const SuperAdminApprovals: React.FC = () => {
                 const oldMax = original.max_salary;
                 const newMin = newVal?.min;
                 const newMax = newVal?.max;
-                if (String(oldMin) !== String(newMin) || String(oldMax) !== String(newMax)) {
+                if (Number(oldMin) !== Number(newMin) || Number(oldMax) !== Number(newMax)) {
                     diffs.push({
                         field: 'Salary Range',
                         old: `${oldMin ? '₹' + Number(oldMin).toLocaleString('en-IN') : 'N/A'} – ${oldMax ? '₹' + Number(oldMax).toLocaleString('en-IN') : 'N/A'}`,
@@ -522,6 +524,7 @@ const SuperAdminApprovals: React.FC = () => {
                 const label = fieldLabels[key] || key.replace(/([A-Z])/g, ' $1').trim();
                 diffs.push({ field: label, old: oldDisplay, new: newDisplay });
             }        });
+        diffs.push(...listExtraEdits(original, parsedChanges));
 
         if (diffs.length === 0) {
             return <div className="text-sm text-gray-500 italic mt-3">No substantive changes detected.</div>;

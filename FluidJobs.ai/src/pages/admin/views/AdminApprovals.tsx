@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { DateFilterDropdown } from '../../../components/DateFilterDropdown';
 import { inDateRange } from '../../../utils/approvalDateFilter';
+import { EXTRA_EDIT_KEYS, listExtraEdits } from '../../../utils/jobEditDiff';
 import { Check, X, Eye, MapPin, Briefcase, Calendar, User, Building, Clock, AlertCircle, Edit3, Filter, ChevronDown } from 'lucide-react';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 
@@ -223,7 +224,7 @@ const AdminApprovals: React.FC = () => {
             fetchPendingApprovals();
         } catch (err) {
             console.error('Error approving:', err);
-            alert('Failed to approve. Please try again.');
+            alert((err as any)?.response?.data?.error || 'Failed to approve. Please try again.');
         }
     };
 
@@ -309,7 +310,7 @@ const AdminApprovals: React.FC = () => {
             registrationOpeningDate: 'registration_opening_date', registrationClosingDate: 'registration_closing_date',
             numberOfOpenings: 'no_of_openings'
         };
-        const skip = ['interviewStages', 'requirements', 'hiringManager', 'recruiters', 'status', 'isPublished', 'location', 'primaryRecruiterId', 'uiState'];
+        const skip = [...EXTRA_EDIT_KEYS, 'hiringManager', 'recruiters', 'status', 'isPublished', 'location', 'primaryRecruiterId', 'uiState'];
         const diffs: { field: string; old: any; new: any }[] = [];
 
         Object.keys(parsed).forEach(key => {
@@ -330,11 +331,14 @@ const AdminApprovals: React.FC = () => {
                 return;
             }
             const dbField = fieldMap[key] || key;
-            const oldVal = original[dbField];
+            // Stored dates carry a time (2027-02-04T00:00:00); the form sends only the day
+            const oldVal = dbField.endsWith('_date') ? String(original[dbField] || '').slice(0, 10) : original[dbField];
             if (String(oldVal || '').trim() !== String(newVal || '').trim() && String(newVal || '').trim() !== '') {
                 diffs.push({ field: key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()).trim(), old: oldVal || 'Not Set', new: newVal });
             }
         });
+
+        diffs.push(...listExtraEdits(original, parsed));
 
         if (diffs.length === 0) return <p className="text-sm text-gray-500 italic mt-2">No substantive changes detected.</p>;
         return (

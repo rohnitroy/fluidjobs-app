@@ -2132,7 +2132,48 @@ router.put('/edit-requests/:id/approve', async (req, res) => {
       editReq.job_id
     ]);
 
-    await client.query('UPDATE job_edit_requests SET status = $1, reviewed_at = NOW() WHERE id = $2', ['approved', id]);
+    // The form sends every field, so apply these only if the requester changed them:
+    // otherwise approving would undo edits made to the job since the request was submitted.
+    const original = editReq.original_values_json || {};
+    const names = v => (Array.isArray(v) ? v : []).map(s => (typeof s === 'string' ? s : s?.name || '').trim()).filter(Boolean);
+    const changed = (requested, before) => Array.isArray(requested) && JSON.stringify(names(requested)) !== JSON.stringify(names(before));
+    const apply = (set, values) => client.query(`UPDATE jobs_enhanced SET ${set} WHERE id = $1`, [editReq.job_id, ...values]);
+
+    const stages = names(changes.interviewStages);
+    if (stages.length > 0 && changed(changes.interviewStages, original.interview_stages)) {
+      const removed = names(original.interview_stages).filter(s => !stages.includes(s));
+      const occupied = await client.query(
+        'SELECT DISTINCT current_stage FROM candidate_pipeline_stages WHERE job_id = $1 AND current_stage = ANY($2)',
+        [editReq.job_id, removed]
+      );
+      if (occupied.rows.length > 0) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({
+          error: `This edit removes a hiring stage that still has candidates in it: ${occupied.rows.map(r => r.current_stage).join(', ')}. Move them first, or reject the request.`
+        });
+      }
+      await apply('interview_stages = $2, hiring_process = $3::jsonb', [
+        stages,
+        JSON.stringify(stages.map((name, i) => ({ id: `stage_${i}`, name, type: 'standard', order: i + 1, isMandatory: false, remarksRequired: false })))
+      ]);
+    }
+    if (changed(changes.requirements, original.requirements)) {
+      await apply('requirements = $2', [names(changes.requirements)]);
+    }
+    if (changed(changes.education_qualifications, original.education_qualifications)) {
+      await apply('education_qualifications = $2', [names(changes.education_qualifications)]);
+    }
+    if (typeof changes.selectedImage === 'string' && changes.selectedImage) {
+      await apply('selected_image = $2, cover_image_id = $3', [changes.selectedImage, changes.coverImageId || null]);
+    }
+    if (changes.teamAssignments && typeof changes.teamAssignments === 'object') {
+      await apply('team_assignments = $2::jsonb', [JSON.stringify(changes.teamAssignments)]);
+    }
+
+    await client.query(
+      'UPDATE job_edit_requests SET status = $1, reviewed_at = NOW(), reviewed_by = (SELECT id FROM users WHERE id = $3) WHERE id = $2',
+      ['approved', id, req.user.id || req.user.adminId]
+    );
 
     await client.query('COMMIT');
     res.json({ success: true, message: 'Edit request approved successfully' });
