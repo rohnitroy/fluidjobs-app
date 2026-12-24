@@ -280,34 +280,8 @@ router.get('/pending-approvals', async (req, res) => {
 
     const candidateResult = await pool.query(restrictionQuery, params);
 
-    // Get pending job edit requests
-    params = ['pending'];
-    if (startDate && endDate) {
-      dateFilter = 'AND jer.created_at >= $2 AND jer.created_at < $3::date + 1';
-      params.push(startDate, endDate);
-    } else {
-      dateFilter = '';
-    }
-
-    let editQuery = `
-      SELECT jer.*, j.title as job_title, u.name as created_by_name, u.role as created_by_role,
-             'job_edit' as approval_type
-      FROM job_edit_requests jer
-      JOIN jobs_enhanced j ON jer.job_id = j.id
-      LEFT JOIN users u ON jer.requested_by = u.id
-      WHERE jer.status = $1 ${dateFilter}
-    `;
-
-    if (userRole === 'Admin') {
-      editQuery += ` AND u.role IN ('Recruiter', 'Sales', 'HR', 'Interviewer')`;
-    }
-
-    editQuery += ` ORDER BY jer.created_at DESC`;
-
-    const editResult = await pool.query(editQuery, params);
-
-    // Combine and sort by created_at
-    const combined = [...jobsResult.rows, ...candidateResult.rows, ...editResult.rows]
+    // Combine and sort by created_at (job edits come from /edit-requests)
+    const combined = [...jobsResult.rows, ...candidateResult.rows]
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     res.json(combined);

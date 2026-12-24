@@ -11,13 +11,13 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'
 const AdminApprovals: React.FC = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-    const { hasPermission } = usePermissions();
+    const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
     const admin = JSON.parse(sessionStorage.getItem('fluidjobs_user') || '{}');
     const userId = admin.id;
     const userRole = (admin.role || '').toLowerCase();
 
     // Permission-based: can this user approve/reject requests?
-    const canApprove = hasPermission('approve_requests') || hasPermission('approve_jobs');
+    const canApprove = hasPermission('approve_requests') || hasPermission('approve_jobs') || hasPermission('approve_job');
     // If user cannot approve, they are a submitter (only see their own)
     const isSubmitter = !canApprove;
 
@@ -76,10 +76,12 @@ const AdminApprovals: React.FC = () => {
     }, []);
 
     useEffect(() => {
+        // Which list to load depends on permissions, so wait for them
+        if (!permissionsLoaded) return;
         fetchPendingApprovals();
         if (approvalTab === 'approved') fetchApprovedJobs();
         if (approvalTab === 'declined') fetchRejectedJobs();
-    }, [approvalTab]);
+    }, [approvalTab, permissionsLoaded, canApprove]);
 
     const getToken = () =>
         sessionStorage.getItem('fluidjobs_token') ||
