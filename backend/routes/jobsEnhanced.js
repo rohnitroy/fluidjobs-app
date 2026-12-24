@@ -61,14 +61,26 @@ router.get('/counts', async (req, res) => {
   }
 });
 
+// The job details an edit request may contain (what Job Settings sends). Anything else is dropped.
+const EDIT_REQUEST_FIELDS = [
+  'title', 'domain', 'location', 'locations', 'type', 'modeOfJob', 'minExperience', 'maxExperience', 'numberOfOpenings',
+  'description', 'requirements', 'skills', 'education', 'education_qualifications', 'salary',
+  'registrationOpeningDate', 'registrationClosingDate', 'status', 'statusReason', 'hiringManager', 'recruiters', 'accountId',
+  'interviewStages', 'selectedImage', 'coverImageId', 'teamAssignments', 'teamNames'
+];
+
 // Submit an edit request for a job (used by recruiters)
 router.post('/edit-request', authenticateToken, async (req, res) => {
   try {
-    const { job_id, changes_json } = req.body;
+    const { job_id } = req.body;
     const requested_by = req.user.id;
+    const sent = req.body.changes_json;
+    const changes_json = Object.fromEntries(
+      EDIT_REQUEST_FIELDS.filter(f => sent && typeof sent === 'object' && Object.hasOwn(sent, f)).map(f => [f, sent[f]])
+    );
 
-    if (!job_id || !changes_json) {
-      return res.status(400).json({ success: false, error: 'job_id and changes_json are required' });
+    if (!job_id || Object.keys(changes_json).length === 0) {
+      return res.status(400).json({ success: false, error: 'job_id and at least one job detail to change are required' });
     }
 
     // Fetch current job data to store as original_values
@@ -237,69 +249,6 @@ router.get('/edit-requests/pending', authenticateToken, async (req, res) => {
     res.json({ success: true, requests: result.rows });
   } catch (error) {
     console.error('Error fetching pending edit requests:', error);
-    res.status(500).json({ success: false, error: 'Internal server error' });
-  }
-});
-
-// Approve edit request (Admin/SuperAdmin only)
-router.post('/edit-requests/:id/approve', authenticateToken, async (req, res) => {
-  try {
-    const requestId = req.params.id;
-    const reviewerId = req.user.id;
-    const userRole = req.user.role;
-    const { review_notes } = req.body;
-
-    if (!['Admin', 'SuperAdmin'].includes(userRole)) {
-      return res.status(403).json({ success: false, error: 'Access denied' });
-    }
-
-    const requestResult = await pool.query(
-      'SELECT * FROM job_edit_requests WHERE id = $1',
-      [requestId]
-    );
-
-    if (requestResult.rows.length === 0) {
-      return res.status(404).json({ success: false, error: 'Edit request not found' });
-    }
-
-    const editRequest = requestResult.rows[0];
-
-    if (editRequest.status !== 'pending') {
-      return res.status(400).json({ success: false, error: 'Request already processed' });
-    }
-
-    // Apply changes to job
-    const changes = editRequest.changes_json;
-    const updateFields = [];
-    const updateValues = [];
-    let paramIndex = 1;
-
-    Object.keys(changes).forEach(key => {
-      updateFields.push(`${key} = $${paramIndex}`);
-      updateValues.push(changes[key]);
-      paramIndex++;
-    });
-
-    updateFields.push(`updated_at = CURRENT_TIMESTAMP`);
-    updateValues.push(editRequest.job_id);
-
-    await pool.query(
-      `UPDATE jobs_enhanced SET ${updateFields.join(', ')} WHERE id = $${paramIndex}`,
-      updateValues
-    );
-
-    await pool.query(
-      `UPDATE job_edit_requests 
-       SET status = 'approved', reviewed_by = $1, reviewed_at = CURRENT_TIMESTAMP, review_notes = $2, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $3`,
-      [reviewerId, review_notes, requestId]
-    );
-
-    await logAudit(reviewerId, req.user.name, 'JOB_EDIT_APPROVED', `Approved edit request ${requestId} for job ${editRequest.job_id}`, 'job', editRequest.job_id, req);
-
-    res.json({ success: true, message: 'Edit request approved and changes applied' });
-  } catch (error) {
-    console.error('Error approving edit request:', error);
     res.status(500).json({ success: false, error: 'Internal server error' });
   }
 });
