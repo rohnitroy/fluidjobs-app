@@ -369,39 +369,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       );
       if (existing.rows.length > 0) {
         candidateId = existing.rows[0].candidate_id;
-        // Update with latest info
-        await pool.query(
-          `UPDATE candidates SET
-            full_name = COALESCE($1, full_name),
-            phone_number = COALESCE($2, phone_number),
-            gender = COALESCE($3, gender),
-            marital_status = COALESCE($4, marital_status),
-            linkedin_url = COALESCE($5, linkedin_url),
-            current_company = CASE WHEN $6 = true THEN COALESCE($7, current_company) ELSE current_company END,
-            notice_period = CASE WHEN $6 = true THEN COALESCE($8, notice_period) ELSE notice_period END,
-            current_ctc = COALESCE($9, current_ctc),
-            last_company = CASE WHEN $6 = false THEN COALESCE($10, last_company) ELSE last_company END,
-            last_ctc = COALESCE($11, last_ctc),
-            currently_employed = COALESCE($12, currently_employed),
-            city = COALESCE($13, city),
-            work_mode = COALESCE($14, work_mode),
-            experience_years = COALESCE($15, experience_years),
-            expected_ctc = COALESCE($16, expected_ctc),
-            joining_date = COALESCE($17, joining_date),
-            job_profile = COALESCE($18, job_profile),
-            resume_link = COALESCE($19, resume_link),
-            referred_by = COALESCE($20, referred_by),
-            source = COALESCE($21, source),
-            updated_at = CURRENT_TIMESTAMP
-           WHERE candidate_id = $22`,
-          [
-            fullName, phone, gender || null, maritalStatus || null, linkedinUrl || null,
-            currentlyEmployedBool, currentCompany || null, noticePeriod || null, currentCTCNum,
-            lastCompany || null, lastCTCNum, currentlyEmployedBool, currentCity || null, workMode || null,
-            experience ? parseFloat(experience) : null, expectedCTCNum, joiningDate || null,
-            jobProfile || null, resumePath, referredBy || null, source || 'Direct', candidateId
-          ]
-        ).catch(e => console.warn('[public-apply] General Apply UPDATE fallback failed:', e.message));
+        // Anyone can type someone else's email here, so keep the details we already have.
+        // Only a missing resume is filled in; the notification email carries the rest.
+        await pool.query('UPDATE candidates SET resume_link = COALESCE(resume_link, $1) WHERE candidate_id = $2', [resumePath, candidateId]);
       } else {
         const { generateCandidateId } = require('../utils/candidateIdGenerator');
         const newId = await generateCandidateId('General Application');
@@ -444,7 +414,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       // Store IP location (non-blocking)
       ipLocationPromise.then(ipLocation => {
         pool.query(
-          `UPDATE candidates SET ip_location = COALESCE($1, ip_location), ip_address = COALESCE($2, ip_address) WHERE candidate_id = $3`,
+          `UPDATE candidates SET ip_location = COALESCE(ip_location, $1), ip_address = COALESCE(ip_address, $2) WHERE candidate_id = $3`,
           [ipLocation, clientIp, candidateId]
         ).catch(e => console.warn('[public-apply] IP location update failed:', e.message));
       });
@@ -516,119 +486,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     if (existing.rows.length > 0) {
       candidateId = existing.rows[0].candidate_id;
-      // Update existing candidate - try with all columns including job_profile
-      try {
-        const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
-        const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
-        
-        await pool.query(
-          `UPDATE candidates SET
-            full_name = COALESCE($1, full_name),
-            phone_number = COALESCE($2, phone_number),
-            gender = COALESCE($3, gender),
-            marital_status = COALESCE($4, marital_status),
-            linkedin_url = COALESCE($5, linkedin_url),
-            current_company = CASE WHEN $6 = true THEN $7 ELSE current_company END,
-            notice_period = CASE WHEN $6 = true THEN $8 ELSE notice_period END,
-            current_ctc = COALESCE($9, current_ctc),
-            last_company = CASE WHEN $6 = false THEN $10 ELSE last_company END,
-            last_ctc = COALESCE($11, last_ctc),
-            currently_employed = COALESCE($12, currently_employed),
-            city = COALESCE($13, city),
-            work_mode = COALESCE($14, work_mode),
-            experience_years = COALESCE($15, experience_years),
-            expected_ctc = COALESCE($16, expected_ctc),
-            joining_date = COALESCE($17, joining_date),
-            job_profile = COALESCE($18, job_profile),
-            referred_by = COALESCE($19, referred_by),
-            source = COALESCE($20, source),
-            updated_at = CURRENT_TIMESTAMP
-           WHERE candidate_id = $21`,
-          [
-            fullName,
-            phone,
-            gender,
-            maritalStatus,
-            linkedinUrl,
-            currentlyEmployedBool,
-            currentlyWorking === 'yes' ? currentCompany : null,
-            currentlyWorking === 'yes' ? noticePeriod : null,
-            currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null,
-            currentlyWorking === 'no' ? lastCompany : null,
-            lastCTCNum,
-            currentlyEmployedBool,
-            currentCity,
-            workMode,
-            experience ? parseFloat(experience) : null,
-            expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null,
-            joiningDate,
-            jobProfile || null,
-            referredBy || null,
-            source || 'Direct',
-            candidateId
-          ]
-        );
-      } catch (updateErr) {
-        // If job_profile column doesn't exist, fall back without it
-        console.warn('[public-apply] job_profile column not available, using fallback update:', updateErr.message);
-        try {
-          const lastCTCNum = lastCTC ? parseFloat(String(lastCTC).replace(/[^0-9.]/g, '')) : null;
-          const currentlyEmployedBool = currentlyWorking === 'yes' ? true : (currentlyWorking === 'no' ? false : null);
-          
-          await pool.query(
-            `UPDATE candidates SET
-              full_name = COALESCE($1, full_name),
-              phone_number = COALESCE($2, phone_number),
-              gender = COALESCE($3, gender),
-              marital_status = COALESCE($4, marital_status),
-              linkedin_url = COALESCE($5, linkedin_url),
-              current_company = CASE WHEN $6 = true THEN $7 ELSE current_company END,
-              notice_period = CASE WHEN $6 = true THEN $8 ELSE notice_period END,
-              current_ctc = COALESCE($9, current_ctc),
-              last_company = CASE WHEN $6 = false THEN $10 ELSE last_company END,
-              last_ctc = COALESCE($11, last_ctc),
-              currently_employed = COALESCE($12, currently_employed),
-              city = COALESCE($13, city),
-              work_mode = COALESCE($14, work_mode),
-              experience_years = COALESCE($15, experience_years),
-              expected_ctc = COALESCE($16, expected_ctc),
-              joining_date = COALESCE($17, joining_date),
-              updated_at = CURRENT_TIMESTAMP
-             WHERE candidate_id = $18`,
-            [
-              fullName,
-              phone,
-              gender,
-              maritalStatus,
-              linkedinUrl,
-              currentlyEmployedBool,
-              currentlyWorking === 'yes' ? currentCompany : null,
-              currentlyWorking === 'yes' ? noticePeriod : null,
-              currentCTC ? parseFloat(String(currentCTC).replace(/[^0-9.]/g, '')) : null,
-              currentlyWorking === 'no' ? lastCompany : null,
-              lastCTCNum,
-              currentlyEmployedBool,
-              currentCity,
-              workMode,
-              experience ? parseFloat(experience) : null,
-              expectedCTC ? parseFloat(String(expectedCTC).replace(/[^0-9.]/g, '')) : null,
-              joiningDate,
-              candidateId
-            ]
-          );
-        } catch (fallbackErr) {
-          // Final fallback: basic update
-          console.warn('[public-apply] Using basic update fallback:', fallbackErr.message);
-          await pool.query(
-            `UPDATE candidates SET
-              full_name = COALESCE($1, full_name),
-              phone_number = COALESCE($2, phone_number),
-              updated_at = CURRENT_TIMESTAMP
-             WHERE candidate_id = $3`,
-            [fullName, phone, candidateId]
-          );
-        }
-      }
+      // Anyone can type someone else's email here, so keep the details we already have and just add the application
     } else {
       // Create new candidate record from form data
       const { generateCandidateId } = require('../utils/candidateIdGenerator');
@@ -779,10 +637,10 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     // 4. Store CV path if uploaded
     const resumePath = req.file ? await safeUploadCvToCloudinary(req.file) : null;
 
-    // Also update the candidate's resume_link so View Resume works everywhere
+    // Also fill in a missing resume_link so View Resume works everywhere. The new resume is kept with the application.
     if (resumePath) {
       await pool.query(
-        'UPDATE candidates SET resume_link = $1 WHERE candidate_id = $2',
+        'UPDATE candidates SET resume_link = COALESCE(resume_link, $1) WHERE candidate_id = $2',
         [resumePath, candidateId]
       ).catch(e => console.error('[public-apply] ? Could not update resume_link:', e.message, e.stack));
     }
@@ -833,7 +691,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     // 7. Store IP-based location (non-blocking)
     ipLocationPromise.then(ipLocation => {
       pool.query(
-        `UPDATE candidates SET ip_location = COALESCE($1, ip_location), ip_address = COALESCE($2, ip_address) WHERE candidate_id = $3`,
+        `UPDATE candidates SET ip_location = COALESCE(ip_location, $1), ip_address = COALESCE(ip_address, $2) WHERE candidate_id = $3`,
         [ipLocation, clientIp, candidateId]
       ).catch(e => console.warn('[public-apply] IP location update failed:', e.message));
     });
