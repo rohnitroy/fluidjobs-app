@@ -221,6 +221,10 @@ router.put('/users/:id/permissions', checkPermission('edit_users'), async (req, 
 
     const user = userResult.rows[0];
 
+    if (req.user.role !== 'SuperAdmin' && ['SuperAdmin', 'Admin'].includes(user.role)) {
+      return res.status(403).json({ error: "You do not have permission to change this user's permissions" });
+    }
+
     // Update each permission
     for (const perm of permissions) {
       await setUserPermission(id, perm.name, perm.granted, grantedBy);

@@ -22,6 +22,25 @@ const requireSuperAdminOrAdmin = (req, res, next) => {
   next();
 };
 
+// An Admin manages these roles only. SuperAdmin and Admin accounts are for a SuperAdmin to manage
+// (the same rule as /api/admin/users).
+const ADMIN_MANAGES = ['Recruiter', 'Sales', 'Interviewer', 'HR'];
+const protectAdminAccounts = async (req, res, next) => {
+  if (String(req.user.role).toLowerCase() === 'superadmin') return next();
+  try {
+    const roles = req.body?.role !== undefined ? [req.body.role] : [];
+    const ids = [req.params.id, req.body?.targetUserId].filter(Boolean);
+    for (const id of ids) {
+      const { rows: [target] } = await pool.query('SELECT role FROM users WHERE id = $1', [id]);
+      if (target) roles.push(target.role);
+    }
+    if (roles.every(role => ADMIN_MANAGES.includes(role))) return next();
+    res.status(403).json({ error: 'Only a SuperAdmin can manage Admin and SuperAdmin accounts.' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -88,9 +107,9 @@ router.post('/profile/upload-picture', authenticateToken, profileImageUpload.sin
 // Update SuperAdmin Profile
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
-    const { id, name, email, currentPassword, newPassword, profilePicture } = req.body;
+    const { name, email, currentPassword, newPassword, profilePicture } = req.body;
     const requesterId = req.user?.id || req.user?.adminId;
-    const targetId = id || requesterId;
+    const targetId = requesterId; // your own profile only: other accounts are changed through /users/:id
     if (!targetId) return res.status(400).json({ error: 'User ID is required' });
 
     const adminResult = await pool.query('SELECT * FROM users WHERE id = $1', [targetId]);
@@ -780,7 +799,7 @@ router.get('/users', async (req, res) => {
 });
 
 // Update Admin User
-router.put('/users/:id', async (req, res) => {
+router.put('/users/:id', protectAdminAccounts, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, email, role } = req.body;
@@ -1015,7 +1034,7 @@ router.get('/jobs/:id', async (req, res) => {
 });
 
 // Transfer accounts from one user to another
-router.post('/users/:id/transfer-accounts', async (req, res) => {
+router.post('/users/:id/transfer-accounts', protectAdminAccounts, async (req, res) => {
   try {
     const { id } = req.params;
     const { targetUserId } = req.body;
@@ -1128,7 +1147,7 @@ router.delete('/accounts/:id', async (req, res) => {
 });
 
 // Delete user (hard delete for pending invite users, soft delete for active users)
-router.delete('/users/:id', async (req, res) => {
+router.delete('/users/:id', protectAdminAccounts, async (req, res) => {
   try {
     const { id } = req.params;
     const userResult = await pool.query('SELECT name, email, is_active FROM users WHERE id = $1', [id]);
@@ -1169,7 +1188,7 @@ router.delete('/users/:id', async (req, res) => {
 });
 
 // Resend invite to a pending user
-router.post('/users/:id/resend-invite', async (req, res) => {
+router.post('/users/:id/resend-invite', protectAdminAccounts, async (req, res) => {
   try {
     const { id } = req.params;
     const userResult = await pool.query('SELECT name, email, role FROM users WHERE id = $1 AND is_active = false', [id]);
@@ -1679,7 +1698,7 @@ router.get('/roles/:role/permissions', async (req, res) => {
 });
 
 // Create New User
-router.post('/create-user', async (req, res) => {
+router.post('/create-user', protectAdminAccounts, async (req, res) => {
   try {
     const { name, email, role, phone, customPermissions } = req.body;
     const superAdminId = req.user?.id || 7; // Get from authenticated user, fallback to first SuperAdmin
@@ -2320,7 +2339,7 @@ router.get('/users/:id/custom-permissions', async (req, res) => {
 });
 
 // Set custom permissions for a user
-router.post('/users/:id/permissions', async (req, res) => {
+router.post('/users/:id/permissions', protectAdminAccounts, async (req, res) => {
   const client = await pool.connect();
   try {
     const { id } = req.params;
