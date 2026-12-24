@@ -45,4 +45,11 @@ const authenticateToken = async (req, res, next) => {
   next();
 };
 
-module.exports = { authenticateToken, verifyStaffToken };
+/** Allow only these roles (lower case). Use after the login check. */
+const requireRole = (...roles) => (req, res, next) => {
+  if (roles.includes(String(req.user?.role).toLowerCase())) return next();
+  const error = 'Your role does not have permission to do this.';
+  res.status(403).json({ success: false, error, message: error });
+};
+
+module.exports = { authenticateToken, verifyStaffToken, requireRole };

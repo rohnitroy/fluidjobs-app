@@ -122,8 +122,11 @@ app.get('/api/health/minio', async (req, res) => {
 // Everything below needs a login, except the public addresses listed in requireStaffLogin.js
 app.use('/api', require('./middleware/requireStaffLogin').requireStaffLogin);
 
+// Maintenance tools
+const superAdminOnly = require('./middleware/auth').requireRole('superadmin');
+
 // Routes
-app.use('/api/database', require('./routes/database'));
+app.use('/api/database', superAdminOnly, require('./routes/database'));
 app.use('/api/candidates', require('./routes/candidates'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/user', require('./routes/user'));
@@ -158,8 +161,8 @@ app.use('/api/google-oauth', require('./routes/googleOAuth'));
 app.use('/api/interviews', require('./routes/interviews'));
 app.use('/api/server-admin', require('./routes/serverAdmin'));
 app.use('/api/realtime', require('./routes/realtime'));
-app.use('/api/debug', require('./routes/debug')); // Debug endpoints for tracking resume analysis
-app.use('/api/migrations', require('./routes/migrations')); // Migration endpoints
+app.use('/api/debug', superAdminOnly, require('./routes/debug')); // Debug endpoints for tracking resume analysis
+app.use('/api/migrations', superAdminOnly, require('./routes/migrations')); // Migration endpoints
 
 
 // Stub notification endpoint - silences 404 until notification system is implemented

@@ -1,6 +1,8 @@
 const express = require('express');
 const pool = require('../config/database');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireRole } = require('../middleware/auth');
+
+const canAssignRecruiter = requireRole('admin', 'superadmin', 'recruiter');
 const { emit } = require('../services/realtimeService');
 const router = express.Router();
 
@@ -212,7 +214,7 @@ async function trackStageUserAssignment(candidateId, jobId, stageName, assignedU
 // ═══════════════════════════════════════════════════════════════════════════
 
 // Assign recruiter to a candidate
-router.post('/assign-recruiter', authenticateToken, async (req, res) => {
+router.post('/assign-recruiter', authenticateToken, canAssignRecruiter, async (req, res) => {
     try {
         const { jobId, candidateId, recruiterId, recruiterName, recruiterRole, assignmentMethod } = req.body;
         
@@ -856,7 +858,7 @@ router.post('/update', authenticateToken, async (req, res) => {
 });
 
 // Initialize pipeline stage for a newly applied candidate
-router.post('/init', async (req, res) => {
+router.post('/init', canAssignRecruiter, async (req, res) => {
     try {
         const { jobId, candidateId, recruiterId, recruiterName, recruiterRole, assignmentMethod } = req.body;
 
@@ -900,7 +902,7 @@ router.post('/init', async (req, res) => {
 });
 
 // ── POST /hm-decision — Store HM Review decision without moving stage ─────────
-router.post('/hm-decision', authenticateToken, async (req, res) => {
+router.post('/hm-decision', authenticateToken, requireRole('admin', 'superadmin', 'hr', 'recruiter'), async (req, res) => {
     try {
         const { jobId, candidateId, decision, notes, reviewedBy } = req.body;
 

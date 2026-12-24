@@ -1,13 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
+const { requireRole } = require('../middleware/auth');
 
 /**
  * @route   GET /api/audit-logs
  * @desc    Get audit logs with filtering and pagination
  * @access  Staff login
  */
-router.get('/', async (req, res) => {
+router.get('/', requireRole('admin', 'superadmin'), async (req, res) => {
     try {
         const {
             candidateId,

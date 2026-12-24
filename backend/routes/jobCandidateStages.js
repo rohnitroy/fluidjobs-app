@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
+const { requireRole } = require('../middleware/auth');
+
+// Sales and interviewers can only view these
+const canShortlist = requireRole('admin', 'superadmin', 'hr', 'recruiter');
+router.use((req, res, next) => (req.method === 'GET' ? next() : canShortlist(req, res, next)));
 
 // Get shortlisted candidates for a job
 router.get('/shortlisted/:jobId', async (req, res) => {

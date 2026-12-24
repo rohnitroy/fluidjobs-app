@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireRole } = require('../middleware/auth');
 const { authenticateAdmin } = require('../middleware/adminAuth');
 
 // ─── Auto-create table on first run ─────────────────────────────────────────
@@ -84,7 +84,7 @@ router.get('/:jobId/mine', authenticateToken, async (req, res) => {
 // ─── CLAIM a batch of candidates ────────────────────────────────────────────
 // POST /api/candidate-assignments/claim
 // Body: { jobId: number, candidateIds: number[], notes?: string }
-router.post('/claim', authenticateToken, async (req, res) => {
+router.post('/claim', authenticateToken, requireRole('admin', 'superadmin', 'recruiter'), async (req, res) => {
     const { jobId, candidateIds, notes } = req.body;
 
     if (!jobId || !Array.isArray(candidateIds) || candidateIds.length === 0) {

@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const pool = require('../config/database');
 const { logAudit } = require('../middleware/auditLogger');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireRole } = require('../middleware/auth');
 const { sendEmail } = require('../utils/emailService');
 const { buildCandidateInviteHtml } = require('../utils/emailTemplates');
 const { emit } = require('../services/realtimeService');
@@ -641,10 +641,11 @@ router.put('/:id', async (req, res) => {
 
 
 // Update candidate pipeline stage (with chronological history stacking)
-router.put('/:id/stage', async (req, res) => {
+// Sales can only view candidates
+router.put('/:id/stage', requireRole('admin', 'superadmin', 'hr', 'recruiter', 'interviewer'), async (req, res) => {
   try {
     const { id } = req.params;
-    const { currentStage, status, reason, feedback, jobId, movedByName, movedByRole, movedByUserId } = req.body;
+    const { currentStage, status, reason, feedback, jobId } = req.body;
 
     const newStage = currentStage || status;
     if (!newStage) {
@@ -653,9 +654,7 @@ router.put('/:id/stage', async (req, res) => {
 
     const feedbackText = feedback || reason || null;
     const jobIdVal = jobId ? parseInt(jobId) : 0;
-    const userName = movedByName || 'System';
-    const userRole = movedByRole || 'Admin';
-    const userId = movedByUserId ? parseInt(movedByUserId) : null;
+    const { id: userId, name: userName, role: userRole } = req.user; // from the login, never from the request
 
     // 1. Update current_stage on the candidates table
     const updateResult = await pool.query(

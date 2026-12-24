@@ -505,13 +505,13 @@ router.post('/candidate-restrictions', async (req, res) => {
     const {
       candidate_id,
       candidate_name,
-      requested_by_user_id,
-      requested_by_name,
-      requested_by_role,
       restriction_reason
     } = req.body;
+    // Who is asking comes from the login, never from the request
+    const { id: requested_by_user_id, name: requested_by_name } = req.user;
+    const requested_by_role = req.user.role === 'superadmin' ? 'SuperAdmin' : req.user.role;
 
-    if (!candidate_id || !candidate_name || !requested_by_user_id || !restriction_reason) {
+    if (!candidate_id || !candidate_name || !restriction_reason) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
@@ -701,7 +701,7 @@ router.post('/reject-candidate-restriction/:id', async (req, res) => {
 router.post('/unrestrict-candidate/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { reason, unrestricted_by_user_id, unrestricted_by_name, unrestricted_by_role } = req.body;
+    const { reason } = req.body;
 
     // Get the original restriction approval
     const approvalResult = await pool.query(
@@ -715,10 +715,9 @@ router.post('/unrestrict-candidate/:id', async (req, res) => {
 
     const originalApproval = approvalResult.rows[0];
 
-    // Get actual user info
-    const userResult = await pool.query('SELECT id, name FROM users WHERE id = $1', [unrestricted_by_user_id]);
-
-    const user = userResult.rows[0] || { id: unrestricted_by_user_id, name: unrestricted_by_name };
+    // Who is doing it comes from the login, never from the request
+    const user = req.user;
+    const unrestricted_by_role = user.role === 'superadmin' ? 'SuperAdmin' : user.role;
 
     // Update the approval record with unrestriction info
     await pool.query(

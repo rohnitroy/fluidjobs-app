@@ -7,9 +7,12 @@ const path = require('path');
 const fs = require('fs');
 const pdfParse = require('pdf-parse');
 const { logAudit } = require('../middleware/auditLogger');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireRole } = require('../middleware/auth');
 const { emit } = require('../services/realtimeService');
 const router = express.Router();
+
+// These roles save job changes directly. Everyone else sends an edit request for approval.
+const canEditJobs = requireRole('admin', 'superadmin', 'hr');
 const { uploadJobPDF, uploadToCloudinary } = require('../services/cloudinaryService');
 
 // Cloudinary — image URLs are already permanent CDN URLs, no presigning needed
@@ -345,7 +348,7 @@ router.post('/edit-requests/:id/reject', authenticateToken, async (req, res) => 
 });
 
 // Update job cover image
-router.patch('/update-image/:id', authenticateToken, async (req, res) => {
+router.patch('/update-image/:id', authenticateToken, canEditJobs, async (req, res) => {
   try {
     const jobId = req.params.id;
     const { selected_image, cover_image_id } = req.body;
@@ -368,23 +371,13 @@ router.patch('/update-image/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Direct update job (used by Admin/SuperAdmin - no approval needed)
-router.put('/:id', authenticateToken, async (req, res) => {
+// Direct update job (used by Admin/SuperAdmin/HR - no approval needed)
+router.put('/:id', authenticateToken, canEditJobs, async (req, res) => {
   try {
     const { id } = req.params;
     const changes = req.body;
     const userId = req.user.id;
     const userName = req.user.name || req.user.email || 'Unknown';
-    const userRole = req.user.role;
-
-    // All authenticated roles can submit updates — approval routing is handled on the frontend
-    const roleLC = (userRole || '').toLowerCase();
-    if (!['admin', 'superadmin', 'hr', 'recruiter', 'sales', 'interviewer'].includes(roleLC)) {
-      return res.status(403).json({ 
-        success: false, 
-        error: 'You do not have permission to update jobs' 
-      });
-    }
 
     // Prepare arrays
     const skillsArray = Array.isArray(changes.skills) ? changes.skills :
@@ -1186,7 +1179,7 @@ router.post('/bulk-actions', authenticateToken, async (req, res) => {
 });
 
 // ── POST /:id/duplicate — Duplicate a job ────────────────────
-router.post('/:id/duplicate', authenticateToken, async (req, res) => {
+router.post('/:id/duplicate', authenticateToken, canEditJobs, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user?.id || req.user?.adminId;
@@ -1321,7 +1314,7 @@ router.get('/:id/active-candidates-count', authenticateToken, async (req, res) =
 });
 
 // Update job stages (MUST be before /:id route)
-router.patch('/update-stages/:id', authenticateToken, async (req, res) => {
+router.patch('/update-stages/:id', authenticateToken, canEditJobs, async (req, res) => {
   try {
     const jobId = req.params.id;
     // Accept both 'stages' and 'interview_stages' for compatibility
@@ -1358,7 +1351,7 @@ router.patch('/update-stages/:id', authenticateToken, async (req, res) => {
 });
 
 // ── PATCH /update-team-assignments/:id — Save team assignments for a job ──────
-router.patch('/update-team-assignments/:id', authenticateToken, async (req, res) => {
+router.patch('/update-team-assignments/:id', authenticateToken, canEditJobs, async (req, res) => {
   try {
     const jobId = req.params.id;
     const { team_assignments } = req.body;
@@ -1713,7 +1706,7 @@ Return ONLY the HTML content, nothing else.`;
 });
 
 // Update job status (publish/unpublish)
-router.put('/update-status/:id', async (req, res) => {
+router.put('/update-status/:id', canEditJobs, async (req, res) => {
   try {
     const { id } = req.params;
     const { status, unpublish_reason } = req.body;
@@ -1734,7 +1727,7 @@ router.put('/update-status/:id', async (req, res) => {
 });
 
 // Update job
-router.put('/update/:id', async (req, res) => {
+router.put('/update/:id', canEditJobs, async (req, res) => {
   try {
     const { id } = req.params;
     const jobData = req.body;
