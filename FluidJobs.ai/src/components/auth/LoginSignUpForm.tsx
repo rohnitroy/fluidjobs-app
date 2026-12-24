@@ -59,6 +59,8 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
         // Show "waking up" hint after 4 seconds if still loading
         const wakeTimer = setTimeout(() => setWakingUp(true), 4000);
 
+        let blockedMessage = ''; // too many wrong passwords
+
         try {
             // Try superadmin login first
             try {
@@ -75,6 +77,8 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     localStorage.setItem('superadmin', JSON.stringify(adminData));
                     navigate('/superadmin');
                     return;
+                } else if (superadminResponse.status === 429) {
+                    blockedMessage = (await superadminResponse.json().catch(() => null))?.error || '';
                 } else if (superadminResponse.status !== 401) {
                     superadminResponse.json().catch(() => null).then(d =>
                         console.warn('[SuperAdmin login] Server error:', d?.error)
@@ -111,13 +115,15 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
                     else if (userRole === 'HR') dashboardPath = '/hr-dashboard';
                     setTimeout(() => navigate(dashboardPath), 100);
                     return;
+                } else if (adminResponse.status === 429) {
+                    blockedMessage = (await adminResponse.json().catch(() => null))?.error || '';
                 }
             } catch (adminError: any) {
                 if (adminError?.name === 'AbortError') throw new Error('Server is taking too long to respond. It may be waking up — please try again in 30 seconds.');
                 console.log('❌ Admin login network error:', adminError);
             }
 
-            throw new Error('Invalid email or password. Please check your credentials and try again.');
+            throw new Error(blockedMessage || 'Invalid email or password. Please check your credentials and try again.');
         } catch (err: any) {
             setError(err.message || 'Login failed');
         } finally {

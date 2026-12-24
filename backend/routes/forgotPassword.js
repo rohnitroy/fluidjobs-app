@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { Pool } = require('pg');
 const { sendEmail } = require('../utils/emailService');
 const { buildPasswordResetHtml } = require('../utils/emailTemplates');
+const { codeGuessLimiter } = require('../middleware/guessLimiter');
 const router = express.Router();
 
 const pool = new Pool({
@@ -22,7 +23,7 @@ router.post('/send-code', async (req, res) => {
     }
     
     // Generate 6-digit code
-    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCode = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     
     // Store code in database
@@ -46,7 +47,7 @@ router.post('/send-code', async (req, res) => {
 });
 
 // Verify code
-router.post('/verify-code', async (req, res) => {
+router.post('/verify-code', codeGuessLimiter, async (req, res) => {
   try {
     const { email, code } = req.body;
     
@@ -56,6 +57,7 @@ router.post('/verify-code', async (req, res) => {
     );
     
     if (result.rows.length === 0) {
+      res.locals.wrongGuess = true;
       return res.status(400).json({ error: 'Invalid or expired code' });
     }
     
@@ -67,7 +69,7 @@ router.post('/verify-code', async (req, res) => {
 });
 
 // Reset password
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', codeGuessLimiter, async (req, res) => {
   try {
     const { email, code, newPassword } = req.body;
     
@@ -78,6 +80,7 @@ router.post('/reset-password', async (req, res) => {
     );
     
     if (codeResult.rows.length === 0) {
+      res.locals.wrongGuess = true;
       return res.status(400).json({ error: 'Invalid or expired code' });
     }
     

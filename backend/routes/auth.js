@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const pool = require('../config/database');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
+const { passwordGuessLimiter, codeGuessLimiter } = require('../middleware/guessLimiter');
 const { logAudit } = require('../middleware/auditLogger');
 const { getUserPermissions } = require('../middleware/permissions');
 const { authenticateToken } = require('../middleware/auth');
@@ -13,7 +14,7 @@ const router = express.Router();
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: process.env.NODE_ENV === 'production' ? 20 : 50, // Increased from 5 to 20 for production
-  message: 'Too many login attempts. Please try again after 15 minutes.',
+  message: { error: 'Too many login attempts. Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -22,7 +23,7 @@ const loginLimiter = rateLimit({
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   max: process.env.NODE_ENV === 'production' ? 3 : 20,
-  message: 'Too many registration attempts. Please try again later.',
+  message: { error: 'Too many registration attempts. Please try again later.' },
 });
 
 // Password strength validation
@@ -184,7 +185,7 @@ router.post('/admin/check', async (req, res) => {
 });
 
 // Admin login endpoint
-router.post('/admin/login', loginLimiter, async (req, res) => {
+router.post('/admin/login', loginLimiter, passwordGuessLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -214,6 +215,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
 
     const isValidPassword = await bcrypt.compare(password, admin.password_hash);
     if (!isValidPassword) {
+      res.locals.wrongGuess = true;
       try { await logAudit(admin.id, admin.name, 'LOGIN_FAILED', `Failed admin login attempt for ${email}`, 'user', admin.id, req); } catch (_) {}
       return res.status(401).json({ error: 'Invalid password' });
     }
@@ -255,7 +257,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
 });
 
 // Login endpoint
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginLimiter, passwordGuessLimiter, async (req, res) => {
   try {
     const { email, password, role } = req.body;
 
@@ -279,6 +281,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 
     const isValidPassword = await bcrypt.compare(password, user.password_hash);
     if (!isValidPassword) {
+      res.locals.wrongGuess = true;
       await logAudit(user.candidate_id, user.full_name, 'LOGIN_FAILED', `Failed candidate login attempt for ${email}`, 'candidate', user.candidate_id, req);
       return res.status(401).json({ error: 'Invalid password. Please check your credentials and try again.' });
     }
@@ -374,7 +377,7 @@ router.post('/forgot-password', async (req, res) => {
     }
 
     // Generate 6-digit verification code
-    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCode = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     await pool.query(
@@ -407,7 +410,7 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // Verify reset code endpoint
-router.post('/verify-reset-code', async (req, res) => {
+router.post('/verify-reset-code', codeGuessLimiter, async (req, res) => {
   try {
     const { email, code } = req.body;
 
@@ -417,6 +420,7 @@ router.post('/verify-reset-code', async (req, res) => {
     );
 
     if (result.rows.length === 0) {
+      res.locals.wrongGuess = true;
       return res.status(400).json({ error: 'Invalid or expired verification code' });
     }
 
@@ -428,7 +432,7 @@ router.post('/verify-reset-code', async (req, res) => {
 });
 
 // Reset password endpoint
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', codeGuessLimiter, async (req, res) => {
   try {
     const { email, code, newPassword } = req.body;
 
@@ -445,6 +449,7 @@ router.post('/reset-password', async (req, res) => {
     );
 
     if (codeResult.rows.length === 0) {
+      res.locals.wrongGuess = true;
       return res.status(400).json({ error: 'Invalid or expired verification code' });
     }
 

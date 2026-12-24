@@ -12,6 +12,7 @@ const { sendEmail } = require('../utils/emailService');
 const { buildUserInviteHtml } = require('../utils/emailTemplates');
 const { setUserPermission } = require('../middleware/permissions');
 const { authenticateToken } = require('../middleware/auth');
+const { passwordGuessLimiter } = require('../middleware/guessLimiter');
 
 // Middleware: require SuperAdmin or Admin role for all routes except /login
 const requireSuperAdminOrAdmin = (req, res, next) => {
@@ -153,7 +154,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
 });
 
 // SuperAdmin Login — public, no auth required
-router.post('/login', async (req, res) => {
+router.post('/login', passwordGuessLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -167,6 +168,7 @@ router.post('/login', async (req, res) => {
     const validPassword = await bcrypt.compare(password, admin.password_hash);
 
     if (!validPassword) {
+      res.locals.wrongGuess = true;
       await logAudit(admin.id, admin.name, 'LOGIN_FAILED', `Failed login attempt for ${email}`, null, null, req);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
