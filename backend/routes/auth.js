@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { logAudit } = require('../middleware/auditLogger');
 const { getUserPermissions } = require('../middleware/permissions');
+const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
 // Rate limiter for login attempts
@@ -78,7 +79,12 @@ router.post('/check-username', async (req, res) => {
 });
 
 // Signup endpoint
+// Off for now. To turn it back on: set CANDIDATE_SIGNUP=on, and restore the
+// /candidate-registration page in App.tsx and its link in LoginSignUpForm.tsx.
 router.post('/signup', signupLimiter, async (req, res) => {
+  if (process.env.CANDIDATE_SIGNUP !== 'on') {
+    return res.status(403).json({ error: 'Candidate registration is currently closed. You can apply from the careers page.' });
+  }
   try {
     console.log('📝 Registration request body:', req.body);
     const { username, password, fullName, phone, email, gender, maritalStatus, workStatus, currentCompany, noticePeriod, currentCTC, lastCompany, previousCTC, city, workMode } = req.body;
@@ -701,25 +707,6 @@ router.get('/my-accounts', authenticateToken, async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-
-// Middleware to authenticate JWT token
-function authenticateToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ error: 'Access token required' });
-  }
-
-  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) {
-      return res.status(403).json({ error: 'Invalid token' });
-    }
-
-    req.user = user;
-    next();
-  });
-}
 
 // Validate an invite token
 router.get('/validate-invite/:token', async (req, res) => {

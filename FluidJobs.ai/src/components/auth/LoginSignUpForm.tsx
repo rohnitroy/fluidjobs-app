@@ -218,9 +218,6 @@ const LoginSignUpForm: React.FC<LoginSignUpFormProps> = ({ onNavigateToDashboard
 
                 <div className="mt-8 text-center text-sm text-slate-500">
                     <span>Don't Have An Account? </span>
-                    <button onClick={() => navigate('/candidate-registration')} className="font-medium text-brand-blue hover:underline">Register as a Candidate</button>
-                    <br />
-                    <span>Or, </span>
                     <button onClick={onNavigateToComingSoon} className="font-medium text-brand-blue hover:underline">Register as a Company.</button>
                 </div>
             </div>

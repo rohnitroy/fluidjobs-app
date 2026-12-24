@@ -28,6 +28,10 @@ const authenticateToken = (req, res, next) => {
       console.log(`[AUTH] Token verification failed: ${err.name} - ${err.message}`);
       return res.status(403).json({ error: errorMessage, code: errorCode });
     }
+    // Candidates have no staff id. Everything behind this check is for staff.
+    if (!user.id) {
+      return res.status(403).json({ error: 'This is only available to staff', code: 'STAFF_ONLY' });
+    }
     req.user = user;
     next();
   });

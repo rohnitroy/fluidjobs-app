@@ -6,7 +6,6 @@ import { ToastProvider, useToast } from './contexts/ToastContext';
 import { setToastInstance } from './utils/apiClient';
 import { createBrowserRouter, createRoutesFromElements, Route, Navigate, RouterProvider, useNavigate } from 'react-router-dom';
 import LoginPage from './pages/auth/LoginPage';
-import CandidateRegistrationPage from './pages/auth/CandidateRegistrationPage';
 import AcceptInvite from './pages/auth/AcceptInvite';
 import ComingSoon from './components/ComingSoonPage';
 import AuthCallback from './pages/AuthCallback';
@@ -130,7 +129,7 @@ const router = createBrowserRouter(
 
       {/* OAuth Callback Route */}
       <Route path="/auth/callback" element={<AuthCallback />} />
-      <Route path="/candidate-registration" element={<CandidateRegistrationPage />} />
+      <Route path="/candidate-registration" element={<Navigate to="/login" replace />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
 
       {/* Access Restricted — shown to users without an account on the platform */}
