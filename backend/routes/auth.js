@@ -188,7 +188,7 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check admin table — allow login if user has a password set (is_active may be false for legacy reasons)
+    // Check admin table — needs a password set
     const result = await pool.query(
       'SELECT id, email, name, role, password_hash, is_active FROM users WHERE LOWER(email) = LOWER($1) AND password_hash IS NOT NULL',
       [email]
@@ -201,9 +201,11 @@ router.post('/admin/login', loginLimiter, async (req, res) => {
 
     const admin = result.rows[0];
 
-    // Block explicitly deactivated accounts (is_active = false AND no pending invite means deleted)
-    // Allow: is_active = true, is_active = null, or is_active = false with password set (legacy)
-    // The password_hash check above already ensures they've completed setup
+    // Deleted staff, and invited staff who haven't accepted yet, can't log in
+    if (admin.is_active === false) {
+      try { await logAudit(admin.id, admin.name, 'LOGIN_FAILED', `Inactive account tried to log in: ${email}`, 'user', admin.id, req); } catch (_) {}
+      return res.status(401).json({ error: 'Invalid credentials or account is inactive' });
+    }
 
     // Verify password
     if (!admin.password_hash) {
@@ -456,9 +458,9 @@ router.post('/reset-password', async (req, res) => {
     );
 
     if (companyUserResult.rows.length > 0) {
-      // Update password in users table and ensure account is active
+      // A reset must not reactivate a deleted account
       await pool.query(
-        'UPDATE users SET password_hash = $1, is_active = true WHERE LOWER(email) = LOWER($2)',
+        'UPDATE users SET password_hash = $1 WHERE LOWER(email) = LOWER($2)',
         [hashedPassword, email]
       );
     } else {

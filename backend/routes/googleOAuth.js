@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const googleOAuthService = require('../services/googleOAuthService');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, verifyStaffToken } = require('../middleware/auth');
 
 /**
  * GET /api/google-oauth/authorize
@@ -28,10 +28,9 @@ router.get('/authorize', async (req, res) => {
     }
 
     // Verify token and get user
-    const jwt = require('jsonwebtoken');
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
+      decoded = await verifyStaffToken(token);
     } catch (err) {
       return res.status(401).json({ error: 'Invalid token' });
     }

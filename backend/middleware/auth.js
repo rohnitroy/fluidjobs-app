@@ -1,40 +1,48 @@
 const jwt = require('jsonwebtoken');
+const pool = require('../config/database');
 
-const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  
-  if (!token) {
-    return res.status(401).json({ error: 'Access token required', code: 'NO_TOKEN' });
+const refuse = (status, code, message) => Object.assign(new Error(message), { status, code });
+
+/**
+ * Turn a login token into the staff member it belongs to, or throw { status, code, message }.
+ * The account is looked up every time, so deleting someone or changing their role takes effect at once.
+ */
+const verifyStaffToken = async (token) => {
+  if (!token) throw refuse(401, 'NO_TOKEN', 'Access token required');
+
+  let payload;
+  try {
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    console.log(`[AUTH] Token verification failed: ${err.name} - ${err.message}`);
+    if (err.name === 'TokenExpiredError') throw refuse(403, 'TOKEN_EXPIRED', 'Token expired. Please login again.');
+    throw refuse(403, 'TOKEN_INVALID', 'Invalid token. Please login again.');
   }
-  
-  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) {
-      // Provide more specific error messages
-      let errorMessage = 'Invalid token';
-      let errorCode = 'INVALID_TOKEN';
-      
-      if (err.name === 'TokenExpiredError') {
-        errorMessage = 'Token expired. Please login again.';
-        errorCode = 'TOKEN_EXPIRED';
-      } else if (err.name === 'JsonWebTokenError') {
-        errorMessage = 'Invalid token. Please login again.';
-        errorCode = 'TOKEN_INVALID';
-      } else if (err.name === 'NotBeforeError') {
-        errorMessage = 'Token not yet valid';
-        errorCode = 'TOKEN_NOT_ACTIVE';
-      }
-      
-      console.log(`[AUTH] Token verification failed: ${err.name} - ${err.message}`);
-      return res.status(403).json({ error: errorMessage, code: errorCode });
-    }
-    // Candidates have no staff id. Everything behind this check is for staff.
-    if (!user.id) {
-      return res.status(403).json({ error: 'This is only available to staff', code: 'STAFF_ONLY' });
-    }
-    req.user = user;
-    next();
-  });
+
+  // Candidates have no staff id. Everything behind this check is for staff.
+  if (!payload.id) throw refuse(403, 'STAFF_ONLY', 'This is only available to staff');
+
+  const { rows: [staff] } = await pool.query('SELECT name, email, role, is_active FROM users WHERE id = $1', [payload.id]);
+  if (!staff || staff.is_active === false) {
+    throw refuse(401, 'ACCOUNT_DISABLED', 'This account is no longer active. Please contact your administrator.');
+  }
+
+  // SuperAdmin logins carry the role as 'superadmin', and some routes rely on that spelling
+  const stillSuperAdmin = staff.role === 'SuperAdmin' && String(payload.role).toLowerCase() === 'superadmin';
+  return { ...payload, name: staff.name, email: staff.email, role: stillSuperAdmin ? payload.role : staff.role };
 };
 
-module.exports = { authenticateToken };
+const authenticateToken = async (req, res, next) => {
+  if (req.staffVerified) return next(); // already checked for this request by requireStaffLogin
+  try {
+    req.user = await verifyStaffToken(req.headers['authorization']?.split(' ')[1]);
+    req.staffVerified = true;
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
+    console.error('[AUTH] Could not check login:', err.message);
+    return res.status(500).json({ error: 'Could not check your login. Please try again.' });
+  }
+  next();
+};
+
+module.exports = { authenticateToken, verifyStaffToken };

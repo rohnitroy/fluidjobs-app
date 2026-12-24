@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
-const jwt = require('jsonwebtoken');
+const { verifyStaffToken } = require('../middleware/auth');
 const { addClient, removeClient } = require('../services/realtimeService');
 
 /**
@@ -16,9 +16,9 @@ router.get('/events', async (req, res) => {
 
   let user;
   try {
-    user = jwt.verify(token, process.env.JWT_SECRET);
-  } catch {
-    return res.status(403).json({ error: 'Invalid token' });
+    user = await verifyStaffToken(token);
+  } catch (err) {
+    return res.status(err.status || 500).json({ error: err.status ? err.message : 'Could not check your login' });
   }
 
   const userId = user.id || user.adminId;
