@@ -46,7 +46,7 @@ export const sendLoginWithRequests = () => {
     }
     return config;
   });
-  axios.interceptors.response.use(undefined, (error: any) => {
+  axios.interceptors.response.use((res: any) => res, (error: any) => {
     leaveIfDisabled(error?.response?.data?.code);
     return Promise.reject(error);
   });
