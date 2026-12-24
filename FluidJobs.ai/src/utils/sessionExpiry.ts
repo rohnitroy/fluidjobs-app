@@ -1,4 +1,5 @@
 // Sends the user to the login page once their login token has expired.
+import { currentToken } from './apiAuth';
 
 const PUBLIC_PATHS = ['/login', '/auth/callback', '/candidate-registration', '/accept-invite', '/access-restricted'];
 
@@ -17,10 +18,7 @@ const check = () => {
   const path = window.location.pathname;
   if (path === '/' || PUBLIC_PATHS.some(p => path.startsWith(p))) return;
 
-  const superAdminToken = localStorage.getItem('superadmin_token');
-  const token = path.startsWith('/superadmin')
-    ? superAdminToken
-    : sessionStorage.getItem('fluidjobs_token') || superAdminToken;
+  const token = currentToken();
 
   if (!token || !isExpired(token)) {
     redirected = false;

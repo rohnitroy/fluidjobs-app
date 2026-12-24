@@ -1,12 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
-// const { authenticateToken } = require('../middleware/auth');
 
 /**
  * @route   GET /api/audit-logs
  * @desc    Get audit logs with filtering and pagination
- * @access  Public (Dev)
+ * @access  Staff login
  */
 router.get('/', async (req, res) => {
     try {
@@ -148,7 +147,7 @@ router.get('/', async (req, res) => {
 /**
  * @route   POST /api/audit-logs
  * @desc    Create a new audit log entry
- * @access  Public (Dev)
+ * @access  Staff login
  */
 router.post('/', async (req, res) => {
     console.log('--- POST /api/audit-logs Request ---');
@@ -157,9 +156,6 @@ router.post('/', async (req, res) => {
         const {
             action,
             description,
-            userId,
-            userName,
-            userRole,
             metadata,
             affectedFields,
             oldValues,
@@ -167,6 +163,10 @@ router.post('/', async (req, res) => {
             candidateId, // Get candidateId from body
             jobId        // Get jobId from body
         } = req.body;
+
+        // Who did it comes from the login, never from the request
+        const { id: userId, role: userRole } = req.user;
+        const userName = req.user.name || req.user.email;
 
         // We store extensive data in the JSONB `metadata` column to avoid schema rigidity
         // CRITICAL: Include candidateId and jobId here so the GET query works

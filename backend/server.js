@@ -119,6 +119,9 @@ app.get('/api/health/minio', async (req, res) => {
   }
 });
 
+// Everything below needs a login, except the public addresses listed in requireStaffLogin.js
+app.use('/api', require('./middleware/requireStaffLogin').requireStaffLogin);
+
 // Routes
 app.use('/api/database', require('./routes/database'));
 app.use('/api/candidates', require('./routes/candidates'));

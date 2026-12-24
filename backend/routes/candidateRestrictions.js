@@ -2,12 +2,20 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
 
+// Who is asking comes from the login, never from the request
+const requester = (req) => ({
+  userId: req.user.id,
+  userName: req.user.name || req.user.email,
+  userRole: (req.user.role || '').toLowerCase() === 'superadmin' ? 'SuperAdmin' : req.user.role
+});
+
 // Restrict candidate
 router.post('/restrict', async (req, res) => {
   try {
-    const { candidateId, userId, reason, userName, userRole, candidateName } = req.body;
+    const { candidateId, reason, candidateName } = req.body;
+    const { userId, userName, userRole } = requester(req);
 
-    if (!candidateId || !userId || !reason || !userName || !userRole || !candidateName) {
+    if (!candidateId || !reason || !candidateName) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
@@ -108,9 +116,10 @@ router.get('/history/:candidateId', async (req, res) => {
 // Unrestrict candidate
 router.post('/unrestrict', async (req, res) => {
   try {
-    const { candidateId, userId, reason, userName, userRole, candidateName } = req.body;
+    const { candidateId, reason, candidateName } = req.body;
+    const { userId, userName, userRole } = requester(req);
 
-    if (!candidateId || !userId || !reason || !userName || !userRole || !candidateName) {
+    if (!candidateId || !reason || !candidateName) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
