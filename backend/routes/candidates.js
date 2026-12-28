@@ -1,5 +1,5 @@
 const express = require('express');
-const { restrictedMoveError } = require('../utils/candidateRestriction');
+const { isRestricted, restrictedMoveError } = require('../utils/candidateRestriction');
 const crypto = require('crypto');
 const router = express.Router();
 const pool = require('../config/database');
@@ -31,6 +31,10 @@ router.post('/send-invite', async (req, res) => {
     const { candidateId, email, name, jobId } = req.body;
     if (!email || !name) {
       return res.status(400).json({ error: 'Email and name are required' });
+    }
+
+    if (await isRestricted(candidateId, email)) {
+      return res.status(403).json({ error: 'This candidate is restricted and cannot be invited to a job. Remove the restriction first.' });
     }
 
     const { buildCandidateJobInviteHtml } = require('../utils/emailTemplates');
@@ -776,6 +780,10 @@ router.post('/send-job-notification', async (req, res) => {
 
     if (!email || !name || !jobId) {
       return res.status(400).json({ error: 'Email, name, and jobId are required' });
+    }
+
+    if (await isRestricted(candidateId, email)) {
+      return res.status(403).json({ error: 'This candidate is restricted and cannot be invited to a job. Remove the restriction first.' });
     }
 
     const nodemailer = require('nodemailer');
