@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const pool = require('../config/database');
+const { isRestricted } = require('../utils/candidateRestriction');
 const { authenticateToken } = require('../middleware/auth');
 const axios = require('axios');
 const pdfParse = require('pdf-parse');
@@ -350,6 +351,12 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please enter a valid phone number.' });
     }
 
+    // Restricted candidates can't apply. The message doesn't say why, because anyone can type someone else's email.
+    const { rows: [known] } = await pool.query('SELECT candidate_id FROM candidates WHERE LOWER(email) = LOWER($1)', [email]);
+    if (known && await isRestricted(known.candidate_id)) {
+      return res.status(403).json({ success: false, message: "We can't accept this application online. Please contact the recruitment team." });
+    }
+
     // Capture IP address and resolve to location (non-blocking)
     const clientIp = getClientIp(req);
     const ipLocationPromise = getLocationFromIp(clientIp);
@@ -478,8 +485,11 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
     const job = jobCheck.rows[0];
     const jobStatus = (job.status || '').toLowerCase();
-    if (!['published', 'active'].includes(jobStatus)) {
+    if (!['published', 'active'].includes(jobStatus) || job.closed) {
       return res.status(400).json({ success: false, message: 'This job is no longer accepting applications.' });
+    }
+    if (job.not_open_yet) {
+      return res.status(400).json({ success: false, message: `Applications for this job open on ${job.opens_on}.` });
     }
 
     // 2. Find or create candidate by email
@@ -488,9 +498,6 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       `SELECT candidate_id FROM candidates WHERE LOWER(email) = LOWER($1)`,
       [email]
     );
-    if (job.not_open_yet) {
-      return res.status(400).json({ success: false, message: `Applications for this job open on ${job.opens_on}.` });
-    }
 
     if (existing.rows.length > 0) {
       candidateId = existing.rows[0].candidate_id;

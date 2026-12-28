@@ -708,7 +708,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
       }
 
       const effectiveJobId = jobId || (candidate as any).jobId || (candidate as any).job_id || '';
-      const success = await CandidateService.updateJobCandidateStage(
+      const { success, error: moveError } = await CandidateService.updateJobCandidateStage(
         effectiveJobId,
         candidate.id,
         jumpTargetStage,
@@ -737,7 +737,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
         setJumpTargetStage(null);
         setJumpFeedback('');
       } else {
-        alert('Failed to update stage. Please try again.');
+        alert(moveError || 'Failed to update stage. Please try again.');
       }
     } catch (error) {
       console.error('Stage update failed:', error);

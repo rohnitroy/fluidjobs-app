@@ -292,7 +292,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );
       const d = res.data;
-      setAddToJobToast(`${d.added} candidate${d.added !== 1 ? 's' : ''} added to "${d.jobTitle}"${d.alreadyApplied > 0 ? ` (${d.alreadyApplied} already applied)` : ''}`);
+      setAddToJobToast(`${d.added} candidate${d.added !== 1 ? 's' : ''} added to "${d.jobTitle}"${d.alreadyApplied > 0 ? ` (${d.alreadyApplied} already applied)` : ''}${d.errors?.length ? `. Not added: ${d.errors.join('; ')}` : ''}`);
       setTimeout(() => setAddToJobToast(''), 4000);
       setBulkSelectedIds(new Set());
       setShowAddToJobModal(false);

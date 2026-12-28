@@ -1,4 +1,5 @@
 const express = require('express');
+const { restrictedMoveError } = require('../utils/candidateRestriction');
 const crypto = require('crypto');
 const router = express.Router();
 const pool = require('../config/database');
@@ -651,6 +652,9 @@ router.put('/:id/stage', requireRole('admin', 'superadmin', 'hr', 'recruiter', '
     if (!newStage) {
       return res.status(400).json({ status: 'error', message: 'currentStage or status is required' });
     }
+
+    const restricted = await restrictedMoveError(id, newStage);
+    if (restricted) return res.status(403).json({ status: 'error', message: restricted });
 
     const feedbackText = feedback || reason || null;
     const jobIdVal = jobId ? parseInt(jobId) : 0;

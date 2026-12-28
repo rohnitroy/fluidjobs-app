@@ -4,6 +4,7 @@ const csv = require('csv-parser');
 const XLSX = require('xlsx');
 const { Readable } = require('stream');
 const pool = require('../config/database');
+const { isRestricted } = require('../utils/candidateRestriction');
 const { authenticateToken } = require('../middleware/auth');
 const { logAudit } = require('../middleware/auditLogger');
 
@@ -468,6 +469,7 @@ router.post('/add-to-job', authenticateToken, async (req, res) => {
         [parseInt(jobId), candidateId]
       );
       if (dupCheck.rows.length > 0) { results.alreadyApplied++; continue; }
+      if (await isRestricted(candidateId)) { results.errors.push(`Candidate ${candidateId} is restricted`); continue; }
 
       try {
         await pool.query(

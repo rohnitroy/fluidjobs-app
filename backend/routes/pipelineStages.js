@@ -1,5 +1,6 @@
 const express = require('express');
 const pool = require('../config/database');
+const { restrictedMoveError } = require('../utils/candidateRestriction');
 const { authenticateToken, requireRole } = require('../middleware/auth');
 
 const canAssignRecruiter = requireRole('admin', 'superadmin', 'recruiter');
@@ -663,6 +664,11 @@ router.post('/update', authenticateToken, async (req, res) => {
                 error: accessCheck.message || 'You do not have permission to move this candidate.',
                 reason: accessCheck.reason
             });
+        }
+
+        const restricted = newStage !== currentStage && await restrictedMoveError(candidateId, newStage);
+        if (restricted) {
+            return res.status(403).json({ success: false, error: restricted, reason: 'restricted' });
         }
 
         // ═══════════════════════════════════════════════════════════════════════

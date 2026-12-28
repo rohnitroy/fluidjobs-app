@@ -592,22 +592,15 @@ export class CandidateService {
         movedByUserId: user.id,
       };
 
-      let updatedCandidate: Candidate;
-      try {
-        updatedCandidate = await this.apiCall<Candidate>(
-          `/api/candidates/${request.candidateId}/stage`,
-          {
-            method: 'PUT',
-            body: JSON.stringify(updateData)
-          }
-        );
-        // If API returns success flag (not a full Candidate object), merge with local candidate
-        if (!(updatedCandidate as any).id && (updatedCandidate as any).success) {
-          updatedCandidate = { ...candidate, currentStage: request.newStage as any };
+      let updatedCandidate = await this.apiCall<Candidate>(
+        `/api/candidates/${request.candidateId}/stage`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(updateData)
         }
-      } catch (apiError) {
-        // Stage update failed in DB but apply optimistically in UI
-        console.warn('Stage API call failed, continuing with optimistic update:', apiError);
+      );
+      // If API returns success flag (not a full Candidate object), merge with local candidate
+      if (!(updatedCandidate as any).id && (updatedCandidate as any).success) {
         updatedCandidate = { ...candidate, currentStage: request.newStage as any };
       }
 
