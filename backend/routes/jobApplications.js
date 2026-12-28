@@ -465,7 +465,12 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     // 1. Verify the job exists and is published
     const jobCheck = await pool.query(
-      `SELECT id, title, status FROM jobs_enhanced WHERE id = $1`,
+      // The opening and closing days both count as open, by the date in India
+      `SELECT id, title, status,
+              registration_opening_date::date > (NOW() AT TIME ZONE 'Asia/Kolkata')::date AS not_open_yet,
+              registration_closing_date::date < (NOW() AT TIME ZONE 'Asia/Kolkata')::date AS closed,
+              TO_CHAR(registration_opening_date, 'FMDD Mon YYYY') AS opens_on
+       FROM jobs_enhanced WHERE id = $1`,
       [parseInt(jobId)]
     );
     if (jobCheck.rows.length === 0) {
@@ -483,6 +488,9 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
       `SELECT candidate_id FROM candidates WHERE LOWER(email) = LOWER($1)`,
       [email]
     );
+    if (job.not_open_yet) {
+      return res.status(400).json({ success: false, message: `Applications for this job open on ${job.opens_on}.` });
+    }
 
     if (existing.rows.length > 0) {
       candidateId = existing.rows[0].candidate_id;
