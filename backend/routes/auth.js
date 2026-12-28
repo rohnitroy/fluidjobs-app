@@ -495,7 +495,7 @@ router.post('/reset-password', codeGuessLimiter, async (req, res) => {
 router.post('/change-password', authenticateToken, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    const userId = req.user.adminId || req.user.id;
+    const userId = req.user.id;
     const userEmail = req.user.email;
 
     if (!currentPassword || !newPassword) {
@@ -512,21 +512,8 @@ router.post('/change-password', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: passwordValidation.message });
     }
 
-    // Check if user is admin or candidate
-    let user;
-    if (req.user.role === 'Admin' || req.user.role === 'HR' || req.user.role === 'Sales') {
-      const result = await pool.query(
-        'SELECT id, password_hash FROM users WHERE id = $1',
-        [userId]
-      );
-      user = result.rows[0];
-    } else {
-      const result = await pool.query(
-        'SELECT candidate_id, password_hash FROM candidates WHERE candidate_id = $1',
-        [req.user.candidateId]
-      );
-      user = result.rows[0];
-    }
+    // The login check only lets staff through, and all staff are in the users table
+    const { rows: [user] } = await pool.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
 
     if (!user || !user.password_hash) {
       return res.status(404).json({ error: 'User not found or password not set' });
@@ -542,17 +529,7 @@ router.post('/change-password', authenticateToken, async (req, res) => {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     // Update password
-    if (req.user.role === 'Admin' || req.user.role === 'HR' || req.user.role === 'Sales') {
-      await pool.query(
-        'UPDATE users SET password_hash = $1 WHERE id = $2',
-        [hashedPassword, userId]
-      );
-    } else {
-      await pool.query(
-        'UPDATE candidates SET password_hash = $1 WHERE candidate_id = $2',
-        [hashedPassword, req.user.candidateId]
-      );
-    }
+    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashedPassword, userId]);
 
     await logAudit(userId, userEmail, 'PASSWORD_CHANGED', `Password changed for: ${userEmail}`, 'user', userId, req);
 
