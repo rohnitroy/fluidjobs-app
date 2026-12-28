@@ -1020,6 +1020,10 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
       return res.status(400).json({ success: false, error: `Invalid status: ${status}` });
     }
 
+    if (storedStatus !== 'Closed' && !LIVE_STATUSES.includes(currentStatus)) {
+      return res.status(400).json({ success: false, error: 'This job has to be approved before it can be published or paused.' });
+    }
+
     // Require reason for pause and close
     if ((storedStatus === 'Paused' || storedStatus === 'Closed') && !reason?.trim()) {
       return res.status(400).json({ success: false, error: 'A reason is required when pausing or closing a job.' });
@@ -1098,20 +1102,25 @@ router.post('/bulk-actions', authenticateToken, async (req, res) => {
       return res.status(400).json({ success: false, error: 'A reason is required when pausing or closing jobs.' });
     }
 
-    // Update all jobs
+    // Update the jobs this is allowed for; the rest are left as they are
+    const allowedFrom = storedStatus === 'Closed' ? [...LIVE_STATUSES, 'pending', 'rejected'] : LIVE_STATUSES;
     const updateResult = await pool.query(
       `UPDATE jobs_enhanced
        SET status = $1,
            status_reason = $2,
            status_updated_at = NOW(),
            status_updated_by = $3
-       WHERE id = ANY($4::int[])
+       WHERE id = ANY($4::int[]) AND LOWER(status) = ANY($5::text[])
        RETURNING id`,
-      [storedStatus, reason || null, userId, jobIds]
+      [storedStatus, reason || null, userId, jobIds, allowedFrom]
     );
 
+    if (updateResult.rowCount === 0) {
+      return res.status(400).json({ success: false, error: 'None of these jobs can be changed. Jobs need approval before publishing, and closed jobs stay closed.' });
+    }
+
     // Log activity for each job
-    for (const jobId of jobIds) {
+    for (const { id: jobId } of updateResult.rows) {
       await pool.query(
         `INSERT INTO job_activity_log (job_id, action, performed_by, reason, created_at)
          VALUES ($1, $2, $3, $4, NOW())`,
@@ -1660,27 +1669,6 @@ Return ONLY the HTML content, nothing else.`;
       success: false, 
       error: error.message || 'Failed to process PDF' 
     });
-  }
-});
-
-// Update job status (publish/unpublish)
-router.put('/update-status/:id', canEditJobs, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status, unpublish_reason } = req.body;
-
-    await pool.query(
-      'UPDATE jobs_enhanced SET status = $1, unpublish_reason = $2 WHERE id = $3',
-      [status, unpublish_reason, id]
-    );
-
-    res.json({
-      success: true,
-      message: 'Job status updated successfully'
-    });
-  } catch (error) {
-    console.error('Error updating job status:', error);
-    res.status(500).json({ success: false, error: error.message });
   }
 });
 
