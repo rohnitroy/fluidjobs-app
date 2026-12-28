@@ -152,7 +152,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   }, [originalRole, originalUser, jobTeamAssignments]);
   const [jobAssignedRecruiterIds, setJobAssignedRecruiterIds] = useState<number[]>([]);
   // Recruiter assignments per candidate: { [candidateId]: [{recruiterId, recruiterName}] }
-  const [candidateAssignments, setCandidateAssignments] = useState<Record<string, { recruiterId: number; recruiterName: string }[]>>({});
 
   // Fetch job details — exposed as callback so JobSettings can trigger a refresh after saving stages
   const fetchJobDetails = useCallback(async () => {
@@ -226,7 +225,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   }, []);
 
   // Memoized pipeline candidates — assignedRecruiters come directly from the backend (by-job endpoint)
-  // candidateAssignments map is used as an override after a fresh assign action
   const pipelineCandidates = useMemo(() => {
     return candidates.map(candidate => {
       // Derive hmReview from stageHistory if not already set
@@ -251,12 +249,11 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
         interviewer: null,
         interviewNote: null,
         hiringManager: candidate.hiringManager || 'Not Assigned',
-        // Prefer live candidateAssignments map (updated after assign action), fall back to what came from DB
-        assignedRecruiters: candidateAssignments[String(candidate.id)] ?? (candidate as any).assignedRecruiters ?? [],
+        assignedRecruiters: (candidate as any).assignedRecruiters ?? [],
         hmReview: derivedHmReview,
       };
     });
-  }, [candidates, mapStageToBoard, computeAging, candidateAssignments]);
+  }, [candidates, mapStageToBoard, computeAging]);
 
   // Memoized fetch functions
   const fetchUsers = useCallback(async () => {
@@ -281,74 +278,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       console.error('Error fetching users:', error);
     }
   }, []);
-
-  const fetchAssignments = useCallback(async () => {
-    if (!effectiveJobId) return;
-    try {
-      const token = sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token');
-      
-      // Fetch pipeline stages which includes recruiter info in stage_history
-      const pipelineRes = await fetch(
-        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/pipeline-stages/${effectiveJobId}`,
-        { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
-      );
-      
-      if (pipelineRes.ok) {
-        const pipelineData = await pipelineRes.json();
-        if (pipelineData.success && Array.isArray(pipelineData.stages)) {
-          // Build assignment map from stage history which includes recruiter info
-          const map: Record<string, { recruiterId: number; recruiterName: string }[]> = {};
-          
-          pipelineData.stages.forEach((stage: any) => {
-            const candidateId = String(stage.candidate_id);
-            
-            // Check stage_history for recruiter info (most recent entry)
-            if (stage.stage_history && Array.isArray(stage.stage_history) && stage.stage_history.length > 0) {
-              // Find the most recent history entry with recruiter info
-              const historyWithRecruiter = [...stage.stage_history]
-                .reverse()
-                .find((h: any) => h.recruiterId || h.recruiter_id);
-              
-              if (historyWithRecruiter) {
-                const recruiterId = historyWithRecruiter.recruiterId || historyWithRecruiter.recruiter_id;
-                const recruiterName = historyWithRecruiter.recruiterName || historyWithRecruiter.recruiter_name;
-                
-                if (recruiterId && recruiterName) {
-                  map[candidateId] = [{
-                    recruiterId: Number(recruiterId),
-                    recruiterName: String(recruiterName)
-                  }];
-                }
-              }
-            }
-          });
-          
-          setCandidateAssignments(map);
-          return;
-        }
-      }
-      
-      // Fallback to old system if new system fails
-      const res = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/candidate-assignments/${effectiveJobId}`, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && Array.isArray(data.assignments)) {
-          // Group by candidate_id
-          const map: Record<string, { recruiterId: number; recruiterName: string }[]> = {};
-          data.assignments.forEach((a: any) => {
-            const key = String(a.candidate_id);
-            if (!map[key]) map[key] = [];
-            map[key].push({ recruiterId: a.recruiter_id, recruiterName: a.recruiter_name });
-          });
-          setCandidateAssignments(map);
-        }
-      }
-    } catch (e) {
-      console.error('Error fetching candidate assignments:', e);
-    }
-  }, [effectiveJobId]);
 
   const fetchCandidates = useCallback(async () => {
     try {
@@ -394,8 +323,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
   useEffect(() => {
     fetchUsers();
     fetchCandidates();
-    fetchAssignments();
-  }, [fetchUsers, fetchCandidates, fetchAssignments]);
+  }, [fetchUsers, fetchCandidates]);
 
   // Real-time updates — refresh relevant data when backend emits events
   useRealtime({
@@ -403,7 +331,6 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
       // Only refresh if this event is for the current job
       if (!effectiveJobId || String(e.jobId) === String(effectiveJobId)) {
         fetchCandidates();
-        fetchAssignments();
       }
     },
     candidate_added:    () => { fetchCandidates(); },
@@ -667,10 +594,7 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
               isReadOnly={isPipelineReadOnly}
               teamAssignments={jobTeamAssignments}
               jobId={effectiveJobId}
-              onAssignmentChange={() => {
-                fetchAssignments();
-                fetchCandidates();
-              }}
+              onAssignmentChange={fetchCandidates}
               jobAssignedRecruiterIds={jobAssignedRecruiterIds}
               assignedStages={interviewerAssignedStages}
               externalViewMode={pipelineViewMode}

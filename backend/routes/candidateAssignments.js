@@ -125,6 +125,16 @@ router.post('/claim', authenticateToken, requireRole('admin', 'superadmin', 'rec
            VALUES ($1, $2, $3, $4)`,
                     [jobId, candidateId, recruiterId, notes || null]
                 );
+                // Who may move a candidate is decided from this table, so claiming has to record it here too
+                await client.query(
+                    `INSERT INTO candidate_recruiter_history
+                       (candidate_id, job_id, recruiter_id, recruiter_name, recruiter_role, assignment_method,
+                        assigned_by_user_id, assigned_by_name, is_change, stage_at_assignment)
+                     SELECT $1::text, $2::int, u.id, u.name, u.role, 'self', u.id, u.name, FALSE,
+                            (SELECT current_stage FROM candidate_pipeline_stages WHERE job_id = $2::int AND candidate_id = $1::text)
+                     FROM users u WHERE u.id = $3`,
+                    [candidateId, jobId, recruiterId]
+                );
                 claimed.push(candidateId);
             }
         }
@@ -135,8 +145,8 @@ router.post('/claim', authenticateToken, requireRole('admin', 'superadmin', 'rec
             claimed,
             alreadyClaimed,
             message: alreadyClaimed.length > 0
-                ? `${claimed.length} claimed. ${alreadyClaimed.length} already assigned to another recruiter.`
-                : `${claimed.length} candidate(s) successfully claimed.`
+                ? `${claimed.length} assigned to you. ${alreadyClaimed.length} already assigned to another recruiter.`
+                : `${claimed.length} candidate(s) assigned to you.`
         });
     } catch (error) {
         await client.query('ROLLBACK');

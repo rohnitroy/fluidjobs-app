@@ -57,7 +57,7 @@ const OptimizedCandidateRow: React.FC<OptimizedCandidateRowProps> = memo(({
   // Recruiter — prefer assignedRecruiters, fall back to hiringManager
   const assigned = (candidate as any).assignedRecruiters || [];
   const recruiterDisplay = assigned.length > 0
-    ? assigned.map((r: any) => r.recruiterName?.split(' ')[0]).join(', ')
+    ? assigned.map((r: any) => r.recruiterName).join(', ')
     : ((candidate as any).hiringManager && (candidate as any).hiringManager !== 'Not Assigned'
         ? (candidate as any).hiringManager
         : null);

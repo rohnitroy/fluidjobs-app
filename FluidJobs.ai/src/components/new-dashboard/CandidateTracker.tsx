@@ -325,15 +325,15 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       setClaimBusy(true);
       const res = await axios.post<{ success: boolean; claimed: number[]; alreadyClaimed: number[]; message: string }>(
         `${API_URL}/api/candidate-assignments/claim`,
-        { jobId: activeJobId, candidateIds: Array.from(selectedIds).map(Number) },
+        { jobId: activeJobId, candidateIds: Array.from(selectedIds) },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );
-      setClaimToast(res.data.message || `${selectedIds.size} candidate(s) claimed.`);
+      setClaimToast(res.data.message || `${selectedIds.size} candidate(s) assigned to you.`);
       setTimeout(() => setClaimToast(''), 3000);
       setSelectedIds(new Set());
       await fetchAssignments(activeJobId);
     } catch (err) {
-      setClaimToast('Failed to claim candidates. Please try again.');
+      setClaimToast('Failed to assign candidates. Please try again.');
       setTimeout(() => setClaimToast(''), 3000);
     } finally {
       setClaimBusy(false);
@@ -916,7 +916,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-60"
           >
             {claimBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
-            Claim Batch
+            Assign to me
           </button>
           <button
             onClick={() => setSelectedIds(new Set())}
@@ -968,8 +968,8 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         <div className="bg-blue-50/60 border border-blue-100 rounded-xl px-4 py-3 flex items-center gap-3">
           <Users className="w-4 h-4 text-blue-500 flex-shrink-0" />
           <p className="text-[13px] text-blue-700">
-            <span className="font-semibold">{assignments.length}</span> candidates claimed by recruiters for this job.
-            {isRecruiter && <span className="ml-1 text-blue-600">Select unclaimed candidates to add them to your batch.</span>}
+            <span className="font-semibold">{assignments.length}</span> candidates for this job have a recruiter.
+            {isRecruiter && <span className="ml-1 text-blue-600">Select unassigned candidates to assign them to yourself.</span>}
           </p>
         </div>
       )}
@@ -996,7 +996,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
               <button
                 onClick={() => toggleSelectAll(paginatedCandidates.map(c => c.id))}
                 className="text-gray-400 hover:text-blue-600 transition-colors"
-                title="Claim select all on this page"
+                title="Select all on this page"
               >
                 {paginatedCandidates.length > 0 && paginatedCandidates.every(c => selectedIds.has(c.id))
                   ? <CheckSquare className="w-3.5 h-3.5 text-purple-600" />
@@ -1012,9 +1012,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
           <div className="w-[110px]">Stage</div>
           <div className="w-[70px] text-center">Score</div>
           <div className="w-[100px]">Recruiter</div>
-          {(isRecruiter || isAdminLike) && activeJobId && (
-            <div className="w-[100px]">Claimed By</div>
-          )}
           {!['Sales', 'Interviewer'].includes(userRole) && (
             <div className="w-[80px] text-right">Actions</div>
           )}
@@ -1038,7 +1035,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
 
             // Assignment info
             const assignment = getAssignment(c.id);
-            const isClaimedByMe = assignment && currentUserId && assignment.recruiter_id === currentUserId;
             const isClaimedByOther = assignment && (!currentUserId || assignment.recruiter_id !== currentUserId);
             const isChecked = selectedIds.has(c.id);
             const isBulkChecked = bulkSelectedIds.has(c.id);
@@ -1079,7 +1075,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                   {isRecruiter && activeJobId && (
                     <div className="w-8 flex items-center justify-center" onClick={(e) => { e.stopPropagation(); toggleSelect(c.id, isBlocked); }}>
                       {isClaimedByOther ? (
-                        <span title={`Claimed by ${assignment?.recruiter_name}`}><UserCheck className="w-3.5 h-3.5 text-slate-300" /></span>
+                        <span title={`Assigned to ${assignment?.recruiter_name}`}><UserCheck className="w-3.5 h-3.5 text-slate-300" /></span>
                       ) : (
                         <button className={`transition-colors ${isChecked ? 'text-blue-600' : 'text-gray-300 hover:text-blue-400'}`}>
                           {isChecked ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
@@ -1237,7 +1233,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                         return (
                           <span className="inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-100">
                             <User className="w-2.5 h-2.5" />
-                            {assigned.map((r: any) => r.recruiterName?.split(' ')[0]).join(', ')}
+                            {assigned.map((r: any) => r.recruiterName).join(', ')}
                           </span>
                         );
                       }
@@ -1246,31 +1242,13 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                         return (
                           <span className="inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-100">
                             <User className="w-2.5 h-2.5" />
-                            {fallbackAssignment.recruiter_name.split(' ')[0]}
+                            {fallbackAssignment.recruiter_name}
                           </span>
                         );
                       }
                       return <span className="text-[10px] text-gray-300">Unassigned</span>;
                     })()}
                   </div>
-
-                  {/* CLAIMED BY */}
-                  {(isRecruiter || isAdminLike) && activeJobId && (
-                    <div className="w-[100px]" onClick={(e) => e.stopPropagation()}>
-                      {assignment ? (
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-medium border ${
-                          isClaimedByMe
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
-                        }`}>
-                          <UserCheck className="w-2.5 h-2.5" />
-                          {isClaimedByMe ? 'You' : assignment.recruiter_name.split(' ')[0]}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-slate-300">Unclaimed</span>
-                      )}
-                    </div>
-                  )}
 
                   {/* ACTIONS */}
                   {!['Sales', 'Interviewer'].includes(userRole) && (

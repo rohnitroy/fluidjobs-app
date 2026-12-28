@@ -363,19 +363,10 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>([]);
 
   // Recruiter Assignment Modal state
-  const [showAssignModal, setShowAssignModal] = useState(false);
-  const [assignModalCandidate, setAssignModalCandidate] = useState<PipelineCandidate | null>(null);
+  const [assignTargets, setAssignTargets] = useState<PipelineCandidate[]>([]); // window is open while this isn't empty
+  const [assignRecruiterId, setAssignRecruiterId] = useState('');
+  const [assignSearch, setAssignSearch] = useState('');
   const [assigningInProgress, setAssigningInProgress] = useState(false);
-  const [assignDropdownRecruiterId, setAssignDropdownRecruiterId] = useState<string>('');
-  const [assignDropdownOpen, setAssignDropdownOpen] = useState(false);
-  const [assignDropdownSearch, setAssignDropdownSearch] = useState('');
-
-  // Bulk Recruiter Assignment Modal state
-  const [showBulkAssignRecruiterModal, setShowBulkAssignRecruiterModal] = useState(false);
-  const [bulkAssignRecruiterId, setBulkAssignRecruiterId] = useState<string>('');
-  const [bulkAssigningInProgress, setBulkAssigningInProgress] = useState(false);
-  const [bulkAssignDropdownOpen, setBulkAssignDropdownOpen] = useState(false);
-  const [bulkAssignDropdownSearch, setBulkAssignDropdownSearch] = useState('');
 
   // Interview Scheduler Modal state
   const [showInterviewScheduler, setShowInterviewScheduler] = useState(false);
@@ -602,6 +593,15 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     return { canMove: true };
   };
 
+  const isAdminOrSuper = ['admin', 'superadmin'].includes(currentUserData.role?.toLowerCase() || '');
+
+  // Admins pick from a list; a recruiter can only assign to themselves, so they're already selected
+  const openAssignWindow = (targets: PipelineCandidate[]) => {
+    setAssignSearch('');
+    setAssignRecruiterId(isAdminOrSuper ? '' : String(currentUserData.id));
+    setAssignTargets(targets);
+  };
+
   /**
    * Render enhanced recruiter tag with badge - clickable on all stages
    */
@@ -623,10 +623,10 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
               </div>
               <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
               <span className="font-medium text-green-700 truncate">
-                {recruiterInfo.recruiterName.split(' ')[0]}
+                {recruiterInfo.recruiterName}
               </span>
               {canAssignRecruiter && isClickable && (
-                <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Edit</span>
+                <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Change</span>
               )}
             </>
           ) : (
@@ -655,9 +655,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setAssignModalCandidate(candidate);
-              setAssignDropdownRecruiterId('');
-              setShowAssignModal(true);
+              openAssignWindow([candidate]);
             }}
             className="w-full text-left"
             title="Click to assign / change recruiter"
@@ -675,15 +673,15 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
   // Only Admin, SuperAdmin, and Recruiter roles can be assigned as recruiters
   // If jobAssignedRecruiterIds is populated, only show those recruiters.
   // Falls back to all recruiter-role users if no specific assignment list exists.
-  const getJobRecruiters = (): { id: number; name: string }[] => {
+  const getJobRecruiters = (): { id: number; name: string; role: string }[] => {
     if (jobAssignedRecruiterIds.length > 0) {
       return users
         .filter(u => jobAssignedRecruiterIds.includes(Number(u.id)) && ['Recruiter', 'Admin', 'SuperAdmin'].includes(u.role))
-        .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown' }));
+        .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown', role: u.role }));
     }
     return users
       .filter(u => ['Recruiter', 'Admin', 'SuperAdmin'].includes(u.role))
-      .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown' }));
+      .map(u => ({ id: Number(u.id), name: u.name || u.full_name || 'Unknown', role: u.role }));
   };
 
   // Handle status action (Reject / Drop / Hold) - opens reason modal
@@ -1712,15 +1710,6 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
     setShowStageJumpModal(true);
   };
 
-  // Handle bulk recruiter assignment
-  const handleBulkAssignRecruiter = () => {
-    const selectedCandidatesList = candidates.filter(c => selectedCandidates.has(c.id));
-    if (selectedCandidatesList.length === 0) return;
-    
-    // Open a special bulk assign modal
-    setShowBulkAssignRecruiterModal(true);
-  };
-
   // Get bulk action button text and check if action is allowed
   const getBulkActionInfo = (): { text: string; disabled: boolean; reason?: string } => {
     if (selectedCandidates.size === 0) return { text: 'Move to Next Stage', disabled: true };
@@ -2050,19 +2039,14 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
             {!isFullyReadOnly && (
               <>
                 <button
-                  onClick={handleBulkAssignRecruiter}
+                  onClick={() => openAssignWindow(candidates.filter(c => selectedCandidates.has(c.id)))}
                   className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-all flex items-center gap-2"
-                  title={(() => {
-                    const selectedList = candidates.filter(c => selectedCandidates.has(c.id));
-                    const allHaveRecruiters = selectedList.every(c => getRecruiterDisplay(c).hasRecruiter);
-                    return allHaveRecruiters ? "Edit recruiter for selected candidates" : "Assign recruiter to selected candidates";
-                  })()}
                 >
                   <LucideUser className="w-4 h-4" />
                   {(() => {
                     const selectedList = candidates.filter(c => selectedCandidates.has(c.id));
                     const allHaveRecruiters = selectedList.every(c => getRecruiterDisplay(c).hasRecruiter);
-                    return allHaveRecruiters ? "Edit Recruiter" : "Assign Recruiter";
+                    return allHaveRecruiters ? "Change Recruiter" : "Assign Recruiter";
                   })()}
                 </button>
                 <button
@@ -2313,56 +2297,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                                 </span>
                               </div>
 
-                              {/* Recruiter Assignment Tag â€” clickable, shows assigned recruiter(s) or amber prompt */}
-                              {(() => {
-                                const recruiterInfo = getRecruiterDisplay(candidate);
-                                // Only Admin, SuperAdmin, and Recruiter can assign recruiters
-                                const canAssignRecruiter = ['admin', 'superadmin', 'recruiter'].includes(currentUserData.role?.toLowerCase() || '');
-                                return (
-                                  <div className="mb-3">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (!canAssignRecruiter) return; // Sales, HR, Interviewer: view only
-                                        setAssignModalCandidate(candidate);
-                                        setAssignDropdownRecruiterId('');
-                                        setShowAssignModal(true);
-                                      }}
-                                      className={`w-full text-left ${!canAssignRecruiter ? 'cursor-default' : ''}`}
-                                      title={!canAssignRecruiter ? 'View only' : 'Click to assign / change recruiter'}
-                                    >
-                                      {!recruiterInfo.hasRecruiter ? (
-                                        <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
-                                          <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                                          <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                          {!isSalesRole && <span className="ml-auto text-amber-500 text-[10px]">Click to assign</span>}
-                                        </div>
-                                      ) : (
-                                        <div className="space-y-1.5">
-                                          <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
-                                            <div className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700 flex-shrink-0">
-                                              {recruiterInfo.recruiterName.charAt(0).toUpperCase()}
-                                            </div>
-                                            <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
-                                            <span className="font-medium text-green-700 truncate">
-                                              {recruiterInfo.recruiterName.split(' ')[0]}
-                                            </span>
-                                            <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Edit</span>
-                                          </div>
-                                          {recruiterInfo.badgeText && (
-                                            <div className="flex justify-end">
-                                              <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${recruiterInfo.badgeColor}`}>
-                                                {recruiterInfo.badgeText}
-                                              </span>
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </button>
-                                  </div>
-                                );
-                              })()}
-
+                              {renderRecruiterTag(candidate)}
 
                               {/* Team owner for this stage — check stageHistory first, then stageAssignedUsers from backend, then job-level teamAssignments */}
                               {(() => {
@@ -3855,47 +3790,7 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
                               </div>
                             )}
 
-                            {/* Recruiter Assignment Tag â€” same as Applied card, shown on all stages */}
-                            {(() => {
-                              const assigned = getAssignedRecruiters(candidate);
-                              return (
-                                <div className="mb-3">
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setAssignModalCandidate(candidate);
-                                      setAssignDropdownRecruiterId('');
-                                      setShowAssignModal(true);
-                                    }}
-                                    className="w-full text-left"
-                                    title="Click to assign / change recruiter"
-                                  >
-                                    {assigned.length === 0 ? (
-                                      <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors">
-                                        <AlertCircle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                                        <span className="text-amber-700 font-medium">No Recruiter Assigned</span>
-                                        <span className="ml-auto text-amber-500 text-[10px]">Click to assign</span>
-                                      </div>
-                                    ) : (
-                                      <div className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg bg-green-50 border border-green-200 hover:bg-green-100 transition-colors">
-                                        <div className="flex -space-x-1 flex-shrink-0">
-                                          {assigned.slice(0, 2).map((r) => (
-                                            <div key={r.recruiterId} className="w-4 h-4 rounded-full bg-green-200 flex items-center justify-center ring-1 ring-white text-[9px] font-bold text-green-700">
-                                              {r.recruiterName.charAt(0).toUpperCase()}
-                                            </div>
-                                          ))}
-                                        </div>
-                                        <span className="text-gray-500 flex-shrink-0">Recruiter:</span>
-                                        <span className="font-medium text-green-700 truncate">
-                                          {assigned.map(r => r.recruiterName.split(' ')[0]).join(', ')}
-                                        </span>
-                                        <span className="ml-auto text-gray-400 text-[10px] flex-shrink-0">Edit</span>
-                                      </div>
-                                    )}
-                                  </button>
-                                </div>
-                              );
-                            })()}
+                            {renderRecruiterTag(candidate)}
 
                             {/* Check Status Button or HM Review Action */}
                             {getHMReviewActionButton(candidate)}
@@ -4624,451 +4519,101 @@ const PipelineBoard: React.FC<PipelineBoardProps> = ({
         }}
       />
 
-{/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Recruiter Assign Modal ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */}
-      {showAssignModal && assignModalCandidate && (() => {
-        const isAdminOrSuper = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(currentUser?.role || '');
-        const isRecruiter = ['Recruiter', 'recruiter'].includes(currentUser?.role || '');
-        const assignedList = getAssignedRecruiters(assignModalCandidate);
-        const jobRecruiters = getJobRecruiters();
+      {/* Assign / change recruiter, for one candidate or several */}
+      {assignTargets.length > 0 && (() => {
+        const options = isAdminOrSuper
+          ? getJobRecruiters()
+          : [{ id: Number(currentUserData.id), name: currentUserData.name || currentUserData.email || 'You', role: currentUserData.role }];
+        const matches = options.filter(r => r.name.toLowerCase().includes(assignSearch.toLowerCase()));
+        const recruiterOf = (c: PipelineCandidate) => getAssignedRecruiters(c)[0];
+        const isCurrent = (id: number) => assignTargets.every(c => Number(recruiterOf(c)?.recruiterId) === id);
+        const isChange = assignTargets.every(c => recruiterOf(c));
+        const chosen = options.find(r => String(r.id) === assignRecruiterId);
+        const close = () => setAssignTargets([]);
 
-        const handleSelfAssign = async () => {
-          if (!jobId || !currentUser?.id) return;
+        const handleAssign = async () => {
+          if (!chosen) return;
           setAssigningInProgress(true);
-          try {
-            const success = await assignRecruiterToCandidate(
-              assignModalCandidate.id,
-              Number(currentUser.id),
-              currentUser.name || currentUser.email || 'Unknown',
-              currentUser.role || 'Recruiter',
-              'self'
-            );
-            
-            if (success) {
-              onAssignmentChange?.();
-              setShowAssignModal(false);
-              setAssignModalCandidate(null);
-            } else {
-              alert('Failed to assign recruiter. Please try again.');
-            }
-          } catch (e) {
-            alert('Network error. Please try again.');
-          } finally {
-            setAssigningInProgress(false);
+          const method = Number(currentUserData.id) === chosen.id ? 'self' : 'admin';
+          const results = await Promise.all(assignTargets.map(c => assignRecruiterToCandidate(c.id, chosen.id, chosen.name, 'Recruiter', method)));
+          setAssigningInProgress(false);
+          onAssignmentChange?.();
+          const failed = assignTargets.filter((_, i) => !results[i]);
+          if (failed.length > 0) {
+            alert(`Could not assign a recruiter to: ${failed.map(c => c.name).join(', ')}. Please try again.`);
+            setAssignTargets(failed);
+            return;
           }
-        };
-
-        const handleAdminAssign = async () => {
-          if (!jobId || !assignDropdownRecruiterId) return;
-          setAssigningInProgress(true);
-          try {
-            const selectedRecruiter = jobRecruiters.find(r => String(r.id) === assignDropdownRecruiterId);
-            if (!selectedRecruiter) {
-              alert('Please select a valid recruiter.');
-              setAssigningInProgress(false);
-              return;
-            }
-
-            // Determine assignment method: if admin is assigning themselves, it's 'self', otherwise 'admin'
-            const assignmentMethod = Number(currentUser?.id) === selectedRecruiter.id ? 'self' : 'admin';
-
-            const success = await assignRecruiterToCandidate(
-              assignModalCandidate.id,
-              selectedRecruiter.id,
-              selectedRecruiter.name,
-              'Recruiter',
-              assignmentMethod
-            );
-            
-            if (success) {
-              onAssignmentChange?.();
-              setShowAssignModal(false);
-              setAssignModalCandidate(null);
-              setAssignDropdownRecruiterId('');
-            } else {
-              alert('Failed to assign recruiter. Please try again.');
-            }
-          } catch (e) {
-            alert('Network error. Please try again.');
-          } finally {
-            setAssigningInProgress(false);
-          }
+          if (assignTargets.length > 1) clearSelection();
+          close();
         };
 
         return (
           <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-in zoom-in-95 duration-200">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-5">
+            <div role="dialog" aria-modal="true" aria-labelledby="assign-recruiter-title" className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-in zoom-in-95 duration-200">
+              <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">
-                    {getRecruiterDisplay(assignModalCandidate).hasRecruiter ? "Edit Recruiter" : "Assign Recruiter"}
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-0.5">{assignModalCandidate.name}</p>
-                </div>
-                <button onClick={() => { setShowAssignModal(false); setAssignModalCandidate(null); }} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Current assignment display */}
-              {assignedList.length > 0 && (
-                <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-xl">
-                  <p className="text-xs font-semibold text-blue-700 mb-2">Currently Assigned</p>
-                  <div className="flex flex-wrap gap-2">
-                    {assignedList.map(r => (
-                      <span key={r.recruiterId} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-blue-200 rounded-full text-xs font-medium text-blue-800">
-                        <div className="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center">
-                          {r.recruiterName.charAt(0).toUpperCase()}
-                        </div>
-                        {r.recruiterName}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* All candidates visible to all roles ï¿½ï¿½ visibility note */}
-              <p className="text-xs text-gray-400 mb-4 flex items-center gap-1">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-300"></span>
-                All team members can see every candidate in the pipeline
-              </p>
-
-              {/* Recruiter: self-assign only */}
-              {(isRecruiter || (!isAdminOrSuper)) && (
-                <div className="space-y-3">
-                  <div className="p-4 border border-gray-200 rounded-xl bg-gray-50">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
-                        {(currentUser?.name || 'U').charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-gray-900">{currentUser?.name || 'You'}</p>
-                        <p className="text-xs text-gray-500 capitalize">{currentUser?.role || 'Recruiter'}</p>
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    onClick={handleSelfAssign}
-                    disabled={assigningInProgress}
-                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {assigningInProgress ? (
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    ) : (
-                      <Check className="w-4 h-4" />
-                    )}
-                    Assign to Me
-                  </button>
-                </div>
-              )}
-
-              {/* Admin / SuperAdmin: dropdown to pick any recruiter */}
-              {isAdminOrSuper && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Select Recruiter</label>
-                    <div className="relative">
-                      {/* Custom dropdown trigger */}
-                      <button
-                        type="button"
-                        onClick={() => { setAssignDropdownOpen(v => !v); setAssignDropdownSearch(''); }}
-                        className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                      >
-                        <span className={assignDropdownRecruiterId ? 'text-gray-900 font-medium' : 'text-gray-400'}>
-                          {assignDropdownRecruiterId
-                            ? jobRecruiters.find(r => String(r.id) === assignDropdownRecruiterId)?.name || 'Select recruiter'
-                            : 'Choose a recruiter'}
-                        </span>
-                        <svg className={`w-4 h-4 text-gray-400 transition-transform ${assignDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </button>
-
-                      {/* Dropdown panel */}
-                      {assignDropdownOpen && (
-                        <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
-                          {/* Search */}
-                          <div className="p-2 border-b border-gray-100">
-                            <div className="relative">
-                              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                              </svg>
-                              <input
-                                autoFocus
-                                type="text"
-                                value={assignDropdownSearch}
-                                onChange={e => setAssignDropdownSearch(e.target.value)}
-                                placeholder="Search recruitersâ€¦"
-                                className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none"
-                              />
-                            </div>
-                          </div>
-                          {/* Options */}
-                          <div className="max-h-48 overflow-y-auto">
-                            {jobRecruiters
-                              .filter(r => r.name.toLowerCase().includes(assignDropdownSearch.toLowerCase()))
-                              .map(r => (
-                                <button
-                                  key={r.id}
-                                  type="button"
-                                  onClick={() => { setAssignDropdownRecruiterId(String(r.id)); setAssignDropdownOpen(false); setAssignDropdownSearch(''); }}
-                                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-blue-50 transition-colors ${String(r.id) === assignDropdownRecruiterId ? 'bg-blue-50' : ''}`}
-                                >
-                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
-                                    {r.name.charAt(0).toUpperCase()}
-                                  </div>
-                                  <span className={`flex-1 text-left ${String(r.id) === assignDropdownRecruiterId ? 'font-semibold text-blue-700' : 'text-gray-800'}`}>{r.name}</span>
-                                  {String(r.id) === assignDropdownRecruiterId && (
-                                    <Check className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                                  )}
-                                </button>
-                              ))}
-                            {jobRecruiters.filter(r => r.name.toLowerCase().includes(assignDropdownSearch.toLowerCase())).length === 0 && (
-                              <p className="text-xs text-gray-400 text-center py-4">No recruiters found</p>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Selected recruiter preview card */}
-                    {assignDropdownRecruiterId && (() => {
-                      const r = jobRecruiters.find(r => String(r.id) === assignDropdownRecruiterId);
-                      return r ? (
-                        <div className="mt-2 flex items-center gap-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
-                            {r.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="text-sm font-semibold text-gray-900">{r.name}</p>
-                            <p className="text-xs text-gray-500">Recruiter</p>
-                          </div>
-                        </div>
-                      ) : null;
-                    })()}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => { setShowAssignModal(false); setAssignModalCandidate(null); setAssignDropdownRecruiterId(''); setAssignDropdownOpen(false); }}
-                      className="flex-1 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleAdminAssign}
-                      disabled={assigningInProgress || !assignDropdownRecruiterId}
-                      className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm flex items-center justify-center gap-2"
-                    >
-                      {assigningInProgress ? (
-                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      ) : (
-                        <Check className="w-4 h-4" />
-                      )}
-                      Assign
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* â–ˆâ–ˆâ–ˆâ–ˆ Bulk Recruiter Assign Modal â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ */}
-      {showBulkAssignRecruiterModal && (() => {
-        const selectedCandidatesList = candidates.filter(c => selectedCandidates.has(c.id));
-        const isAdminOrSuper = ['Admin', 'SuperAdmin', 'admin', 'superadmin'].includes(currentUser?.role || '');
-        const jobRecruiters = getJobRecruiters();
-
-        const handleBulkAssign = async () => {
-          if (!jobId || !bulkAssignRecruiterId || selectedCandidatesList.length === 0) return;
-          
-          setBulkAssigningInProgress(true);
-          try {
-            const selectedRecruiter = jobRecruiters.find(r => String(r.id) === bulkAssignRecruiterId);
-            if (!selectedRecruiter) {
-              alert('Please select a valid recruiter.');
-              setBulkAssigningInProgress(false);
-              return;
-            }
-
-            // Determine assignment method
-            const assignmentMethod = Number(currentUser?.id) === selectedRecruiter.id ? 'self' : 'admin';
-
-            // Assign recruiter to all selected candidates
-            const results = await Promise.all(
-              selectedCandidatesList.map(candidate =>
-                assignRecruiterToCandidate(
-                  candidate.id,
-                  selectedRecruiter.id,
-                  selectedRecruiter.name,
-                  'Recruiter',
-                  assignmentMethod
-                )
-              )
-            );
-
-            const successCount = results.filter(r => r).length;
-            
-            if (successCount > 0) {
-              onAssignmentChange?.();
-              setShowBulkAssignRecruiterModal(false);
-              setBulkAssignRecruiterId('');
-              clearSelection();
-              alert(`Successfully assigned recruiter to ${successCount} candidate${successCount > 1 ? 's' : ''}`);
-            } else {
-              alert('Failed to assign recruiter. Please try again.');
-            }
-          } catch (e) {
-            alert('Network error. Please try again.');
-          } finally {
-            setBulkAssigningInProgress(false);
-          }
-        };
-
-        return (
-          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-in zoom-in-95 duration-200">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h2 className="text-lg font-bold text-gray-900">
-                    {selectedCandidatesList.every(c => getRecruiterDisplay(c).hasRecruiter) 
-                      ? "Edit Recruiter" 
-                      : "Bulk Assign Recruiter"}
-                  </h2>
+                  <h2 id="assign-recruiter-title" className="text-lg font-bold text-gray-900">{isChange ? 'Change recruiter' : 'Assign recruiter'}</h2>
                   <p className="text-sm text-gray-500 mt-0.5">
-                    {selectedCandidatesList.length} candidate{selectedCandidatesList.length > 1 ? 's' : ''} selected
+                    For {assignTargets.slice(0, 3).map(c => c.name).join(', ')}{assignTargets.length > 3 && ` and ${assignTargets.length - 3} more`}
                   </p>
                 </div>
-                <button 
-                  onClick={() => { setShowBulkAssignRecruiterModal(false); setBulkAssignRecruiterId(''); }} 
-                  className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-                >
+                <button onClick={close} aria-label="Close" className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Selected candidates preview */}
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-xl max-h-32 overflow-y-auto">
-                <p className="text-xs font-semibold text-blue-700 mb-2">Selected Candidates</p>
-                <div className="space-y-1">
-                  {selectedCandidatesList.slice(0, 5).map(c => (
-                    <div key={c.id} className="text-xs text-blue-800 flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full bg-blue-200 flex items-center justify-center text-[9px] font-bold">
-                        {c.name.charAt(0).toUpperCase()}
-                      </div>
-                      {c.name}
-                    </div>
-                  ))}
-                  {selectedCandidatesList.length > 5 && (
-                    <p className="text-xs text-blue-600 italic">
-                      +{selectedCandidatesList.length - 5} more...
-                    </p>
-                  )}
-                </div>
+              {options.length > 6 && (
+                <input
+                  type="text"
+                  value={assignSearch}
+                  onChange={e => setAssignSearch(e.target.value)}
+                  placeholder="Search by name"
+                  aria-label="Search by name"
+                  className="w-full mb-2 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none"
+                />
+              )}
+
+              <div className="max-h-64 overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-100">
+                {matches.map(r => (
+                  <label key={r.id} className={`flex items-center gap-3 px-4 py-3 ${isCurrent(r.id) ? 'bg-gray-50' : 'cursor-pointer hover:bg-blue-50'}`}>
+                    <input
+                      type="radio"
+                      name="assign-recruiter"
+                      checked={String(r.id) === assignRecruiterId || (!chosen && isCurrent(r.id))}
+                      disabled={isCurrent(r.id) || assigningInProgress}
+                      onChange={() => setAssignRecruiterId(String(r.id))}
+                      className="w-4 h-4 accent-blue-600"
+                    />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-medium text-gray-900 truncate">{r.name}{r.id === Number(currentUserData.id) && ' (you)'}</span>
+                      <span className="block text-xs text-gray-500">{r.role}</span>
+                    </span>
+                    {isCurrent(r.id) && <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">Current</span>}
+                  </label>
+                ))}
+                {matches.length === 0 && <p className="text-sm text-gray-400 text-center py-4">No recruiters found</p>}
               </div>
 
-              {/* Recruiter selection */}
-              {isAdminOrSuper && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Select Recruiter</label>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => { setBulkAssignDropdownOpen(v => !v); setBulkAssignDropdownSearch(''); }}
-                        className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white hover:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-500 transition-all"
-                      >
-                        <span className={bulkAssignRecruiterId ? 'text-gray-900 font-medium' : 'text-gray-400'}>
-                          {bulkAssignRecruiterId
-                            ? jobRecruiters.find(r => String(r.id) === bulkAssignRecruiterId)?.name || 'Select recruiter'
-                            : 'Choose a recruiter'}
-                        </span>
-                        <svg className={`w-4 h-4 text-gray-400 transition-transform ${bulkAssignDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </button>
-                      {bulkAssignDropdownOpen && (
-                        <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
-                          <div className="p-2 border-b border-gray-100">
-                            <div className="relative">
-                              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                              </svg>
-                              <input
-                                autoFocus
-                                type="text"
-                                value={bulkAssignDropdownSearch}
-                                onChange={e => setBulkAssignDropdownSearch(e.target.value)}
-                                placeholder="Search recruitersâ€¦"
-                                className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-green-400 outline-none"
-                              />
-                            </div>
-                          </div>
-                          <div className="max-h-48 overflow-y-auto">
-                            {jobRecruiters
-                              .filter(r => r.name.toLowerCase().includes(bulkAssignDropdownSearch.toLowerCase()))
-                              .map(r => (
-                                <button
-                                  key={r.id}
-                                  type="button"
-                                  onClick={() => { setBulkAssignRecruiterId(String(r.id)); setBulkAssignDropdownOpen(false); setBulkAssignDropdownSearch(''); }}
-                                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-green-50 transition-colors ${String(r.id) === bulkAssignRecruiterId ? 'bg-green-50' : ''}`}
-                                >
-                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
-                                    {r.name.charAt(0).toUpperCase()}
-                                  </div>
-                                  <span className={`flex-1 text-left ${String(r.id) === bulkAssignRecruiterId ? 'font-semibold text-green-700' : 'text-gray-800'}`}>{r.name}</span>
-                                  {String(r.id) === bulkAssignRecruiterId && (
-                                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                                  )}
-                                </button>
-                              ))}
-                            {jobRecruiters.filter(r => r.name.toLowerCase().includes(bulkAssignDropdownSearch.toLowerCase())).length === 0 && (
-                              <p className="text-xs text-gray-400 text-center py-4">No recruiters found</p>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    {bulkAssignRecruiterId && (() => {
-                      const r = jobRecruiters.find(r => String(r.id) === bulkAssignRecruiterId);
-                      return r ? (
-                        <div className="mt-2 flex items-center gap-3 p-3 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-100 rounded-xl">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
-                            {r.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="text-sm font-semibold text-gray-900">{r.name}</p>
-                            <p className="text-xs text-gray-500">Recruiter</p>
-                          </div>
-                        </div>
-                      ) : null;
-                    })()}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => { setShowBulkAssignRecruiterModal(false); setBulkAssignRecruiterId(''); setBulkAssignDropdownOpen(false); }}
-                      className="flex-1 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleBulkAssign}
-                      disabled={bulkAssigningInProgress || !bulkAssignRecruiterId}
-                      className="flex-1 py-2.5 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm flex items-center justify-center gap-2"
-                    >
-                      {bulkAssigningInProgress ? (
-                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      ) : (
-                        <Check className="w-4 h-4" />
-                      )}
-                      Assign to All
-                    </button>
-                  </div>
-                </div>
+              {!isAdminOrSuper && isChange && !isCurrent(Number(currentUserData.id)) && (
+                <p className="text-xs text-amber-700 mt-3">
+                  Now with {Array.from(new Set(assignTargets.map(c => recruiterOf(c)?.recruiterName))).join(', ')}. You will take over.
+                </p>
               )}
+              <p className="text-xs text-gray-500 mt-3">Only the recruiter, or someone assigned to the current stage, can move a candidate.</p>
+
+              <div className="flex gap-2 mt-4">
+                <button onClick={close} className="flex-1 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAssign}
+                  disabled={assigningInProgress || !chosen || isCurrent(chosen.id)}
+                  className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                >
+                  {assigningInProgress ? 'Saving...' : isAdminOrSuper ? 'Assign' : 'Assign to me'}
+                </button>
+              </div>
             </div>
           </div>
         );

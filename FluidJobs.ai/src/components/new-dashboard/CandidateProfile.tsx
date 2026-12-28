@@ -1957,7 +1957,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                       <div className="w-3.5 h-3.5 rounded-full bg-purple-200 flex items-center justify-center text-[8px] font-bold text-purple-700">
                         {assigned[0].recruiterName.charAt(0).toUpperCase()}
                       </div>
-                      <span>{assigned.map((r: any) => r.recruiterName.split(' ')[0]).join(' · ')}</span>
+                      <span>{assigned.map((r: any) => r.recruiterName).join(' · ')}</span>
                     </div>
                   ) : null;
                 })()}
