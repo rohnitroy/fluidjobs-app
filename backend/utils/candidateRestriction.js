@@ -3,10 +3,14 @@ const pool = require('../config/database');
 // A restricted candidate can still be taken out of a pipeline, just not moved along it
 const EXIT_STAGES = ['Rejected', 'Dropped', 'No Show', 'On Hold'];
 
-const isRestricted = async (candidateId) => {
+// Pass the email too when something is about to be sent to it: the id may be missing or not match
+const isRestricted = async (candidateId, email = null) => {
   const { rowCount } = await pool.query(
-    'SELECT 1 FROM candidate_restrictions WHERE candidate_id = $1 AND is_active = true LIMIT 1',
-    [candidateId]
+    `SELECT 1 FROM candidate_restrictions
+     WHERE is_active = true AND (candidate_id = $1
+       OR candidate_id IN (SELECT candidate_id FROM candidates WHERE LOWER(email) = LOWER(TRIM($2))))
+     LIMIT 1`,
+    [candidateId, email]
   );
   return rowCount > 0;
 };

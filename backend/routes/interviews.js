@@ -7,6 +7,7 @@ const calendarService = require('../services/calendarService');
 const googleOAuthService = require('../services/googleOAuthService');
 const { buildAssessmentInvitationHtml, buildInterviewInvitationHtml } = require('../utils/emailTemplates');
 const { emit } = require('../services/realtimeService');
+const { isRestricted } = require('../utils/candidateRestriction');
 
 /**
  * POST /api/interviews/schedule
@@ -36,6 +37,10 @@ router.post('/schedule', authenticateToken, async (req, res) => {
     // Validate required fields
     if (!candidateId || !candidateEmail || !jobId || !interviewStage || !startDateTime || !endDateTime) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    if (await isRestricted(candidateId, candidateEmail)) {
+      return res.status(403).json({ error: 'This candidate is restricted and cannot be scheduled for an interview. Remove the restriction first.' });
     }
 
     // Check if user has connected Google account
@@ -292,6 +297,10 @@ router.put('/:interviewId/reschedule', authenticateToken, async (req, res) => {
 
     const interview = interviewResult.rows[0];
 
+    if (await isRestricted(interview.candidate_id)) {
+      return res.status(403).json({ error: 'This candidate is restricted and cannot be scheduled for an interview. Remove the restriction first.' });
+    }
+
     // Update calendar event if exists
     if (interview.calendar_event_id) {
       const updateResult = await calendarService.updateEvent(
@@ -542,6 +551,10 @@ router.post('/send-test', authenticateToken, async (req, res) => {
 
     if (!candidateEmail || !testLink || !jobTitle) {
       return res.status(400).json({ error: 'candidateEmail, testLink, and jobTitle are required' });
+    }
+
+    if (await isRestricted(candidateId, candidateEmail)) {
+      return res.status(403).json({ error: 'This candidate is restricted and cannot be sent a test. Remove the restriction first.' });
     }
 
     // Must have connected Google account (same as interview scheduling)
