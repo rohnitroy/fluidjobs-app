@@ -7,12 +7,19 @@ const path = require('path');
 const fs = require('fs');
 const pdfParse = require('pdf-parse');
 const { logAudit } = require('../middleware/auditLogger');
-const { authenticateToken, requireRole } = require('../middleware/auth');
+const { authenticateToken, requireRole, verifyStaffToken } = require('../middleware/auth');
 const { emit } = require('../services/realtimeService');
 const router = express.Router();
 
 // These roles save job changes directly. Everyone else sends an edit request for approval.
 const canEditJobs = requireRole('admin', 'superadmin', 'hr');
+
+// Only a job that has been approved can be published or paused. Pausing counts too, or an
+// unapproved job could be paused and then reactivated. Closed jobs stay closed.
+const LIVE_STATUSES = ['published', 'active', 'paused'];
+
+// Salary the recruiter chose to hide must not reach the public
+const hideSalary = job => job.show_salary_to_candidate === true ? job : { ...job, min_salary: null, max_salary: null };
 const { uploadJobPDF, uploadToCloudinary } = require('../services/cloudinaryService');
 
 // Cloudinary — image URLs are already permanent CDN URLs, no presigning needed
@@ -682,7 +689,7 @@ router.get('/', async (req, res) => {
       ORDER BY j.created_at DESC;
     `);
 
-    const jobs = result.rows.map(job => ({
+    const jobs = result.rows.map(hideSalary).map(job => ({
       id: job.id.toString(),
       title: job.title,
       company: job.company || 'FluidJobs.ai',
@@ -755,7 +762,7 @@ router.get('/published', async (req, res) => {
       console.log('[PUBLISHED JOBS] Job IDs and statuses:', result.rows.map(j => ({ id: j.id, title: j.title, status: j.status })));
     }
 
-    const jobs = await Promise.all(result.rows.map(async job => ({
+    const jobs = await Promise.all(result.rows.map(hideSalary).map(async job => ({
       id: job.id.toString(),
       title: job.title,
       company: job.company || 'FluidJobs.ai',
@@ -1331,7 +1338,9 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Job not found' });
     }
 
-    const job = jobResult.rows[0];
+    // Anyone can open this address, but only staff see a hidden salary
+    const isStaff = await verifyStaffToken(req.headers['authorization']?.split(' ')[1]).then(() => true, () => false);
+    const job = isStaff ? jobResult.rows[0] : hideSalary(jobResult.rows[0]);
     
     console.log(`[GET JOB] Job ${id}: status="${job.status}", title="${job.title}"`);
 
