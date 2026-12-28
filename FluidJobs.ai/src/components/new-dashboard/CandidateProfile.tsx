@@ -823,18 +823,6 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
     onBack();
   };
 
-  // Quick stage move handler for sticky header actions
-  const handleQuickStageMove = async (targetStage: InterviewStage) => {
-    if (!onStageUpdate) return;
-    
-    try {
-      await onStageUpdate(candidate.id, targetStage as string);
-      // Optionally show success message
-    } catch (error) {
-      console.error('Failed to move stage:', error);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-gray-50 relative"> {/* Added relative for absolute positioning context */}
       {/* PHASE 1: STICKY HEADER - Decision-First Interface (Compact) - Positioned to cover breadcrumbs area */}

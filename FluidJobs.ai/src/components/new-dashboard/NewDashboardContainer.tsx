@@ -455,45 +455,12 @@ const NewDashboardContainer: React.FC<NewDashboardContainerProps> = ({ onBack, i
     console.log('Add candidate functionality');
   }, []);
 
-  const handleStageUpdate = useCallback(async (candidateId: string, newStage: string) => {
-    try {
-      const targetStage = newStage as InterviewStage;
-
-      const currentUser = JSON.parse(sessionStorage.getItem('fluidjobs_user') || localStorage.getItem('superadmin') || '{}');
-      const result = await CandidateService.updateCandidateStage({
-        candidateId,
-        newStage: targetStage,
-        userId: String(currentUser.id || currentUser.adminId || 'unknown'),
-        reason: 'Stage progression via dashboard profile view'
-      });
-
-      if (result.success && result.candidate) {
-        setCandidates(prev => prev.map(c =>
-          c.id === candidateId ? result.candidate! : c
-        ));
-
-        if (selectedCandidate && selectedCandidate.id === candidateId) {
-          setSelectedCandidate(result.candidate);
-        }
-      } else {
-        addError({
-          message: 'Failed to update candidate stage',
-          details: result.error || 'An unexpected error occurred while updating the candidate stage.',
-          retryable: true,
-          onRetry: () => handleStageUpdate(candidateId, newStage)
-        });
-      }
-    } catch (error) {
-      console.error('Stage update failed:', error);
-
-      addError({
-        message: 'Stage update failed',
-        details: error instanceof Error ? error.message : 'Network error occurred. Please check your connection and try again.',
-        retryable: true,
-        onRetry: () => handleStageUpdate(candidateId, newStage)
-      });
-    }
-  }, [selectedCandidate, addError]);
+  // The profile page has already saved the move for this job. Saving again here would also change the candidate's other jobs.
+  const handleStageUpdate = useCallback((candidateId: string, newStage: string) => {
+    const moved = { currentStage: newStage as InterviewStage, stage: newStage };
+    setCandidates(prev => prev.map(c => c.id === candidateId ? { ...c, ...moved } : c));
+    setSelectedCandidate(prev => prev?.id === candidateId ? { ...prev, ...moved } : prev);
+  }, []);
 
   // Unsaved changes protection
   const [isProfileDirty, setIsProfileDirty] = useState(false);
