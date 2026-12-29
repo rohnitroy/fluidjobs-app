@@ -7,7 +7,7 @@ const calendarService = require('../services/calendarService');
 const googleOAuthService = require('../services/googleOAuthService');
 const { buildAssessmentInvitationHtml, buildInterviewInvitationHtml } = require('../utils/emailTemplates');
 const { emit } = require('../services/realtimeService');
-const { isRestricted } = require('../utils/candidateRestriction');
+const { isRestricted, RESTRICTED, LIFT_FIRST } = require('../utils/candidateRestriction');
 
 /**
  * POST /api/interviews/schedule
@@ -40,7 +40,7 @@ router.post('/schedule', authenticateToken, async (req, res) => {
     }
 
     if (await isRestricted(candidateId, candidateEmail)) {
-      return res.status(403).json({ error: 'This candidate is restricted and cannot be scheduled for an interview. Remove the restriction first.' });
+      return res.status(403).json({ error: `${RESTRICTED} and cannot be scheduled for an interview. ${LIFT_FIRST}` });
     }
 
     // Check if user has connected Google account
@@ -298,7 +298,7 @@ router.put('/:interviewId/reschedule', authenticateToken, async (req, res) => {
     const interview = interviewResult.rows[0];
 
     if (await isRestricted(interview.candidate_id)) {
-      return res.status(403).json({ error: 'This candidate is restricted and cannot be scheduled for an interview. Remove the restriction first.' });
+      return res.status(403).json({ error: `${RESTRICTED} and cannot be scheduled for an interview. ${LIFT_FIRST}` });
     }
 
     // Update calendar event if exists
@@ -554,7 +554,7 @@ router.post('/send-test', authenticateToken, async (req, res) => {
     }
 
     if (await isRestricted(candidateId, candidateEmail)) {
-      return res.status(403).json({ error: 'This candidate is restricted and cannot be sent a test. Remove the restriction first.' });
+      return res.status(403).json({ error: `${RESTRICTED} and cannot be sent a test. ${LIFT_FIRST}` });
     }
 
     // Must have connected Google account (same as interview scheduling)

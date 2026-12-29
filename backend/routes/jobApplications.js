@@ -2,7 +2,8 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const pool = require('../config/database');
-const { isRestricted } = require('../utils/candidateRestriction');
+const { isRestricted, last10 } = require('../utils/candidateRestriction');
+const { isEmail } = require('../utils/isEmail');
 const { authenticateToken } = require('../middleware/auth');
 const axios = require('axios');
 const pdfParse = require('pdf-parse');
@@ -235,74 +236,35 @@ async function safeUploadCvToCloudinary(file) {
 }
 
 
+const REAPPLY_AFTER_DAYS = 180;
+
+/** Days until this person can apply for a job that rejected them. 0 if nothing stops them. */
+const daysUntilReapply = async (jobId, email, phone) => {
+  const { rows } = await pool.query(
+    `SELECT cps.stage_history, cps.updated_at
+     FROM candidate_pipeline_stages cps
+     JOIN candidates c ON c.candidate_id = cps.candidate_id
+     WHERE cps.job_id = $1 AND cps.current_stage = 'Rejected'
+       AND (LOWER(c.email) = LOWER(TRIM($2::text)) OR ${last10('c.phone_number')} = ${last10('$3::text')})`,
+    [parseInt(jobId), email || null, phone || null]
+  );
+  return Math.max(0, ...rows.map(({ stage_history, updated_at }) => {
+    const history = Array.isArray(stage_history) ? stage_history : [];
+    const rejectedAt = [...history].reverse().find(e => e.toStage === 'Rejected')?.timestamp || updated_at;
+    return REAPPLY_AFTER_DAYS - Math.floor((Date.now() - new Date(rejectedAt).getTime()) / 86400000);
+  }));
+};
+const reapplyMessage = days => `You have already applied for this job. You can apply again in ${days} day${days === 1 ? '' : 's'}.`;
+
 // ── CHECK REJECTED CANDIDATE (public, no auth) ────────────────────────────────
-// Called from careers page before form submission to warn about rejection cooldown
+// Called from careers page before form submission. Anyone can type someone else's email or phone here,
+// so the answer holds no personal details.
 router.post('/check-rejected', async (req, res) => {
   try {
-    const { jobId, email, phone, fullName } = req.body;
-    if (!jobId || (!email && !phone)) {
-      return res.json({ success: true, isRejected: false });
-    }
-
-    // Find candidate by email or phone
-    const candidateResult = await pool.query(
-      `SELECT candidate_id, full_name, email, phone_number
-       FROM candidates
-       WHERE LOWER(email) = LOWER($1) OR phone_number = $2
-       LIMIT 1`,
-      [email || '', phone || '']
-    );
-
-    if (candidateResult.rows.length === 0) {
-      return res.json({ success: true, isRejected: false });
-    }
-
-    const candidate = candidateResult.rows[0];
-
-    // Check if this candidate is in Rejected stage for this specific job
-    const pipelineResult = await pool.query(
-      `SELECT current_stage, stage_history, updated_at
-       FROM candidate_pipeline_stages
-       WHERE job_id = $1 AND candidate_id = $2`,
-      [parseInt(jobId), candidate.candidate_id]
-    );
-
-    if (pipelineResult.rows.length === 0) {
-      return res.json({ success: true, isRejected: false });
-    }
-
-    const { current_stage, stage_history, updated_at } = pipelineResult.rows[0];
-
-    if (current_stage !== 'Rejected') {
-      return res.json({ success: true, isRejected: false });
-    }
-
-    // Find the rejection timestamp from stage_history
-    const history = Array.isArray(stage_history) ? stage_history : [];
-    const rejectionEntry = [...history].reverse().find((e) => e.toStage === 'Rejected');
-    const rejectedAt = rejectionEntry?.timestamp || updated_at;
-    const rejectedDate = new Date(rejectedAt);
-    const now = new Date();
-    const diffDays = Math.floor((now.getTime() - rejectedDate.getTime()) / (1000 * 60 * 60 * 24));
-    const cooldownDays = 180;
-    const remainingDays = cooldownDays - diffDays;
-
-    if (remainingDays <= 0) {
-      // Cooldown expired — allow re-application
-      return res.json({ success: true, isRejected: false });
-    }
-
-    return res.json({
-      success: true,
-      isRejected: true,
-      candidateName: candidate.full_name,
-      email: candidate.email,
-      phone: candidate.phone_number,
-      rejectedAt: rejectedDate.toISOString(),
-      remainingDays,
-      message: `This candidate (${candidate.full_name}) was previously rejected for this job and is in a ${cooldownDays}-day cooldown period. ${remainingDays} day(s) remaining.`
-    });
-
+    const { jobId, email, phone } = req.body;
+    const remainingDays = jobId && (email || phone) ? await daysUntilReapply(jobId, email, phone) : 0;
+    if (remainingDays <= 0) return res.json({ success: true, isRejected: false });
+    return res.json({ success: true, isRejected: true, remainingDays, message: reapplyMessage(remainingDays) });
   } catch (error) {
     console.error('[check-rejected] Error:', error.message);
     return res.json({ success: true, isRejected: false }); // Fail open — don't block application
@@ -334,8 +296,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!emailRegex.test(email)) {
+    if (!isEmail(email)) {
       return res.status(400).json({ success: false, message: 'Invalid email format.' });
     }
 
@@ -352,8 +313,7 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
 
     // Restricted candidates can't apply. The message doesn't say why, because anyone can type someone else's email.
-    const { rows: [known] } = await pool.query('SELECT candidate_id FROM candidates WHERE LOWER(email) = LOWER($1)', [email]);
-    if (known && await isRestricted(known.candidate_id)) {
+    if (await isRestricted(null, email, phone)) {
       return res.status(403).json({ success: false, message: "We can't accept this application online. Please contact the recruitment team." });
     }
 
@@ -490,6 +450,11 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     }
     if (job.not_open_yet) {
       return res.status(400).json({ success: false, message: `Applications for this job open on ${job.opens_on}.` });
+    }
+
+    const daysLeft = await daysUntilReapply(jobId, email, phone);
+    if (daysLeft > 0) {
+      return res.status(400).json({ success: false, message: reapplyMessage(daysLeft) });
     }
 
     // 2. Find or create candidate by email
@@ -642,10 +607,14 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     // 3. Check for duplicate application
     const dupCheck = await pool.query(
-      `SELECT application_id FROM job_applications WHERE job_id = $1 AND candidate_id = $2`,
+      `SELECT ja.application_id, cps.current_stage FROM job_applications ja
+       LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = ja.candidate_id
+       WHERE ja.job_id = $1 AND ja.candidate_id = $2`,
       [parseInt(jobId), candidateId]
     );
-    if (dupCheck.rows.length > 0) {
+    // Rejected, and the waiting period checked above is over: the same application starts again
+    const reapplying = dupCheck.rows[0]?.current_stage === 'Rejected';
+    if (dupCheck.rows.length > 0 && !reapplying) {
       return res.status(400).json({ success: false, message: 'You have already applied for this job.' });
     }
 
@@ -666,7 +635,10 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
     let appResult;
     try {
       appResult = await pool.query(
-        `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
+        reapplying
+          ? `UPDATE job_applications SET status = 'submitted', resume_path = COALESCE($3, resume_path), applied_at = CURRENT_TIMESTAMP
+             WHERE job_id = $1 AND candidate_id = $2 RETURNING application_id`
+          : `INSERT INTO job_applications (job_id, candidate_id, user_id, status, resume_path, applied_at)
          VALUES ($1, $2, NULL, 'submitted', $3, CURRENT_TIMESTAMP)
          RETURNING application_id`,
         [parseInt(jobId), candidateId, resumePath]
@@ -690,16 +662,19 @@ router.post('/public-apply', cvUpload.single('cv'), async (req, res) => {
 
     // 6. Create the initial pipeline stage entry so the candidate appears in 'Applied' column
     const initHistory = JSON.stringify([{
-      fromStage: 'Applied',
+      fromStage: reapplying ? 'Rejected' : 'Applied',
       toStage: 'Applied',
       timestamp: new Date().toISOString(),
       changedBy: 'Applicant',
-      reason: 'Application submitted via careers page'
+      reason: reapplying ? 'Applied again via careers page' : 'Application submitted via careers page'
     }]);
     await pool.query(
       `INSERT INTO candidate_pipeline_stages (job_id, candidate_id, current_stage, stage_history, updated_at)
        VALUES ($1, $2, 'Applied', $3::jsonb, CURRENT_TIMESTAMP)
-       ON CONFLICT (job_id, candidate_id) DO NOTHING`,
+       ON CONFLICT (job_id, candidate_id) DO UPDATE
+         SET current_stage = 'Applied', updated_at = CURRENT_TIMESTAMP,
+             stage_history = COALESCE(candidate_pipeline_stages.stage_history, '[]'::jsonb) || EXCLUDED.stage_history
+         WHERE candidate_pipeline_stages.current_stage = 'Rejected'`,
       [parseInt(jobId), candidateId, initHistory]
     ).catch(err => console.warn('[public-apply] Pipeline stage insert skipped:', err.message));
 
@@ -1106,6 +1081,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
           COALESCE(cps.current_stage, 'Applied') as current_stage,
           COALESCE(cps.stage_history, '[]'::jsonb) as stage_history,
           'active' as pipeline_status,
+          EXISTS (SELECT 1 FROM candidate_restrictions r WHERE r.candidate_id = c.candidate_id AND r.is_active = true) as is_restricted,
           -- Recruiter assignment for this candidate on this job
           jca.assigned_recruiter_id,
           u.name as assigned_recruiter_name,
@@ -1143,6 +1119,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       email: row.email || '',
       phone: row.phone_number || '',
       phone_number: row.phone_number,
+      isRestricted: row.is_restricted,
       currentStage: row.current_stage || 'Applied',
       current_stage: row.current_stage || 'Applied',
       stage: row.current_stage || 'Applied',
@@ -1151,7 +1128,7 @@ router.get('/by-job/:jobId', authenticateToken, async (req, res) => {
       applied_at: row.applied_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
-      experience: row.experience_years ? `${row.experience_years} Years` : '0 Years',
+      experience: row.experience_years != null ? `${row.experience_years} Years` : 'Not specified',
       experience_years: row.experience_years,
       experienceYears: row.experience_years,
       location: row.location || '',

@@ -409,7 +409,10 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         })
       });
       if (response.ok) {
-        setCandidates(prev => prev.map(c => c.id === selectedCandidate.id ? { ...c, isRestricted: true } : c));
+        // Only a SuperAdmin restricts straight away; for everyone else this is a request
+        const result = await response.json();
+        if (result.restriction) setCandidates(prev => prev.map(c => c.id === selectedCandidate.id ? { ...c, isRestricted: true } : c));
+        else alert(result.message);
         setShowRestrictModal(false);
         setRestrictReason('');
       } else {
@@ -512,7 +515,11 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   }, [candidates]);
 
   const filteredCandidates = useMemo(() => {
-    return candidates.filter(c => {
+    // Filtering by a job shows everyone who applied to it, with their stage in that job, not only those whose latest job it is
+    return candidates.map(c => {
+      const app = !jobId && c.applications?.find(a => String(a.jobId) === String(activeFilters.jobId));
+      return app ? { ...c, jobId: String(app.jobId), jobTitle: c.jobProfile || app.jobTitle, currentStage: app.stage as Candidate['currentStage'] } : c;
+    }).filter(c => {
       const q = activeFilters.query?.toLowerCase() || '';
       const matchesQuery = c.name.toLowerCase().includes(q) || c.jobTitle.toLowerCase().includes(q) || c.email.toLowerCase().includes(q);
 
@@ -643,7 +650,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
       'Marital Status': fallback(c.maritalStatus),
       'Job Title': fallback(c.jobTitle),
       'Current Stage': fallback(c.currentStage),
-      'Experience (Years)': fallback(c.experienceYears || c.experience),
+      'Experience (Years)': fallback(c.experienceYears ?? c.experience),
       'Currently Employed': fallback(c.currentlyEmployed || c.currentlyWorking),
       'Current Company': fallback(c.currentCompany),
       'Last Company': fallback(c.lastCompany || c.previousCompany),
@@ -1099,7 +1106,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
 
                   {/* EXPERIENCE */}
                   <div className="w-[140px] flex flex-col gap-0.5">
-                    <div className="text-[12px] font-medium text-gray-900">{c.experienceYears ? `${c.experienceYears} yrs` : 'N/A'}</div>
+                    <div className="text-[12px] font-medium text-gray-900">{c.experienceYears != null ? `${c.experienceYears} yrs` : 'N/A'}</div>
                     <div className="text-[10px] text-gray-500 truncate" title={displayCompany}>
                       {displayCompany || 'N/A'}
                     </div>
@@ -1367,7 +1374,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                   Restrict
                 </button>
               )}
-              {candidate.isRestricted && !isSalesRole && (
+              {candidate.isRestricted && isAdminLike && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();

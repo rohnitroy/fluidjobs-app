@@ -48,10 +48,6 @@ const formatIndianCurrency = (value: string): string => {
 const parseIndianCurrency = (value: string): string => value.replace(/[^0-9]/g, '');
 
 interface RejectionWarning {
-  candidateName: string;
-  email: string;
-  phone: string;
-  rejectedAt: string;
   remainingDays: number;
   message: string;
 }
@@ -483,12 +479,10 @@ const ApplicationForm: React.FC<ApplicationFormProps> = ({ onClose, isGeneralApp
           <span style={{ fontSize: '18px', flexShrink: 0 }}>⚠️</span>
           <div>
             <p style={{ fontWeight: 600, color: '#dc2626', margin: '0 0 4px 0', fontSize: '14px' }}>
-              Candidate Previously Rejected
+              You can't apply for this job yet
             </p>
             <p style={{ color: '#7f1d1d', margin: 0, fontSize: '13px', lineHeight: '1.5' }}>
-              <strong>{rejectionWarning.candidateName}</strong> ({rejectionWarning.email || rejectionWarning.phone}) was rejected for this position and is in a 6-month cooldown period.
-              <br />
-              <strong>{rejectionWarning.remainingDays} day(s)</strong> remaining before re-application is allowed.
+              {rejectionWarning.message}
             </p>
           </div>
         </div>

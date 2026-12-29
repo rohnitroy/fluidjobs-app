@@ -883,7 +883,7 @@ const CandidateProfile: React.FC<CandidateProfileProps> = ({ candidate, onBack, 
                     ))}
                     <span>•</span>
                     <Clock className="w-3 h-3 flex-shrink-0" />
-                    <span>{displayCandidate.experienceYears || displayCandidate.experience || '0 yrs'}</span>
+                    <span>{displayCandidate.experienceYears ?? displayCandidate.experience ?? 'Not specified'}</span>
                     {displayCandidate.currentCompany && (
                       <>
                         <span>•</span>

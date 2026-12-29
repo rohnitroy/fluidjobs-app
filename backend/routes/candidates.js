@@ -1,5 +1,6 @@
 const express = require('express');
-const { isRestricted, restrictedMoveError } = require('../utils/candidateRestriction');
+const { isRestricted, restrictedMoveError, RESTRICTED, LIFT_FIRST } = require('../utils/candidateRestriction');
+const { isEmail } = require('../utils/isEmail');
 const crypto = require('crypto');
 const router = express.Router();
 const pool = require('../config/database');
@@ -34,7 +35,7 @@ router.post('/send-invite', async (req, res) => {
     }
 
     if (await isRestricted(candidateId, email)) {
-      return res.status(403).json({ error: 'This candidate is restricted and cannot be invited to a job. Remove the restriction first.' });
+      return res.status(403).json({ error: `${RESTRICTED} and cannot be invited to a job. ${LIFT_FIRST}` });
     }
 
     const { buildCandidateJobInviteHtml } = require('../utils/emailTemplates');
@@ -81,7 +82,8 @@ router.post('/send-invite', async (req, res) => {
     }
 
     if (!emailResult.success) {
-      console.error('Invite email failed (non-fatal):', emailResult.error);
+      console.error('Invite email failed:', emailResult.error);
+      return res.status(502).json({ error: `The invitation to ${name} was not sent because the email could not be delivered. Check the email settings and try again.` });
     } else {
       console.log(`✅ Candidate invite email sent to ${email}`);
       // Log to email_logs for tracking — store candidate name in template_name field
@@ -96,7 +98,7 @@ router.post('/send-invite', async (req, res) => {
       }
     }
 
-    res.json({ success: true, message: `Invite sent to ${email}`, emailSent: emailResult.success, emailError: emailResult.error || undefined });
+    res.json({ success: true, message: `Invite sent to ${email}`, emailSent: true });
   } catch (error) {
     console.error('Error sending candidate invite:', error);
     res.status(500).json({ error: error.message });
@@ -189,7 +191,13 @@ router.get('/', async (req, res) => {
         COALESCE((SELECT MAX(ja.resume_score) FROM job_applications ja WHERE ja.candidate_id = c.candidate_id), 0) as resume_score,
         (SELECT ja.applied_at FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as applied_at,
         (SELECT j.title FROM job_applications ja LEFT JOIN jobs_enhanced j ON ja.job_id = j.id WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as job_title,
-        (SELECT ja.job_id FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as job_id
+        (SELECT ja.job_id FROM job_applications ja WHERE ja.candidate_id = c.candidate_id ORDER BY ja.applied_at DESC LIMIT 1) as job_id,
+        (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('jobId', ja.job_id, 'jobTitle', j.title, 'stage', COALESCE(cps.current_stage, 'Applied')) ORDER BY ja.applied_at DESC), '[]')
+         FROM job_applications ja
+         LEFT JOIN jobs_enhanced j ON j.id = ja.job_id
+         LEFT JOIN candidate_pipeline_stages cps ON cps.job_id = ja.job_id AND cps.candidate_id = ja.candidate_id
+         WHERE ja.candidate_id = c.candidate_id) as applications,
+        EXISTS (SELECT 1 FROM candidate_restrictions r WHERE r.candidate_id = c.candidate_id AND r.is_active = true) as is_restricted
       FROM public.candidates c
     `;
 
@@ -274,6 +282,9 @@ router.post('/', async (req, res) => {
         status: 'error',
         message: 'full_name and email are required'
       });
+    }
+    if (!isEmail(email)) {
+      return res.status(400).json({ status: 'error', message: 'Please enter a valid email address.' });
     }
 
     const checkEmail = await pool.query(
@@ -550,6 +561,11 @@ router.put('/:id', async (req, res) => {
 
     const oldRow = checkCandidate.rows[0];
 
+    // Only a changed email is checked, so older profiles can still be saved
+    if (data.email && data.email !== oldRow.email && !isEmail(data.email)) {
+      return res.status(400).json({ status: 'error', message: 'Please enter a valid email address.' });
+    }
+
     // Map frontend fields (camelCase) to DB columns (snake_case)
     // Also handle nested objects like ctc
     const dbFields = {
@@ -565,7 +581,7 @@ router.put('/:id', async (req, res) => {
       resume_link: data.resumeUrl || data.resume_link,
       currently_employed: data.currentlyEmployed || data.currently_employed,
       previous_company: data.lastWorkingDay || data.previous_company, // Mapping lastWorkingDay to previous_company
-      experience_years: parseFloat(data.experience) || parseFloat(data.experienceYears) || data.experience_years,
+      experience_years: [data.experience, data.experienceYears, data.experience_years].map(parseFloat).find(Number.isFinite), // 0 is a real answer
       job_title: data.jobTitle || data.job_title,
       last_working_day: data.lastWorkingDay || data.last_working_day, // saving to specific col as well if needed
       mode_of_job: data.modeOfJob || data.mode_of_job,
@@ -783,7 +799,7 @@ router.post('/send-job-notification', async (req, res) => {
     }
 
     if (await isRestricted(candidateId, email)) {
-      return res.status(403).json({ error: 'This candidate is restricted and cannot be invited to a job. Remove the restriction first.' });
+      return res.status(403).json({ error: `${RESTRICTED} and cannot be invited to a job. ${LIFT_FIRST}` });
     }
 
     const nodemailer = require('nodemailer');

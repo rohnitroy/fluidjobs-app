@@ -5,6 +5,7 @@ const XLSX = require('xlsx');
 const { Readable } = require('stream');
 const pool = require('../config/database');
 const { isRestricted } = require('../utils/candidateRestriction');
+const { isEmail } = require('../utils/isEmail');
 const { authenticateToken } = require('../middleware/auth');
 const { logAudit } = require('../middleware/auditLogger');
 
@@ -333,6 +334,10 @@ router.post('/candidates', authenticateToken, upload.single('file'), async (req,
       results.errors.push(`Row ${i + 2}: Missing required fields (full_name / email)`);
       continue;
     }
+    if (!isEmail(row.email)) {
+      results.errors.push(`Row ${i + 2}: "${row.email}" is not a valid email address`);
+      continue;
+    }
 
     try {
       // Check for duplicate email
@@ -469,7 +474,7 @@ router.post('/add-to-job', authenticateToken, async (req, res) => {
         [parseInt(jobId), candidateId]
       );
       if (dupCheck.rows.length > 0) { results.alreadyApplied++; continue; }
-      if (await isRestricted(candidateId)) { results.errors.push(`Candidate ${candidateId} is restricted`); continue; }
+      if (await isRestricted(candidateId)) { results.errors.push(`Candidate ${candidateId} is restricted, or shares an email or phone number with someone who is`); continue; }
 
       try {
         await pool.query(

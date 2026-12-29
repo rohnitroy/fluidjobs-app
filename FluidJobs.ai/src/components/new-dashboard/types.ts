@@ -126,6 +126,7 @@ export interface Candidate {
   isOnHold?: boolean;
   onHoldReason?: string;
   isRestricted?: boolean;
+  applications?: { jobId: number; jobTitle: string; stage: string }[]; // every job applied to, newest first
   restrictionReason?: string;
 
   // HM Review specific fields

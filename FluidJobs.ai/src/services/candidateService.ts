@@ -87,12 +87,12 @@ export class CandidateService {
       source: dbCandidate.source || 'Direct',
       appliedDate: new Date(dbCandidate.created_at || Date.now()).toISOString(),
       lastUpdateDate: new Date(dbCandidate.updated_at || Date.now()).toISOString(),
-      experience: dbCandidate.experience_years ? `${dbCandidate.experience_years} Years` : '0 Years',
+      experience: dbCandidate.experience_years != null ? `${dbCandidate.experience_years} Years` : 'Not specified',
       location: dbCandidate.location || 'Not specified',
 
       // Status tracking
       isOnHold: false,
-      isRestricted: false,
+      isRestricted: !!dbCandidate.is_restricted,
 
       // CV Tracking
       cvStatusRecruiter: dbCandidate.cv_status_recruiter || 'Pending',
@@ -123,7 +123,7 @@ export class CandidateService {
 
       // Additional fields from database
       gender: dbCandidate.gender,
-      experienceYears: parseFloat(dbCandidate.experience_years) || 0,
+      experienceYears: dbCandidate.experience_years != null ? parseFloat(dbCandidate.experience_years) : undefined,
       currentlyEmployed: dbCandidate.currently_employed,
       currentCompany: dbCandidate.current_company,
       previousCompany: dbCandidate.previous_company,
@@ -193,7 +193,8 @@ export class CandidateService {
               jobProfile: cand.job_profile || undefined,
               accountName: 'Unassigned',
               source: cand.source || 'Direct',
-              currentStage: InterviewStage.APPLIED,
+              currentStage: cand.applications?.[0]?.stage || InterviewStage.APPLIED,
+              applications: cand.applications || [],
               appliedDate: new Date(cand.applied_at || cand.created_at || Date.now()).toISOString(),
               applicationDate: cand.applied_at ? new Date(cand.applied_at).toISOString() : undefined,
               lastUpdateDate: new Date(cand.updated_at || Date.now()).toISOString(),

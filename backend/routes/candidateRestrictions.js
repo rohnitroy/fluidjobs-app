@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
+const { requireRole } = require('../middleware/auth');
 
 // Who is asking comes from the login, never from the request
 const requester = (req) => ({
@@ -113,8 +114,8 @@ router.get('/history/:candidateId', async (req, res) => {
   }
 });
 
-// Unrestrict candidate
-router.post('/unrestrict', async (req, res) => {
+// Unrestrict candidate. Only the roles that can approve a restriction can lift one.
+router.post('/unrestrict', requireRole('admin', 'superadmin'), async (req, res) => {
   try {
     const { candidateId, reason, candidateName } = req.body;
     const { userId, userName, userRole } = requester(req);
@@ -122,6 +123,15 @@ router.post('/unrestrict', async (req, res) => {
     if (!candidateId || !reason || !candidateName) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
+
+    // Keep the Approvals page in step
+    await pool.query(
+      `UPDATE candidate_restriction_approvals
+       SET status = 'unrestricted', unrestricted_by_user_id = $1, unrestricted_by_name = $2,
+           unrestricted_by_role = $3, unrestricted_at = NOW(), unrestriction_reason = $4
+       WHERE candidate_id = $5 AND status = 'approved'`,
+      [userId, userName, userRole, reason, candidateId]
+    );
 
     // Deactivate current restriction
     await pool.query(
