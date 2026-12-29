@@ -131,11 +131,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   const [menuPosition, setMenuPosition] = useState<{ top: number; right: number } | null>(null);
   const [availableJobs, setAvailableJobs] = useState<{ job_id: number; job_title: string; locations: string }[]>([]);
 
-  // ── Batch-select / Claim state (Recruiter role) ────────────────────────
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [assignments, setAssignments] = useState<CandidateAssignment[]>([]);
 
-  // ── Add to Job state (Admin/all roles for bulk-imported candidates) ────
+  // ── Ticked candidates, shared by "Add to Job" and the recruiter's "Assign to me" ────
   const [bulkSelectedIds, setBulkSelectedIds] = useState<Set<string>>(new Set());
   const [showAddToJobModal, setShowAddToJobModal] = useState(false);
   const [addToJobId, setAddToJobId] = useState('');
@@ -263,7 +261,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     }
   };
 
-  // Toggle bulk-select for "Add to Job" (works for all roles)
   const toggleBulkSelect = (id: string) => {
     setBulkSelectedIds(prev => {
       const next = new Set(prev);
@@ -318,19 +315,19 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     }
   }, []);
 
-  // Claim selected candidates
+  // Assign the ticked candidates who have no recruiter yet to the current recruiter
   const handleClaim = async () => {
-    if (!activeJobId || selectedIds.size === 0) return;
+    if (!activeJobId || claimableIds.length === 0) return;
     try {
       setClaimBusy(true);
       const res = await axios.post<{ success: boolean; claimed: number[]; alreadyClaimed: number[]; message: string }>(
         `${API_URL}/api/candidate-assignments/claim`,
-        { jobId: activeJobId, candidateIds: Array.from(selectedIds) },
+        { jobId: activeJobId, candidateIds: claimableIds },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );
-      setClaimToast(res.data.message || `${selectedIds.size} candidate(s) assigned to you.`);
+      setClaimToast(res.data.message || `${claimableIds.length} candidate(s) assigned to you.`);
       setTimeout(() => setClaimToast(''), 3000);
-      setSelectedIds(new Set());
+      setBulkSelectedIds(new Set());
       await fetchAssignments(activeJobId);
     } catch (err) {
       setClaimToast('Failed to assign candidates. Please try again.');
@@ -338,28 +335,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     } finally {
       setClaimBusy(false);
     }
-  };
-
-  // Toggle single candidate checkbox
-  const toggleSelect = (id: string, blocked: boolean) => {
-    if (blocked) return;
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  // Toggle select-all on current page
-  const toggleSelectAll = (pageIds: string[]) => {
-    const allSelected = pageIds.every(id => selectedIds.has(id));
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      if (allSelected) pageIds.forEach(id => next.delete(id));
-      else pageIds.forEach(id => next.add(id));
-      return next;
-    });
   };
 
   // Get assignment info for a candidate
@@ -391,7 +366,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
   useEffect(() => {
     if (activeJobId) fetchAssignments(activeJobId);
     else setAssignments([]);
-    setSelectedIds(new Set()); // clear selection on job change
   }, [activeJobId, fetchAssignments]);
 
   useEffect(() => {
@@ -710,6 +684,11 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
     );
   }
 
+  // Only people in the filtered job who have no recruiter yet; ticks made under another filter are left out
+  const claimableIds = isRecruiter && activeJobId
+    ? filteredCandidates.filter(c => bulkSelectedIds.has(c.id) && !getAssignment(c.id)).map(c => c.id)
+    : [];
+
   return (
     <div className={`max-w-[1400px] mx-auto space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-8 ${(isReadOnly || isSalesRole) ? 'tracker-readonly' : ''}`}>
       {/* View Only Banner for Sales */}
@@ -898,39 +877,9 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
         </div>
       )}
 
-      {/* Floating Claim Action Bar */}
-      {isRecruiter && activeJobId && selectedIds.size > 0 && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-white border border-slate-200 rounded-2xl shadow-2xl px-5 py-3">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center">
-              <span className="text-white text-xs font-bold">{selectedIds.size}</span>
-            </div>
-            <span className="text-sm font-medium text-slate-700">
-              {selectedIds.size} candidate{selectedIds.size > 1 ? 's' : ''} selected
-            </span>
-          </div>
-          <div className="w-px h-5 bg-slate-200" />
-          <button
-            onClick={handleClaim}
-            disabled={claimBusy}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-60"
-          >
-            {claimBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
-            Assign to me
-          </button>
-          <button
-            onClick={() => setSelectedIds(new Set())}
-            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Floating Add to Job Action Bar */}
+      {/* Floating action bar for the ticked candidates */}
       {canCreateCandidate && bulkSelectedIds.size > 0 && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-white border border-green-200 rounded-2xl shadow-2xl px-5 py-3"
-          style={{ bottom: isRecruiter && activeJobId && selectedIds.size > 0 ? '80px' : '32px' }}>
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-white border border-green-200 rounded-2xl shadow-2xl px-5 py-3">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-green-600 flex items-center justify-center">
               <span className="text-white text-xs font-bold">{bulkSelectedIds.size}</span>
@@ -947,6 +896,17 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             <PlusCircle className="w-3.5 h-3.5" />
             Add to Job
           </button>
+          {isRecruiter && activeJobId && (
+            <button
+              onClick={handleClaim}
+              disabled={claimBusy || claimableIds.length === 0}
+              title={claimableIds.length === 0 ? 'The selected candidates already have a recruiter for this job' : undefined}
+              className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {claimBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
+              {claimableIds.length > 0 && claimableIds.length < bulkSelectedIds.size ? `Assign ${claimableIds.length} to me` : 'Assign to me'}
+            </button>
+          )}
           <button
             onClick={() => setBulkSelectedIds(new Set())}
             className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
@@ -991,19 +951,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
               </button>
             </div>
           )}
-          {isRecruiter && activeJobId && (
-            <div className="w-8 flex items-center justify-center">
-              <button
-                onClick={() => toggleSelectAll(paginatedCandidates.map(c => c.id))}
-                className="text-gray-400 hover:text-blue-600 transition-colors"
-                title="Select all on this page"
-              >
-                {paginatedCandidates.length > 0 && paginatedCandidates.every(c => selectedIds.has(c.id))
-                  ? <CheckSquare className="w-3.5 h-3.5 text-purple-600" />
-                  : <Square className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-          )}
           <div className="flex-1 min-w-[200px]">Candidate</div>
           <div className="w-[140px]">Experience</div>
           <div className="w-[100px]">Current CTC</div>
@@ -1036,7 +983,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
             // Assignment info
             const assignment = getAssignment(c.id);
             const isClaimedByOther = assignment && (!currentUserId || assignment.recruiter_id !== currentUserId);
-            const isChecked = selectedIds.has(c.id);
             const isBulkChecked = bulkSelectedIds.has(c.id);
             const isBlocked = isRecruiter && !!isClaimedByOther;
 
@@ -1058,7 +1004,7 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                 key={c.id}
                 className={`bg-white rounded-lg border transition-all duration-200 cursor-pointer ${
                   isBlocked ? 'opacity-60 border-gray-200' : 'hover:bg-gray-50/50 hover:shadow-md border-gray-100'
-                } ${isBulkChecked ? 'bg-green-50/40 border-green-200' : isChecked ? 'bg-blue-50/40 border-blue-200' : ''}`}
+                } ${isBulkChecked ? 'bg-green-50/40 border-green-200' : ''}`}
                 onClick={() => !isRecruiter && onViewProfile(c.id)}
               >
                 <div className="px-4 py-3 flex items-center gap-3">
@@ -1071,19 +1017,6 @@ const CandidateTracker: React.FC<TrackerProps> = ({ onAddCandidate, onViewProfil
                     </div>
                   )}
                   
-                  {/* RECRUITER CLAIM CHECKBOX */}
-                  {isRecruiter && activeJobId && (
-                    <div className="w-8 flex items-center justify-center" onClick={(e) => { e.stopPropagation(); toggleSelect(c.id, isBlocked); }}>
-                      {isClaimedByOther ? (
-                        <span title={`Assigned to ${assignment?.recruiter_name}`}><UserCheck className="w-3.5 h-3.5 text-slate-300" /></span>
-                      ) : (
-                        <button className={`transition-colors ${isChecked ? 'text-blue-600' : 'text-gray-300 hover:text-blue-400'}`}>
-                          {isChecked ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
                   {/* CANDIDATE INFO */}
                   <div className="flex-1 min-w-[200px] flex items-center gap-3" onClick={() => onViewProfile(c.id)}>
                     {/* Avatar Circle */}
