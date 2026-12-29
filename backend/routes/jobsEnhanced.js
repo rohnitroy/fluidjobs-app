@@ -18,8 +18,10 @@ const canEditJobs = requireRole('admin', 'superadmin', 'hr');
 // unapproved job could be paused and then reactivated. Closed jobs stay closed.
 const LIVE_STATUSES = ['published', 'active', 'paused'];
 
-// Salary the recruiter chose to hide must not reach the public
-const hideSalary = job => job.show_salary_to_candidate === true ? job : { ...job, min_salary: null, max_salary: null };
+// Salary the recruiter chose to hide must not reach the public, including one typed into the description
+const { hideSalaryText } = require('../utils/hideSalaryText');
+const hideSalary = job => job.show_salary_to_candidate === true ? job
+  : { ...job, min_salary: null, max_salary: null, description: hideSalaryText(job.description) };
 const { uploadJobPDF, uploadToCloudinary } = require('../services/cloudinaryService');
 
 // Cloudinary — image URLs are already permanent CDN URLs, no presigning needed
@@ -1349,6 +1351,10 @@ router.get('/:id', async (req, res) => {
 
     // Anyone can open this address, but only staff see a hidden salary
     const isStaff = await verifyStaffToken(req.headers['authorization']?.split(' ')[1]).then(() => true, () => false);
+    // A job that isn't on the careers page doesn't exist as far as the public is concerned
+    if (!isStaff && !['published', 'active'].includes((jobResult.rows[0].status || '').toLowerCase())) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
     const job = isStaff ? jobResult.rows[0] : hideSalary(jobResult.rows[0]);
     
     console.log(`[GET JOB] Job ${id}: status="${job.status}", title="${job.title}"`);
