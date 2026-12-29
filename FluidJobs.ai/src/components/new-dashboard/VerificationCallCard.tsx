@@ -34,7 +34,7 @@ export type Verification = {
   call_log: PhoneCallRecord[];
 };
 
-export const callsApi = async (path: string, method = 'GET') => {
+const request = async (path: string, method = 'GET') => {
   const token =
     sessionStorage.getItem('fluidjobs_token') || localStorage.getItem('superadmin_token') || localStorage.getItem('token') || '';
   const r = await fetch(`${BACKEND_URL}/api/verification-calls${path}`, {
@@ -42,10 +42,10 @@ export const callsApi = async (path: string, method = 'GET') => {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     ...(method === 'GET' ? {} : { body: '{}' }),
   });
-  const d = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(d?.error || `HTTP ${r.status}`);
-  return d;
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.error || `HTTP ${r.status}`);
+  return r;
 };
+export const callsApi = async (path: string, method = 'GET') => (await request(path, method)).json();
 
 export const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
@@ -78,6 +78,36 @@ const answerText = (a: Answer) =>
   a.result === 'changed' ? `changed from ${a.from ?? 'not set'} to ${a.to}` :
   a.result === 'confirmed' ? `confirmed${a.from !== null ? ` (${a.from})` : ''}` :
   'no answer given';
+
+/** Loads the audio only when asked. An <audio> tag can't send the login itself, so we fetch it first. */
+const Recording: React.FC<{ path: string }> = ({ path }) => {
+  const [src, setSrc] = React.useState('');
+  const [state, setState] = React.useState<'idle' | 'loading' | string>('idle');
+  React.useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+
+  if (src) return <audio controls autoPlay src={src} className="mt-2 w-full h-9" aria-label="Call recording" />;
+  const load = async () => {
+    setState('loading');
+    try {
+      setSrc(URL.createObjectURL(await (await request(path)).blob()));
+    } catch (e: any) {
+      setState(e.message || 'Something went wrong');
+    }
+  };
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        disabled={state === 'loading'}
+        onClick={load}
+        className="px-2.5 py-1 font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+      >
+        {state === 'loading' ? 'Loading recording…' : 'Play recording'}
+      </button>
+      {state !== 'idle' && state !== 'loading' && <p role="alert" className="text-red-600 mt-1">{state}</p>}
+    </div>
+  );
+};
 
 /** Corrections with their approval buttons, then every phone call. Text size comes from the parent. */
 export const VerificationDetails: React.FC<{
@@ -159,6 +189,7 @@ export const VerificationDetails: React.FC<{
               ))}
             </ul>
           )}
+          {c.callId && c.durationSeconds > 0 && <Recording path={`/${v.id}/recording/${encodeURIComponent(c.callId)}`} />}
           {c.transcript.length > 0 ? (
             <div className="mt-2 max-h-72 overflow-y-auto border-t border-gray-100 pt-2 space-y-1.5" tabIndex={0} aria-label="Transcript">
               {c.transcript.map((t, n) => (
@@ -170,7 +201,7 @@ export const VerificationDetails: React.FC<{
               ))}
             </div>
           ) : (
-            <p className="mt-2 text-gray-500">No conversation was recorded.</p>
+            <p className="mt-2 text-gray-500">No transcript for this call.</p>
           )}
         </details>
       ))}

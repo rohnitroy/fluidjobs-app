@@ -159,6 +159,44 @@ router.get('/verification-calls/candidate/:candidateId', authenticateToken, asyn
   }
 });
 
+// GET /api/verification-calls/:id/recording/:callId — the audio, fetched from the calling agent (which keeps it in
+// Cloudflare R2). It goes through here so that the login and role are checked and the agent's address stays private.
+router.get('/verification-calls/:id(\\d+)/recording/:callId', authenticateToken, async (req, res) => {
+  if (!canSeeDetails(req.user?.role)) return res.status(403).json({ success: false, error: 'Your role does not have permission to do this.' });
+  try {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM verification_calls WHERE id = $1 AND call_log @> $2::jsonb`,
+      [req.params.id, JSON.stringify([{ callId: req.params.callId }])]
+    );
+    const base = process.env.CALLING_AGENT_URL;
+    if (!rowCount || !base) return res.status(404).json({ success: false, error: 'Recording not found' });
+
+    // The agent hands out large files in pieces of 2 MB, so keep asking until we have it all.
+    const url = `${base.replace(/\/$/, '')}/api/calls/${encodeURIComponent(req.params.callId)}/audio`;
+    const parts = [];
+    let got = 0, total = Infinity, type = 'audio/wav';
+    while (got < total) {
+      const r = await fetch(url, {
+        headers: { Range: `bytes=${got}-`, 'x-api-key': process.env.CALLING_AGENT_API_KEY || '' },
+        signal: AbortSignal.timeout(30000),
+      });
+      if (r.status === 404) return res.status(404).json({ success: false, error: 'The recording is not available for this call.' });
+      if (!r.ok) throw new Error(`calling agent HTTP ${r.status}`);
+      const part = Buffer.from(await r.arrayBuffer());
+      total = r.status === 206 ? Number(r.headers.get('content-range')?.split('/')[1]) : got + part.length;
+      if (!part.length || !(total <= 50 * 1024 * 1024)) throw new Error(`unusable recording (${total} bytes)`);
+      type = r.headers.get('content-type') || type;
+      parts.push(part);
+      got += part.length;
+    }
+    if (!type.startsWith('audio/')) type = 'application/octet-stream';
+    res.set({ 'Content-Type': type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).send(Buffer.concat(parts));
+  } catch (err) {
+    console.error('[verification-calls recording]', err.message);
+    res.status(502).json({ success: false, error: "The recording couldn't be loaded from the calling agent." });
+  }
+});
+
 // GET /api/verification-calls — every verification, corrections waiting for approval first.
 router.get('/verification-calls', authenticateToken, async (req, res) => {
   if (!isApproverRole(req.user?.role)) return res.status(403).json({ success: false, error: 'Admin or SuperAdmin only' });
