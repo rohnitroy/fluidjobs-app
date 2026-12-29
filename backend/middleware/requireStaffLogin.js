@@ -38,7 +38,7 @@ if (require.main === module) {
     'POST /integrations/calling-agent/result'];
   const closed = ['PUT /jobs-enhanced/4', 'PUT /jobs-enhanced/update-status/4', 'GET /jobs/4/activity', 'GET /jobs-enhanced/list', 'GET /audit-logs',
     'POST /candidate-restrictions/restrict', 'POST /ai/generate-jd', 'GET /candidates', 'GET /superadmin/login', 'POST /auth/login/x', 'POST /database/setup', 'GET /',
-    'GET /verification-calls/pending', 'POST /verification-calls/1/approve'];
+    'GET /verification-calls', 'POST /verification-calls/1/approve'];
   const check = r => isPublic(...r.split(' '));
   open.forEach(r => assert(check(r), `${r} should be public`));
   closed.forEach(r => assert(!check(r), `${r} should need a login`));

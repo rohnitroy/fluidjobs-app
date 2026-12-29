@@ -23,5 +23,9 @@ CREATE TABLE IF NOT EXISTS verification_calls (
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Every phone call made for this verification, oldest first:
+-- [{ callId, at, durationSeconds, outcome, answers, transcript: [{ speaker, text }] }]
+ALTER TABLE verification_calls ADD COLUMN IF NOT EXISTS call_log JSONB NOT NULL DEFAULT '[]';
+
 CREATE INDEX IF NOT EXISTS idx_verification_calls_candidate ON verification_calls (candidate_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_verification_calls_review ON verification_calls (review_status) WHERE review_status = 'pending';

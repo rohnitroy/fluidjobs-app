@@ -15,7 +15,8 @@ const CORRECTABLE = {
   notice_period: { label: 'Notice Period', keys: ['corrected_notice_period', 'confirmed_notice_period'] },
   mode_of_job: { label: 'Work Mode', keys: ['corrected_work_mode', 'confirmed_work_mode'] },
 };
-const NO_ANSWER = new Set(['', 'not specified', 'same', 'unchanged', 'no change', 'na', 'n/a', 'none', 'null', 'undefined']);
+const NO_ANSWER = new Set(['', 'not specified', 'na', 'n/a', 'none', 'null', 'undefined']);
+const UNCHANGED = new Set(['same', 'unchanged', 'no change']);
 const OPEN_STATUSES = ['requested', 'calling', 'retry_scheduled', 'callback'];
 
 function secretMatches(provided, expected) {
@@ -24,25 +25,48 @@ function secretMatches(provided, expected) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// Compares what the candidate said with what FluidJobs holds; returns only real differences.
-function proposeChanges(vars, current) {
-  const changes = {};
+// What the candidate said about each detail, next to what FluidJobs holds.
+// result: confirmed | changed | not_answered
+function readAnswers(vars, current) {
+  const answers = {};
   for (const [col, { label, keys }] of Object.entries(CORRECTABLE)) {
+    const from = current[col] ?? null;
     const raw = keys.map(k => vars?.[k]).find(v => v !== undefined && v !== null && typeof v !== 'boolean');
-    if (raw === undefined || NO_ANSWER.has(String(raw).trim().toLowerCase())) continue;
-    let to = String(raw).trim();
-    let same;
-    if (col === 'experience_years') {
-      const n = parseFloat(to.match(/\d+(\.\d+)?/)?.[0]);
-      if (!Number.isFinite(n)) continue;
-      to = n;
-      same = current[col] !== null && Number(current[col]) === n;
-    } else {
-      same = String(current[col] || '').trim().toLowerCase() === to.toLowerCase();
-    }
-    if (!same) changes[col] = { label, from: current[col] ?? null, to };
+    let to = String(raw ?? '').trim();
+    let result;
+    if (NO_ANSWER.has(to.toLowerCase())) result = 'not_answered';
+    else if (UNCHANGED.has(to.toLowerCase())) result = 'confirmed';
+    else if (col === 'experience_years') {
+      to = parseFloat(to.match(/\d+(\.\d+)?/)?.[0]);
+      if (!Number.isFinite(to)) result = 'not_answered';
+      else result = from !== null && Number(from) === to ? 'confirmed' : 'changed';
+    } else result = String(from || '').trim().toLowerCase() === to.toLowerCase() ? 'confirmed' : 'changed';
+    answers[col] = { label, from, to: result === 'changed' ? to : null, result };
   }
-  return changes;
+  return answers;
+}
+
+// Only the real differences, which wait for approval.
+function proposeChanges(vars, current) {
+  return Object.fromEntries(Object.entries(readAnswers(vars, current))
+    .filter(([, a]) => a.result === 'changed')
+    .map(([col, { label, from, to }]) => [col, { label, from, to }]));
+}
+
+// One phone call, kept so that a retry doesn't overwrite the call before it.
+function callRecord(p, answers) {
+  const turns = Array.isArray(p.transcript) ? p.transcript : [];
+  const at = new Date(p.startedAt || Date.now());
+  return {
+    callId: p.callId ? String(p.callId) : null,
+    at: (isNaN(at) ? new Date() : at).toISOString(),
+    durationSeconds: Math.max(0, Math.round(Number(p.durationSeconds) || 0)),
+    outcome: p.outcome || null,
+    answers,
+    transcript: turns.slice(0, 500)
+      .map(t => ({ speaker: t?.speaker === 'agent' ? 'agent' : 'candidate', text: String(t?.text || '').slice(0, 2000) }))
+      .filter(t => t.text),
+  };
 }
 
 // POST /api/integrations/calling-agent/result — called by the calling agent after every call.
@@ -72,8 +96,18 @@ router.post('/integrations/calling-agent/result', async (req, res) => {
     if (!candidate) return res.status(202).json({ success: true, ignored: 'candidate not found' });
 
     const changes = answered ? proposeChanges(vars, candidate) : {};
+    const record = callRecord(p, answered ? readAnswers(vars, candidate) : null);
     const hasChanges = Object.keys(changes).length > 0;
     const summary = vars.discrepancy_reason || vars.summary || vars.call_summary || null;
+
+    // The agent can send the same result again if it didn't get our reply.
+    if (record.callId) {
+      const seen = (await pool.query(
+        `SELECT id, status FROM verification_calls WHERE candidate_id = $1 AND call_log @> $2::jsonb LIMIT 1`,
+        [candidate.candidate_id, JSON.stringify([{ callId: record.callId }])]
+      )).rows[0];
+      if (seen) return res.json({ success: true, verificationId: seen.id, status: seen.status, duplicate: true });
+    }
 
     let row = (await pool.query(
       `SELECT id FROM verification_calls WHERE candidate_id = $1 AND status = ANY($2) ORDER BY id DESC LIMIT 1`,
@@ -92,10 +126,11 @@ router.post('/integrations/calling-agent/result', async (req, res) => {
               external_call_id = $7, summary = COALESCE($8, summary),
               proposed_changes = CASE WHEN $9::jsonb IS NULL THEN proposed_changes ELSE $9::jsonb END,
               review_status = CASE WHEN $9::jsonb IS NULL THEN review_status ELSE 'pending' END,
+              call_log = call_log || $10::jsonb,
               updated_at = NOW()
         WHERE id = $1`,
       [row.id, status, p.outcome || null, p.attemptCount ?? null, p.maxAttempts ?? null, p.nextAttemptAt || null,
-        p.callId || null, summary, hasChanges ? JSON.stringify(changes) : null]
+        p.callId || null, summary, hasChanges ? JSON.stringify(changes) : null, JSON.stringify([record])]
     );
 
     emit('candidate_updated', { accountId: null, candidateId: candidate.candidate_id });
@@ -106,6 +141,9 @@ router.post('/integrations/calling-agent/result', async (req, res) => {
   }
 });
 
+// Transcripts are private conversations: only the roles that manage candidates see the call details.
+const canSeeDetails = role => ['admin', 'superadmin', 'hr', 'recruiter'].includes(String(role || '').toLowerCase());
+
 // GET /api/verification-calls/candidate/:candidateId — latest verifications for one candidate.
 router.get('/verification-calls/candidate/:candidateId', authenticateToken, async (req, res) => {
   try {
@@ -113,20 +151,31 @@ router.get('/verification-calls/candidate/:candidateId', authenticateToken, asyn
       `SELECT * FROM verification_calls WHERE candidate_id = $1 ORDER BY id DESC LIMIT 5`,
       [req.params.candidateId]
     );
-    res.json({ success: true, data: rows, canReview: isApproverRole(req.user?.role) });
+    const data = canSeeDetails(req.user?.role) ? rows : rows.map(row => ({ ...row, call_log: [], summary: null }));
+    res.json({ success: true, data, canReview: isApproverRole(req.user?.role) });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('[verification-calls candidate]', err);
+    res.status(500).json({ success: false, error: 'Could not load the calls' });
   }
 });
 
-// GET /api/verification-calls/pending — corrections waiting for review.
-router.get('/verification-calls/pending', authenticateToken, async (req, res) => {
+// GET /api/verification-calls — every verification, corrections waiting for approval first.
+router.get('/verification-calls', authenticateToken, async (req, res) => {
   if (!isApproverRole(req.user?.role)) return res.status(403).json({ success: false, error: 'Admin or SuperAdmin only' });
-  const { rows } = await pool.query(
-    `SELECT v.*, c.full_name FROM verification_calls v JOIN candidates c USING (candidate_id)
-      WHERE v.review_status = 'pending' ORDER BY v.updated_at DESC`
-  );
-  res.json({ success: true, data: rows });
+  try {
+    // ponytail: latest 200 only, add paging when there are more
+    const { rows } = await pool.query(
+      `SELECT v.*, c.full_name, j.title AS job_title
+         FROM verification_calls v
+         JOIN candidates c USING (candidate_id)
+         LEFT JOIN jobs_enhanced j ON j.id = v.job_id
+        ORDER BY (v.review_status = 'pending') DESC, v.updated_at DESC LIMIT 200`
+    );
+    res.json({ success: true, data: rows, canReview: true });
+  } catch (err) {
+    console.error('[verification-calls list]', err);
+    res.status(500).json({ success: false, error: 'Could not load the calls' });
+  }
 });
 
 // POST /api/verification-calls/:id/approve — apply the corrections. Body { fields?: [column] } approves a subset.
@@ -189,4 +238,4 @@ router.post('/verification-calls/:id/reject', authenticateToken, async (req, res
 });
 
 module.exports = router;
-module.exports.proposeChanges = proposeChanges;
+Object.assign(module.exports, { proposeChanges, readAnswers, callRecord });

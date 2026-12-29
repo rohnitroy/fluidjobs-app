@@ -32,6 +32,7 @@ import AdminCreateUser from './pages/admin/views/AdminCreateUser';
 import AdminApprovals from './pages/admin/views/AdminApprovals';
 import AdminJobDashboard from './pages/admin/AdminJobDashboard';
 import RecruitersDashboard from './pages/admin/RecruitersDashboard';
+import VerificationCalls from './pages/admin/VerificationCalls';
 import PrivateRoute from './components/PrivateRoute';
 import { NotificationProvider } from './contexts/NotificationContext';
 import RoleRoute from './components/RoleRoute';
@@ -183,6 +184,7 @@ const router = createBrowserRouter(
 
         {/* Recruiters Analytics */}
         <Route path="recruiters" element={<RecruitersDashboard />} />
+        <Route path="verification-calls" element={<VerificationCalls />} />
 
         {/* Settings */}
         <Route path="settings/*" element={<SuperAdminDefaultView />} />
@@ -232,6 +234,7 @@ const router = createBrowserRouter(
         <Route path="accounts/new" element={<AdminCreateAccount />} />
         <Route path="accounts/edit/:accountId" element={<EditAccount />} />
         <Route path="recruiters" element={<RecruitersDashboard />} />
+        <Route path="verification-calls" element={<VerificationCalls />} />
         
         {/* Approvals Routes */}
         <Route path="approvals" element={<Navigate to="pending" replace />} />

@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Users, FileText, Settings, LogOut, Check, Plus, Briefcase, Mail, User, Building2, BarChart3, CheckCircle } from 'lucide-react';
+import { Users, FileText, Settings, LogOut, Check, Plus, Briefcase, Mail, User, Building2, BarChart3, CheckCircle, PhoneCall } from 'lucide-react';
 import AdminBreadcrumbs from '../../components/admin/AdminBreadcrumbs';
 import { DateFilterDropdown } from '../../components/DateFilterDropdown';
 import SuccessModal from '../../components/SuccessModal';
@@ -642,6 +642,29 @@ const AdminDashboard: React.FC = () => {
                       <BarChart3 size={20} className="flex-shrink-0" />
                     </div>
                     <span className="ml-3 text-sm font-medium whitespace-nowrap">Recruiters Performance</span>
+                  </>
+                )}
+              </button>
+            )}
+            {/* AI verification calls */}
+            {userRole === 'Admin' && (
+              <button
+                onClick={() => navigate('verification-calls')}
+                className={navItemClass('/verification-calls')}
+                onMouseEnter={() => setHoveredItem('verification-calls')}
+                onMouseLeave={() => setHoveredItem(null)}
+              >
+                {!isSidebarExpanded ? (
+                  <>
+                    <PhoneCall size={20} className="flex-shrink-0" />
+                    <Tooltip text="Verification Calls" show={hoveredItem === 'verification-calls'} />
+                  </>
+                ) : (
+                  <>
+                    <div className={iconContainerClass('/verification-calls')}>
+                      <PhoneCall size={20} className="flex-shrink-0" />
+                    </div>
+                    <span className="ml-3 text-sm font-medium whitespace-nowrap">Verification Calls</span>
                   </>
                 )}
               </button>

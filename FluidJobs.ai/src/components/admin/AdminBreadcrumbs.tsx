@@ -48,6 +48,7 @@ const AdminBreadcrumbs: React.FC = () => {
         'executive-summary': 'Executive Summary',
         'interview-analytics': 'Recruiter Analytics',
         'job-settings': 'Job Settings',
+        'verification-calls': 'Verification Calls',
         'all-jobs': 'All Jobs',
         'All jobs': 'All Jobs'
     };

@@ -35,6 +35,7 @@ const SuperAdminBreadcrumbs: React.FC = () => {
         'executive-summary': 'Executive Summary',
         'candidate-tracker': 'Candidate Tracker',
         'recruiters': 'Recruiters Performance',
+        'verification-calls': 'Verification Calls',
     };
 
     if (pathnames.length === 0) return null;

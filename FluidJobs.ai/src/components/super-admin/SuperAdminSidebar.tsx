@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Users, FileText, UserCheck, Settings, LogOut, Search, X, Check, Plus,
-    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp, CheckCircle
+    ChevronLeft, ChevronRight, Briefcase, Upload, Mail, User, Building2, TrendingUp, CheckCircle, PhoneCall
 } from 'lucide-react';
 
 interface SuperAdminSidebarProps {
@@ -366,6 +366,26 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                                 <TrendingUp size={20} className="flex-shrink-0" />
                             </div>
                             <span className="ml-3 text-sm font-medium whitespace-nowrap">Recruiters Performance</span>
+                        </>
+                    )}
+                </button>
+                <button
+                    onClick={() => navigate('/superadmin/verification-calls')}
+                    className={navItemClass('/superadmin/verification-calls')}
+                    onMouseEnter={() => setHoveredItem('verification-calls')}
+                    onMouseLeave={() => setHoveredItem(null)}
+                >
+                    {!isExpanded ? (
+                        <>
+                            <PhoneCall size={20} className="flex-shrink-0" />
+                            <Tooltip text="Verification Calls" show={hoveredItem === 'verification-calls'} />
+                        </>
+                    ) : (
+                        <>
+                            <div className={iconContainerClass('/superadmin/verification-calls')}>
+                                <PhoneCall size={20} className="flex-shrink-0" />
+                            </div>
+                            <span className="ml-3 text-sm font-medium whitespace-nowrap">Verification Calls</span>
                         </>
                     )}
                 </button>
