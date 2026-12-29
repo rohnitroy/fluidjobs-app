@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS verification_calls (
   job_id            INTEGER,
   reason            VARCHAR(30),                       -- applied | data_changed
   status            VARCHAR(30) NOT NULL DEFAULT 'requested',
-                    -- requested | calling | retry_scheduled | callback | completed | exhausted | dnc_blocked
+                    -- requested | not_sent | calling | retry_scheduled | callback | completed | exhausted | dnc_blocked
   outcome           VARCHAR(40),
   attempt_count     INTEGER,
   max_attempts      INTEGER,

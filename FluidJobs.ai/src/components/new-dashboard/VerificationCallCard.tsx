@@ -30,6 +30,7 @@ function statusText(v: Verification): string {
   const tries = v.max_attempts ? ` (attempt ${v.attempt_count || 0} of ${v.max_attempts})` : '';
   switch (v.status) {
     case 'requested': return 'Call requested. It goes out within calling hours (Mon–Fri, 10 AM–5 PM).';
+    case 'not_sent': return "The call wasn't requested because the calling agent couldn't be reached.";
     case 'calling': return 'Calling now.';
     case 'retry_scheduled': return `Not answered${tries}. Next try ${when(v.next_attempt_at)}.`;
     case 'callback': return `Candidate asked to be called back ${when(v.next_attempt_at)}.`;

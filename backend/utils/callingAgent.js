@@ -2,6 +2,7 @@
 // Fire-and-forget: never throws, never delays the request that triggered it.
 // Does nothing unless CALLING_AGENT_URL and CALLING_AGENT_API_KEY are set.
 const pool = require('../config/database');
+const { isRestricted } = require('./candidateRestriction');
 
 // Fields the call reads out and confirms. Column -> agent variable.
 const CONFIRMED_FIELDS = {
@@ -43,6 +44,7 @@ async function sendToCallingAgent(candidateId, jobId, reason) {
   if (!c) return { skipped: 'candidate_not_found' };
   const phone = toE164India(c.phone);
   if (!phone) return { skipped: 'no_phone' };
+  if (await isRestricted(c.candidate_id, c.email, c.phone)) return { skipped: 'restricted' };
 
   // One open verification per candidate: repeat triggers reuse it instead of stacking rows.
   const open = await pool.query(
@@ -51,20 +53,33 @@ async function sendToCallingAgent(candidateId, jobId, reason) {
       ORDER BY id DESC LIMIT 1`,
     [c.candidate_id]
   );
-  if (open.rows[0]) {
+  let callId = open.rows[0]?.id;
+  if (callId) {
     await pool.query(
       `UPDATE verification_calls SET reason = $2, job_id = COALESCE($3, job_id), updated_at = NOW() WHERE id = $1`,
-      [open.rows[0].id, reason, c.job_id]
+      [callId, reason, c.job_id]
     );
   } else {
-    await pool.query(
-      `INSERT INTO verification_calls (candidate_id, job_id, reason, status) VALUES ($1, $2, $3, 'requested')`,
+    callId = (await pool.query(
+      `INSERT INTO verification_calls (candidate_id, job_id, reason, status) VALUES ($1, $2, $3, 'requested') RETURNING id`,
       [c.candidate_id, c.job_id, reason]
-    );
+    )).rows[0].id;
   }
 
+  try {
+    await postLead(base, apiKey, c, phone, reason);
+  } catch (err) {
+    // Don't leave the profile promising a call. One the agent already accepted (retry, callback) stays as it is.
+    await pool.query(`UPDATE verification_calls SET status = 'not_sent', updated_at = NOW() WHERE id = $1 AND status = 'requested'`, [callId]);
+    throw err;
+  }
+  return { sent: true };
+}
+
+async function postLead(base, apiKey, c, phone, reason) {
   const resp = await fetch(`${base.replace(/\/$/, '')}/api/integrations/ats/leads`, {
     method: 'POST',
+    signal: AbortSignal.timeout(20000),
     headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
     body: JSON.stringify({
       name: c.full_name,
@@ -81,7 +96,6 @@ async function sendToCallingAgent(candidateId, jobId, reason) {
     }),
   });
   if (!resp.ok) throw new Error(`calling agent HTTP ${resp.status}: ${(await resp.text()).slice(0, 200)}`);
-  return { sent: true };
 }
 
 function notifyCallingAgent(candidateId, jobId, reason) {
