@@ -23,8 +23,10 @@ const AdminAccounts: React.FC = () => {
     );
     const role = (user.role || '').toLowerCase();
     const isSuperAdmin = role === 'superadmin';
-    const canCreateAccounts = permissionsLoaded && hasPermission('create_accounts');
-    const canEditAccounts = permissionsLoaded && hasPermission('edit_accounts');
+    // The server lets only Admins and SuperAdmins change accounts
+    const canChange = permissionsLoaded && (isSuperAdmin || role === 'admin');
+    const canCreateAccounts = canChange && hasPermission('create_accounts');
+    const canEditAccounts = canChange && hasPermission('edit_accounts');
 
     useEffect(() => {
         // If context already has accounts, use them

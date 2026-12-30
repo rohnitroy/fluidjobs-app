@@ -272,8 +272,8 @@ const router = createBrowserRouter(
         <Route path="candidates" element={<AdminCandidates />} />
         <Route path="candidates/:candidateId" element={<AdminCandidates />} />
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="accounts/new" element={<AdminCreateAccount />} />
-        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="accounts/new" element={<Navigate to="../accounts" replace />} />
+        <Route path="accounts/edit/:accountId" element={<Navigate to="../accounts" replace />} />
         <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
         <Route path="jobs/:jobSlug/dashboard/:view" element={<AdminJobDashboard />} />
         <Route path="jobs/:jobSlug/dashboard/candidate-tracker/:candidateId" element={<AdminJobDashboard />} />
@@ -308,8 +308,8 @@ const router = createBrowserRouter(
         <Route path="candidates/new/invite" element={<AdminSendInvite />} />
         <Route path="candidates/new/import" element={<AdminBulkImport />} />
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="accounts/new" element={<AdminCreateAccount />} />
-        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="accounts/new" element={<Navigate to="../accounts" replace />} />
+        <Route path="accounts/edit/:accountId" element={<Navigate to="../accounts" replace />} />
         <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
@@ -347,8 +347,8 @@ const router = createBrowserRouter(
         <Route path="candidates/new/invite" element={<AdminSendInvite />} />
         <Route path="candidates/new/import" element={<AdminBulkImport />} />
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="accounts/new" element={<AdminCreateAccount />} />
-        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="accounts/new" element={<Navigate to="../accounts" replace />} />
+        <Route path="accounts/edit/:accountId" element={<Navigate to="../accounts" replace />} />
         <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />
@@ -386,8 +386,8 @@ const router = createBrowserRouter(
         <Route path="candidates/new/invite" element={<AdminSendInvite />} />
         <Route path="candidates/new/import" element={<AdminBulkImport />} />
         <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="accounts/new" element={<AdminCreateAccount />} />
-        <Route path="accounts/edit/:accountId" element={<EditAccount />} />
+        <Route path="accounts/new" element={<Navigate to="../accounts" replace />} />
+        <Route path="accounts/edit/:accountId" element={<Navigate to="../accounts" replace />} />
         <Route path="approvals" element={<Navigate to="pending" replace />} />
         <Route path="approvals/:status" element={<AdminApprovals />} />
         <Route path="jobs/:jobSlug/dashboard" element={<AdminJobDashboard />} />

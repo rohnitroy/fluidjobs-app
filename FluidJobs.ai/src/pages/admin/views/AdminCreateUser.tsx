@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import SuccessModal from '../../../components/SuccessModal';
 import ErrorModal from '../../../components/ErrorModal';
+import { usePermissions } from '../../../contexts/PermissionsContext';
 import PermissionsSelector, { PermissionItem } from '../../../components/admin/PermissionsSelector';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
 const AdminCreateUser: React.FC = () => {
     const navigate = useNavigate();
+    const { hasPermission, isLoaded } = usePermissions();
 
     const getToken = () =>
         sessionStorage.getItem('fluidjobs_token') ||
@@ -221,6 +223,8 @@ const AdminCreateUser: React.FC = () => {
             setCreatingUser(false);
         }
     };
+
+    if (isLoaded && !hasPermission('create_users')) return <Navigate to="../overview" replace />;
 
     return (
         <div className="flex flex-col flex-1 overflow-hidden">
