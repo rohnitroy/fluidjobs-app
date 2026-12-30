@@ -31,7 +31,7 @@ const VerificationCalls: React.FC = () => {
   const shown = (rows || []).filter(FILTERS[filter]);
 
   return (
-    <div className="p-6">
+    <div className="p-6 pb-24">{/* room for the floating assistant button */}
       <h1 className="text-xl font-semibold text-gray-900">Verification Calls</h1>
       <p className="text-sm text-gray-500 mt-1">Calls the AI agent makes to confirm a candidate's experience, notice period and work mode.</p>
 
@@ -42,7 +42,7 @@ const VerificationCalls: React.FC = () => {
             type="button"
             aria-pressed={filter === name}
             onClick={() => setFilter(name)}
-            className={`px-3 py-1.5 text-sm rounded-lg border ${filter === name ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg border ${filter === name ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'}`}
           >
             {name} ({(rows || []).filter(test).length})
           </button>
@@ -71,6 +71,11 @@ const VerificationCalls: React.FC = () => {
                   <span className="font-semibold text-gray-900">{v.full_name}</span>
                   {v.job_title && <span className="text-gray-500"> · {v.job_title}</span>}
                   <span className="block text-gray-600 mt-0.5">{statusText(v)}</span>
+                  {v.proposed_changes && (
+                    <span className="block text-gray-700 mt-0.5">
+                      {Object.values(v.proposed_changes).map(c => `${c.label}: ${c.from ?? 'not set'} → ${c.to}`).join(' · ')}
+                    </span>
+                  )}
                 </span>
                 {v.review_status === 'pending' && (
                   <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 whitespace-nowrap">Needs approval</span>
@@ -80,7 +85,7 @@ const VerificationCalls: React.FC = () => {
               {open && (
                 <div className="px-4 pb-4 pl-11">
                   <VerificationDetails v={v} canReview onChanged={load} open />
-                  <Link to={`../candidates/${encodeURIComponent(v.candidate_id)}`} className="inline-block mt-3 text-indigo-600 hover:underline">
+                  <Link to={`../candidates/${encodeURIComponent(v.candidate_id)}`} className="inline-block mt-3 text-blue-600 hover:underline">
                     Open candidate profile
                   </Link>
                 </div>

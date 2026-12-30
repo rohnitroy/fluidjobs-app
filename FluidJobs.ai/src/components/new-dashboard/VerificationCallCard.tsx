@@ -156,7 +156,7 @@ export const VerificationDetails: React.FC<{
                 type="button"
                 disabled={busy}
                 onClick={() => review('approve')}
-                className="px-2.5 py-1 font-semibold rounded bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="px-2.5 py-1 font-semibold rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
               >
                 Approve and update
               </button>
@@ -195,7 +195,7 @@ export const VerificationDetails: React.FC<{
             <div className="mt-2 max-h-72 overflow-y-auto border-t border-gray-100 pt-2 space-y-1.5" tabIndex={0} aria-label="Transcript">
               {c.transcript.map((t, n) => (
                 <p key={n} className="text-gray-700">
-                  <span className={`font-semibold ${t.speaker === 'agent' ? 'text-indigo-600' : 'text-gray-900'}`}>
+                  <span className={`font-semibold ${t.speaker === 'agent' ? 'text-blue-600' : 'text-gray-900'}`}>
                     {t.speaker === 'agent' ? 'AI agent' : 'Candidate'}:
                   </span>{' '}{t.text}
                 </p>
@@ -212,30 +212,35 @@ export const VerificationDetails: React.FC<{
 
 /** Profile panel. Renders nothing until a call has been requested for this candidate. */
 const VerificationCallCard: React.FC<{ candidateId: string }> = ({ candidateId }) => {
-  const [v, setV] = React.useState<Verification | null>(null);
+  const [rows, setRows] = React.useState<Verification[]>([]);
   const [canReview, setCanReview] = React.useState(false);
 
   const load = React.useCallback(() => {
     callsApi(`/candidate/${encodeURIComponent(candidateId)}`)
       .then(d => {
-        setV(d?.data?.[0] || null);
+        setRows(d?.data || []);
         setCanReview(!!d?.canReview);
       })
-      .catch(() => setV(null));
+      .catch(() => setRows([]));
   }, [candidateId]);
 
   React.useEffect(load, [load]);
   useRealtime({ candidate_updated: e => { if (String(e.candidateId) === candidateId) load(); } });
 
-  if (!v) return null;
+  if (!rows.length) return null;
   return (
     <div className="pt-3 border-t border-gray-100 text-[11px]" data-testid="verification-call-card">
       <div className="font-semibold text-gray-700 flex items-center gap-1 mb-1.5">
-        <PhoneCall className="w-3.5 h-3.5 text-indigo-600" />
+        <PhoneCall className="w-3.5 h-3.5 text-blue-600" />
         VERIFICATION CALL
       </div>
-      <p className="text-gray-600 leading-relaxed">{statusText(v)}</p>
-      <VerificationDetails v={v} canReview={canReview} onChanged={load} />
+      {rows.map((v, i) => (
+        <div key={v.id} className={i ? 'mt-3 pt-3 border-t border-gray-100' : ''}>
+          {i > 0 && <p className="font-semibold text-gray-700">Earlier request · {when(v.updated_at)}</p>}
+          <p className="text-gray-600 leading-relaxed">{statusText(v)}</p>
+          <VerificationDetails v={v} canReview={canReview} onChanged={load} />
+        </div>
+      ))}
     </div>
   );
 };

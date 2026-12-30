@@ -145,11 +145,14 @@ router.post('/integrations/calling-agent/result', async (req, res) => {
 // Transcripts are private conversations: only the roles that manage candidates see the call details.
 const canSeeDetails = role => ['admin', 'superadmin', 'hr', 'recruiter'].includes(String(role || '').toLowerCase());
 
-// GET /api/verification-calls/candidate/:candidateId — latest verifications for one candidate.
+// GET /api/verification-calls/candidate/:candidateId — the newest verification, plus any older one still waiting for approval.
 router.get('/verification-calls/candidate/:candidateId', authenticateToken, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT * FROM verification_calls WHERE candidate_id = $1 ORDER BY id DESC LIMIT 5`,
+      `SELECT * FROM verification_calls
+        WHERE candidate_id = $1
+          AND (review_status = 'pending' OR id = (SELECT MAX(id) FROM verification_calls WHERE candidate_id = $1))
+        ORDER BY id DESC`,
       [req.params.candidateId]
     );
     const data = canSeeDetails(req.user?.role) ? rows : rows.map(row => ({ ...row, call_log: [], summary: null }));
