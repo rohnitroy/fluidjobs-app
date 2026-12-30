@@ -18,6 +18,7 @@ assert.deepStrictEqual(proposeChanges({ confirmed_notice_period: 'Same', confirm
 assert.deepStrictEqual(proposeChanges({ corrected_experience: 'about 5.5 yrs' }, current).experience_years.to, 5.5);
 assert.deepStrictEqual(proposeChanges({ confirmed_notice_period: '30 DAYS' }, current), {}, 'case-insensitive match');
 assert.deepStrictEqual(proposeChanges({ discrepancy_detected: true }, current), {});
+assert.deepStrictEqual(proposeChanges({ confirmed_notice_period: 'not_mentioned', confirmed_experience: 'not_mentioned' }, current), {}, 'not asked is not a correction');
 
 // Every detail gets a result, and a call record keeps only what we show.
 const said = readAnswers({ confirmed_experience: 'same', confirmed_notice_period: '60 days' }, current);

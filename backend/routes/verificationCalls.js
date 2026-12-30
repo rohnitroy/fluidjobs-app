@@ -15,7 +15,8 @@ const CORRECTABLE = {
   notice_period: { label: 'Notice Period', keys: ['corrected_notice_period', 'confirmed_notice_period'] },
   mode_of_job: { label: 'Work Mode', keys: ['corrected_work_mode', 'confirmed_work_mode'] },
 };
-const NO_ANSWER = new Set(['', 'not specified', 'na', 'n/a', 'none', 'null', 'undefined']);
+const NO_ANSWER = new Set(['', 'not specified', 'na', 'n/a', 'none', 'null', 'undefined',
+  'not_mentioned', 'not mentioned', 'not_discussed', 'not discussed']); // what Sarvam writes when a question wasn't covered
 const UNCHANGED = new Set(['same', 'unchanged', 'no change']);
 const OPEN_STATUSES = ['requested', 'calling', 'retry_scheduled', 'callback'];
 
