@@ -23,6 +23,7 @@ export type Verification = {
   full_name?: string;
   job_title?: string | null;
   status: string;
+  outcome: string | null;
   attempt_count: number | null;
   max_attempts: number | null;
   next_attempt_at: string | null;
@@ -65,10 +66,10 @@ export function statusText(v: Verification): string {
     case 'requested': return 'Call requested. It goes out within calling hours (Mon–Fri, 10 AM–5 PM).';
     case 'not_sent': return "The call wasn't requested because the calling agent couldn't be reached.";
     case 'calling': return 'Calling now.';
-    case 'retry_scheduled': return `Not answered${tries}. Next try ${when(v.next_attempt_at)}.`;
-    case 'callback': return `Candidate asked to be called back ${when(v.next_attempt_at)}.`;
+    case 'retry_scheduled': return `${v.outcome === 'successful_contact' ? 'The call ended before any questions were answered' : 'Not answered'}${tries}. Next try ${when(v.next_attempt_at)}.`;
+    case 'callback': return `Candidate asked to be called back${tries}. Next call ${when(v.next_attempt_at)}.`;
     case 'completed': return v.proposed_changes ? 'Candidate answered and gave corrections.' : 'Candidate answered.';
-    case 'exhausted': return `Couldn't reach the candidate after ${v.max_attempts || v.attempt_count} attempts.`;
+    case 'exhausted': return `Couldn't complete the call after ${v.max_attempts || v.attempt_count} attempts.`;
     case 'dnc_blocked': return 'Candidate asked not to be called again.';
     default: return v.status;
   }
