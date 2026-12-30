@@ -519,6 +519,8 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
     return () => clearTimeout(timer);
   }, [jobDetails.title, jobId]);
 
+  const titleChanged = jobDetails.title.trim() !== String(JSON.parse(originalJobDetails.current).title || '').trim();
+
   const handleCancelClick = () => {
     if (isDirty()) {
       setShowDiscardModal(true);
@@ -1570,7 +1572,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                       className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.title ? 'border-red-500' : 'border-gray-300'}`}
                     />
                     {errors.title && <p className="text-red-500 text-sm mt-1">{errors.title}</p>}
-                    {isCheckingTitle && !errors.title && (
+                    {titleChanged && isCheckingTitle && !errors.title && (
                       <p className="text-gray-400 text-xs mt-1">Checking title availability...</p>
                     )}
                     {titleWarning && !errors.title && (
@@ -1578,7 +1580,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                         <span className="text-red-600 text-sm font-medium">⚠️ This job title already exists. Please choose another name.</span>
                       </div>
                     )}
-                    {!titleWarning && !isCheckingTitle && jobDetails.title.trim() && !errors.title && (
+                    {titleChanged && !titleWarning && !isCheckingTitle && jobDetails.title.trim() && !errors.title && (
                       <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-md flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
                         <Check className="w-4 h-4 text-green-600" />
                         <span className="text-green-700 text-sm font-medium">This job title is available!</span>
@@ -1707,7 +1709,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                 </div>
 
 
-                <div className="flex justify-end mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-end mt-6 pt-4 pr-16 border-t border-gray-200">{/* pr-16: clear of the AI assistant button */}
                   <button
                     type="button"
                     onClick={handleNextSection}
@@ -1773,7 +1775,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   </div>
                 </div>
 
-                <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between mt-6 pt-4 pr-16 border-t border-gray-200">
                   <button
                     type="button"
                     onClick={handlePrevSection}
@@ -1830,7 +1832,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   </div>
                 </div>
 
-                <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between mt-6 pt-4 pr-16 border-t border-gray-200">
                   <button
                     type="button"
                     onClick={handlePrevSection}
@@ -1928,7 +1930,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   {errors.locations && <p className="text-red-500 text-sm mt-2">{errors.locations}</p>}
                 </div>
 
-                <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between mt-6 pt-4 pr-16 border-t border-gray-200">
                   <button
                     type="button"
                     onClick={handlePrevSection}
@@ -2276,7 +2278,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   )}
                 </div>
 
-                <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between mt-6 pt-4 pr-16 border-t border-gray-200">
                   <button
                     type="button"
                     onClick={handlePrevSection}
@@ -2364,7 +2366,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   </label>
                 </div>
 
-                <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between mt-6 pt-4 pr-16 border-t border-gray-200">
                   <button
                     type="button"
                     onClick={handlePrevSection}
@@ -2716,7 +2718,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   </div>
                 )}
 
-                <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between mt-6 pt-4 pr-16 border-t border-gray-200">
                   <button
                     type="button"
                     onClick={handlePrevSection}
@@ -2914,7 +2916,7 @@ const JobSettings: React.FC<{ onDirtyChange?: (isDirty: boolean) => void; onSave
                   </div>
                 </div>
 
-                <div className="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between mt-6 pt-4 pr-16 border-t border-gray-200">
                   <button
                     type="button"
                     onClick={handlePrevSection}
