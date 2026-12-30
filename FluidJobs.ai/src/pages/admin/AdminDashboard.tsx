@@ -74,7 +74,7 @@ const AdminDashboard: React.FC = () => {
   const canManageUsers = userPermissions.includes('create_users');
   const canViewPermissions = userPermissions.includes('manage_permissions') || userPermissions.includes('view_users');
   const canViewAccounts = userPermissions.includes('view_accounts');
-  const canCreateAccounts = userPermissions.includes('create_accounts');
+  const canCreateAccounts = admin.role === 'Admin' && userPermissions.includes('create_accounts');
   const canManageCandidates = userPermissions.includes('create_candidates') || userPermissions.includes('edit_candidates') || userPermissions.includes('view_candidates') || userPermissions.includes('manage_candidates');
   const canViewJobs = userPermissions.includes('view_jobs');
   const canSendInvites = userPermissions.includes('send_invites');
@@ -229,7 +229,8 @@ const AdminDashboard: React.FC = () => {
           };
           const correctPath = roleDashboardMap[serverUser.role];
           if (correctPath && !location.pathname.startsWith(correctPath)) {
-            navigate(correctPath, { replace: true });
+            // Load the page afresh, so the new role's permissions are used everywhere
+            window.location.replace(correctPath);
             return;
           }
         }
@@ -253,11 +254,8 @@ const AdminDashboard: React.FC = () => {
     const initializeDashboard = async () => {
       setIsInitialLoading(true);
       
-      // Only sync profile for Admin/SuperAdmin roles
       const userRole = admin.role || 'User';
-      if (userRole === 'Admin' || userRole === 'SuperAdmin') {
-        await syncUserProfile();
-      }
+      await syncUserProfile();
       
       await fetchUserPermissions();
       fetchStats();
